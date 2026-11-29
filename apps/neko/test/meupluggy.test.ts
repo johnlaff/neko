@@ -3,6 +3,7 @@ import type { Env } from "../src/worker/env.ts";
 import { receiveEmail } from "../src/worker/inbox.ts";
 import {
   beginSignIn,
+  downAllDay,
   finishSignIn,
   refreshBanks,
   seal,
@@ -187,6 +188,19 @@ describe("Meu Pluggy refresh", () => {
     await expect(refreshBanks(db as never, env, fakeSite({ itemsStatus: 404 }).f)).rejects.toThrow(
       "meu pluggy /api/my/items: 404",
     );
+  });
+});
+
+describe("Meu Pluggy failing all day", () => {
+  const at = (iso: string) => new Date(iso);
+  it("speaks only after a whole day of failed refreshes, and starts over after one that works", async () => {
+    const db = sqliteD1() as never;
+    // 20:30 one evening, the next morning, then the next evening (São Paulo, in UTC).
+    expect(await downAllDay(db, true, at("2026-11-28T23:30:00Z"))).toBe(false);
+    expect(await downAllDay(db, true, at("2026-11-29T09:00:00Z"))).toBe(false);
+    expect(await downAllDay(db, true, at("2026-11-29T23:29:00Z"))).toBe(true);
+    expect(await downAllDay(db, false, at("2026-11-30T09:00:00Z"))).toBe(false);
+    expect(await downAllDay(db, true, at("2026-11-30T23:30:00Z"))).toBe(false);
   });
 });
 

@@ -54,7 +54,9 @@ de saldo, fatura e projeção continuam vindo só da planilha.
 - **Pluggy fora do ar (2026-11):** uma resposta 5xx da Pluggy ou do meu.pluggy.ai é queda
   passageira, não defeito: o banco fica com a última leitura, Ajustes mostra que ele está atrasado,
   a próxima leitura tenta de novo e nada vai ao Sentry. Qualquer outra recusa, ou resposta fora do
-  formato esperado, continua indo ao Sentry com o código que o site deu.
+  formato esperado, continua indo ao Sentry com o código que o site deu. Se a atualização na hora no
+  meu.pluggy.ai passar um dia inteiro falhando (`setting.meu_pluggy_down_since`), o dono recebe um
+  aviso por dia no canal Avisos (tipo `meu-pluggy-fora`); a primeira que funcionar tira o aviso.
 - **Armazenamento (D1, migração nova):**
   - `bank_item`: item, banco e último sync.
   - `bank_account`: conta ou cartão, tipo, últimos dígitos e o cartão adicional pelo próprio número.

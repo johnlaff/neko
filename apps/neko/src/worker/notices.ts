@@ -26,6 +26,7 @@ import {
  */
 export type NoticeKind =
   | "meu-pluggy"
+  | "meu-pluggy-fora"
   | "planilha"
   | "teto-75"
   | "teto-100"
