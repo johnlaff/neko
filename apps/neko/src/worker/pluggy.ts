@@ -18,6 +18,15 @@ export const HOOK_HEADER = "x-neko-hook";
 
 const Auth = z.object({ apiKey: z.string().min(1) });
 
+/**
+ * Pluggy answered 5xx: it is down for a moment, not something Neko got wrong. The bank keeps its
+ * last read, Ajustes says it is behind, and the next sync reads it again.
+ */
+export class PluggyDown extends Error {}
+
+const failure = (message: string, status: number) =>
+  status >= 500 ? new PluggyDown(message) : new Error(message);
+
 const CreditData = z
   .object({
     creditLimit: z.number().nullish(),
@@ -144,7 +153,7 @@ export const pluggy = (env: Pick<Env, "PLUGGY_CLIENT_ID" | "PLUGGY_CLIENT_SECRET
         clientSecret: env.PLUGGY_CLIENT_SECRET,
       }),
     });
-    if (!r.ok) throw new Error(`pluggy auth: ${r.status}`);
+    if (!r.ok) throw failure(`pluggy auth: ${r.status}`, r.status);
     key = Auth.parse(await r.json()).apiKey;
     return key;
   };
@@ -157,7 +166,7 @@ export const pluggy = (env: Pick<Env, "PLUGGY_CLIENT_ID" | "PLUGGY_CLIENT_SECRET
       },
       body: body ? JSON.stringify(body) : null,
     });
-    if (!r.ok) throw new Error(`pluggy ${method} ${path.split("?")[0]}: ${r.status}`);
+    if (!r.ok) throw failure(`pluggy ${method} ${path.split("?")[0]}: ${r.status}`, r.status);
     const text = await r.text();
     return text ? JSON.parse(text) : null;
   };
@@ -347,15 +356,24 @@ export const hookSync = async (
   return true;
 };
 
-/** Every linked bank, one after the other; one failing bank does not stop the rest. */
-export const syncAll = async (db: D1Database, api: Pluggy, today: LocalDate): Promise<number> => {
+/**
+ * Every linked bank, one after the other; one failing bank does not stop the rest. `down` counts
+ * the failures that were only Pluggy being out (PluggyDown), so they are not reported as bugs.
+ */
+export const syncAll = async (
+  db: D1Database,
+  api: Pluggy,
+  today: LocalDate,
+): Promise<{ failed: number; down: number }> => {
   let failed = 0;
+  let down = 0;
   for (const id of await itemIds(db))
     await retryD1(() => syncItem(db, api, id, today)).catch((error) => {
       failed++;
+      if (error instanceof PluggyDown) down++;
       console.error("bank sync failed", id, error);
     });
-  return failed;
+  return { failed, down };
 };
 
 /**

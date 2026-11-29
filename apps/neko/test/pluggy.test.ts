@@ -130,7 +130,7 @@ describe("bank sync", () => {
   it("keeps when Meu Pluggy last read the bank, and never asks Pluggy to update a mirror", async () => {
     const db = await withItem();
     const { api, calls } = fakeApi({ txns: [txn("t1")] });
-    expect(await syncAll(db as never, api, TODAY)).toBe(0);
+    expect(await syncAll(db as never, api, TODAY)).toEqual({ failed: 0, down: 0 });
     expect(calls.some((c) => c.startsWith("PATCH"))).toBe(false);
     expect(calls.indexOf(`GET /items/${ITEM}`)).toBeLessThan(
       calls.indexOf(`GET /accounts?itemId=${ITEM}`),
@@ -269,10 +269,19 @@ describe("bank sync", () => {
       { PLUGGY_CLIENT_ID: "id", PLUGGY_CLIENT_SECRET: "s" },
       (async () => new Response("{}", { status: 500 })) as unknown as typeof fetch,
     );
-    expect(await syncAll(db as never, broken, TODAY)).toBe(1);
+    expect(await syncAll(db as never, broken, TODAY)).toEqual({ failed: 1, down: 1 });
     expect(db.sqlite.prepare("SELECT error FROM bank_item").get()).toEqual({
       error: "pluggy auth: 500",
     });
+  });
+
+  it("tells Pluggy being out (5xx) apart from a refusal it would keep giving", async () => {
+    const db = await withItem();
+    const refused = pluggy(
+      { PLUGGY_CLIENT_ID: "id", PLUGGY_CLIENT_SECRET: "s" },
+      (async () => new Response("{}", { status: 401 })) as unknown as typeof fetch,
+    );
+    expect(await syncAll(db as never, refused, TODAY)).toEqual({ failed: 1, down: 0 });
   });
 
   it("rejects a malformed response instead of storing a guess", async () => {
