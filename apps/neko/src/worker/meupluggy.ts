@@ -296,6 +296,47 @@ export const refreshBanks = async (
   return "refreshed";
 };
 
+/** setting row with when the refreshes on meu.pluggy.ai started failing (site down or broken). */
+const DOWN_KEY = "meu_pluggy_down_since";
+/**
+ * A whole day of refreshes failing: from one 06:00 or evening refresh to the same one the next
+ * day, with room for the cron starting a little early.
+ */
+const DOWN_ALL_DAY_MS = 20 * 3_600_000;
+
+/**
+ * Keeps when the refreshes started failing and forgets it on the first one that works. True once
+ * they have failed for a whole day, so the owner hears it was more than a moment.
+ */
+export const downAllDay = async (
+  db: D1Database,
+  failed: boolean,
+  now = new Date(),
+): Promise<boolean> => {
+  if (!failed) {
+    await db.prepare("DELETE FROM setting WHERE key = ?").bind(DOWN_KEY).run();
+    return false;
+  }
+  await db
+    .prepare("INSERT INTO setting (key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING")
+    .bind(DOWN_KEY, JSON.stringify(now.toISOString()))
+    .run();
+  const row = await db
+    .prepare("SELECT value FROM setting WHERE key = ?")
+    .bind(DOWN_KEY)
+    .first<{ value: string }>();
+  const since = row ? Date.parse(JSON.parse(row.value)) : now.getTime();
+  return now.getTime() - since >= DOWN_ALL_DAY_MS;
+};
+
+/** Sent once a day while the refreshes keep failing for a whole day. */
+export const downReminder: Reminder = {
+  title: "O Meu Pluggy está com problema",
+  body: "Faz um dia que o Neko não consegue atualizar os bancos na hora. Eles seguem atualizando sozinhos uma vez por dia.",
+  url: "/",
+  tag: "alert",
+};
+
 /** Sent once, when a scheduled refresh finds the session over. */
 export const signInReminder: Reminder = {
   title: "Entre no Meu Pluggy de novo",

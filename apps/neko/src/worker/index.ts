@@ -40,7 +40,13 @@ import {
 import { entries, queue } from "./entries.ts";
 import type { AppEnv, Env } from "./env.ts";
 import { receiveEmail } from "./inbox.ts";
-import { beginSignIn, refreshBanks, signInReminder } from "./meupluggy.ts";
+import {
+  beginSignIn,
+  downAllDay,
+  downReminder,
+  refreshBanks,
+  signInReminder,
+} from "./meupluggy.ts";
 import {
   askMia,
   CAP_MICRO_USD,
@@ -551,6 +557,17 @@ const askMeuPluggy = async (env: Env, scheduled: boolean) => {
   });
   if (scheduled && asked === "expired")
     await raiseNotice(env, "meu-pluggy", todayIn(new Date()), signInReminder);
+  // Down or broken (not a sign-in to redo): said once it has lasted a whole day, taken down
+  // when a refresh works again. Keeping count never stops the read that follows.
+  if (asked !== "signed-out" && asked !== "expired")
+    try {
+      const failed = asked !== "refreshed";
+      if (await downAllDay(env.DB, failed))
+        await raiseNotice(env, "meu-pluggy-fora", todayIn(new Date()), downReminder);
+      else if (!failed) await clearNotices(env.DB, "meu-pluggy-fora");
+    } catch (error) {
+      console.error("meu pluggy down check failed", error);
+    }
   return asked;
 };
 

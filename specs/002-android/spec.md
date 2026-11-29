@@ -131,7 +131,7 @@ ação clara, só com números da planilha e do banco (nada de previsão, nada d
 - **Cobrança repetida** (a vigia diária, `specs/004-mia`): depois da leitura das 06:00, a mesma
   loja e o mesmo valor duas vezes seguidas num cartão do dono saem uma vez, no canal Avisos
   (tabela `notice`, tipo `vigia`; já ditas em `setting.watch_said`). Estornos só aparecem em Hoje.
-- **Avisos do servidor** (Meu Pluggy vencido, planilha ilegível): tabela `notice`, um por tipo por
+- **Avisos do servidor** (Meu Pluggy vencido ou falhando há um dia, planilha ilegível): tabela `notice`, um por tipo por
   dia. O navegador recebe por push; o app, que não usa FCM, busca em `GET /api/reminders` (08:00 e
   noite) e `GET /api/notices` (a cada 3 horas, junto do widget). Resolvido o problema, o aviso sai
   da tabela e o app tira a notificação.
