@@ -208,9 +208,10 @@ const Token = z.object({ accessToken: z.string().min(1) });
 /**
  * "refreshed": every bank was asked, and waited for until done (or about a minute passed).
  * "signed-out": no session to ask with. "expired": the session just ended; the owner signs in
- * again. Either way the banks are still read as Pluggy has them.
+ * again. "unavailable": meu.pluggy.ai answered 5xx, so it is down for a moment and the next
+ * refresh tries again. Either way the banks are still read as Pluggy has them.
  */
-export type Asked = "refreshed" | "signed-out" | "expired";
+export type Asked = "refreshed" | "signed-out" | "expired" | "unavailable";
 
 /**
  * Asks Meu Pluggy to read every bank now, as its Atualizar button does, and waits until each is
@@ -241,11 +242,23 @@ export const refreshBanks = async (
     await db.prepare("UPDATE meu_pluggy SET session = NULL WHERE id = 1").run();
     return "expired";
   }
+  const keepSession = async () =>
+    db
+      .prepare("UPDATE meu_pluggy SET session = ? WHERE id = 1")
+      .bind(await seal(env.SESSION_SECRET, jar[SITE_HOST] ?? {}))
+      .run();
+  const down = async (path: string, status: number) => {
+    console.warn("meu pluggy: site down", path, status);
+    await keepSession();
+    return "unavailable" as const;
+  };
+  if (me.status >= 500) return down("/api/me", me.status);
   if (!me.ok) throw new Error(`meu pluggy /api/me: ${me.status}`);
   const { email } = Me.parse(await me.json());
-  const items = z
-    .array(SiteItem)
-    .parse(await (await site("/api/my/items?only_my_items=true")).json());
+  const list = await site("/api/my/items?only_my_items=true");
+  if (list.status >= 500) return down("/api/my/items", list.status);
+  if (!list.ok) throw new Error(`meu pluggy /api/my/items: ${list.status}`);
+  const items = z.array(SiteItem).parse(await list.json());
   const asked: { id: string; token: string }[] = [];
   for (const item of items) {
     // One bank that refuses (its consent ended, say) must not stop the others.
@@ -266,10 +279,7 @@ export const refreshBanks = async (
       console.warn("meu pluggy: update failed", error);
     }
   }
-  await db
-    .prepare("UPDATE meu_pluggy SET session = ? WHERE id = 1")
-    .bind(await seal(env.SESSION_SECRET, jar[SITE_HOST] ?? {}))
-    .run();
+  await keepSession();
   // Each bank takes 3 to 15 seconds, all at once; one that hangs is not waited for past a minute.
   let waiting = asked;
   for (let round = 0; waiting.length > 0 && round < 20; round++) {

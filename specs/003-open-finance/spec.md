@@ -51,6 +51,10 @@ de saldo, fatura e projeção continuam vindo só da planilha.
   Neko começa o login, o dono pede o link por e-mail na página que o Neko abre (o login pede captcha
   a servidores, então essa parte é do navegador dele), um filtro do Gmail encaminha o e-mail para
   fatura@ e o Worker abre o link com os cookies que guardou. Sem sessão, tudo segue como antes.
+- **Pluggy fora do ar (2026-11):** uma resposta 5xx da Pluggy ou do meu.pluggy.ai é queda
+  passageira, não defeito: o banco fica com a última leitura, Ajustes mostra que ele está atrasado,
+  a próxima leitura tenta de novo e nada vai ao Sentry. Qualquer outra recusa, ou resposta fora do
+  formato esperado, continua indo ao Sentry com o código que o site deu.
 - **Armazenamento (D1, migração nova):**
   - `bank_item`: item, banco e último sync.
   - `bank_account`: conta ou cartão, tipo, últimos dígitos e o cartão adicional pelo próprio número.

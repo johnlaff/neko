@@ -520,7 +520,7 @@ app.put("/banks", async (c) => {
 app.post("/banks/refresh", async (c) => {
   if (!configured(c.env)) return c.json({ ok: false, signIn: false });
   const asked = await askMeuPluggy(c.env, false);
-  const failed = await syncAll(c.env.DB, pluggy(c.env, fetch), todayIn(new Date()));
+  const { failed } = await syncAll(c.env.DB, pluggy(c.env, fetch), todayIn(new Date()));
   c.executionCtx.waitUntil(ceilingAfterRead(c.env));
   return c.json({
     ok: asked === "refreshed" && failed === 0,
@@ -568,8 +568,9 @@ const bankSync = async (env: Env) => {
     console.error("pluggy webhook setup failed", error);
   }
   await askMeuPluggy(env, true);
-  const failed = await syncAll(env.DB, api, todayIn(new Date()));
-  if (failed > 0) Sentry.captureMessage(`bank sync: ${failed} bank(s) failed`);
+  const { failed, down } = await syncAll(env.DB, api, todayIn(new Date()));
+  // Pluggy being out for a moment is not a bug: the next sync reads those banks again.
+  if (failed > down) Sentry.captureMessage(`bank sync: ${failed - down} bank(s) failed`);
   await ceilingAfterRead(env);
 };
 

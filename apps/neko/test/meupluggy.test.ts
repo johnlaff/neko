@@ -23,7 +23,7 @@ const LINK = `https://my-pluggy.us.auth0.com/passwordless/verify_redirect?scope=
  * meu.pluggy.ai, its Auth0 and Pluggy's API, as the owner's HAR showed them: cookies set by
  * redirects, a session the site renews on every answer, and banks that take a moment to update.
  */
-const fakeSite = (opts: { session?: string; expired?: boolean } = {}) => {
+const fakeSite = (opts: { session?: string; expired?: boolean; itemsStatus?: number } = {}) => {
   const calls: string[] = [];
   const updating = new Map<string, number>();
   const f = (async (input: string | URL | Request, init?: RequestInit) => {
@@ -63,10 +63,12 @@ const fakeSite = (opts: { session?: string; expired?: boolean } = {}) => {
         ? answer(401, { error: "not_authenticated" })
         : answer(200, { email: OWNER }, { "set-cookie": "appSession=sessao-2; Path=/" });
     if (path === "meu.pluggy.ai/api/my/items")
-      return answer(200, [
-        { id: "original-a", status: "UPDATED" },
-        { id: "original-b", status: "UPDATED" },
-      ]);
+      if (opts.itemsStatus) return answer(opts.itemsStatus, { message: "Internal Server Error" });
+      else
+        return answer(200, [
+          { id: "original-a", status: "UPDATED" },
+          { id: "original-b", status: "UPDATED" },
+        ]);
     if (path === "meu.pluggy.ai/api/connect-token") {
       const body = JSON.parse(String(init?.body));
       if (body.clientUserId !== `my-pluggy:${OWNER}`) return answer(403);
@@ -170,6 +172,21 @@ describe("Meu Pluggy refresh", () => {
     expect(await refreshBanks(db as never, env, site.f)).toBe("expired");
     expect(stored(db).session).toBeNull();
     expect(site.calls.some((c) => c.startsWith("PATCH"))).toBe(false);
+  });
+
+  it("with the site down asks nothing, says so and keeps the renewed session", async () => {
+    const db = await signedIn();
+    const site = fakeSite({ itemsStatus: 500 });
+    expect(await refreshBanks(db as never, env, site.f)).toBe("unavailable");
+    expect(site.calls.some((c) => c.startsWith("PATCH"))).toBe(false);
+    expect(await unseal(SECRET, stored(db).session ?? "")).toEqual({ appSession: "sessao-2" });
+  });
+
+  it("names the answer the site gave when it is not the list of banks", async () => {
+    const db = await signedIn();
+    await expect(refreshBanks(db as never, env, fakeSite({ itemsStatus: 404 }).f)).rejects.toThrow(
+      "meu pluggy /api/my/items: 404",
+    );
   });
 });
 
