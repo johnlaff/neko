@@ -50,7 +50,7 @@ class PurchaseRetryTest {
         assertEquals(Result.retry(), afterAnswer(429, """{"error":"limited"}"""))
     }
 
-    @Test fun `a refusal is final: sending it again changes nothing`() {
+    @Test fun `a refusal is final, as sending it again changes nothing`() {
         assertEquals(Result.success(), afterAnswer(401, """{"error":"unauthorized"}"""))
         assertEquals(Result.success(), afterAnswer(400, """{"error":"invalid","issues":[]}"""))
     }
