@@ -15,6 +15,7 @@ import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
+import androidx.work.ListenableWorker
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
@@ -45,6 +46,12 @@ object Purchases {
     private const val PREFS = "purchases"
     private const val LAST = "last"
     private const val LAST_AT = "last_at"
+
+    /**
+     * Tries in all of a send that fails on the way, with waits of 30 s doubling each time: some 4
+     * hours. Without a connection the send waits and no try is spent.
+     */
+    internal const val TRIES = 10
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -81,6 +88,19 @@ object Purchases {
 
     /** A notice's words, kept once: posted again unchanged, the same key. */
     fun noticeKey(sbnKey: String, at: Long, text: String): String = hash("$sbnKey|${at / 60_000}|$text")
+
+    /**
+     * What becomes of a send that failed. A refusal (signed out, a notice the Worker will not take)
+     * is final: sending it again changes nothing. The Worker failing on its side (NEKO-8) or a lost
+     * connection is tried again later. Sending again never doubles a purchase: the key stays the
+     * same and the Worker keeps one per key.
+     */
+    internal fun afterFailure(e: Exception, attempt: Int): ListenableWorker.Result =
+        if ((e is ApiException && !e.passing) || attempt >= TRIES - 1) {
+            ListenableWorker.Result.success()
+        } else {
+            ListenableWorker.Result.retry()
+        }
 
     private fun hash(s: String) =
         MessageDigest.getInstance("SHA-256")
@@ -183,11 +203,8 @@ class PurchaseWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 TodayWidget().updateAll(applicationContext)
             }
             Result.success()
-        } catch (e: ApiException) {
-            // Signed out, or a notice the Worker refused: sending it again changes nothing.
-            Result.success()
         } catch (e: Exception) {
-            if (runAttemptCount < 5) Result.retry() else Result.success()
+            Purchases.afterFailure(e, runAttemptCount)
         }
     }
 
@@ -198,7 +215,7 @@ class PurchaseWorker(context: Context, params: WorkerParameters) : CoroutineWork
     }
 }
 
-/** Sends one notice's words; a refusal is final, a lost connection is tried again a few times. */
+/** Sends one notice's words; a refusal is final, a failure on the way is tried again (afterFailure). */
 class NoticeWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val d = inputData
@@ -214,10 +231,8 @@ class NoticeWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         return try {
             (applicationContext as NekoApp).api.notice(notice)
             Result.success()
-        } catch (e: ApiException) {
-            Result.success()
         } catch (e: Exception) {
-            if (runAttemptCount < 5) Result.retry() else Result.success()
+            Purchases.afterFailure(e, runAttemptCount)
         }
     }
 }
