@@ -1,6 +1,7 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, getSignedCookie, setCookie } from "hono/cookie";
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { retryD1 } from "./d1.ts";
 import type { AppEnv, Env } from "./env.ts";
 import { hashToken, randomToken } from "./token.ts";
 
@@ -135,22 +136,28 @@ const upgradeLegacy = async (c: Context<AppEnv>): Promise<Session | null> => {
   return { email, idHash: await startSession(c, email) };
 };
 
+/**
+ * Read on every signed-in request, so a D1 hiccup here failed whatever the request was (NEKO-8:
+ * the phone's purchase notices): tried again (d1.ts).
+ */
 export const currentSession = async (c: Context<AppEnv>): Promise<Session | null> => {
   if (!c.env.SESSION_SECRET) return null;
   const token = getCookie(c, COOKIE, "host");
   if (!token) return upgradeLegacy(c);
   const idHash = await hashToken(token);
-  const row = await c.env.DB.prepare(
-    "SELECT email, last_seen_at, expires_at FROM session WHERE id_hash = ?",
-  )
-    .bind(idHash)
-    .first<SessionRow>();
+  const row = await retryD1(() =>
+    c.env.DB.prepare("SELECT email, last_seen_at, expires_at FROM session WHERE id_hash = ?")
+      .bind(idHash)
+      .first<SessionRow>(),
+  );
   const now = Date.now();
   if (!row || !isLive(row, allowedEmails(c.env), now)) return null;
   if (now - Date.parse(row.last_seen_at) > TOUCH_MS) {
-    await c.env.DB.prepare("UPDATE session SET last_seen_at = ? WHERE id_hash = ?")
-      .bind(new Date(now).toISOString(), idHash)
-      .run();
+    await retryD1(() =>
+      c.env.DB.prepare("UPDATE session SET last_seen_at = ? WHERE id_hash = ?")
+        .bind(new Date(now).toISOString(), idHash)
+        .run(),
+    );
     writeCookie(c, token);
   }
   return { email: row.email, idHash };

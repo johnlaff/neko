@@ -135,6 +135,18 @@ describe("sessions", () => {
     expect((await subscribe("https://fcm.googleapis.com.evil.example/x")).status).toBe(400);
     expect((await subscribe("https://fcm.googleapis.com/fcm/send/abc")).status).toBe(200);
   });
+  it("signs in all the same when D1 fails for a moment on the session read (NEKO-8)", async () => {
+    const { db, call } = await setup();
+    let failures = 1;
+    const prepare = db.prepare;
+    db.prepare = (sql: string) => {
+      if (sql.startsWith("SELECT email, last_seen_at") && failures-- > 0)
+        throw new Error("D1_ERROR: internal error; reference = abc");
+      return prepare(sql);
+    };
+    expect(await (await call("/me")).json()).toEqual({ email: "dono@example.com" });
+    expect(failures).toBeLessThan(0);
+  });
   it("a session stops working once its email leaves the allowlist", () => {
     const row = { email: "x@example.com", last_seen_at: ago(HOUR), expires_at: ahead(HOUR) };
     expect(isLive(row, ["dono@example.com"], Date.now())).toBe(false);
