@@ -25,8 +25,14 @@ import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 
-/** A refusal from the Worker: `code` is its `error` field ("unauthorized", "sheet-structure"…). */
-class ApiException(val status: Int, val code: String, message: String) : IOException(message)
+/** A failed answer from the Worker: `code` is its `error` field ("unauthorized", "sheet-structure"…). */
+class ApiException(val status: Int, val code: String, message: String) : IOException(message) {
+    /**
+     * The Worker failed on its side or asked to wait (5xx, 408, 429), not a refusal: the same call
+     * may pass in a while (NEKO-8: D1 failed for a moment while checking the sign-in).
+     */
+    val passing: Boolean get() = status >= 500 || status == 408 || status == 429
+}
 
 val json = Json { ignoreUnknownKeys = true }
 

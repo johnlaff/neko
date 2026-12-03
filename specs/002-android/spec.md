@@ -100,7 +100,10 @@ ação clara, só com números da planilha e do banco (nada de previsão, nada d
   Mercado Pago, "Você pagou R$ X a LOJA" que "vai entrar na próxima fatura"; no Inter, "Você acaba de
   comprar R$ X em LOJA" no crédito), manda o valor, a loja e o final
   do cartão a `POST /api/purchases` (tabela `phone_purchase`, 15 dias). O mesmo aviso dos dois apps
-  do banco conta uma vez (`onePerPurchase`).
+  do banco conta uma vez (`onePerPurchase`). Se o servidor falha do lado dele (5xx, como o D1 caindo
+  por um instante) ou a conexão cai, o app guarda o envio e tenta de novo por umas 4 horas; sem rede,
+  espera a rede voltar. Só uma recusa (sessão encerrada, aviso inválido) encerra. Mandar de novo
+  nunca duplica: a chave do aviso é a mesma e o servidor guarda uma por chave.
   - **Por enquanto, só aprende** (modo sombra, por banco): o Open Finance confere cada leitura
     (mesmo cartão e valor, até 3 dias de diferença; sem a cobrança com o banco lido 5 dias depois, a
     leitura não bateu), e Ajustes mostra, por banco, "N de M bateram com o banco". O teto não muda
