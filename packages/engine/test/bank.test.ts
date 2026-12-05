@@ -428,6 +428,20 @@ describe("account movements the sheet does not have", () => {
     expect(missing).toEqual([]);
   });
 
+  it("leaves out a card bill payment the bank gives back, as it left out the payment", () => {
+    const missing = unmatchedMovements(
+      days,
+      [
+        mov("2026-10-01", -214, "Pagamento efetuado - Pagamento Fatura"),
+        mov("2026-10-03", 214, "Ressarcimento - pagamento cartão - Débito Automático Parcial"),
+        mov("2026-10-05", 18740, "Estorno pagamento de fatura"),
+        mov("2026-10-06", 5000, "Estorno de pagamento com cartão - Loja"),
+      ],
+      today,
+    );
+    expect(missing.map((m) => m.description)).toEqual(["Estorno de pagamento com cartão - Loja"]);
+  });
+
   it("takes one movement for two lines of the same sheet day", () => {
     const two = ledger("2026-10-01", 20, 0, {
       "2026-10-07": {

@@ -46,6 +46,10 @@ planilha mudam exatamente o valor lançado, e nenhuma outra célula muda.
 - Pix e débito vão no Diário (decisão do dono, 2026-10-09), como o método ensina.
 - Transferência entre contas do próprio dono não é lançada: o método trata todas as contas correntes
   como um saldo só.
+- Pagamento de fatura na conta não é lançado (a fatura é conferida à parte), e o banco devolver esse
+  pagamento também não ("Ressarcimento - pagamento cartão", quando o débito automático tirou mais que
+  a fatura): não é uma Entrada. O estorno de uma compra no débito ("pagamento com cartão") continua
+  vindo.
 
 ## Célula limpa (`checkCell`)
 
