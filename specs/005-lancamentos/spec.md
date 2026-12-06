@@ -107,8 +107,11 @@ com valores diferentes, valor negativo.
    - Entrada nova, ou a linha planejada corrigida (valor e dia). O salário cai líquido: o banco é
      comparado com o salário menos as Saídas do dia, e o dono escolhe se mudou o salário ou um
      desconto.
-   - Pix, débito e saque no Diário; conta planejada parecida (até 25% e 7 dias) é corrigida. Dois
-     candidatos iguais: o dono escolhe.
+   - Pix, débito e saque no Diário; conta planejada parecida (até 25% e 7 dias) é corrigida. Conta
+     paga com atraso, até um mês depois do dia planejado, também: com o mesmo valor, ou para quem a
+     planilha já chama pelo nome da conta (a aula planejada no dia do salário e paga 8 dias depois
+     vai para o dia do Pix, em vez de virar uma segunda aula no Diário). Dois candidatos iguais: o
+     dono escolhe.
    - A linha de cada cartão vai ao total do banco em cada fatura futura, num item por cartão, com as
      parcelas até a última. Sobe sempre; baixa só com a fatura fechada ou por arredondamento (até
      R$ 0,10). No cartão de outra pessoa, o dono diz se o reembolso planejado acompanha.

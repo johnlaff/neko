@@ -242,6 +242,11 @@ export interface MailedConta {
 const NEAR_SHARE = 0.25;
 /** Looser when the sheet already calls this origin by the planned line's name: half. */
 const NAMED_SHARE = 0.5;
+/**
+ * How late a planned bill may still be paid: a month. The owner plans a bill on payday and may pay
+ * it a week or two later; past a month it is the next one's.
+ */
+const LATE_DAYS = 31;
 
 /** A name fit for a note line: one line, no leading "R$", not too long. */
 const lineName = (description: string): string => {
@@ -651,6 +656,13 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
     // whose name has nothing in common with what the sheet already calls this origin; one that
     // shares it may be further off in value (a tuition planned below the real boleto).
     const known = names.get(originKey(m.description));
+    // A planned bill the bank never paid, paid late (up to LATE_DAYS after its day): the same
+    // value, or a payee the sheet already calls by its name. Not a second bill in the Diário.
+    const late = (l: SheetLine) =>
+      l.section === "contas" &&
+      diffDays(l.date, m.date) > 7 &&
+      diffDays(l.date, m.date) <= LATE_DAYS &&
+      (l.amount === m.amount || known !== undefined);
     const found = free
       .filter(
         (f) =>
@@ -659,7 +671,7 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
           f.l.section !== "reserva" &&
           (known === undefined || sharesWord(known, f.l.description)) &&
           !othersPay(f.l, m) &&
-          Math.abs(diffDays(f.l.date, m.date)) <= 7 &&
+          (Math.abs(diffDays(f.l.date, m.date)) <= 7 || late(f.l)) &&
           near(f.l.amount, m.amount, known === undefined ? NEAR_SHARE : NAMED_SHARE),
       )
       .sort(

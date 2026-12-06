@@ -226,6 +226,55 @@ describe("Para lançar: account movements", () => {
     ]);
   });
 
+  it("takes a planned bill paid late, up to a month after its day, for the payment", () => {
+    // The class is planned on payday and paid to the teacher eight days later: the planned line
+    // moves to the day it was paid, instead of a second class in the Diário.
+    const days = ledger("2026-10-01", 92, 0, {
+      "2026-10-01": { saida: cell(19900, [item(19900, "Aulas", "contas")]) },
+      "2026-10-28": { saida: cell(19900, [item(19900, "Aulas", "contas")]) },
+    });
+    const teacher = mov("2026-10-01", -19900, "Pix enviado Ana Exemplo Souza");
+    const [i, ...rest] = queue({
+      ledger: days,
+      today: d("2026-11-05"),
+      movements: [teacher, mov("2026-11-05", -19900, "Pix enviado Ana Exemplo Souza")],
+    });
+    expect(rest).toEqual([]);
+    expect(i).toMatchObject({ kind: "conta", date: "2026-11-05" });
+    expect(i?.options).toEqual([
+      {
+        label: "",
+        draft: {
+          type: "fix",
+          line: {
+            date: "2026-10-28",
+            column: "saida",
+            section: "contas",
+            description: "Aulas",
+            amount: 19900,
+          },
+          amount: 19900,
+          date: "2026-11-05",
+          description: "Aulas",
+        },
+      },
+    ]);
+    // Past a month it is another payment; and a near value from someone the sheet does not name
+    // yet, more than a week later, is no late bill either.
+    const later = queue({
+      ledger: days,
+      today: d("2026-11-30"),
+      movements: [teacher, mov("2026-11-30", -19900, "Pix enviado Ana Exemplo Souza")],
+    });
+    expect(later.map((x) => x.kind)).toEqual(["diario"]);
+    const stranger = queue({
+      ledger: days,
+      today: d("2026-11-05"),
+      movements: [teacher, mov("2026-11-05", -19500, "Pix enviado Bia Teste Lima")],
+    });
+    expect(stranger.map((x) => x.kind)).toEqual(["diario"]);
+  });
+
   it("moves a planned line the bank moved days before, with the same value, while its day is ahead", () => {
     const days = ledger("2026-10-01", 92, 0, {
       "2026-10-24": { entrada: cell(30000, [item(30000, "Casa", null)]) },
