@@ -377,6 +377,42 @@ describe("Para lançar: account movements", () => {
     ]);
   });
 
+  it("takes a payment up to two weeks late for the line planned under the payee's name", () => {
+    // The class is planned on payday and paid by Pix the next week, this time 8 days after.
+    const days = ledger("2026-10-01", 92, 0, {
+      "2026-10-01": { saida: cell(19900, [item(19900, "Aulas", "contas")]) },
+      "2026-10-30": { saida: cell(19900, [item(19900, "Aulas", "contas")]) },
+      "2026-11-28": { saida: cell(19900, [item(19900, "Aulas", "contas")]) },
+    });
+    const paid = (...movements: BankMovement[]) =>
+      queue({ ledger: days, today: d("2026-11-20"), movements }).map((i) => [
+        i.kind,
+        i.date,
+        i.options[0]?.draft,
+      ]);
+    const before = mov("2026-10-01", -19900, "Pix enviado Ana Exemplo Souza");
+    expect(paid(before, mov("2026-11-07", -19900, "Pix enviado Ana Exemplo Souza"))).toMatchObject([
+      [
+        "conta",
+        "2026-11-07",
+        {
+          type: "fix",
+          line: { date: "2026-10-30", description: "Aulas" },
+          amount: 19900,
+          date: "2026-11-07",
+          description: "Aulas",
+        },
+      ],
+    ]);
+    // Over two weeks late it is no longer that month's class; nor is a payee the sheet never named.
+    expect(paid(before, mov("2026-11-16", -19900, "Pix enviado Ana Exemplo Souza"))).toMatchObject([
+      ["diario", "2026-11-16", { type: "new", description: "Aulas" }],
+    ]);
+    expect(paid(mov("2026-11-07", -19900, "Pix enviado Ana Exemplo Souza"))).toMatchObject([
+      ["diario", "2026-11-07", { type: "new" }],
+    ]);
+  });
+
   it("asks which line when two planned ones fit the same", () => {
     const days = ledger("2026-10-01", 92, 0, {
       "2026-10-10": {
