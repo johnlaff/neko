@@ -1053,25 +1053,25 @@
   "subscriptions": {
     "items": [
       {
-        "key": "cursodeidiomas|23200",
+        "key": "cursodeidiomas|21900",
         "description": "CURSO DE IDIOMAS",
         "card": "Cartão Azul",
-        "amount": 23200,
+        "amount": 21900,
         "last": "2026-09-05",
         "charges": 3,
         "twin": false,
         "charged": [
           {
             "date": "2026-07-05",
-            "amount": 23200
+            "amount": 21900
           },
           {
             "date": "2026-08-05",
-            "amount": 23200
+            "amount": 21900
           },
           {
             "date": "2026-09-05",
-            "amount": 23200
+            "amount": 21900
           }
         ],
         "before": null,
@@ -1079,7 +1079,7 @@
         "cancel": false,
         "kept": false,
         "again": null,
-        "splitKey": "cartao azul|cursodeidiomas|23200|mensal",
+        "splitKey": "cartao azul|cursodeidiomas|21900|mensal",
         "split": null
       },
       {
@@ -1266,7 +1266,7 @@
         "split": null
       }
     ],
-    "total": 56350,
+    "total": 55050,
     "toCancel": 3990,
     "undecided": 5,
     "cut": {

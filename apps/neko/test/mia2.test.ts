@@ -716,7 +716,7 @@ describe("mia2 posso comprar", () => {
       valor_da_parcela: 200,
       dura_meses: 60,
     },
-    teto_por_mes: 3800,
+    teto_por_mes: 3600,
     meses_sem_folga: [{ mes: "2026-12", faturas_com_a_parcela: 3904.32 }],
   };
 
@@ -784,7 +784,7 @@ describe("mia2 posso comprar", () => {
         [
           toolUse("u1", "posso_comprar", { valor: 600, parcelas: 3, dura_meses: 60 }),
           toolResult("u1", verdict),
-          message("m1", "Em dezembro, as faturas com a parcela passam do teto de **R$ 3.800**."),
+          message("m1", "Em dezembro, as faturas com a parcela passam do teto de **R$ 3.600**."),
           idle("end_turn"),
         ],
       ],

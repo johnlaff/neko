@@ -388,7 +388,7 @@ test("Faturas shows the subscriptions in half a screen and decides one in its sh
 }) => {
   const errors = await open(page, "/faturas");
   const subs = page.locator("section", { has: page.getByRole("heading", { name: "Assinaturas" }) });
-  await expect(subs.getByText("R$ 563,50 por mês")).toBeVisible();
+  await expect(subs.getByText("R$ 550,50 por mês")).toBeVisible();
   // What asks for a look comes first: went up, new, charged after the mark.
   await expect(subs.getByRole("button", { name: /^Assistente Virtual Subiu/ })).toBeVisible();
   await expect(
@@ -430,10 +430,10 @@ test("Revisar uma a uma goes through the undecided ones, by button or arrow key"
   const errors = await open(page, "/faturas?revisar=true");
   await expect(page.getByRole("heading", { name: "Revisar assinaturas" })).toBeVisible();
   await expect(page.getByText("1 de 5", { exact: true })).toBeVisible();
-  await expect(page.getByText("R$ 2.784,00 em um ano")).toBeVisible();
+  await expect(page.getByText("R$ 2.628,00 em um ano")).toBeVisible();
   const first = sentTo(page, "/api/banks/subscription");
   await page.getByRole("button", { name: "Vou cancelar" }).click();
-  expect((await first).postDataJSON()).toEqual({ key: "cursodeidiomas|23200", mark: "cancel" });
+  expect((await first).postDataJSON()).toEqual({ key: "cursodeidiomas|21900", mark: "cancel" });
   await expect(page.getByText("2 de 5", { exact: true })).toBeVisible();
   const second = sentTo(page, "/api/banks/subscription");
   await page.keyboard.press("ArrowRight");

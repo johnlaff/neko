@@ -117,7 +117,7 @@ describe("the ceiling, when the bank brings the purchase", () => {
       ({
         projection: {
           today: "2026-11-10",
-          canSpend: { mode: "cards", used, left, overBy, budget: 3800_00 },
+          canSpend: { mode: "cards", used, left, overBy, budget: 3600_00 },
         },
       }) as unknown as ProjectionResponse;
     await checkCeiling(env, data(50, 2000_00));
@@ -129,7 +129,7 @@ describe("the ceiling, when the bank brings the purchase", () => {
       {
         id: "teto-100:2026-11-10",
         title: "Cartões e Pix passaram R$ 120,00 do teto",
-        body: "O teto do mês é R$ 3.800,00.",
+        body: "O teto do mês é R$ 3.600,00.",
         url: "/",
         tag: "ceiling",
       },

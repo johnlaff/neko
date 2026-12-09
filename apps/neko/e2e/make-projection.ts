@@ -220,7 +220,7 @@ function subscriptionsView() {
     dates.map((d) => ({ ...bankLine(amount, "2026-11", description), date: localDate(d) }));
   return subscriptionList(
     [
-      ...monthly(232_00, "CURSO DE IDIOMAS", [
+      ...monthly(219_00, "CURSO DE IDIOMAS", [
         "2026-06-05",
         "2026-07-05",
         "2026-08-05",
