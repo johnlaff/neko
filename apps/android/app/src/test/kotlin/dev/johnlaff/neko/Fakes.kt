@@ -159,8 +159,8 @@ object Fakes {
                     dev.johnlaff.neko.ui.Mia2Veredicto("r-u1", "aperta", 600.0, 3, "cartao", "Azul", dura = 60),
                     dev.johnlaff.neko.ui.Mia2Texto(
                         "m1",
-                        "Em dezembro, as faturas com a parcela passam do teto de **R$ 3.800**.",
-                        mapOf("R$ 3.800" to dev.johnlaff.neko.data.Mia2Valor(true, "simular", null)),
+                        "Em dezembro, as faturas com a parcela passam do teto de **R$ 3.600**.",
+                        mapOf("R$ 3.600" to dev.johnlaff.neko.data.Mia2Valor(true, "simular", null)),
                     ),
                     dev.johnlaff.neko.ui.Mia2Numeros(
                         "n1",
@@ -192,7 +192,7 @@ object Fakes {
                         "n1",
                         listOf(
                             dev.johnlaff.neko.data.Mia2Numero("Ainda cabe", 2212.8, "este mês, sem a compra", "simular"),
-                            dev.johnlaff.neko.data.Mia2Numero("Teto do mês", 3800.0, "cartões e Pix", "simular"),
+                            dev.johnlaff.neko.data.Mia2Numero("Teto do mês", 3600.0, "cartões e Pix", "simular"),
                         ),
                     ),
                 ),
@@ -211,11 +211,11 @@ object Fakes {
                 listOf(
                     dev.johnlaff.neko.ui.Mia2Texto(
                         "m1",
-                        "Outubro fechou em **R$ 4.180,40** de saídas, R$ 380 acima do teto de R$ 3.800.\n\n- Faturas: R$ 3.020,15\n- Pix e débito: R$ 1.160,25\n\nNovembro vai melhor: R$ 2.140 em 12 dias.",
+                        "Outubro fechou em **R$ 4.180,40** de saídas, R$ 580 acima do teto de R$ 3.600.\n\n- Faturas: R$ 3.020,15\n- Pix e débito: R$ 1.160,25\n\nNovembro vai melhor: R$ 2.140 em 12 dias.",
                         mapOf(
                             "R$ 4.180,40" to ok("mes", "2026-10"),
-                            "R$ 380" to ok("mes", "2026-10"),
-                            "R$ 3.800" to ok("hoje", null),
+                            "R$ 580" to ok("mes", "2026-10"),
+                            "R$ 3.600" to ok("hoje", null),
                             "R$ 3.020,15" to ok("faturas", null),
                             "R$ 1.160,25" to ok("mes", "2026-10"),
                             "R$ 2.140" to dev.johnlaff.neko.data.Mia2Valor(false),

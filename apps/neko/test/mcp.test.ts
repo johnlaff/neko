@@ -10,7 +10,7 @@ import { type McpData, serveMcp } from "../src/worker/mcp.ts";
 const fixture = JSON.parse(
   readFileSync(join(import.meta.dirname, "..", "e2e", "projection.json"), "utf8"),
 ) as ProjectionResponse;
-const load = async (): Promise<McpData> => ({ data: fixture, ceiling: cents(3_800_00) });
+const load = async (): Promise<McpData> => ({ data: fixture, ceiling: cents(3_600_00) });
 
 let id = 0;
 /** A 2026-07-28 request: no handshake, the version and method in headers and `_meta`. */
@@ -165,7 +165,7 @@ describe("mcp", () => {
     expect(buy.out.compra.valor_da_parcela).toBe(200);
     const fits = buy.out.ainda_cabem;
     if (fits) expect(fits.depois).toBeCloseTo(fits.antes - 200, 2);
-    expect(buy.out.teto_por_mes).toBe(3800);
+    expect(buy.out.teto_por_mes).toBe(3600);
     expect(buy.out.menor_saldo.com_a_compra.saldo).toBeLessThanOrEqual(
       buy.out.menor_saldo.sem_a_compra.saldo,
     );

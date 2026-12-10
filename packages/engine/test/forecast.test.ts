@@ -292,17 +292,17 @@ describe("Ainda cabem with the Diário previsto", () => {
   it("counts the month's unplanned Pix with the bills under the same ceiling", () => {
     const p = project(ledger("2026-10-01", 92, 0), today, {
       ...settings,
-      cycleBudget: cents(380000),
+      cycleBudget: cents(360000),
       cardsSpent: cents(200000),
       pixSpent: cents(95000),
     });
     expect(p.canSpend).toMatchObject({
       mode: "cards",
-      budget: 380000,
+      budget: 360000,
       accumulated: 295000,
       bills: 200000,
       pix: 95000,
-      left: 85000,
+      left: 65000,
       used: 75,
     });
   });
