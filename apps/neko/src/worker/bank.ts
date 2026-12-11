@@ -409,7 +409,8 @@ export const bankView = (
             moving,
           ),
         })),
-      movements,
+      // A pending debit is already counted above, so its line is not waiting on the bank either.
+      moving,
     ),
     // Faturas shows five months back: their bills keep what the bank had on them.
     checks: billChecks(ledger, cards, lines, today, closed, addDays(today, -160), gaps),

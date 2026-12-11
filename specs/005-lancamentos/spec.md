@@ -135,7 +135,13 @@ com valores diferentes, valor negativo.
      (`queue_decision`, migração 0009); desfazer traz o item de volta.
    - "Saldo bate": o Saldo de ontem contra a soma das contas correntes (sem as de guardar, com as
      Reservas e Cofrinhos de dentro delas), com o banco que não atualizou hoje nomeado. A diferença
-     pode ser lançada como Entrada ou Saída.
+     pode ser lançada como Entrada ou Saída, menos quando é só o banco atrasado: linhas planejadas
+     dos últimos dias que ainda não se moveram e somam a diferença, ou linhas planejadas de hoje
+     que o banco ainda não listou, do lado da diferença (Saídas se o banco tem menos, Entradas se
+     tem mais). Um banco pode tirar um pagamento do saldo antes de listá-lo (o Mercado Pago lista
+     com atraso), e aí o Saldo de ontem não se separa do que saiu hoje. Nesses casos Para lançar
+     diz "Tudo lançado" e "Aluguel (R$ 1.350,00, 10 nov) ainda não aparece no banco.", sem botão;
+     no dia seguinte a conta confere de novo.
    - Banco parado: um banco que o Meu Pluggy não lê há 2 dias ou mais aparece embaixo de Para
      lançar ("Sem atualizar: Inter desde 12 nov"), porque a fila calma pode estar só sem notícia
      dele (`stalledBanks`). Sem aviso no celular: quando ele volta, o que chegar entra na fila e o

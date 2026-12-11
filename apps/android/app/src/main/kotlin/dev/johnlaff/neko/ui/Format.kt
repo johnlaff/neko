@@ -48,10 +48,6 @@ object Format {
 
     fun days(n: Int): String = if (n == 1) "1 dia" else "$n dias"
 
-    /**
-     * Under the Saldo, the planned lines the bank has not moved yet: "Aulas Inglês (R$ 199,00, 29
-     * out) ainda não saiu do banco." Word for word with the site (web/format.ts waitingText).
-     */
     /** Banks Meu Pluggy stopped reading, under Para lançar, word for word with the site (web/format.ts). */
     fun stalledText(stalled: List<StalledBank>): String {
         val names = stalled.map { "${it.label} desde ${shortDate(it.since)}" }
@@ -59,18 +55,14 @@ object Format {
         return "Sem atualizar: $list. O que mudou depois ainda não aparece aqui."
     }
 
+    /**
+     * Under the Saldo, the planned lines the bank does not show yet: "Aulas Inglês (R$ 199,00, 29
+     * out) ainda não aparece no banco." Word for word with the site (web/format.ts waitingText).
+     */
     fun waitingText(waiting: List<SaldoWaiting>): String {
         val names = waiting.map { "${it.description} (${money(it.amount)}, ${shortDate(it.date)})" }
         val list = if (names.size > 1) "${names.dropLast(1).joinToString(", ")} e ${names.last()}" else names.firstOrNull().orEmpty()
-        val out = waiting.all { it.column == "saida" }
-        val into = waiting.all { it.column == "entrada" }
-        val verb = when {
-            waiting.size == 1 -> if (out) "saiu do" else "entrou no"
-            out -> "saíram do"
-            into -> "entraram no"
-            else -> "passaram pelo"
-        }
-        return "$list ainda não $verb banco."
+        return "$list ainda não ${if (waiting.size > 1) "aparecem" else "aparece"} no banco."
     }
 
     private val smallWords = setOf("a", "as", "o", "os", "e", "de", "da", "das", "do", "dos", "em", "na", "no", "para")

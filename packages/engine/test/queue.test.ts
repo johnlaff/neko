@@ -1310,6 +1310,60 @@ describe("saldo bate", () => {
     });
   });
 
+  // Rent, a school Pix and two card bills are due today. The school and one bill are already in
+  // the bank's list; the rent (R$ 0,50 more than planned) and the other bill left an account that
+  // lists a day late, so the balance lost them while the list does not show them yet.
+  const dueToday = ledger("2026-10-01", 30, 300000, {
+    "2026-10-20": {
+      saida: cell(214990, [
+        item(135000, "Aluguel", "contas"),
+        item(28990, "Faculdade", "contas"),
+        item(42000, "Visa", "cartoes"),
+        item(9000, "Banco Lia", "cartoes"),
+      ]),
+    },
+  });
+  const listedToday = [
+    mov(today, -28990, "PIX QR CODE FACULDADE"),
+    mov(today, -9000, "PAGAMENTO FATURA BANCO LIA"),
+  ];
+
+  it("waits on today's planned lines the bank has not listed, which may be the gap", () => {
+    const s = saldoCheck(
+      dueToday,
+      today,
+      [{ ...at(today, 300000 - 37990 - 135050 - 42000), today: cents(-37990) }],
+      listedToday,
+    );
+    expect(s?.diff).toBe(-177050);
+    expect(s?.waiting).toEqual([
+      { date: "2026-10-20", column: "saida", description: "Aluguel", amount: 135000 },
+      { date: "2026-10-20", column: "saida", description: "Fatura Visa", amount: 42000 },
+    ]);
+  });
+
+  it("does not wait on today's lines when they cannot be the gap", () => {
+    // More money in the bank than the sheet: a Saída of today not listed yet does not explain it.
+    expect(
+      saldoCheck(dueToday, today, [{ ...at(today, 310000), today: cents(-37990) }], listedToday)
+        ?.waiting,
+    ).toEqual([]);
+    // All of today's lines listed: the gap is something else.
+    expect(
+      saldoCheck(
+        dueToday,
+        today,
+        [{ ...at(today, 300000 - 214990 - 1000), today: cents(-214990) }],
+        [
+          ...listedToday,
+          mov(today, -135000, "PAGTO BOLETO ALUGUEL"),
+          mov(today, -42000, "PAGAMENTO FATURA VISA"),
+        ],
+      ),
+    ).toMatchObject({ diff: -1000, waiting: [] });
+    expect(saldoCheck(days, today, [at(today, 90000)], [])?.waiting).toEqual([]);
+  });
+
   it("leaves a line older than a week alone: by then the plan did not happen", () => {
     const old = ledger("2026-10-01", 30, 100000, {
       "2026-10-05": { saida: cell(19900, [item(19900, "Aulas Inglês", "contas")]) },

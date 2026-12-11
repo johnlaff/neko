@@ -58,10 +58,6 @@ export const weekday = (iso: string) => WEEKDAYS[new Date(`${iso}T12:00:00Z`).ge
 
 export const days = (n: number) => (n === 1 ? "1 dia" : `${n} dias`);
 
-/**
- * Under the Saldo, the planned lines the bank has not moved yet: "Aulas Inglês (R$ 199,00, 29
- * out) ainda não saiu do banco." The Android app (Format.waitingText) says it the same way.
- */
 /** Banks Meu Pluggy stopped reading, under Para lançar: what they moved since is not there yet. */
 export const stalledText = (stalled: readonly { label: string; since: string }[]) => {
   const names = stalled.map((b) => `${b.label} desde ${shortDate(b.since)}`);
@@ -69,22 +65,15 @@ export const stalledText = (stalled: readonly { label: string; since: string }[]
   return `Sem atualizar: ${list}. O que mudou depois ainda não aparece aqui.`;
 };
 
+/**
+ * Under the Saldo, the planned lines the bank does not show yet: "Aulas Inglês (R$ 199,00, 29 out)
+ * ainda não aparece no banco." Not paid yet, or paid and not listed yet: either way, nothing to
+ * launch. The Android app (Format.waitingText) says it the same way.
+ */
 export const waitingText = (waiting: readonly SaldoWaiting[]) => {
   const names = waiting.map((w) => `${w.description} (${money(w.amount)}, ${shortDate(w.date)})`);
   const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} e ${names.at(-1)}` : names[0];
-  const out = waiting.every((w) => w.column === "saida");
-  const into = waiting.every((w) => w.column === "entrada");
-  const verb =
-    waiting.length === 1
-      ? out
-        ? "saiu do"
-        : "entrou no"
-      : out
-        ? "saíram do"
-        : into
-          ? "entraram no"
-          : "passaram pelo";
-  return `${list ?? ""} ainda não ${verb} banco.`;
+  return `${list ?? ""} ainda não ${waiting.length > 1 ? "aparecem" : "aparece"} no banco.`;
 };
 
 export { bankText };
