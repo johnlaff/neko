@@ -1133,12 +1133,44 @@ export interface SaldoCheck {
   readonly diff: Cents;
   /** Banks not read today, whose balance may be old. */
   readonly stale: readonly string[];
-  /** The lines that are the whole difference, when it is only the bank being late; else none. */
+  /**
+   * The lines that are the whole difference, when it is only the bank being late; or today's
+   * lines the bank has not listed yet, which may be it; else none. Nothing to launch while any.
+   */
   readonly waiting: readonly SaldoWaiting[];
 }
 
 /** How many planned lines are tried together to make up the difference. */
 const WAITING_MAX = 10;
+
+/**
+ * Whether a card's bill the sheet plans is paid: bill payments never pair with a sheet line, so it
+ * is paid when a debit within MATCH_DAYS is its amount, or all that day's bills in one go.
+ */
+const billPaidBy =
+  (ledger: Ledger, moved: readonly BankMovement[]) =>
+  (l: SheetLine): boolean => {
+    const day = ledger.find((r) => r.date === l.date)?.saida.items ?? [];
+    const allBills = cents(
+      -add(ZERO, ...day.filter((i) => isCardSection(i.section)).map((i) => i.amount)),
+    );
+    return moved.some(
+      (m) =>
+        m.amount < 0 &&
+        Math.abs(diffDays(l.date, m.date)) <= MATCH_DAYS &&
+        (m.amount === l.amount || m.amount === allBills),
+    );
+  };
+
+const asWaiting = (l: SheetLine): SaldoWaiting => ({
+  date: l.date,
+  column: l.column === "entrada" ? "entrada" : "saida",
+  description:
+    isCardSection(l.section) && !/^fatura\b/i.test(l.description)
+      ? `Fatura ${l.description}`
+      : l.description,
+  amount: cents(Math.abs(l.amount)),
+});
 
 /**
  * Planned lines of the last MATCH_DAYS days up to `date` that no movement stands for yet, whose
@@ -1157,20 +1189,8 @@ const waitingLines = (
   // What the bank moved after `date` was still in the account then: a class paid today was
   // waiting yesterday.
   const moved = movements.filter((m) => diffDays(m.date, date) >= 0);
-  // Bill payments never pair with a sheet line, so a card's bill stays free once paid too: it is
-  // paid when a debit within MATCH_DAYS is its amount, or all that day's bills in one go.
-  const billPaid = (l: SheetLine) => {
-    const day = ledger.find((r) => r.date === l.date)?.saida.items ?? [];
-    const allBills = cents(
-      -add(ZERO, ...day.filter((i) => isCardSection(i.section)).map((i) => i.amount)),
-    );
-    return moved.some(
-      (m) =>
-        m.amount < 0 &&
-        Math.abs(diffDays(l.date, m.date)) <= MATCH_DAYS &&
-        (m.amount === l.amount || m.amount === allBills),
-    );
-  };
+  // A card's bill stays free once paid too.
+  const billPaid = billPaidBy(ledger, moved);
   const lines = matchMovements(ledger, moved, today)
     .free.filter(
       (l) =>
@@ -1188,18 +1208,35 @@ const waitingLines = (
   for (const mask of masks) {
     const pick = lines.filter((_, i) => mask & (1 << i));
     // A Saída the bank has not paid yet leaves more in the bank than the sheet says.
-    if (pick.reduce((s, l) => s - l.amount, 0) === diff)
-      return pick.map((l) => ({
-        date: l.date,
-        column: l.column === "entrada" ? "entrada" : "saida",
-        description:
-          isCardSection(l.section) && !/^fatura\b/i.test(l.description)
-            ? `Fatura ${l.description}`
-            : l.description,
-        amount: cents(Math.abs(l.amount)),
-      }));
+    if (pick.reduce((s, l) => s - l.amount, 0) === diff) return pick.map(asWaiting);
   }
   return [];
+};
+
+/**
+ * Today's planned lines that no movement stands for yet, on the side of the difference (Saídas
+ * when the bank has less, Entradas when it has more). A bank can take a payment off the balance
+ * hours or days before it lists it (Mercado Pago lists late), and then yesterday's Saldo cannot be
+ * told apart from today's payments: the gap waits for tomorrow's check instead of being launched.
+ */
+const todayLines = (
+  ledger: Ledger,
+  movements: readonly BankMovement[],
+  today: LocalDate,
+  diff: Cents,
+): SaldoWaiting[] => {
+  if (diff === 0) return [];
+  const billPaid = billPaidBy(ledger, movements);
+  return matchMovements(ledger, movements, today)
+    .free.filter(
+      (l) =>
+        l.date === today &&
+        l.column === (diff < 0 ? "saida" : "entrada") &&
+        l.section !== "reserva" &&
+        !(isCardSection(l.section) && billPaid(l)),
+    )
+    .slice(-WAITING_MAX)
+    .map(asWaiting);
 };
 
 export const saldoCheck = (
@@ -1219,12 +1256,13 @@ export const saldoCheck = (
   if (sheet === null || sheet === undefined || balances.length === 0) return null;
   const bank = add(ZERO, ...balances.map((b) => sub(b.balance, b.today ?? ZERO)));
   const diff = sub(bank, sheet);
+  const late = waitingLines(ledger, movements, today, date, diff);
   return {
     date,
     sheet,
     bank,
     diff,
     stale: [...new Set(balances.filter((b) => b.readOn !== today).map((b) => b.label))],
-    waiting: waitingLines(ledger, movements, today, date, diff),
+    waiting: late.length > 0 ? late : todayLines(ledger, movements, today, diff),
   };
 };
