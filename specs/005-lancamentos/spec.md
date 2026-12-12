@@ -141,7 +141,11 @@ com valores diferentes, valor negativo.
      tem mais). Um banco pode tirar um pagamento do saldo antes de listá-lo (o Mercado Pago lista
      com atraso), e aí o Saldo de ontem não se separa do que saiu hoje. Nesses casos Para lançar
      diz "Tudo lançado" e "Aluguel (R$ 1.350,00, 10 nov) ainda não aparece no banco.", sem botão;
-     no dia seguinte a conta confere de novo.
+     no dia seguinte a conta confere de novo. Um débito pendente conta como já saído do saldo,
+     menos a fatura do cartão pendente no dia (o banco agenda o débito automático de manhã e tira
+     à noite). Um débito automático de conta (luz, seguro) faz o mesmo e às vezes só sai no dia
+     útil seguinte: quando débitos pendentes da última semana somam a diferença inteira, o saldo
+     ainda os tem, e eles contam como saídos (bate com o banco, sem botão).
    - Banco parado: um banco que o Meu Pluggy não lê há 2 dias ou mais aparece embaixo de Para
      lançar ("Sem atualizar: Inter desde 12 nov"), porque a fila calma pode estar só sem notícia
      dele (`stalledBanks`). Sem aviso no celular: quando ele volta, o que chegar entra na fila e o
