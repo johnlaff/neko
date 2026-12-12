@@ -3,6 +3,8 @@ import {
   type BankMovement,
   billChecks,
   type ClosedBill,
+  isAutoInvest,
+  isBillPayment,
   linesBehind,
   MATCH_DAYS,
   matchMovements,
@@ -1143,6 +1145,42 @@ export interface SaldoCheck {
 /** How many planned lines are tried together to make up the difference. */
 const WAITING_MAX = 10;
 
+/** The fewest of `xs` whose values add up to `target`, else none. */
+const fewestMaking = <T>(xs: readonly T[], value: (x: T) => number, target: number): T[] => {
+  const bits = (n: number) => n.toString(2).replaceAll("0", "").length;
+  const masks = Array.from({ length: 2 ** xs.length - 1 }, (_, i) => i + 1).sort(
+    (a, b) => bits(a) - bits(b) || a - b,
+  );
+  for (const mask of masks) {
+    const pick = xs.filter((_, i) => mask & (1 << i));
+    if (pick.reduce((s, x) => s + value(x), 0) === target) return pick;
+  }
+  return [];
+};
+
+/**
+ * Debits the bank lists as pending that the bank figure takes as gone (today's ones are in the
+ * day's moves) while the balance may still hold them: an automatic debit, such as the power bill
+ * or an insurance, is listed in the morning and taken at night or on the next working day. When
+ * some of them make up the whole gap, the balance still has them: their sum, to count them gone.
+ * Today's card bill is not one, since the day's moves already leave it in the account.
+ */
+const heldPending = (movements: readonly BankMovement[], today: LocalDate, diff: Cents): Cents => {
+  if (diff === 0) return ZERO;
+  const pending = movements
+    .filter(
+      (m) =>
+        m.pending &&
+        m.amount < 0 &&
+        diffDays(m.date, today) >= 0 &&
+        diffDays(m.date, today) < MATCH_DAYS &&
+        !isAutoInvest(m.description) &&
+        !(m.date === today && isBillPayment(m.description)),
+    )
+    .slice(-WAITING_MAX);
+  return add(ZERO, ...fewestMaking(pending, (m) => m.amount, -diff).map((m) => m.amount));
+};
+
 /**
  * Whether a card's bill the sheet plans is paid: bill payments never pair with a sheet line, so it
  * is paid when a debit within MATCH_DAYS is its amount, or all that day's bills in one go.
@@ -1201,16 +1239,8 @@ const waitingLines = (
         diffDays(l.date, date) < MATCH_DAYS,
     )
     .slice(-WAITING_MAX);
-  const bits = (n: number) => n.toString(2).replaceAll("0", "").length;
-  const masks = Array.from({ length: 2 ** lines.length - 1 }, (_, i) => i + 1).sort(
-    (a, b) => bits(a) - bits(b) || a - b,
-  );
-  for (const mask of masks) {
-    const pick = lines.filter((_, i) => mask & (1 << i));
-    // A Saída the bank has not paid yet leaves more in the bank than the sheet says.
-    if (pick.reduce((s, l) => s - l.amount, 0) === diff) return pick.map(asWaiting);
-  }
-  return [];
+  // A Saída the bank has not paid yet leaves more in the bank than the sheet says.
+  return fewestMaking(lines, (l) => -l.amount, diff).map(asWaiting);
 };
 
 /**
@@ -1254,7 +1284,8 @@ export const saldoCheck = (
   const date = addDays(today, -1);
   const sheet = ledger.find((r) => r.date === date)?.saldo;
   if (sheet === null || sheet === undefined || balances.length === 0) return null;
-  const bank = add(ZERO, ...balances.map((b) => sub(b.balance, b.today ?? ZERO)));
+  const listed = add(ZERO, ...balances.map((b) => sub(b.balance, b.today ?? ZERO)));
+  const bank = add(listed, heldPending(movements, today, sub(listed, sheet)));
   const diff = sub(bank, sheet);
   const late = waitingLines(ledger, movements, today, date, diff);
   return {

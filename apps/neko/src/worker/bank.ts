@@ -409,7 +409,9 @@ export const bankView = (
             moving,
           ),
         })),
-      // A pending debit is already counted above, so its line is not waiting on the bank either.
+      // A pending debit is already counted above, so its line is not waiting on the bank either;
+      // one the balance still holds (an automatic debit taken at night) counts as gone when it
+      // is the whole gap.
       moving,
     ),
     // Faturas shows five months back: their bills keep what the bank had on them.

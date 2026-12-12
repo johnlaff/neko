@@ -1364,6 +1364,50 @@ describe("saldo bate", () => {
     expect(saldoCheck(days, today, [at(today, 90000)], [])?.waiting).toEqual([]);
   });
 
+  // The power bill is paid by automatic debit: the bank lists it as pending in the morning and
+  // takes the money only at night, or on the next working day.
+  const autoDebit = ledger("2026-10-01", 30, 100000, {
+    "2026-10-20": { saida: cell(21304, [item(21304, "Eletricidade", "contas")]) },
+  });
+  const power = mov(today, -21304, "CONTA DE LUZ - CEMIG", { pending: true });
+
+  it("takes a pending debit the balance still holds as gone, when it is the whole gap", () => {
+    // Listed today, so taken off with today's moves, while the balance still has it.
+    expect(
+      saldoCheck(autoDebit, today, [{ ...at(today, 100000), today: cents(-21304) }], [power]),
+    ).toMatchObject({ sheet: 100000, bank: 100000, diff: 0, waiting: [] });
+    // Still pending the next day: the sheet took it yesterday, the balance has not yet.
+    const next = d("2026-10-21");
+    expect(saldoCheck(autoDebit, next, [at(next, 100000)], [power])).toMatchObject({
+      sheet: 78696,
+      bank: 78696,
+      diff: 0,
+    });
+  });
+
+  it("keeps the gap when the pending debit already left the balance or is not the gap", () => {
+    // Already off the balance, as a loan parcel is: the figures agree as they are.
+    expect(
+      saldoCheck(autoDebit, today, [{ ...at(today, 78696), today: cents(-21304) }], [power]),
+    ).toMatchObject({ bank: 100000, diff: 0 });
+    // R$ 100 more than the bill: something else.
+    expect(
+      saldoCheck(autoDebit, today, [{ ...at(today, 110000), today: cents(-21304) }], [power])?.diff,
+    ).toBe(31304);
+    // Confirmed, it is in today's moves and off the balance: the gap is not it.
+    expect(
+      saldoCheck(
+        autoDebit,
+        today,
+        [{ ...at(today, 100000), today: cents(-21304) }],
+        [{ ...power, pending: false }],
+      )?.diff,
+    ).toBe(21304);
+    // Today's pending card bill stays in the balance already (movedToday): never taken twice.
+    const bill = mov(today, -21304, "PAGAMENTO FATURA VISA", { pending: true });
+    expect(saldoCheck(days, today, [at(today, 121304)], [bill])?.diff).toBe(21304);
+  });
+
   it("leaves a line older than a week alone: by then the plan did not happen", () => {
     const old = ledger("2026-10-01", 30, 100000, {
       "2026-10-05": { saida: cell(19900, [item(19900, "Aulas Inglês", "contas")]) },
