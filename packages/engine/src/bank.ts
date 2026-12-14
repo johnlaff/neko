@@ -434,6 +434,8 @@ export interface Matching {
   readonly free: readonly SheetLine[];
   /** Money moved between two linked accounts: what left one and came into the other. */
   readonly transfers: readonly { readonly out: BankMovement; readonly in: BankMovement }[];
+  /** Every movement that only moved the owner's money: between his accounts or inside one. */
+  readonly inner: ReadonlySet<BankMovement>;
 }
 
 /**
@@ -468,6 +470,19 @@ const sameMove = (a: string, b: string): boolean => {
   return x === y || x.startsWith(`${y} `) || y.startsWith(`${x} `);
 };
 
+/** The Cofrinho money came out of, as Mercado Pago writes it ("Dinheiro retirado Cofrinho X"). */
+const withdrawnFrom = (description: string): string | null =>
+  /^dinheiro retirado\s+(\S.*)$/i.exec(description.trim())?.[1]?.trim() ?? null;
+
+/** What left the Cofrinho, as Mercado Pago lists it when it keeps part of it at the withdrawal. */
+const RELEASE = /^libera[cç][aã]o de dinheiro$/i;
+
+/**
+ * At most what the bank can keep of a Cofrinho withdrawal: income tax is 22,5% at most, and only
+ * of the yield, which is part of what left.
+ */
+const KEPT_MAX = 0.225;
+
 /** Who a movement is with: the person of a Pix however each bank writes it, else its text. */
 export const originOf = (description: string): string =>
   self(description) ?? originKey(description);
@@ -479,7 +494,8 @@ export const originOf = (description: string): string =>
  * moved between two linked accounts (the same amount out of one and into another within
  * TRANSFER_DAYS, or both sides with the same text in one account), any Pix to or from the name
  * seen on both sides of such a move, the account's automatic investment, card bill payments and
- * the bank giving one back never reach the sheet as such, so they are left out.
+ * the bank giving one back never reach the sheet as such, so they are left out. A Cofrinho
+ * withdrawal the bank kept part of is one such move, plus what it kept, which is a movement.
  */
 export const matchMovements = (
   ledger: Ledger,
@@ -519,6 +535,32 @@ export const matchMovements = (
     const who = self(m.description);
     if (who !== null && who === self(other.description)) own.add(who);
   }
+  // Money taken out of a Cofrinho can come a little short: Mercado Pago lists what left it
+  // ("Liberação de dinheiro") and, apart, the smaller sum that reached the account ("Dinheiro
+  // retirado Cofrinho X"). Both are one move inside the account; only what the bank kept is gone.
+  const kept: BankMovement[] = [];
+  for (const m of movements) {
+    const pot = withdrawnFrom(m.description);
+    if (m.amount <= 0 || moved.has(m) || pot === null) continue;
+    const out = outs.find(
+      (o) =>
+        !moved.has(o) &&
+        o.account === m.account &&
+        RELEASE.test(o.description.trim()) &&
+        -o.amount >= m.amount &&
+        m.amount >= -o.amount * (1 - KEPT_MAX) &&
+        Math.abs(diffDays(o.date, m.date)) <= TRANSFER_DAYS,
+    );
+    if (!out) continue;
+    moved.add(m);
+    moved.add(out);
+    if (out.amount + m.amount < 0)
+      kept.push({
+        ...out,
+        amount: cents(out.amount + m.amount),
+        description: `Desconto resgate ${pot}`,
+      });
+  }
   // A Pix to oneself in two parts and one back for the sum (or the other way round): the same
   // person on all three sides, within TRANSFER_DAYS, adding up to nothing.
   for (const m of movements) {
@@ -550,7 +592,7 @@ export const matchMovements = (
     const who = self(m.description);
     if (who !== null && own.has(who)) moved.add(m);
   }
-  const open = movements.filter(
+  const open = [...movements, ...kept].filter(
     (m) =>
       diffDays(m.date, today) >= 0 &&
       m.amount !== 0 &&
@@ -602,6 +644,7 @@ export const matchMovements = (
     pairs,
     free: pool.filter((p) => !p.used).map((p) => p.line),
     transfers,
+    inner: moved,
   };
 };
 
