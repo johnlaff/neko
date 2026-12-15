@@ -149,19 +149,22 @@ export const beginSignIn = async (
   // nextjs-auth0 added a 308 from /api/auth/login to /auth/login), the page at the end does not.
   let at: string | null = `${SITE}/api/auth/login`;
   let page: URL | null = null;
-  let last = "no answer";
-  for (let hop = 0; at && hop < 6; hop++) {
+  // Where each hop went, host and path only (never the query, which carries codes and state).
+  const trail: string[] = [];
+  for (let hop = 0; at && hop < 8; hop++) {
     const u = new URL(at);
     if (isSignInPage(u)) {
       page = u;
       break;
     }
     const res = await visit(f, jar, at);
-    last = `${res.status} at ${u.host}${u.pathname}`;
+    trail.push(`${res.status} ${u.host}${u.pathname}`);
     at = next(res, at);
   }
   const state = page?.searchParams.get("state");
-  if (!page || !state) throw new Error(`meu pluggy: no sign-in page (${last})`);
+  if (!page || !state) {
+    throw new Error(`meu pluggy: no sign-in page (${trail.join(" > ") || "no answer"})`);
+  }
   await db
     .prepare(
       `INSERT INTO meu_pluggy (id, pending, pending_state, pending_at) VALUES (1, ?, ?, ?)
