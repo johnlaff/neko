@@ -249,6 +249,8 @@ const NAMED_SHARE = 0.5;
  * payday and paid by Pix the next week. Past half a month it is more likely the next one.
  */
 const LATE_NAMED_DAYS = 15;
+/** How long after its due day a payback someone still owes is what their Pix pays first. */
+const LATE_PAYBACK_DAYS = 31;
 
 /** A name fit for a note line: one line, no leading "R$", not too long. */
 const lineName = (description: string): string => {
@@ -472,9 +474,26 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
       .filter((w) => w.length >= 3);
     return (party(m.description) ?? "").split(" ").some((p) => words.some((w) => p.startsWith(w)));
   };
-  // The next paybacks still planned after the money came, on the first day with any: what an
-  // early Pix pays part of. Two on that day (her card and a purchase of hers) are the owner's pick.
-  const paybacksAhead = (m: BankMovement) => {
+  // Money from the person who pays that payback: whoever paid that card back before, or a name
+  // like the card's. Never the owner's own money (a piggy bank, a salary).
+  const fromPayer = (l: SheetLine, m: BankMovement) =>
+    paysBack.has(originOf(m.description)) || looksLike(l.description, m);
+  // What a Pix of theirs pays: a payback of theirs still open from a past due day comes first (she
+  // pays late), else the next ones planned after the money came, on the first day with any (an
+  // early Pix pays part of it). Two on that day (her card and a purchase of hers) are the owner's
+  // pick.
+  const paybacksFor = (m: BankMovement) => {
+    const late = matching.free
+      .filter(
+        (l) =>
+          isPayback(l) &&
+          l.date <= m.date &&
+          diffDays(l.date, m.date) <= LATE_PAYBACK_DAYS &&
+          isCardDue(l) &&
+          fromPayer(l, m),
+      )
+      .sort((a, b) => a.date.localeCompare(b.date));
+    if (late.length > 0) return { late: true, lines: late.filter((l) => l.date === late[0]?.date) };
     const ahead = matching.free
       .filter(
         (l) =>
@@ -482,10 +501,10 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
           l.date > m.date &&
           l.amount >= m.amount &&
           isCardDue(l) &&
-          (paysBack.has(originOf(m.description)) || looksLike(l.description, m)),
+          fromPayer(l, m),
       )
       .sort((a, b) => a.date.localeCompare(b.date));
-    return ahead.filter((l) => l.date === ahead[0]?.date);
+    return { late: false, lines: ahead.filter((l) => l.date === ahead[0]?.date) };
   };
   const isCardDue = (l: SheetLine) =>
     !others.has(normalizeName(l.description)) ||
@@ -567,6 +586,7 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
             !f.used &&
             f.l.column === "entrada" &&
             !othersPay(f.l, m) &&
+            (!isPayback(f.l) || fromPayer(f.l, m)) &&
             Math.abs(diffDays(f.l.date, m.date)) <= 7 &&
             near(planned(f).net, m.amount),
         )
@@ -618,7 +638,8 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
         continue;
       }
       const plain = newDraft(m, "entrada", nameOf(m));
-      const backs = party(m.description) === null ? [] : paybacksAhead(m);
+      const { late, lines: backs } =
+        party(m.description) === null ? { late: false, lines: [] } : paybacksFor(m);
       push({
         key,
         kind: "entrada",
@@ -628,7 +649,12 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
           backs.length > 0
             ? [
                 ...backs.map((back) => ({
-                  label: backs.length > 1 ? back.description : "Reembolso adiantado",
+                  label:
+                    backs.length > 1
+                      ? back.description
+                      : late
+                        ? "Reembolso atrasado"
+                        : "Reembolso adiantado",
                   draft: {
                     type: "advance" as const,
                     amount: cents(m.amount),

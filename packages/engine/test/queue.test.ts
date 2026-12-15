@@ -997,6 +997,45 @@ describe("Para lançar: someone paying a card back bit by bit", () => {
     ]);
   });
 
+  it("takes her late Pix as the payback she still owes, not as next month's", () => {
+    // October's payback was planned on its due day and never came; she pays it after.
+    const days = plan({
+      "2026-10-12": {
+        saida: cell(50000, [item(50000, "Banco Lia")]),
+        entrada: cell(50000, [item(50000, "Banco Lia", null)]),
+      },
+      "2026-10-05": { entrada: cell(10000, [item(10000, "Banco Lia", null)]) },
+    });
+    const [i] = queue({
+      ledger: days,
+      movements: [fromGio("2026-10-05", 10000), fromGio("2026-10-15", 80000)],
+    });
+    expect(i?.options[0]).toEqual({
+      label: "Reembolso atrasado",
+      draft: {
+        type: "advance",
+        amount: 80000,
+        date: "2026-10-15",
+        description: "Banco Lia",
+        payback: { ...payback, date: "2026-10-12", amount: 50000 },
+      },
+    });
+  });
+
+  it("never takes the owner's own money for her payback", () => {
+    const days = plan({
+      "2026-10-12": {
+        saida: cell(50000, [item(50000, "Banco Lia")]),
+        entrada: cell(50000, [item(50000, "Banco Lia", null)]),
+      },
+    });
+    const [i] = queue({
+      ledger: days,
+      movements: [mov("2026-10-14", 51000, "Dinheiro retirado Cofrinho Mercado Livre")],
+    });
+    expect(i?.options.map((o) => o.draft?.type)).toEqual(["new"]);
+  });
+
   it("leaves someone else's Pix, or one bigger than the payback ahead, as a plain Entrada", () => {
     const other = mov("2026-10-18", 60000, "PIX RECEBIDO - REM: Maria Exemplo Silva 18/10");
     for (const m of [other, fromGio("2026-10-18", 250000)]) {
