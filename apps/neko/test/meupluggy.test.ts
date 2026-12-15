@@ -163,7 +163,7 @@ describe("Meu Pluggy sign-in", () => {
     const db = sqliteD1();
     const f = (async () => new Response(null, { status: 404 })) as unknown as typeof fetch;
     await expect(beginSignIn(db as never, env, f, NOW)).rejects.toThrow(
-      "meu pluggy: no sign-in page (404 at meu.pluggy.ai/api/auth/login)",
+      "meu pluggy: no sign-in page (404 meu.pluggy.ai/api/auth/login)",
     );
   });
 
