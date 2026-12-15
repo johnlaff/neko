@@ -1,13 +1,11 @@
 package dev.johnlaff.neko.ui
 
-import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.net.toUri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
@@ -129,6 +127,8 @@ interface Launcher {
     suspend fun refreshBanks(): Banks = Banks.Failed
     /** Meu Pluggy's login page, for Entrar when Neko has no session there. */
     suspend fun meuPluggySignIn(): String? = null
+    /** Hands Neko the cookies the sign-in ended with; true once Neko keeps them. */
+    suspend fun meuPluggySession(cookie: String): Boolean = false
     suspend fun undo(id: String): Boolean
     suspend fun ignore(key: String)
     suspend fun account(account: String, use: String)
@@ -794,24 +794,31 @@ private fun Saldo(s: SaldoView, v: TodayView, launcher: Launcher?, onLaunched: (
 /**
  * How fresh the bank numbers are, and Atualizar: Meu Pluggy reads every bank now (about half a
  * minute) and the screen shows the news (web Refresh). With no session there, Entrar opens Meu
- * Pluggy's login, where the owner asks for the e-mailed link; the Gmail filter brings it to Neko.
+ * Pluggy's login in the app (MeuPluggyLogin), and the session it ends with goes to Neko.
  */
 @Composable
 private fun Refresh(syncedAt: String?, launcher: Launcher?) {
     val l = LocalLedger.current
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var reading by remember { mutableStateOf(false) }
     var answer by remember { mutableStateOf<Banks?>(null) }
     var opening by remember { mutableStateOf(false) }
     var openFailed by remember { mutableStateOf(false) }
-    var asked by remember { mutableStateOf(false) }
-    val needsSignIn = answer == Banks.SignIn && !asked
+    var signInUrl by remember { mutableStateOf<String?>(null) }
+    var signedIn by remember { mutableStateOf<Boolean?>(null) }
+    val needsSignIn = answer == Banks.SignIn && signedIn != true
+    val url = signInUrl
+    if (url != null && launcher != null) MeuPluggyLogin(url, keep = { launcher.meuPluggySession(it) }) { kept ->
+        signInUrl = null
+        if (kept != null) signedIn = kept
+        if (kept == true) answer = null
+    }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             when {
                 reading -> "Atualizando os bancos…"
-                asked -> "Peça o link por e-mail no Meu Pluggy. O Neko entra sozinho quando ele chegar."
+                signedIn == true -> "Pronto, o Neko entrou no Meu Pluggy. Os bancos já estão sendo lidos."
+                signedIn == false -> "O Meu Pluggy não confirmou a entrada. Tente Entrar de novo."
                 openFailed -> "Não consegui abrir o Meu Pluggy. Tente mais tarde."
                 needsSignIn -> "Para atualizar os bancos na hora, entre no Meu Pluggy."
                 answer == Banks.Failed -> "Algum banco não respondeu. Tente mais tarde."
@@ -820,17 +827,15 @@ private fun Refresh(syncedAt: String?, launcher: Launcher?) {
             },
             Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, color = l.faint, style = MaterialTheme.typography.bodySmall,
         )
-        if (launcher == null || asked) return@Row
+        if (launcher == null) return@Row
         if (needsSignIn) Row(
             Modifier
                 .clickable(enabled = !opening, onClickLabel = "abrir o Meu Pluggy", role = Role.Button) {
                     opening = true
                     scope.launch {
-                        val url = runCatching { launcher.meuPluggySignIn() }.getOrNull()
-                        val opened = url != null &&
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }.isSuccess
-                        asked = opened
-                        openFailed = !opened
+                        signInUrl = runCatching { launcher.meuPluggySignIn() }.getOrNull()
+                        openFailed = signInUrl == null
+                        signedIn = null
                         opening = false
                     }
                 }

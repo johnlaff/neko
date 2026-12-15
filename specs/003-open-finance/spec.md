@@ -44,16 +44,19 @@ de saldo, fatura e projeção continuam vindo só da planilha.
   o webhook 3 vezes. O payload do webhook nunca é confiado: ele só diz "olhe o item X", e o Worker
   busca os dados na API da Pluggy. O Meu Pluggy atualiza uma vez por dia sozinho, e a API recusa
   atualizar os itens que o Neko lê (400 "MeuPluggy item cant be updated").
-- **Atualizar na hora (não oficial, 2026-11):** só o site meu.pluggy.ai, com alguém logado, pede a
+- **Atualizar na hora (não oficial, 2026-11):** só o site do Meu Pluggy, com alguém logado, pede a
   leitura dos bancos agora (botão Atualizar: `connect-token` e `PATCH` no item original). O Neko
   guarda a sessão do dono lá, cifrada no D1 com chave derivada de `SESSION_SECRET` (`meu_pluggy`),
-  e a usa às 06:00, às 21:00 e no Atualizar de Para lançar, o que a mantém viva. Entrar de novo: o
-  Neko começa o login, o dono pede o link por e-mail na página que o Neko abre (o login pede captcha
-  a servidores, então essa parte é do navegador dele), um filtro do Gmail encaminha o e-mail para
-  fatura@ e o Worker abre o link com os cookies que guardou. Sem sessão, tudo segue como antes.
-  O Worker segue os redirecionamentos até a página de login do Auth0, quantos forem: em 15/12/2026
-  o meu.pluggy.ai passou ao nextjs-auth0 v4 (um 308 de `/api/auth/login` para `/auth/login` e o
-  cookie `__session` no lugar de `appSession`), e o Neko aceita os dois formatos.
+  e a usa às 06:00, às 21:00 e no Atualizar de Para lançar, o que a mantém viva. Sem sessão, tudo
+  segue como antes.
+- **Entrar no Meu Pluggy (2026-12):** em 15/12/2026 o Meu Pluggy virou o Pluggy Passport
+  (`passport.pluggy.ai`, mesma API `/api/me`, `/api/my/items`, `/api/connect-token`) e o login
+  passou ao WorkOS AuthKit: e-mail e código, com verificação de robô que só um navegador de verdade
+  passa. O link mágico por e-mail e o filtro do Gmail para `fatura@` deixaram de valer. Agora o app
+  Android abre o login do Passport num WebView; quando o WebView volta ao `passport.pluggy.ai`, o
+  app manda ao Worker os cookies (`POST /api/banks/meu-pluggy/session`), o Worker só os guarda se
+  `/api/me` responder com eles, e o app os apaga do WebView para os dois não renovarem a mesma
+  sessão. Na web, uma aba não consegue entregar os cookies, então o site pede para entrar pelo app.
 - **Pluggy fora do ar (2026-11):** uma resposta 5xx da Pluggy ou do meu.pluggy.ai é queda
   passageira, não defeito: o banco fica com a última leitura, Ajustes mostra que ele está atrasado,
   a próxima leitura tenta de novo e nada vai ao Sentry. Qualquer outra recusa, ou resposta fora do
