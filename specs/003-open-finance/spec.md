@@ -51,6 +51,9 @@ de saldo, fatura e projeção continuam vindo só da planilha.
   Neko começa o login, o dono pede o link por e-mail na página que o Neko abre (o login pede captcha
   a servidores, então essa parte é do navegador dele), um filtro do Gmail encaminha o e-mail para
   fatura@ e o Worker abre o link com os cookies que guardou. Sem sessão, tudo segue como antes.
+  O Worker segue os redirecionamentos até a página de login do Auth0, quantos forem: em 15/12/2026
+  o meu.pluggy.ai passou ao nextjs-auth0 v4 (um 308 de `/api/auth/login` para `/auth/login` e o
+  cookie `__session` no lugar de `appSession`), e o Neko aceita os dois formatos.
 - **Pluggy fora do ar (2026-11):** uma resposta 5xx da Pluggy ou do meu.pluggy.ai é queda
   passageira, não defeito: o banco fica com a última leitura, Ajustes mostra que ele está atrasado,
   a próxima leitura tenta de novo e nada vai ao Sentry. Qualquer outra recusa, ou resposta fora do

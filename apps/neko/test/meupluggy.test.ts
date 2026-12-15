@@ -24,7 +24,9 @@ const LINK = `https://my-pluggy.us.auth0.com/passwordless/verify_redirect?scope=
  * meu.pluggy.ai, its Auth0 and Pluggy's API, as the owner's HAR showed them: cookies set by
  * redirects, a session the site renews on every answer, and banks that take a moment to update.
  */
-const fakeSite = (opts: { session?: string; expired?: boolean; itemsStatus?: number } = {}) => {
+const fakeSite = (
+  opts: { session?: string; expired?: boolean; itemsStatus?: number; v4?: boolean } = {},
+) => {
   const calls: string[] = [];
   const updating = new Map<string, number>();
   const f = (async (input: string | URL | Request, init?: RequestInit) => {
@@ -37,12 +39,26 @@ const fakeSite = (opts: { session?: string; expired?: boolean; itemsStatus?: num
       const h = new Headers(extra);
       return new Response(body === undefined ? null : JSON.stringify(body), { status, headers: h });
     };
-    const go = (location: string, cookies: string[] = []) => {
+    const go = (location: string, cookies: string[] = [], status = 302) => {
       const h = new Headers({ location });
       for (const c of cookies) h.append("set-cookie", c);
-      return new Response(null, { status: 302, headers: h });
+      return new Response(null, { status, headers: h });
     };
     const path = `${url.host}${url.pathname}`;
+    // nextjs-auth0 v4, as meu.pluggy.ai answered from 15/12/2026: /auth/*, __txn_ and __session.
+    if (opts.v4) {
+      if (path === "meu.pluggy.ai/api/auth/login") return go("/auth/login", [], 308);
+      if (path === "meu.pluggy.ai/auth/login")
+        return go("https://my-pluggy.us.auth0.com/authorize?client_id=c", [
+          `__txn_${STATE}=transacao-app; Path=/; HttpOnly`,
+        ]);
+      if (path === "my-pluggy.us.auth0.com/authorize/resume")
+        return go(`https://meu.pluggy.ai/auth/callback?code=c&state=${STATE}`);
+      if (path === "meu.pluggy.ai/auth/callback")
+        return cookie.includes(`__txn_${STATE}=transacao-app`)
+          ? go("/overview", [`__txn_${STATE}=; Max-Age=0; Path=/`, "__session=sessao-v4; Path=/"])
+          : answer(400);
+    }
     if (path === "meu.pluggy.ai/api/auth/login")
       return go("https://my-pluggy.us.auth0.com/authorize?client_id=c", [
         "auth_verification=verificador; Path=/; HttpOnly",
@@ -132,6 +148,23 @@ describe("Meu Pluggy sign-in", () => {
     expect(await unseal(SECRET, row.session ?? "")).toEqual({ appSession: "sessao-1" });
     // The session came at the callback: the page after it is not fetched.
     expect(site.calls.some((c) => c.includes("/overview"))).toBe(false);
+  });
+
+  it("follows the extra redirect and the new cookie names of nextjs-auth0 v4", async () => {
+    const db = sqliteD1();
+    const site = fakeSite({ v4: true });
+    const page = await beginSignIn(db as never, env, site.f, NOW);
+    expect(page).toBe(`https://my-pluggy.us.auth0.com/login?state=${STATE}&client=c`);
+    expect(await finishSignIn(db as never, env, site.f, LINK, NOW)).toBe(true);
+    expect(await unseal(SECRET, stored(db).session ?? "")).toEqual({ __session: "sessao-v4" });
+  });
+
+  it("says where the sign-in stopped when no Auth0 page comes", async () => {
+    const db = sqliteD1();
+    const f = (async () => new Response(null, { status: 404 })) as unknown as typeof fetch;
+    await expect(beginSignIn(db as never, env, f, NOW)).rejects.toThrow(
+      "meu pluggy: no sign-in page (404 at meu.pluggy.ai/api/auth/login)",
+    );
   });
 
   it("opens no link of another sign-in, nor one that came too late", async () => {
