@@ -69,9 +69,16 @@ const next = (res: Response, from: string): string | null => {
     : null;
 };
 
-/** nextjs-auth0 names its cookie appSession, and splits a big one into appSession.0, .1… */
+/**
+ * nextjs-auth0 v3 names its cookie appSession (split into appSession.0, .1…); v4, which Meu Pluggy
+ * moved to on 15/12/2026, names it __session (split into __session__0, __1…).
+ */
 const hasSession = (cookies: Record<string, string> | undefined) =>
-  Object.keys(cookies ?? {}).some((name) => /^appSession(\.\d+)?$/.test(name));
+  Object.keys(cookies ?? {}).some((name) => /^(appSession(\.\d+)?|__session(__\d+)?)$/.test(name));
+
+/** Auth0's sign-in page: /login on the classic page, /u/login on the Universal one. */
+const isSignInPage = (u: URL) =>
+  u.host === AUTH0 && (u.pathname === "/login" || u.pathname === "/u/login");
 
 /** AES-GCM under a key derived from SESSION_SECRET: the cookies are a login, never kept plain. */
 const key = async (secret: string) =>
@@ -138,13 +145,23 @@ export const beginSignIn = async (
   now = new Date(),
 ): Promise<string> => {
   const jar: Jar = {};
-  const start = `${SITE}/api/auth/login`;
-  const authorize = next(await visit(f, jar, start), start);
-  const login = authorize ? next(await visit(f, jar, authorize), authorize) : null;
-  const page = login ? new URL(login) : null;
+  // Follows the redirects as a browser does, up to Auth0's page: their number changes (v4 of
+  // nextjs-auth0 added a 308 from /api/auth/login to /auth/login), the page at the end does not.
+  let at: string | null = `${SITE}/api/auth/login`;
+  let page: URL | null = null;
+  let last = "no answer";
+  for (let hop = 0; at && hop < 6; hop++) {
+    const u = new URL(at);
+    if (isSignInPage(u)) {
+      page = u;
+      break;
+    }
+    const res = await visit(f, jar, at);
+    last = `${res.status} at ${u.host}${u.pathname}`;
+    at = next(res, at);
+  }
   const state = page?.searchParams.get("state");
-  if (!page || page.host !== AUTH0 || page.pathname !== "/login" || !state)
-    throw new Error("meu pluggy: no sign-in page");
+  if (!page || !state) throw new Error(`meu pluggy: no sign-in page (${last})`);
   await db
     .prepare(
       `INSERT INTO meu_pluggy (id, pending, pending_state, pending_at) VALUES (1, ?, ?, ?)
