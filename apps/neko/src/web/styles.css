@@ -3874,7 +3874,7 @@ fieldset.q-choice > button[aria-pressed="true"] {
   white-space: nowrap;
 }
 /* Why the line moves, on a line of its own across the row */
-.q-note {
+.q-why {
   grid-column: 1 / -1;
   font-size: 0.8125rem;
   color: var(--muted);
@@ -4143,7 +4143,7 @@ form.entry {
 }
 /* Para lançar's ignored items, behind a tap at its foot: each one comes back with a tap. */
 .q-ignored {
-  margin: -6px 0 0;
+  margin: -2px 0 8px;
 }
 .q-ignored .q-bank > li {
   align-items: center;

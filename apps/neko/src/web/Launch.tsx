@@ -177,7 +177,7 @@ const Change = ({ line, allNew }: { line: QueueLine; allNew: boolean }) => {
       </strong>
       {was && <span className="q-was">{was}</span>}
       {line.diff !== null && line.diff !== 0 && <span className="q-diff">{signed(line.diff)}</span>}
-      {line.note && <span className="q-note">{line.note}</span>}
+      {line.note && <span className="q-why">{line.note}</span>}
     </li>
   );
 };

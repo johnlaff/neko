@@ -297,9 +297,9 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
             )
             else Text("Fatura de ${shortDate(g.due)} · ${Format.billMove(g.change)} $moved", color = l.muted, style = MaterialTheme.typography.labelMedium)
             val made = if (g.exact && g.lines.size > 1) Format.purchasesText(g.buys, g.refunds, g.from, g.to) else ""
-            if (own && made.isNotEmpty()) Text(made, color = l.muted, style = MaterialTheme.typography.bodySmall)
+            if (own && made.isNotEmpty()) Text(made, color = l.muted, style = untrimmed(MaterialTheme.typography.bodySmall, 13, 19.5f))
             if (!g.exact && g.lines.isNotEmpty())
-                Text("O banco mostra essa diferença na fatura, mas as compras não somam esse valor. Confira no app do banco.", color = l.muted, style = MaterialTheme.typography.bodySmall)
+                Text("O banco mostra essa diferença na fatura, mas as compras não somam esse valor. Confira no app do banco.", color = l.muted, style = untrimmed(MaterialTheme.typography.bodySmall, 13, 19.5f))
         }
         if (g.exact) {
             g.lines.take(g.shown).forEach { Purchase(it) }
@@ -325,7 +325,8 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
                         Column(
                             Modifier.fillMaxWidth()
                                 .drawBehind { drawRect(l.border, size = androidx.compose.ui.geometry.Size(2.dp.toPx(), size.height)) }
-                                .padding(start = 12.dp),
+                                // The site's 2px rule and 12px after it.
+                                .padding(start = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) { hidden.forEach { Purchase(it) } }
                     }
@@ -770,7 +771,7 @@ private fun QueueRow(
         item.note?.takeIf { it.isNotBlank() }?.let { Text(it, dim, color = l.muted, style = MaterialTheme.typography.bodyMedium) }
         if (item.options.size > 1 && !question) Column(dim, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // Its name above the track, as "Na planilha" names the box under it (web .q-choice-head).
-            Text("O que lançar", Modifier.clearAndSetSemantics {}, color = l.muted, style = MaterialTheme.typography.labelMedium)
+            Text("O que lançar", Modifier.clearAndSetSemantics {}, color = l.muted, style = untrimmed(MaterialTheme.typography.labelMedium, 12, 18f))
             Box(Modifier.semantics { contentDescription = "O que lançar" }) {
                 Segments(item.options.map { it.label }, choice, enabled = !busy, onPick = onChoice)
             }
