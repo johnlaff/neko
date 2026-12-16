@@ -5,6 +5,7 @@ import {
   type ClosedBill,
   isAutoInvest,
   isBillPayment,
+  isReserveMove,
   linesBehind,
   MATCH_DAYS,
   matchMovements,
@@ -1201,6 +1202,7 @@ const heldPending = (movements: readonly BankMovement[], today: LocalDate, diff:
         diffDays(m.date, today) >= 0 &&
         diffDays(m.date, today) < MATCH_DAYS &&
         !isAutoInvest(m.description) &&
+        !isReserveMove(m.description) &&
         !(m.date === today && isBillPayment(m.description)),
     )
     .slice(-WAITING_MAX);
