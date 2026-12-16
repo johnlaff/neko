@@ -3671,9 +3671,11 @@ details.mia-chart-table th[scope="row"] {
 .q-nav > button.icon {
   color: var(--muted);
 }
-.q-nav > button.icon:disabled {
+/* At the ends the arrow stays focusable (aria-disabled), only faded and without its hover */
+.q-nav > button.icon[aria-disabled="true"] {
   opacity: 0.35;
   background: transparent;
+  cursor: default;
 }
 .q-nav > button.icon svg {
   width: 18px;

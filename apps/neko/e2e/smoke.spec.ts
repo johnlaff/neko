@@ -216,6 +216,9 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   // A question about an account comes last, naming the account.
   await next.click();
   await expect(queue).toContainText("6 de 6");
+  // At the end the arrow keeps the focus, only faded, so ← still pages from it.
+  await expect(next).toBeFocused();
+  await expect(next).toHaveAttribute("aria-disabled", "true");
   // The choice holds after a peek at the next item.
   await queue.getByRole("button", { name: "Anterior" }).click();
   await expect(choice.getByRole("radio", { name: "Só a fatura" })).toBeChecked();
@@ -238,13 +241,18 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   await queue.getByRole("button", { name: "Lançar" }).click();
   await read;
   await expect(page.getByRole("status").filter({ hasText: "Lançado na planilha" })).toBeVisible();
-  // The next one takes its place, and the count keeps its place in the whole queue.
-  await expect(queue.getByRole("button", { name: "Guarda", exact: true })).toBeVisible();
+  // The next one takes its place and its first answer the focus, and the count keeps its place
+  // in the whole queue.
+  await expect(queue.getByRole("button", { name: "Guarda", exact: true })).toBeFocused();
   await expect(queue).toContainText("6 de 6");
   // Ignorar takes an item away with Desfazer, like a launch.
   await queue.getByRole("button", { name: "Ignorar" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Ignorado" })).toBeVisible();
   await expect(queue).toContainText("Fatura Cartão Azul");
+  // Desfazer brings it back, even when the next read is the very one it was ignored on.
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(queue.getByRole("button", { name: "Guarda", exact: true })).toBeVisible();
+  await expect(queue).toContainText("6 de 6");
   await page.getByRole("link", { name: "Faturas", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Por mês" })).toBeVisible();
   // A bar of the card's own chart opens that month, with the card's page still open.

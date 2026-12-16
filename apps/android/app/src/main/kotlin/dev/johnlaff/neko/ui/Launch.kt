@@ -99,6 +99,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -1046,9 +1047,12 @@ fun ParaLancar(
     // What this visit answered, each with the read of Hoje it was answered on (web answered). It
     // stays out of that read; a later read leaves it out by itself, or lists it again after Desfazer
     // and it is back. Answered items count as done, so "5 de 6" never moves when Hoje is read again.
+    // The keys outlive a turn of the phone; the reads don't, so after one only what the new read
+    // leaves out still counts.
     val read = remember(items) { Any() }
-    var answered by remember { mutableStateOf(emptyMap<String, Any>()) }
-    val gone = answered.filter { (k, of) -> of === read || items.none { it.key == k } }.keys
+    var answered by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var readOf by remember { mutableStateOf(emptyMap<String, Any>()) }
+    val gone = answered.filter { k -> readOf[k] === read || items.none { it.key == k } }.toSet()
     var focusNext by remember { mutableStateOf(false) }
     val left = items.filter { it.key !in gone }
     // The title takes the focus only when parked there, like the site's h2 with tabIndex -1: with
@@ -1116,16 +1120,20 @@ fun ParaLancar(
                 // The arrows' 48dp targets reach past the title's line and the panel's edge, as the
                 // site's .q-nav margins do, so the › lines up with the column and the head keeps its height.
                 if (total > 1 && left.isNotEmpty()) Row(Modifier.trim(top = 12.dp, bottom = 12.dp, end = 21.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { go(index - 1) }, enabled = index > 0) {
-                        Icon(PrevIcon, contentDescription = "Anterior", tint = l.muted.copy(alpha = if (index > 0) 1f else 0.35f), modifier = Modifier.size(18.dp))
+                    // At the ends an arrow stays focusable, faded and read as disabled (web aria-disabled),
+                    // so a keyboard's focus never drops out of the deck there.
+                    val first = index == 0
+                    val last = index >= left.size - 1
+                    IconButton(onClick = { if (!first) go(index - 1) }, Modifier.semantics { if (first) disabled() }) {
+                        Icon(PrevIcon, contentDescription = "Anterior", tint = l.muted.copy(alpha = if (first) 0.35f else 1f), modifier = Modifier.size(18.dp))
                     }
                     Text(
                         "${gone.size + index + 1} de $total",
                         Modifier.widthIn(min = 44.dp).semantics { liveRegion = LiveRegionMode.Polite },
                         color = l.muted, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
                     )
-                    IconButton(onClick = { go(index + 1) }, enabled = index < left.size - 1) {
-                        Icon(NextIcon, contentDescription = "Próximo", tint = l.muted.copy(alpha = if (index < left.size - 1) 1f else 0.35f), modifier = Modifier.size(18.dp))
+                    IconButton(onClick = { if (!last) go(index + 1) }, Modifier.semantics { if (last) disabled() }) {
+                        Icon(NextIcon, contentDescription = "Próximo", tint = l.muted.copy(alpha = if (last) 0.35f else 1f), modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -1160,7 +1168,8 @@ fun ParaLancar(
                     focusFirst = focusNext && shown.key == item.key, onFocused = { focusNext = false }, onNoAnswer = ::park,
                 ) {
                     back = false
-                    answered = answered + (shown.key to read)
+                    answered = answered + shown.key
+                    readOf = readOf + (shown.key to read)
                     // The next item's first answer takes the focus, so a run of items goes tap by tap.
                     focusNext = true
                 }

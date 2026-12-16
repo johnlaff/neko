@@ -12,6 +12,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -108,6 +112,29 @@ class QueueSemanticsTest {
         // The next read no longer lists the item set aside.
         shown = view.copy(queue = queue.drop(1))
         compose.waitForIdle()
+        compose.onNodeWithText("2 de 3").assertExists()
+    }
+
+    @Test fun atTheEndTheArrowKeepsTheFocus() {
+        compose.setContent { NekoTheme { ParaLancar(view.copy(queue = launches.take(2)), Fakes.launcher) {} } }
+        val next = compose.onNodeWithContentDescription("Próximo")
+        next.requestFocus()
+        next.performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("2 de 2").assertExists()
+        next.assertIsFocused().assertIsNotEnabled()
+    }
+
+    @Test fun theCountHoldsAcrossATurnOfThePhone() {
+        val queue = launches.take(3)
+        var shown by mutableStateOf(view.copy(queue = queue))
+        val restore = StateRestorationTester(compose)
+        restore.setContent { NekoTheme { ParaLancar(shown, Fakes.launcher) {} } }
+        compose.onNodeWithText("Ignorar").performClick()
+        compose.waitForIdle()
+        shown = view.copy(queue = queue.drop(1))
+        compose.waitForIdle()
+        restore.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("2 de 3").assertExists()
     }
 }

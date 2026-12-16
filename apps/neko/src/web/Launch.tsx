@@ -1,6 +1,7 @@
 import type { Cents, Draft, EntryKind, LocalDate, MiaEntry } from "@neko/engine";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import {
   allLaunched,
   type PurchasesView,
@@ -47,11 +48,16 @@ import {
 /** How long Desfazer stays on screen after a launch. */
 const UNDO_MS = 10_000;
 
-/** `ignored` brings back an item Ignorar took away; `entryId` undoes a launch. */
+/**
+ * `ignored` brings back an item Ignorar took away; `entryId` undoes a launch of the queue item
+ * `key`. `back` names the item Desfazer just brought back, so the deck shows it again.
+ */
 type Toast = {
   readonly entryId: string | null;
   readonly text: string;
   readonly ignored?: string;
+  readonly key?: string;
+  readonly back?: string;
 } | null;
 let toast: Toast = null;
 const listeners = new Set<() => void>();
@@ -86,8 +92,8 @@ const useLaunch = () => {
         );
       return result;
     },
-    onSuccess: (r) => {
-      showToast({ entryId: r.entryId, text: "Lançado na planilha" });
+    onSuccess: (r, { key }) => {
+      showToast({ entryId: r.entryId, text: "Lançado na planilha", ...(key ? { key } : {}) });
       queryClient.invalidateQueries({ queryKey: ["projection"] });
     },
   });
@@ -108,10 +114,12 @@ export const LaunchToast = () => {
         ? (await once(`undo:${entryId}`, () => api.undoEntry(entryId))).state === "undone"
         : false;
     },
-    onSuccess: (undone) => {
+    onSuccess: (undone, t) => {
+      const back = undone ? (t.ignored ?? t.key) : undefined;
       showToast({
         entryId: null,
         text: undone ? "Desfeito" : "A planilha mudou depois. Desfaça por lá",
+        ...(back ? { back } : {}),
       });
       queryClient.invalidateQueries({ queryKey: ["projection"] });
     },
@@ -1018,6 +1026,17 @@ export const ParaLancar = ({
   // of that read; a later read leaves it out by itself, or lists it again after Desfazer and it is
   // back. Answered items count as done, so "5 de 6" never moves when Hoje is read again.
   const [answered, setAnswered] = useState<ReadonlyMap<string, unknown>>(new Map());
+  // Desfazer brings an item back even when the next read is the very one it was answered on.
+  const undone = useToast()?.back;
+  useEffect(() => {
+    if (undone)
+      setAnswered((a) => {
+        if (!a.has(undone)) return a;
+        const left = new Map(a);
+        left.delete(undone);
+        return left;
+      });
+  }, [undone]);
   const listed = new Set((queue ?? []).map((i) => i.key));
   const gone = new Set(
     [...answered].filter(([k, of]) => of === queue || !listed.has(k)).map(([k]) => k),
@@ -1115,8 +1134,9 @@ export const ParaLancar = ({
               aria-label="Anterior"
               aria-keyshortcuts="ArrowLeft"
               title="Anterior (←)"
-              disabled={index === 0}
-              onClick={() => go(index - 1)}
+              // aria-disabled, not disabled: at the first item the focus stays on the arrow.
+              aria-disabled={index === 0 || undefined}
+              onClick={() => index > 0 && go(index - 1)}
             >
               <IconChevronLeft />
             </button>
@@ -1129,8 +1149,8 @@ export const ParaLancar = ({
               aria-label="Próximo"
               aria-keyshortcuts="ArrowRight"
               title="Próximo (→)"
-              disabled={index >= items.length - 1}
-              onClick={() => go(index + 1)}
+              aria-disabled={index >= items.length - 1 || undefined}
+              onClick={() => index < items.length - 1 && go(index + 1)}
             >
               <IconChevron />
             </button>
@@ -1147,17 +1167,18 @@ export const ParaLancar = ({
             choice={choices[item.key] ?? 0}
             onChoice={(c) => setChoices({ ...choices, [item.key]: c })}
             onGone={(k) => {
-              setBack(false);
-              setAnswered((a) => new Map(a).set(k, queue));
+              // Drawn at once, so the next item is there to take the focus.
+              flushSync(() => {
+                setBack(false);
+                setAnswered((a) => new Map(a).set(k, queue));
+              });
               // The next item's Lançar takes the focus, so a run of items goes tap by tap. With no
               // answer to take (writing off, or the last item gone), the deck's title does.
-              requestAnimationFrame(() => {
-                const at = deck.current;
-                const next = at?.querySelector<HTMLButtonElement>(
-                  ".queue .q-actions button:not(:disabled)",
-                );
-                (next ?? at?.querySelector<HTMLElement>("#h-queue"))?.focus();
-              });
+              const at = deck.current;
+              const next = at?.querySelector<HTMLButtonElement>(
+                ".queue .q-actions button:not(:disabled)",
+              );
+              (next ?? at?.querySelector<HTMLElement>("#h-queue"))?.focus();
             }}
           />
         </ul>
