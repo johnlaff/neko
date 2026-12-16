@@ -107,8 +107,8 @@ object Format {
 
     /** Under Outro valor's field, when the bill has a payback (web/format.ts paybackFollows). */
     fun paybackFollows(ahead: Long): String =
-        if (ahead > 0) "O reembolso acompanha esse valor, menos ${money(ahead)} que já voltou."
-        else "O reembolso acompanha esse valor."
+        if (ahead > 0) "O reembolso segue o valor que você escrever, menos ${money(ahead)} que já voltou."
+        else "O reembolso segue o valor que você escrever."
 
     /** Under Para lançar: today's launches, still to undo (web/format.ts launchedCount). */
     fun launchedCount(n: Int): String = if (n == 1) "1 lançado hoje" else "$n lançados hoje"

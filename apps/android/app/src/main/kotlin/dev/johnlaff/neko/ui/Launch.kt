@@ -774,12 +774,15 @@ private fun OtherValue(
     draft: JsonObject,
     key: String,
     onClose: () -> Unit,
+    /** While it writes, the item's other answers (Ignorar, the choice) wait (web onPending). */
+    onBusy: (Boolean) -> Unit,
     onLaunched: (String, Long) -> Unit,
 ) {
     val l = LocalLedger.current
     val scope = rememberCoroutineScope()
     var typed by rememberSaveable(key) { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    LaunchedEffect(busy) { onBusy(busy) }
     var error by remember { mutableStateOf<String?>(null) }
     val amount = toCents(typed)?.takeIf { it > 0 }
     val payback = (draft["also"] as? kotlinx.serialization.json.JsonArray).orEmpty().any {
@@ -808,7 +811,13 @@ private fun OtherValue(
         if (typed.isNotBlank() && amount == null)
             Text("Escreva o valor como 42,50", color = l.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Small(if (busy) "Lançando…" else "Lançar", filled = true, enabled = amount != null && !busy, spinning = busy) {
+            // The figure as read, so "1950.00" can't go in as R$ 195.000,00 unseen (web).
+            val go = when {
+                busy -> "Lançando…"
+                amount != null -> "Lançar ${money(amount)}"
+                else -> "Lançar"
+            }
+            Small(go, filled = true, enabled = amount != null && !busy, spinning = busy) {
                 val value = amount ?: return@Small
                 busy = true
                 error = null
@@ -915,7 +924,7 @@ private fun QueueRow(
         if (lines.isNotEmpty()) Box(dim) { Impact(lines, "${item.key}|$choice") }
         val adjust = item.adjust
         if (adjusting && draft != null && launcher != null && isCard && adjust != null) {
-            OtherValue(launcher, adjust, draft, item.key, { adjusting = false; refocus = true }) { id, amount ->
+            OtherValue(launcher, adjust, draft, item.key, { adjusting = false; refocus = true }, { busy = it }) { id, amount ->
                 onLaunched(id, amount)
                 onGone()
             }
@@ -1206,7 +1215,8 @@ fun ParaLancar(
             focusNext = false
         }
     }
-    if (items.isEmpty() && saldo == null && v.stalled.isEmpty()) return
+    // Today's launches keep it too, for Desfazer after the toast (web).
+    if (items.isEmpty() && saldo == null && v.stalled.isEmpty() && !(v.writing && v.launched.isNotEmpty())) return
     var at by rememberSaveable { mutableStateOf(0) }
     var back by remember { mutableStateOf(false) }
     val index = at.coerceIn(0, (left.size - 1).coerceAtLeast(0))

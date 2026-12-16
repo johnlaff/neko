@@ -966,7 +966,7 @@ test("Outro valor launches the bill as the bank's app shows it, and the payback 
   const field = queue.getByRole("textbox", { name: "Valor da fatura no app do banco" });
   await expect(field).toBeFocused();
   await expect(queue).toContainText(
-    "O banco informou R$ 2.000,00. O reembolso acompanha esse valor.",
+    "O banco informou R$ 2.000,00. O reembolso segue o valor que você escrever.",
   );
   await queue.screenshot({ path: "test-results/outro-valor.png", animations: "disabled" });
   // Cancelar gives the focus back to the button that opened it.
@@ -974,7 +974,8 @@ test("Outro valor launches the bill as the bank's app shows it, and the payback 
   await expect(queue.getByRole("button", { name: "Outro valor" })).toBeFocused();
   await queue.getByRole("button", { name: "Outro valor" }).click();
   await field.fill("1.950,00");
-  await queue.getByRole("button", { name: "Lançar", exact: true }).click();
+  // The button says the figure it read, so a typo shows before it goes in.
+  await queue.getByRole("button", { name: "Lançar R$ 1.950,00", exact: true }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Lançado: Fatura Cartão Verde, R$ 1.950,00" }),
   ).toBeVisible();

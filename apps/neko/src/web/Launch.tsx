@@ -610,10 +610,11 @@ export const EntryForm = ({
         {missing ?? away}
       </p>
       <div className="actions">
+        {/* The figure as read, so "1950.00" can't go in as R$ 195.000,00 unseen */}
         <button type="submit" disabled={!ok || launch.isPending}>
-          {launch.isPending ? "Lançando…" : "Lançar"}
+          {launch.isPending ? "Lançando…" : ok ? `Lançar ${money(amount)}` : "Lançar"}
         </button>
-        <button type="button" className="ghost" onClick={onClose}>
+        <button type="button" className="ghost" disabled={launch.isPending} onClick={onClose}>
           Cancelar
         </button>
       </div>
@@ -747,6 +748,7 @@ const OtherValue = ({
   name,
   onClose,
   onDone,
+  onPending,
 }: {
   adjust: NonNullable<QueueItemView["adjust"]>;
   draft: Extract<Draft, { type: "card" }>;
@@ -754,10 +756,13 @@ const OtherValue = ({
   name: string;
   onClose: () => void;
   onDone: () => void;
+  /** While it writes, the item's other answers (Ignorar, the choice) wait. */
+  onPending: (pending: boolean) => void;
 }) => {
   const id = useId();
   const [typed, setTyped] = useState("");
   const launch = useLaunch();
+  useEffect(() => onPending(launch.isPending), [launch.isPending, onPending]);
   const amount = toCents(typed);
   const ok = amount !== null && amount > 0;
   const payback = draft.also?.some((a) => a.line.date === adjust.due) ?? false;
@@ -808,10 +813,11 @@ const OtherValue = ({
         {typed.trim() !== "" && !ok ? "Escreva o valor como 42,50" : ""}
       </p>
       <div className="actions">
+        {/* The figure as read, so "1950.00" can't go in as R$ 195.000,00 unseen */}
         <button type="submit" disabled={!ok || launch.isPending}>
-          {launch.isPending ? "Lançando…" : "Lançar"}
+          {launch.isPending ? "Lançando…" : ok ? `Lançar ${money(amount)}` : "Lançar"}
         </button>
-        <button type="button" className="ghost" onClick={onClose}>
+        <button type="button" className="ghost" disabled={launch.isPending} onClick={onClose}>
           Cancelar
         </button>
       </div>
@@ -891,7 +897,8 @@ const Row = ({
   // The toast says what and how much: "Lançado: Fatura Cartão Azul, R$ 3.259,11".
   const said = (amount: number | null) => (amount === null ? name : `${name}, ${money(amount)}`);
   const other = useRef<HTMLButtonElement>(null);
-  const busy = launch.isPending || answer.isPending || leaving;
+  const [otherPending, setOtherPending] = useState(false);
+  const busy = launch.isPending || answer.isPending || leaving || otherPending;
   const error = launch.error ?? answer.error;
   const lines = option?.lines ?? [];
   const details = detailsOf(item, lines);
@@ -951,6 +958,7 @@ const Row = ({
             requestAnimationFrame(() => other.current?.focus());
           }}
           onDone={leave}
+          onPending={setOtherPending}
         />
       ) : adjusting &&
         draft &&
@@ -1282,7 +1290,9 @@ export const ParaLancar = ({
   const items = queue.filter((i) => !gone.has(i.key));
   const stalled = bank.stalled ?? [];
   // Only a read with nothing in it hides the deck: the last item going keeps it, and the focus.
-  if (queue.length === 0 && !bank.saldo && stalled.length === 0) return null;
+  // Today's launches keep it too, for Desfazer after the toast.
+  const launched = writing && (bank.launched ?? []).length > 0;
+  if (queue.length === 0 && !bank.saldo && stalled.length === 0 && !launched) return null;
   const index = Math.min(at, Math.max(items.length - 1, 0));
   const item = items[index];
   const numbered = seen.current.filter((k) => gone.has(k) || items.some((i) => i.key === k));

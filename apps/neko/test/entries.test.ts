@@ -1,7 +1,7 @@
 import { cents, type Draft, localDate } from "@neko/engine";
 import { describe, expect, it } from "vitest";
 import type { QueueItemView } from "../src/shared/queue.ts";
-import { adjustedLaunch, Busy, withLock } from "../src/worker/entries.ts";
+import { adjustedLaunch, adjustQuiet, Busy, withLock } from "../src/worker/entries.ts";
 import type { Env } from "../src/worker/env.ts";
 import worker from "../src/worker/index.ts";
 import { loadSettings, saveSettings } from "../src/worker/settings.ts";
@@ -179,6 +179,11 @@ describe("Outro valor on a card bill", () => {
       expect(() => adjustedLaunch([item], key, sent, { due: at, amount: 1 }, "e")).toThrow(
         WriteError,
       );
+    // Sent again after it was written, the item is gone: the gap to keep comes from the request.
+    expect(adjustQuiet(bill, { due, amount: 140000 }, "e1")).toBe(
+      "card:visa lia:2026-11-12=140000>150000:ajuste:e1",
+    );
+    expect(adjustQuiet(bill, { due, amount: 150000 }, "e1")).toBeNull();
     // The sheet already holds the value typed: nothing to write, Ignorar says the bank is wrong.
     expect(() => adjustedLaunch([item], item.key, bill, { due, amount: 100000 }, "e")).toThrow(
       "toque em Ignorar",

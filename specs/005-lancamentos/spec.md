@@ -131,10 +131,10 @@ com valores diferentes, valor negativo.
      tentar somá-las.
    - **Outro valor** (fatura aberta que não bate, como o ajuste de conciliação do YNAB): um campo
      vazio "Valor da fatura no app do banco", com "O banco informou R$ X" embaixo e, com reembolso,
-     "O reembolso acompanha esse valor" (ou "…, menos R$ Y que já voltou"). O app manda o rascunho
+     "O reembolso segue o valor que você escrever" (ou "…, menos R$ Y que já voltou"). O app manda o rascunho
      de sempre e `adjust: { due, amount }`; o Worker relê a fila, confere que o item e o rascunho
      são os mesmos (`adjustedLaunch`) e refaz o rascunho com o valor digitado (`adjustCardDraft`,
-     reembolso menos `paidAhead`). Junto com a decisão de lançado, guarda a diferença do banco
+     reembolso menos `paidAhead`, mesmo o que já estava no valor do banco). Junto com a decisão de lançado, guarda a diferença do banco
      como ignorada (`adjustKey`: a chave do cartão com `:ajuste:<id>`, ligada ao lançamento), para
      a fatura não voltar à fila até o banco mudar de novo; essa chave não aparece em "N
      ignorados" e sai com o Desfazer. Repetir o mesmo envio devolve o resultado guardado.

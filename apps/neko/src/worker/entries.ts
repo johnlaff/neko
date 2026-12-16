@@ -24,6 +24,7 @@ import { getProjection } from "./pipeline.ts";
 import { loadSettings, saveSettings } from "./settings.ts";
 import {
   commitEntry,
+  doneEntry,
   googleSheets,
   healOrphans,
   previewEntry,
@@ -168,8 +169,23 @@ export const adjustedLaunch = (
     throw new WriteError("a planilha já tem esse valor; se o banco está errado, toque em Ignorar");
   return {
     draft: adjustCardDraft(draft, adjust.due, amount, item.adjust.ahead),
-    quiet: adjustKey(draft.card, adjust.due, amount, bill.amount, entryId),
+    quiet: adjustQuiet(draft, adjust, entryId),
   };
+};
+
+/**
+ * The gap Outro valor keeps quiet, from the draft the app sent (the bank's figure is its bill's
+ * amount): the same for the first send and a retry, whose item has already left the queue.
+ */
+export const adjustQuiet = (
+  sent: Draft,
+  adjust: { readonly due: LocalDate; readonly amount: number },
+  entryId: string,
+): string | null => {
+  const bill = sent.type === "card" ? sent.bills.find((b) => b.due === adjust.due) : undefined;
+  return sent.type === "card" && bill
+    ? adjustKey(sent.card, adjust.due, cents(adjust.amount), bill.amount, entryId)
+    : null;
 };
 
 /** How long a write may hold the lock: a crashed one frees it by itself. */
@@ -282,18 +298,23 @@ entries.post("/", async (c) => {
   const [data, api] = await Promise.all([getProjection(env, todayIn(new Date())), writerApi(env)]);
   if (!api) throw new WriteError("o Neko ainda não pode gravar");
   // Sent again after a dropped connection, Outro valor finds its item gone from the queue: the
-  // write it already made is reported (`commitEntry`), not refused.
-  const again =
-    body.adjust !== undefined &&
-    (await env.DB.prepare("SELECT 1 FROM entry_op WHERE entry_id = ? LIMIT 1")
-      .bind(body.id)
-      .first()) !== null;
-  const { draft, quiet } =
-    body.adjust && !again
-      ? adjustedLaunch(data.bank?.queue ?? [], body.key, body.draft as Draft, body.adjust, body.id)
-      : { draft: body.draft as Draft, quiet: null };
-  const placements = draft.type === "forecast" ? [] : place(draft, data.cardsKnown);
+  // write it already made is reported, and its decisions kept, from what the request says. An
+  // attempt cut short is not finished: it goes through the item again, as the first one did.
+  const finished = body.adjust ? await doneEntry(env.DB, body.id) : null;
+  const { draft, quiet } = !body.adjust
+    ? { draft: body.draft as Draft, quiet: null }
+    : finished
+      ? {
+          draft: body.draft as Draft,
+          quiet: adjustQuiet(body.draft as Draft, body.adjust, body.id),
+        }
+      : adjustedLaunch(data.bank?.queue ?? [], body.key, body.draft as Draft, body.adjust, body.id);
+  const placements = finished || draft.type === "forecast" ? [] : place(draft, data.cardsKnown);
   const launch = async () => {
+    if (finished) {
+      if (body.key) await remember(body.key);
+      return finished;
+    }
     const result = await withLock(env.DB, async () => {
       await healOrphans(env.DB, api, new Date(Date.now() - LOCK_MS).toISOString());
       return draft.type === "forecast"

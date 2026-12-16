@@ -135,8 +135,8 @@ export const bankSaid = (bill: number) => `O banco informou ${money(bill)}`;
 /** Under Outro valor's field, when the bill has a payback: it follows the value typed. */
 export const paybackFollows = (ahead: number) =>
   ahead > 0
-    ? `O reembolso acompanha esse valor, menos ${money(ahead)} que já voltou.`
-    : "O reembolso acompanha esse valor.";
+    ? `O reembolso segue o valor que você escrever, menos ${money(ahead)} que já voltou.`
+    : "O reembolso segue o valor que você escrever.";
 
 /** Under Para lançar: today's launches, still to undo. */
 export const launchedCount = (n: number) => (n === 1 ? "1 lançado hoje" : `${n} lançados hoje`);

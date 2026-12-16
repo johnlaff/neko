@@ -189,7 +189,8 @@ class QueueSemanticsTest {
         compose.onNodeWithText("Outro valor").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Valor da fatura no app do banco").performTextInput("1950,00")
-        compose.onNodeWithText("Lançar").performClick()
+        // The button says the figure it read, so a typo shows before it goes in.
+        compose.onNodeWithText("Lançar R\$\u00a01.950,00").performClick()
         compose.waitForIdle()
         check(sent == listOf("2026-11-12" to 195000L)) { sent.toString() }
         check(toast == "Lançado: Fatura Cartão Verde, R\$\u00a01.950,00") { toast }

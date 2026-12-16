@@ -11,6 +11,7 @@ import {
   isOnlyForecast,
   type Ledger,
   type LocalDate,
+  normalizeName,
   originKey,
   type Placement,
   paidAhead,
@@ -371,22 +372,33 @@ const amountOf = (item: QueueItem, ledger: Ledger, cards: readonly CardConfig[])
   const draft = item.options[0]?.draft;
   if (!draft || draft.type === "forecast") return null;
   if (draft.type === "card") return draft.bills[0]?.amount ?? null;
-  return draftLines(draft, ledger, cards).find((l) => l.change !== "economia")?.after ?? null;
+  // The line it writes, not one it empties (a move takes the planned day to zero first).
+  const lines = draftLines(draft, ledger, cards).filter((l) => l.change !== "economia");
+  return (lines.find((l) => l.after !== 0) ?? lines[0])?.after ?? null;
 };
 
 /**
  * Outro valor, for the first bill whose purchases don't add up to what the bank shows, while it is
  * open: a closed bill's total is final (engine `billChecks`), so a value typed over it never holds.
  */
-const adjustOf = (item: QueueItem, ledger: Ledger): Pick<QueueItemView, "adjust"> => {
+const adjustOf = (
+  item: QueueItem,
+  ledger: Ledger,
+  cards: readonly CardConfig[],
+): Pick<QueueItemView, "adjust"> => {
   const draft = item.options[0]?.draft;
   if (draft?.type !== "card") return {};
   // The first open bill the bank's purchases don't explain: a closed one's total is final.
   const unsure = (item.purchases ?? []).find((g) => !g.exact && g.lines.length > 0 && !g.closed);
   const bill = unsure && draft.bills.find((b) => b.due === unsure.due);
   if (!bill) return {};
+  const dueDay = cards.find((c) => normalizeName(c.name) === normalizeName(draft.card))?.dueDay;
   return {
-    adjust: { due: bill.due, bank: bill.amount, ahead: paidAhead(ledger, draft.card, bill.due) },
+    adjust: {
+      due: bill.due,
+      bank: bill.amount,
+      ahead: paidAhead(ledger, draft.card, bill.due, dueDay),
+    },
   };
 };
 
@@ -426,7 +438,7 @@ export const queueView = (
             : (closesToNothing(item, ledger) ?? noteOf(item)),
           purchases,
           amount: amountOf(item, ledger, cards),
-          ...adjustOf(item, ledger),
+          ...adjustOf(item, ledger, cards),
         },
       ];
     } catch (error) {

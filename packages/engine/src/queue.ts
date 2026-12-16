@@ -443,10 +443,19 @@ export const ignoredGaps = (keys: Iterable<string>): Map<string, Cents> => {
   return out;
 };
 
-/** What someone sent for a bill before its due day, since the previous one: Entradas named after the card. */
-export const paidAhead = (ledger: Ledger, card: string, due: LocalDate): Cents => {
-  const { year, month, day } = parts(due);
-  const from = clampedDay(year, month - 1, day);
+/**
+ * What someone sent for a bill before its due day, since the previous one: Entradas named after
+ * the card. `dueDay` is the card's own (31 for a card due on the 31st): a short month's due day
+ * says 28, and the previous bill was due on the 31st, not the 28th.
+ */
+export const paidAhead = (
+  ledger: Ledger,
+  card: string,
+  due: LocalDate,
+  dueDay: number = parts(due).day,
+): Cents => {
+  const { year, month } = parts(due);
+  const from = clampedDay(year, month - 1, dueDay);
   return add(
     ZERO,
     ...ledger
@@ -957,8 +966,10 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
   }
 
   // Card bills: the line follows the bank's total, up always, down once the bill closed.
+  const dueDayOf = (card: string) =>
+    input.cards.find((c) => normalizeName(c.name) === normalizeName(card))?.dueDay;
   const rest = (card: string, due: LocalDate, bill: Cents) =>
-    paybackRest(bill, paidAhead(ledger, card, due));
+    paybackRest(bill, paidAhead(ledger, card, due, dueDayOf(card)));
   const payback = (card: string, due: LocalDate) => {
     if (!others.has(normalizeName(card))) return undefined;
     const lines = ledger

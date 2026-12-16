@@ -435,11 +435,11 @@
     "paybackFollows": [
       [
         0,
-        "O reembolso acompanha esse valor."
+        "O reembolso segue o valor que você escrever."
       ],
       [
         30000,
-        "O reembolso acompanha esse valor, menos R$ 300,00 que já voltou."
+        "O reembolso segue o valor que você escrever, menos R$ 300,00 que já voltou."
       ]
     ],
     "launchedCount": [

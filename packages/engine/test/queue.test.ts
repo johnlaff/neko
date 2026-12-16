@@ -1215,6 +1215,13 @@ describe("Para lançar: someone paying a card back bit by bit", () => {
     const due = localDate("2026-11-12");
     const ahead = paidAhead(paid, "Banco Lia", due);
     expect(ahead).toBe(60000);
+    // A card due on the 31st: February's bill is due on the 28th, the one before it on Jan 31,
+    // so January's own payback on the 31st came for January, not ahead of February.
+    const short = plan({
+      "2027-01-31": { entrada: cell(70000, [item(70000, "Banco Lia", null)]) },
+    });
+    expect(paidAhead(short, "Banco Lia", localDate("2027-02-28"), 31)).toBe(0);
+    expect(paidAhead(short, "Banco Lia", localDate("2027-02-28"))).toBe(70000);
     expect(adjustCardDraft(draft, due, cents(205000), ahead)).toMatchObject({
       bills: [{ was: 200000, amount: 205000 }],
       also: [{ line: { amount: 140000 }, amount: 145000 }],
