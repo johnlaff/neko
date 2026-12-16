@@ -674,6 +674,60 @@ describe("Para lançar: the owner's own accounts", () => {
     ]);
   });
 
+  it("money taken out of a Cofrinho a little short is a move: only what the bank kept is launched", () => {
+    // Mercado Pago lists what left the Cofrinho and, apart, the smaller sum that reached the
+    // account; the Pix paid with it that minute is the owner's spending.
+    const items = queue({
+      movements: [
+        mov("2026-10-15", -1500, "Liberação de dinheiro", { id: "a" }),
+        mov("2026-10-15", 1492, "Dinheiro retirado Cofrinho Teste", { id: "b" }),
+        mov("2026-10-15", -1490, "Pagamento com Pix LOJA EXEMPLO LTDA", { id: "c" }),
+      ],
+    });
+    expect(items.map((i) => [i.key, i.kind, i.options[0]?.draft])).toEqual([
+      [
+        "mov:a",
+        "diario",
+        {
+          type: "new",
+          kind: "diario",
+          amount: 8,
+          date: "2026-10-15",
+          description: "Desconto resgate Cofrinho Teste",
+        },
+      ],
+      [
+        "mov:c",
+        "diario",
+        {
+          type: "new",
+          kind: "diario",
+          amount: 1490,
+          date: "2026-10-15",
+          description: "Pagamento com Pix LOJA EXEMPLO LTDA",
+        },
+      ],
+    ]);
+    // Taken out whole, nothing is launched; a release far bigger than what arrived is no match,
+    // and only the money taken out stays a move.
+    expect(
+      queue({
+        movements: [
+          mov("2026-10-15", -1500, "Liberação de dinheiro", { id: "a" }),
+          mov("2026-10-15", 1500, "Dinheiro retirado Cofrinho Teste", { id: "b" }),
+        ],
+      }),
+    ).toEqual([]);
+    expect(
+      queue({
+        movements: [
+          mov("2026-10-15", -10000, "Liberação de dinheiro", { id: "a" }),
+          mov("2026-10-15", 1500, "Dinheiro retirado Cofrinho Teste", { id: "b" }),
+        ],
+      }).map((i) => i.key),
+    ).toEqual(["mov:a"]);
+  });
+
   it("a lone line in or out of a Cofrinho is a move too, now that the bank shows only one side", () => {
     // The account's balance counts what is kept in its Cofrinhos, so taking money out to pay a
     // bill or a Pix is no Entrada: only the payment itself reaches the sheet.
@@ -1582,6 +1636,24 @@ describe("saldo bate", () => {
         [mov("2026-10-16", -50000, "PAGAMENTO FATURA VISA")],
       )?.waiting.map((w) => w.description),
     ).toEqual(["Aulas Inglês", "Fatura Banco Lia"]);
+  });
+
+  it("does not take the owner's Pix to himself of the bills' sum as their payment", () => {
+    // The bills fall on a weekend: on the due day the owner takes their sum out of a Cofrinho
+    // and sends it to the account the bank debits on Monday. The money is all still his.
+    const moved = [
+      mov("2026-10-19", 80000, "Dinheiro retirado Cofrinho Teste", { account: "mp", id: "a" }),
+      mov("2026-10-19", -80000, "Dinheiro retirado", { account: "mp", id: "b" }),
+      mov("2026-10-19", -80000, "Pix enviado Maria Exemplo Silva", { account: "mp", id: "c" }),
+      mov("2026-10-19", 80000, "PIX RECEBIDO - REM: Maria Exemplo S 19/10", { id: "d" }),
+    ];
+    const s = saldoCheck(billsDue, today, [at(today, 200000)], moved);
+    expect(s?.diff).toBe(99900);
+    expect(s?.waiting.map((w) => w.description)).toEqual([
+      "Aulas Inglês",
+      "Fatura Visa",
+      "Fatura Banco Lia",
+    ]);
   });
 
   it("does not take a bill the bank already paid, even in one debit for two cards, as the gap", () => {

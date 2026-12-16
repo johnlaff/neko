@@ -1307,10 +1307,12 @@ const heldPending = (movements: readonly BankMovement[], today: LocalDate, diff:
 
 /**
  * Whether a card's bill the sheet plans is paid: bill payments never pair with a sheet line, so it
- * is paid when a debit within MATCH_DAYS is its amount, or all that day's bills in one go.
+ * is paid when a debit within MATCH_DAYS is its amount, or all that day's bills in one go. Money
+ * the owner moves between his own accounts pays nothing: a Pix to himself of the bills' sum on the
+ * due day only takes the money to the account the bank will debit.
  */
 const billPaidBy =
-  (ledger: Ledger, moved: readonly BankMovement[]) =>
+  (ledger: Ledger, moved: readonly BankMovement[], inner: ReadonlySet<BankMovement>) =>
   (l: SheetLine): boolean => {
     const day = ledger.find((r) => r.date === l.date)?.saida.items ?? [];
     const allBills = cents(
@@ -1319,6 +1321,7 @@ const billPaidBy =
     return moved.some(
       (m) =>
         m.amount < 0 &&
+        !inner.has(m) &&
         Math.abs(diffDays(l.date, m.date)) <= MATCH_DAYS &&
         (m.amount === l.amount || m.amount === allBills),
     );
@@ -1351,10 +1354,11 @@ const waitingLines = (
   // What the bank moved after `date` was still in the account then: a class paid today was
   // waiting yesterday.
   const moved = movements.filter((m) => diffDays(m.date, date) >= 0);
+  const matching = matchMovements(ledger, moved, today);
   // A card's bill stays free once paid too.
-  const billPaid = billPaidBy(ledger, moved);
-  const lines = matchMovements(ledger, moved, today)
-    .free.filter(
+  const billPaid = billPaidBy(ledger, moved, matching.inner);
+  const lines = matching.free
+    .filter(
       (l) =>
         l.column !== "diario" &&
         !(isCardSection(l.section) && billPaid(l)) &&
@@ -1380,9 +1384,10 @@ const todayLines = (
   diff: Cents,
 ): SaldoWaiting[] => {
   if (diff === 0) return [];
-  const billPaid = billPaidBy(ledger, movements);
-  return matchMovements(ledger, movements, today)
-    .free.filter(
+  const matching = matchMovements(ledger, movements, today);
+  const billPaid = billPaidBy(ledger, movements, matching.inner);
+  return matching.free
+    .filter(
       (l) =>
         l.date === today &&
         l.column === (diff < 0 ? "saida" : "entrada") &&

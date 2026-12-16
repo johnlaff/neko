@@ -176,14 +176,20 @@ com valores diferentes, valor negativo.
    - Dinheiro para uma conta sua: pergunta uma vez se ela é de guardar. Para ela, Saída em
      `Reserva:`; de volta dela, Entrada em `Reserva:`. O que acontece dentro dela não vira item.
      Um Pix lançado como guardado faz a próxima vez da mesma origem vir como guardado.
+   - Reservas e Cofrinhos de dentro da conta (Mercado Pago): pôr e tirar dinheiro deles não vira
+     item, o saldo da conta já os conta. Quando o banco fica com parte do resgate, ele lista o que
+     saiu do Cofrinho ("Liberação de dinheiro", R$ 15,00) e, à parte, o que chegou ("Dinheiro
+     retirado Cofrinho X", R$ 14,92): só a diferença vira item, no Diário ("Desconto resgate
+     Cofrinho X", R$ 0,08).
    - Só o confirmado (pendente espera), só os últimos 40 dias. Ignorado e lançado não voltam
      (`queue_decision`, migração 0009); desfazer traz o item de volta.
    - "Saldo bate": o Saldo de ontem contra a soma das contas correntes (sem as de guardar, com as
      Reservas e Cofrinhos de dentro delas), com o banco que não atualizou hoje nomeado. A diferença
      pode ser lançada como Entrada ou Saída, menos quando é só o banco atrasado: linhas planejadas
-     dos últimos dias que ainda não se moveram e somam a diferença, ou linhas planejadas de hoje
-     que o banco ainda não listou, do lado da diferença (Saídas se o banco tem menos, Entradas se
-     tem mais). Um banco pode tirar um pagamento do saldo antes de listá-lo (o Mercado Pago lista
+     dos últimos dias que ainda não se moveram e somam a diferença (um Pix do dono para si mesmo
+     no valor das faturas não as paga: só leva o dinheiro à conta que o banco debita no dia útil
+     seguinte), ou linhas planejadas de hoje que o banco ainda não listou, do lado da diferença
+     (Saídas se o banco tem menos, Entradas se tem mais). Um banco pode tirar um pagamento do saldo antes de listá-lo (o Mercado Pago lista
      com atraso), e aí o Saldo de ontem não se separa do que saiu hoje. Nesses casos Para lançar
      diz "Tudo lançado" e "Aluguel (R$ 1.350,00, 10 nov) ainda não aparece no banco.", sem botão;
      no dia seguinte a conta confere de novo. Um débito pendente conta como já saído do saldo,
