@@ -185,9 +185,14 @@ class Api(
         )
     }
 
-    /** Meu Pluggy's login page, where the owner asks for the e-mailed link that signs Neko in. */
+    /** Meu Pluggy's login page (Pluggy Passport), opened in the app's WebView. */
     suspend fun meuPluggySignIn(): String =
         json.parseToJsonElement(call("/banks/meu-pluggy", JsonObject(emptyMap()).asBody())).jsonObject.getValue("url").jsonPrimitive.content
+
+    /** The cookies the WebView's sign-in ended with; true once Neko keeps them. */
+    suspend fun meuPluggySession(cookie: String): Boolean =
+        json.parseToJsonElement(call("/banks/meu-pluggy/session", buildJsonObject { put("cookie", cookie) }.asBody()))
+            .jsonObject["ok"]?.jsonPrimitive?.booleanOrNull ?: false
 
     suspend fun undo(id: String): LaunchResult =
         json.decodeFromString(call("/entries/$id/undo", JsonObject(emptyMap()).asBody(), via = patient))

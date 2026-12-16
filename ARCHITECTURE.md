@@ -137,7 +137,8 @@ person's, and a plan on someone else's own card is all theirs.
 **E-mail.** Cloudflare Email Routing delivers `fatura@` on the Neko domain to the Worker. It keeps
 only mail from the owner's own forwarding and from known senders: the bank's PDF bill (read by
 Claude and kept only if every sum closes), a card's "bill closed" e-mail, billers' e-mails (light,
-phone) and Meu Pluggy's sign-in link. Nothing from e-mail reaches the sheet directly.
+phone). Nothing from e-mail reaches the sheet directly. (Meu Pluggy's sign-in moved to the
+Android app's WebView in 12/2026: specs/003-open-finance.)
 
 **Notifications.** At most a morning message (08:00) and an evening message (at the owner's hour),
 each only when there is something to do, plus rare alerts. Browsers get Web Push; the Android app

@@ -5,24 +5,25 @@ import type { Reminder } from "./push.ts";
 
 /**
  * Making the banks refresh now (specs/003-open-finance). Pluggy's API refuses to update the
- * MeuPluggy items Neko reads (400 "MeuPluggy item cant be updated"); only meu.pluggy.ai can, for a
+ * MeuPluggy items Neko reads (400 "MeuPluggy item cant be updated"); only the site can, for a
  * signed-in person, as its Atualizar button does. So Neko keeps the owner's session there,
  * encrypted, and uses it at the 06:00 and evening refreshes, which keeps it from lapsing. Unofficial:
  * if the site changes, this stops, and the banks still refresh once a day on their own.
  *
- * Signing in: Meu Pluggy's login page asks servers for a captcha, so the owner's browser does that
- * one step. Neko starts the sign-in and keeps its cookies, the owner asks for the e-mailed link on
- * the page Neko opens, a Gmail filter forwards that e-mail to fatura@, and Neko opens the link
- * with the cookies it kept. Nothing here writes anywhere but this table.
+ * Signing in: since 15/12/2026 Meu Pluggy is Pluggy Passport (passport.pluggy.ai), signed in with
+ * WorkOS AuthKit: e-mail and a code, behind bot checks only a real browser passes. So the Android
+ * app opens that sign-in in a WebView, the owner signs in there, and the app hands Neko the
+ * cookies the WebView ended with; Neko keeps them once the site says whose they are. Nothing here
+ * writes anywhere but this table.
  */
 
-const SITE = "https://meu.pluggy.ai";
-const SITE_HOST = "meu.pluggy.ai";
-const AUTH0 = "my-pluggy.us.auth0.com";
+const SITE = "https://passport.pluggy.ai";
+const SITE_HOST = "passport.pluggy.ai";
 const API = "https://api.pluggy.ai";
 const AGENT = "Mozilla/5.0 (compatible; Neko)";
-/** The e-mailed link lasts five minutes; a sign-in older than this is no longer waited for. */
-const PENDING_MS = 30 * 60_000;
+
+/** Where Entrar starts: Pluggy Passport's own sign-in, opened by the app in a WebView. */
+export const SIGN_IN_URL = `${SITE}/api/auth/login`;
 
 /** Cookies by host, as a browser keeps them; path and expiry do not matter for these few calls. */
 export type Jar = Record<string, Record<string, string>>;
@@ -60,18 +61,6 @@ const visit = async (f: Fetch, jar: Jar, url: string, init: Call = {}) => {
   keep(jar, u, res);
   return res;
 };
-
-/** Where a redirect points, or null when the answer is the page itself. */
-const next = (res: Response, from: string): string | null => {
-  const location = res.headers.get("location");
-  return res.status >= 300 && res.status < 400 && location
-    ? new URL(location, from).toString()
-    : null;
-};
-
-/** nextjs-auth0 names its cookie appSession, and splits a big one into appSession.0, .1… */
-const hasSession = (cookies: Record<string, string> | undefined) =>
-  Object.keys(cookies ?? {}).some((name) => /^appSession(\.\d+)?$/.test(name));
 
 /** AES-GCM under a key derived from SESSION_SECRET: the cookies are a login, never kept plain. */
 const key = async (secret: string) =>
@@ -113,95 +102,56 @@ export const unseal = async <T>(secret: string, sealed: string): Promise<T> => {
   return JSON.parse(new TextDecoder().decode(plain)) as T;
 };
 
-interface Row {
-  readonly session: string | null;
-  readonly pending: string | null;
-  readonly pending_state: string | null;
-  readonly pending_at: string | null;
-}
-
 const row = (db: D1Database) =>
-  db
-    .prepare("SELECT session, pending, pending_state, pending_at FROM meu_pluggy WHERE id = 1")
-    .first<Row>();
+  db.prepare("SELECT session FROM meu_pluggy WHERE id = 1").first<{ session: string | null }>();
 
 type Secret = Pick<Env, "SESSION_SECRET">;
 
-/**
- * Starts a sign-in and returns Meu Pluggy's login page, for the owner to open and ask for the
- * e-mailed link there. A new one replaces any sign-in left unfinished.
- */
-export const beginSignIn = async (
-  db: D1Database,
-  env: Secret,
-  f: Fetch,
-  now = new Date(),
-): Promise<string> => {
-  const jar: Jar = {};
-  const start = `${SITE}/api/auth/login`;
-  const authorize = next(await visit(f, jar, start), start);
-  const login = authorize ? next(await visit(f, jar, authorize), authorize) : null;
-  const page = login ? new URL(login) : null;
-  const state = page?.searchParams.get("state");
-  if (!page || page.host !== AUTH0 || page.pathname !== "/login" || !state)
-    throw new Error("meu pluggy: no sign-in page");
-  await db
-    .prepare(
-      `INSERT INTO meu_pluggy (id, pending, pending_state, pending_at) VALUES (1, ?, ?, ?)
-       ON CONFLICT (id) DO UPDATE SET pending = excluded.pending,
-         pending_state = excluded.pending_state, pending_at = excluded.pending_at`,
-    )
-    .bind(await seal(env.SESSION_SECRET, jar), state, now.toISOString())
-    .run();
-  return page.toString();
+const Me = z.object({ email: z.string().min(3) });
+
+/** A Cookie header ("a=1; b=2"), as Android's CookieManager gives it, as the jar keeps it. */
+export const parseCookies = (header: string): Record<string, string> => {
+  const cookies: Record<string, string> = {};
+  for (const part of header.split(";")) {
+    const at = part.indexOf("=");
+    if (at < 1) continue;
+    const name = part.slice(0, at).trim();
+    const value = part.slice(at + 1).trim();
+    if (name && value) cookies[name] = value;
+  }
+  return cookies;
 };
 
-/** The sign-in link in Meu Pluggy's e-mail, from its text or its HTML. */
-export const signInLink = (text: string): string | null =>
-  /https:\/\/my-pluggy\.us\.auth0\.com\/passwordless\/verify_redirect\?[^\s"'<>()]+/
-    .exec(text)?.[0]
-    ?.replace(/&amp;/g, "&") ?? null;
-
 /**
- * Opens the e-mailed link with the cookies the sign-in began with. Only a link carrying the state
- * of the sign-in Neko started, while it is still fresh, is opened: any other is someone else's.
+ * Keeps the session the app's WebView ended with, once the site answers /api/me with it: a
+ * header that signs nobody in is not kept. The answer may renew the session, so the renewed
+ * cookies are the ones kept.
  */
-export const finishSignIn = async (
+export const keepSignIn = async (
   db: D1Database,
   env: Secret,
   f: Fetch,
-  link: string,
+  header: string,
   now = new Date(),
 ): Promise<boolean> => {
-  const r = await row(db);
-  const url = URL.canParse(link) ? new URL(link) : null;
-  if (
-    !url ||
-    url.host !== AUTH0 ||
-    url.pathname !== "/passwordless/verify_redirect" ||
-    !r?.pending ||
-    !r.pending_at ||
-    url.searchParams.get("state") !== r.pending_state ||
-    now.getTime() - Date.parse(r.pending_at) > PENDING_MS
-  )
-    return false;
-  const jar = await unseal<Jar>(env.SESSION_SECRET, r.pending);
-  // Auth0 → its callback → Meu Pluggy's callback, which sets the session and sends to a page.
-  let at: string | null = url.toString();
-  for (let hop = 0; at && hop < 8 && !hasSession(jar[SITE_HOST]); hop++)
-    at = next(await visit(f, jar, at), at);
-  if (!hasSession(jar[SITE_HOST])) return false;
+  const cookies = parseCookies(header);
+  if (Object.keys(cookies).length === 0) return false;
+  const jar: Jar = { [SITE_HOST]: cookies };
+  const me = await visit(f, jar, `${SITE}/api/me`, {
+    headers: { accept: "application/json", "x-requested-with": "my-pluggy" },
+  });
+  if (!me.ok || !Me.safeParse(await me.json().catch(() => null)).success) return false;
   await db
     .prepare(
-      `UPDATE meu_pluggy SET session = ?, signed_in_at = ?, pending = NULL, pending_state = NULL,
-         pending_at = NULL WHERE id = 1`,
+      `INSERT INTO meu_pluggy (id, session, signed_in_at) VALUES (1, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET session = excluded.session,
+         signed_in_at = excluded.signed_in_at, pending = NULL, pending_state = NULL, pending_at = NULL`,
     )
     .bind(await seal(env.SESSION_SECRET, jar[SITE_HOST]), now.toISOString())
     .run();
   return true;
 };
 
-const Me = z.object({ email: z.string().min(3) });
 const SiteItem = z.object({ id: z.string().min(1), status: z.string().nullish() });
 const Token = z.object({ accessToken: z.string().min(1) });
 

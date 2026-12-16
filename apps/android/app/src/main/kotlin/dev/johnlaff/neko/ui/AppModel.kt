@@ -347,6 +347,8 @@ class AppModel(
 
         override suspend fun meuPluggySignIn(): String = neko.api.meuPluggySignIn()
 
+        override suspend fun meuPluggySession(cookie: String): Boolean = neko.api.meuPluggySession(cookie)
+
         override suspend fun undo(id: String): Boolean =
             if (id.startsWith(IGNORED)) {
                 neko.api.unignore(id.removePrefix(IGNORED))
