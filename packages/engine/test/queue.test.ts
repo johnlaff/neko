@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  adjustCardDraft,
+  adjustKey,
   type BankCardLine,
   type BankMovement,
   buildQueue,
@@ -11,6 +13,7 @@ import {
   localDate,
   originKey,
   ownerKey,
+  paidAhead,
   placeDraft,
   type QueueInput,
   saldoCheck,
@@ -787,6 +790,7 @@ describe("Para lançar: card bills", () => {
         total: 4317,
         repeated: 0,
         rounding: 0,
+        closed: false,
         lines: [
           expect.objectContaining({ description: "PADARIA", amount: 1317 }),
           expect.objectContaining({ description: "LOJA PARC 01/02", installment: 1 }),
@@ -825,6 +829,7 @@ describe("Para lançar: card bills", () => {
         total: 500,
         repeated: 3000,
         rounding: 0,
+        closed: false,
         lines: [expect.objectContaining({ description: "CAFE" })],
       },
     ]);
@@ -852,6 +857,7 @@ describe("Para lançar: card bills", () => {
         total: 4317,
         repeated: 0,
         rounding: -4,
+        closed: false,
         lines: [
           expect.objectContaining({ description: "PADARIA" }),
           expect.objectContaining({ description: "POSTO" }),
@@ -876,6 +882,7 @@ describe("Para lançar: card bills", () => {
         total: 0,
         repeated: 0,
         rounding: 0,
+        closed: true,
         lines: [],
       },
     ]);
@@ -898,6 +905,7 @@ describe("Para lançar: card bills", () => {
         total: 42000,
         repeated: 0,
         rounding: 0,
+        closed: false,
         lines: [
           expect.objectContaining({ description: "PADARIA" }),
           expect.objectContaining({ description: "MERCADO" }),
@@ -1025,6 +1033,7 @@ describe("Para lançar: a card bill the owner ignored", () => {
         total: 1500,
         repeated: 0,
         rounding: 0,
+        closed: false,
         lines: [expect.objectContaining({ description: "PADARIA" })],
       },
     ]);
@@ -1190,6 +1199,79 @@ describe("Para lançar: someone paying a card back bit by bit", () => {
       bills: [{ was: 200000, amount: 210000 }],
       also: [{ line: { amount: 140000 }, amount: 150000 }],
     });
+  });
+
+  it("with another bill value typed in, the payback follows it, less what came ahead", () => {
+    const paid = plan({
+      "2026-10-18": { entrada: cell(60000, [item(60000, "Banco Lia", null)]) },
+      "2026-11-12": {
+        saida: cell(200000, [item(200000, "Banco Lia")]),
+        entrada: cell(140000, [item(140000, "Banco Lia", null)]),
+      },
+    });
+    const [grew] = queue({ ledger: paid, lines: [cardLine(210000)] });
+    const draft = grew?.options[0]?.draft;
+    if (draft?.type !== "card") throw new Error("no card draft");
+    const due = localDate("2026-11-12");
+    const ahead = paidAhead(paid, "Banco Lia", due);
+    expect(ahead).toBe(60000);
+    expect(adjustCardDraft(draft, due, cents(205000), ahead)).toMatchObject({
+      bills: [{ was: 200000, amount: 205000 }],
+      also: [{ line: { amount: 140000 }, amount: 145000 }],
+    });
+    // Below what came ahead, nothing is left to pay back.
+    expect(adjustCardDraft(draft, due, cents(50000), ahead)).toMatchObject({
+      bills: [{ amount: 50000 }],
+      also: [{ amount: 0 }],
+    });
+    // "Só a fatura": no payback to follow.
+    const only = grew?.options[1]?.draft;
+    if (only?.type !== "card") throw new Error("no card draft");
+    expect(adjustCardDraft(only, due, cents(205000), ahead)).toEqual({
+      ...only,
+      bills: [{ due: "2026-11-12", was: 200000, amount: 205000 }],
+    });
+  });
+});
+
+describe("Para lançar: a card bill set to another value than the bank's", () => {
+  const line = (card: string, amount: number, billMonth: string, over = {}) => ({
+    card,
+    amount: cents(amount),
+    billMonth,
+    description: "LOJA",
+    installment: null,
+    installments: null,
+    ...over,
+  });
+  const days = ledger("2026-10-01", 130, 0, {
+    "2026-11-10": { saida: cell(41000, [item(41000, "Visa")]) },
+  });
+  const lines = [
+    line("Visa", 41000, "2026-11", { date: d("2026-10-05"), description: "MERCADO" }),
+    line("Visa", 9000, "2026-11", { date: d("2026-10-19"), description: "LOJA" }),
+  ];
+
+  it("stays quiet until the bank's figure changes, as after Ignorar", () => {
+    // The owner typed 49.000 where the bank says 50.000: the sheet has his value now.
+    const typed = ledger("2026-10-01", 130, 0, {
+      "2026-11-10": { saida: cell(49000, [item(49000, "Visa")]) },
+    });
+    const key = adjustKey("Visa", localDate("2026-11-10"), cents(49000), cents(50000), "e1");
+    expect(key).toBe("card:visa:2026-11-10=49000>50000:ajuste:e1");
+    expect(queue({ ledger: typed, lines, ignored: new Set([key ?? ""]) })).toEqual([]);
+    // A new purchase on the bill comes on top of his value.
+    const more = [
+      ...lines,
+      line("Visa", 1500, "2026-11", { date: d("2026-10-20"), description: "PADARIA" }),
+    ];
+    const [i] = queue({ ledger: typed, lines: more, ignored: new Set([key ?? ""]) });
+    expect(i?.options[0]?.draft).toMatchObject({ bills: [{ was: 49000, amount: 50500 }] });
+    expect(queue({ ledger: days, lines })[0]?.key).toBe("card:visa:2026-11-10=41000>50000");
+  });
+
+  it("needs no key when the value typed is the bank's", () => {
+    expect(adjustKey("Visa", localDate("2026-11-10"), cents(50000), cents(50000), "e1")).toBeNull();
   });
 });
 

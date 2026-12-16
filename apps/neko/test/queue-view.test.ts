@@ -1,6 +1,12 @@
 import { cents, localDate, type SaldoWaiting } from "@neko/engine";
 import { describe, expect, it } from "vitest";
-import { allLaunched, draftLines } from "../src/shared/queue.ts";
+import {
+  allLaunched,
+  draftLines,
+  type LaunchedOp,
+  launchedView,
+  queueView,
+} from "../src/shared/queue.ts";
 
 describe("queue lines", () => {
   it("shows a saving as the Saída it adds and the change to the month's Economia", () => {
@@ -18,7 +24,7 @@ describe("queue lines", () => {
       );
     expect(saving("reserva")).toEqual([
       {
-        label: "15/10 · Saída · Reserva",
+        label: "15\u00a0out · Saída · Reserva",
         change: "new",
         before: null,
         after: 50000,
@@ -63,13 +69,13 @@ describe("queue lines", () => {
       ),
     ).toEqual([
       {
-        label: "12/11 · Saída · Visa",
+        label: "12\u00a0nov · Saída · Visa",
         change: "edit",
         before: 31941,
         after: 40255,
         diff: 8314,
         cell: {
-          label: "Total da Saída em 12/11",
+          label: "Total da Saída em 12\u00a0nov",
           before: 41941,
           after: 50255,
           date: "2026-11-12",
@@ -115,7 +121,7 @@ describe("payback lines", () => {
     expect(back(200000)).toMatchObject({
       before: 53726,
       after: 200000,
-      note: "Reembolso igual à fatura",
+      note: "Reembolso igual ao total da fatura",
     });
     expect(back(150000)?.note).toBe("Reembolso: fatura menos o que já voltou");
   });
@@ -147,5 +153,150 @@ describe("allLaunched", () => {
     expect(allLaunched([], null)).toBe(false);
     expect(allLaunched(null, saldo(0))).toBe(false);
     expect(allLaunched(undefined, undefined)).toBe(false);
+  });
+});
+
+describe("a card bill the purchases don't explain", () => {
+  it("offers Outro valor for that bill, with what came back ahead for its payback", async () => {
+    const { cell, item, ledger } = await import("../../../packages/engine/test/builders.ts");
+    // 300,00 of the Visa Lia bill came back on Nov 1, before its due day.
+    const days = ledger("2026-10-20", 30, 0, {
+      "2026-11-01": { entrada: cell(30000, [item(30000, "Visa Lia", null)]) },
+    });
+    const lia = { name: "Visa Lia", closingDay: 29, dueDay: 12, closingEstimated: false };
+    const due = localDate("2026-11-12");
+    const line = (n: number) => ({
+      description: `Compra ${n}`,
+      amount: cents(1000 * n),
+      date: localDate("2026-11-0" + n),
+      installment: null,
+      installments: null,
+      card: "Visa Lia",
+      billMonth: "2026-11",
+      bank: "b",
+      bankReadOn: null,
+    });
+    const bill = (exact: boolean) =>
+      queueView(
+        [
+          {
+            key: "card:visa lia:2026-11-12=100000>150000",
+            kind: "cartao",
+            date: due,
+            bank: [],
+            options: [
+              {
+                label: "Fatura",
+                draft: {
+                  type: "card",
+                  card: "Visa Lia",
+                  bills: [{ due, was: cents(100000), amount: cents(150000) }],
+                },
+              },
+            ],
+            purchases: [
+              {
+                due,
+                exact,
+                bill: cents(150000),
+                change: cents(50000),
+                total: cents(6000),
+                repeated: cents(0),
+                rounding: cents(0),
+                lines: [line(1), line(2), line(3)],
+              },
+            ],
+          },
+        ],
+        days,
+        [lia],
+      )[0];
+    expect(bill(false)).toMatchObject({
+      amount: 150000,
+      adjust: { due, bank: 150000, ahead: 30000 },
+    });
+    expect(bill(true)?.adjust).toBeUndefined();
+  });
+});
+
+describe("Lançados hoje", () => {
+  const op = (over: Partial<LaunchedOp>): LaunchedOp => ({
+    entryId: "e1",
+    part: 0,
+    createdAt: "2026-11-12T14:00:00.000Z",
+    state: "done",
+    date: localDate("2026-11-12"),
+    column: "saida",
+    target: "line",
+    amount: cents(32000),
+    description: "Visa",
+    afterTotal: cents(32000),
+    ...over,
+  });
+
+  it("lists today's launches, the newest first, each with its first line and where it went", async () => {
+    const { cell, item, ledger } = await import("../../../packages/engine/test/builders.ts");
+    const days = ledger("2026-11-01", 30, 0, {
+      "2026-11-12": {
+        saida: cell(32000, [item(32000, "Visa")]),
+        entrada: cell(32000, [item(32000, "Visa", null)]),
+      },
+      "2026-11-10": { diario: cell(1890, [item(1890, "Padaria", null)]) },
+    });
+    const view = launchedView(
+      [
+        op({}),
+        op({ part: 1, column: "entrada", description: "Visa" }),
+        op({
+          entryId: "e2",
+          createdAt: "2026-11-12T15:00:00.000Z",
+          date: localDate("2026-11-10"),
+          column: "diario",
+          amount: cents(1890),
+          description: "Padaria",
+          afterTotal: cents(1890),
+        }),
+        // Yesterday, in São Paulo (00:30 on the 12th in UTC is 21:30 on the 11th there).
+        op({ entryId: "e3", createdAt: "2026-11-12T00:30:00.000Z" }),
+        op({ entryId: "e4", state: "undone" }),
+        // The Diário previsto from Ajustes.
+        op({
+          entryId: "e5",
+          column: "diario",
+          description: "Previsto",
+          amount: cents(4500),
+          afterTotal: cents(4500),
+        }),
+        // A saving: its Economia cell is no line.
+        op({ entryId: "e6", description: "Reserva", afterTotal: cents(99999) }),
+        op({ entryId: "e6", part: 1, target: "economia", column: "saida" }),
+      ],
+      days,
+      localDate("2026-11-12"),
+    );
+    expect(view).toEqual([
+      {
+        entryId: "e2",
+        title: "Padaria",
+        amount: 1890,
+        where: "10\u00a0nov · Diário",
+        changed: false,
+      },
+      {
+        entryId: "e1",
+        title: "Visa",
+        amount: 32000,
+        where: "12\u00a0nov · Saída e mais 1 linha",
+        changed: false,
+      },
+      {
+        entryId: "e6",
+        title: "Reserva",
+        amount: 32000,
+        where: "12\u00a0nov · Saída",
+        // The day's Saída holds 320,00, not the 999,99 written: changed since.
+        changed: true,
+      },
+    ]);
   });
 });

@@ -16,7 +16,13 @@ import {
   sub,
   type UpcomingDay,
 } from "@neko/engine";
-import { allLaunched, type QueueItemView, type SaldoView, saldoView } from "./queue.ts";
+import {
+  allLaunched,
+  type LaunchedView,
+  type QueueItemView,
+  type SaldoView,
+  saldoView,
+} from "./queue.ts";
 import { sheetCellUrl } from "./sheet.ts";
 import type {
   DailySource,
@@ -118,6 +124,8 @@ export interface TodayView {
   readonly queue: readonly QueueItemView[] | null;
   /** Para lançar items set aside with Ignorar, to bring back; empty with no bank. */
   readonly ignored: readonly IgnoredItem[];
+  /** Today's launches still in the sheet, to undo after the toast; empty with no bank. */
+  readonly launched: readonly LaunchedView[];
   /** How fresh the bank numbers are, beside Atualizar no Meu Pluggy; null with no bank linked yet. */
   readonly bankSyncedAt: string | null;
   /** "Saldo bate" against the bank, shown when the queue is empty. */
@@ -171,6 +179,7 @@ export const todayView = (r: ProjectionResponse, reviewed: readonly string[]): T
     bankMissing: r.bank ? r.bank.missing.map((m) => ({ ...m, line: noteLine(m) })) : null,
     queue: r.bank ? (r.bank.queue ?? []) : null,
     ignored: r.bank?.ignored ?? [],
+    launched: r.bank?.launched ?? [],
     bankSyncedAt: r.bank?.syncedAt ?? null,
     saldo: saldoView(r.bank?.saldo),
     allLaunched: allLaunched(r.bank?.queue, r.bank?.saldo),

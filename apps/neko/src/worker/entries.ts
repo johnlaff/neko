@@ -1,5 +1,7 @@
 import {
   addDays,
+  adjustCardDraft,
+  adjustKey,
   type CardConfig,
   type CellDraft,
   cents,
@@ -14,6 +16,7 @@ import {
 } from "@neko/engine";
 import { Hono } from "hono";
 import { z } from "zod";
+import type { QueueItemView } from "../shared/queue.ts";
 import type { AppEnv, Env } from "./env.ts";
 import { accessToken, WRITE_SCOPES } from "./google.ts";
 import { getProjection } from "./pipeline.ts";
@@ -116,7 +119,49 @@ const Commit = z.object({
   /** From a preview the owner saw; without it, the write checks each line's value as it goes. */
   fingerprints: z.array(z.string().max(64)).max(60).optional(),
   key: z.string().max(300).optional(),
+  /** Outro valor on a card bill (`QueueItemView.adjust`): the value typed for the bill due `due`. */
+  adjust: z.object({ due: Day, amount: Money }).optional(),
 });
+
+/** The same draft whatever order its keys came in. */
+const canonical = (v: unknown): unknown =>
+  Array.isArray(v)
+    ? v.map(canonical)
+    : v !== null && typeof v === "object"
+      ? Object.fromEntries(
+          Object.entries(v)
+            .filter(([, x]) => x !== undefined)
+            .toSorted(([a], [b]) => a.localeCompare(b))
+            .map(([k, x]) => [k, canonical(x)]),
+        )
+      : v;
+const same = (a: unknown, b: unknown) =>
+  JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+
+/**
+ * Outro valor (specs/005-lancamentos): the bill takes the value the owner typed, and its payback
+ * follows. Built here from the item as Neko read it, never from figures the app sent: the app's
+ * draft must be one of the item's options as they are now. `quiet` is the gap left between the
+ * value typed and the bank's (engine `adjustKey`), kept so the item does not come back for it.
+ */
+export const adjustedLaunch = (
+  queue: readonly QueueItemView[],
+  key: string | undefined,
+  sent: Draft,
+  adjust: { readonly due: LocalDate; readonly amount: number },
+  entryId: string,
+): { draft: Draft; quiet: string | null } => {
+  const item = key === undefined ? undefined : queue.find((i) => i.key === key);
+  const draft = item?.options.find((o) => o.draft !== null && same(o.draft, sent))?.draft;
+  const bill = draft?.type === "card" ? draft.bills.find((b) => b.due === adjust.due) : undefined;
+  if (!item?.adjust || item.adjust.due !== adjust.due || draft?.type !== "card" || !bill)
+    throw new WriteError("a fatura mudou no banco agora há pouco; confira e lance de novo");
+  const amount = cents(adjust.amount);
+  return {
+    draft: adjustCardDraft(draft, adjust.due, amount, item.adjust.ahead),
+    quiet: adjustKey(draft.card, adjust.due, amount, bill.amount, entryId),
+  };
+};
 
 /** How long a write may hold the lock: a crashed one frees it by itself. */
 const LOCK_MS = 120_000;
@@ -224,10 +269,12 @@ entries.post("/preview", async (c) => {
 /** Launches a draft whose preview the owner saw; the same id sent twice writes once. */
 entries.post("/", async (c) => {
   const body = Commit.parse(await c.req.json());
-  const draft = body.draft as Draft;
   const env = c.env;
   const [data, api] = await Promise.all([getProjection(env, todayIn(new Date())), writerApi(env)]);
   if (!api) throw new WriteError("o Neko ainda não pode gravar");
+  const { draft, quiet } = body.adjust
+    ? adjustedLaunch(data.bank?.queue ?? [], body.key, body.draft as Draft, body.adjust, body.id)
+    : { draft: body.draft as Draft, quiet: null };
   const placements = draft.type === "forecast" ? [] : place(draft, data.cardsKnown);
   const launch = async () => {
     const result = await withLock(env.DB, async () => {
@@ -240,11 +287,20 @@ entries.post("/", async (c) => {
     return result;
   };
   const remember = async (key: string) => {
-    await env.DB.prepare(
-      "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES (?, 'launched', ?, ?) ON CONFLICT(key) DO UPDATE SET state = 'launched', entry_id = excluded.entry_id",
-    )
-      .bind(key, body.id, new Date().toISOString())
-      .run();
+    const at = new Date().toISOString();
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES (?, 'launched', ?, ?) ON CONFLICT(key) DO UPDATE SET state = 'launched', entry_id = excluded.entry_id",
+      ).bind(key, body.id, at),
+      // Desfazer takes it away with the launch (by entry_id), and the bill asks again.
+      ...(quiet
+        ? [
+            env.DB.prepare(
+              "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES (?, 'ignored', ?, ?) ON CONFLICT(key) DO NOTHING",
+            ).bind(quiet, body.id, at),
+          ]
+        : []),
+    ]);
     // A Pix launched as savings: the next one from the same origin is proposed as savings.
     const item = data.bank?.queue?.find((i) => i.key === key);
     if (item?.kind === "diario" && draft.type === "new" && draft.kind === "reserva") {

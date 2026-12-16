@@ -149,9 +149,9 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   await expect(queue.getByRole("button", { name: "Lançar" })).toHaveCount(1);
   await expect(queue).toContainText("1 de 6");
   // Each item says why it is there and what Lançar writes, line by line, with the day's total.
-  await expect(queue).toContainText("Linha nova na planilha03/10 · DiárioR$ 42,50");
+  await expect(queue).toContainText("Linha nova na planilha3 out · DiárioR$ 42,50");
   await queue.getByRole("button", { name: "Detalhes" }).click();
-  await expect(queue).toContainText("Total do Diário em 03/10R$ 56,38 → R$ 98,88");
+  await expect(queue).toContainText("Total do Diário em 3 outR$ 56,38 → R$ 98,88");
   await expect(queue.getByText("1 ignorado")).toBeVisible();
   // A finger swipes the deck sideways, as on Android; a mouse drag or a short move does nothing.
   const swipe = async (from: number, to: number, pointerType = "touch") => {
@@ -171,7 +171,7 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   await expect(queue).toContainText("Vence 12 nov");
   await expect(queue).toContainText("Subiu R$ 421,04");
   await expect(queue).toContainText(
-    "12/11 · Saída · Cartão AzulR$ 3.259,11Era R$ 2.838,07+R$ 421,04",
+    "12 nov · Saída · Cartão AzulR$ 3.259,11Era R$ 2.838,07+R$ 421,04",
   );
   // Why: the purchases the sheet lacks, the biggest first, every row in sight adding up to the
   // rise, the rest folded into one row and the bank's 4 cents of rounding in one of its own.
@@ -198,15 +198,15 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   const choice = queue.getByRole("group", { name: "O que lançar" });
   await expect(choice.getByRole("radio", { name: "Fatura e reembolso" })).toBeChecked();
   // Her payback follows the whole bill, and says so.
-  await expect(queue).toContainText("12/11 · Entrada · Cartão Verde");
-  await expect(queue).toContainText("Era R$ 537,26+R$ 1.462,74Reembolso igual à fatura");
+  await expect(queue).toContainText("12 nov · Entrada · Cartão Verde");
+  await expect(queue).toContainText("Era R$ 537,26+R$ 1.462,74Reembolso igual ao total da fatura");
   // ← and → move the pick inside the choice, not the deck.
   await choice.getByRole("radio", { name: "Fatura e reembolso" }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(choice.getByRole("radio", { name: "Só a fatura" })).toBeChecked();
   await expect(choice.getByRole("radio", { name: "Só a fatura" })).toBeFocused();
   await expect(queue).toContainText("5 de 6");
-  await expect(queue).not.toContainText("12/11 · Entrada · Cartão Verde");
+  await expect(queue).not.toContainText("12 nov · Entrada · Cartão Verde");
   // From a button inside the item, → pages and the focus lands on the deck's title.
   await queue.getByRole("button", { name: "Ignorar" }).focus();
   await page.keyboard.press("ArrowRight");
@@ -223,7 +223,7 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   // The choice holds after a peek at the next item.
   await queue.getByRole("button", { name: "Anterior" }).click();
   await expect(choice.getByRole("radio", { name: "Só a fatura" })).toBeChecked();
-  await expect(queue).not.toContainText("12/11 · Entrada · Cartão Verde");
+  await expect(queue).not.toContainText("12 nov · Entrada · Cartão Verde");
   await next.click();
   await expect(queue).toContainText("6 de 6");
   await expect(queue.getByRole("listitem").last()).toContainText("Conta Banco Verde");
@@ -299,7 +299,7 @@ test("the Diário previsto paces the month, closes the day and asks for its revi
   await queue.getByRole("button", { name: "Próximo" }).click();
   await queue.getByRole("button", { name: "Próximo" }).click();
   await expect(queue).toContainText("Fechar o dia");
-  await expect(queue).toContainText("04/10 · DiárioR$ 0,00Era R$ 95,00−R$ 95,00");
+  await expect(queue).toContainText("4 out · DiárioR$ 0,00Era R$ 95,00−R$ 95,00");
   const review = page.getByRole("region", { name: "Diário previsto" });
   await expect(review).toContainText(
     "Hora de ver se o valor ainda serve. Usar grava o novo valor nos dias que vêm, até dezembro de 2026.",

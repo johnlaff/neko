@@ -170,6 +170,8 @@ export interface BillPurchases {
   /** When `exact`: what the bank's parcel rounding took off or put on (`PARCEL_ROUNDING` at most). */
   readonly rounding: Cents;
   readonly lines: readonly BankCardLine[];
+  /** The bank closed the bill: its total is final, so no other value is offered for it. */
+  readonly closed: boolean;
 }
 
 /** When no lines add up to a rise, this many of the newest stand in for them. */
@@ -411,6 +413,11 @@ const newDraft = (m: BankMovement, kind: EntryKind, description: string): Draft 
 });
 
 /** A card item's key: the card (normalized) and each bill it moves, from the sheet's value to its. */
+const cardKey = (
+  card: string,
+  bills: readonly { readonly due: LocalDate; readonly was: Cents; readonly amount: Cents }[],
+) => `card:${normalizeName(card)}:${bills.map((b) => `${b.due}=${b.was}>${b.amount}`).join(",")}`;
+
 const CARD_KEY = /^card:(.+?):(\d{4}-\d{2}-\d{2}=-?\d+>-?\d+(?:,\d{4}-\d{2}-\d{2}=-?\d+>-?\d+)*)/;
 
 /**
@@ -432,6 +439,65 @@ export const ignoredGaps = (keys: Iterable<string>): Map<string, Cents> => {
   }
   return out;
 };
+
+/** What someone sent for a bill before its due day, since the previous one: Entradas named after the card. */
+export const paidAhead = (ledger: Ledger, card: string, due: LocalDate): Cents => {
+  const { year, month, day } = parts(due);
+  const from = clampedDay(year, month - 1, day);
+  return add(
+    ZERO,
+    ...ledger
+      .filter((r) => r.date > from && r.date < due)
+      .flatMap((r) => r.entrada.items)
+      .filter((i) => normalizeName(i.description) === normalizeName(card))
+      .map((i) => i.amount),
+  );
+};
+
+/** The payback a card's bill still needs: the bill less what came back ahead (`paidAhead`), never below zero. */
+const paybackRest = (bill: Cents, ahead: Cents): Cents => cents(Math.max(0, bill - ahead));
+
+/**
+ * A card item launched with another value for one bill than the bank's (Outro valor, when the
+ * bank's purchases explain none of it): that bill takes `amount`, and its payback, when the option
+ * writes one, follows it by the same rule as the bank's figure. `ahead` is `paidAhead` for it.
+ */
+export const adjustCardDraft = (
+  draft: Extract<Draft, { type: "card" }>,
+  due: LocalDate,
+  amount: Cents,
+  ahead: Cents,
+): Extract<Draft, { type: "card" }> => ({
+  ...draft,
+  bills: draft.bills.map((b) => (b.due === due ? { ...b, amount } : b)),
+  ...(draft.also
+    ? {
+        also: draft.also.map((a) =>
+          a.line.date === due ? { ...a, amount: paybackRest(amount, ahead) } : a,
+        ),
+      }
+    : {}),
+});
+
+/**
+ * After Outro valor, what keeps the bill quiet: the gap between the value typed (`written`) and
+ * the bank's figure, read like an ignored item's (`ignoredGaps`), so the item comes back only when
+ * the bank adds something. Its own `entry` makes it unique, and Desfazer takes it away with the
+ * entry. Null when the value typed is the bank's: nothing to keep.
+ */
+export const adjustKey = (
+  card: string,
+  due: LocalDate,
+  written: Cents,
+  bank: Cents,
+  entry: string,
+): string | null =>
+  written === bank
+    ? null
+    : `${cardKey(card, [{ due, was: written, amount: bank }])}${ADJUSTED}${entry}`;
+
+/** What marks an `adjustKey` among the ignored keys: kept quiet, but not listed to bring back. */
+export const ADJUSTED = ":ajuste:";
 
 export const buildQueue = (input: QueueInput): QueueItem[] => {
   const { ledger, today } = input;
@@ -888,21 +954,8 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
   }
 
   // Card bills: the line follows the bank's total, up always, down once the bill closed.
-  // What someone sent for a bill before its due day, since the previous one: the payback is the rest.
-  const ahead = (card: string, due: LocalDate) => {
-    const { year, month, day } = parts(due);
-    const from = clampedDay(year, month - 1, day);
-    return add(
-      ZERO,
-      ...ledger
-        .filter((r) => r.date > from && r.date < due)
-        .flatMap((r) => r.entrada.items)
-        .filter((i) => normalizeName(i.description) === normalizeName(card))
-        .map((i) => i.amount),
-    );
-  };
   const rest = (card: string, due: LocalDate, bill: Cents) =>
-    cents(Math.max(0, bill - ahead(card, due)));
+    paybackRest(bill, paidAhead(ledger, card, due));
   const payback = (card: string, due: LocalDate) => {
     if (!others.has(normalizeName(card))) return undefined;
     const lines = ledger
@@ -912,6 +965,7 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
   };
   const byCard = new Map<string, { due: LocalDate; was: Cents; amount: Cents }[]>();
   const onBill = new Map<string, readonly BankCardLine[]>();
+  const closedBills = new Set<string>();
   const gaps = ignoredGaps(input.ignored ?? []);
   for (const c of billChecks(
     ledger,
@@ -933,6 +987,7 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
     bills.push({ due: c.due, was: c.sheet, amount });
     byCard.set(c.card, bills);
     onBill.set(`${c.card}|${c.due}`, c.lines);
+    if (c.closed) closedBills.add(`${c.card}|${c.due}`);
   }
   for (const [card, bills] of byCard) {
     const first = bills[0];
@@ -985,12 +1040,13 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
           repeated: behind ? sub(found, total) : ZERO,
           rounding: behind ? sub(gap, found) : ZERO,
           lines,
+          closed: closedBills.has(`${card}|${b.due}`),
         },
       ];
     });
     push({
       // A payback left behind after "Só a fatura" is a new item, not the bill already decided.
-      key: `card:${normalizeName(card)}:${bills.map((b) => `${b.due}=${b.was}>${b.amount}`).join(",")}${billChanges ? "" : ":reembolso"}`,
+      key: `${cardKey(card, bills)}${billChanges ? "" : ":reembolso"}`,
       kind: "cartao",
       date: first.due,
       bank: [],
