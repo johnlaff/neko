@@ -337,7 +337,7 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
         } else if (g.lines.isNotEmpty()) {
             // A finger-sized target that sits as close as the site's (its negative margins).
             // Regular weight, like Mais N compras and the site's summary.
-            Box(Modifier.trim(top = 12.dp, bottom = 12.dp)) { TextAction(Format.latestPurchases(g.lines.size, g.to), { open = !open }, open = open, style = MaterialTheme.typography.bodyMedium) }
+            Box(Modifier.trim(top = 14.dp, bottom = 14.dp)) { TextAction(Format.latestPurchases(g.lines.size, g.to), { open = !open }, open = open, style = MaterialTheme.typography.bodyMedium) }
             Reveal(open) { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { g.lines.forEach { Purchase(it) } } }
         }
     }
@@ -421,7 +421,8 @@ internal fun Failed(text: String) {
         text,
         color = LocalLedger.current.neg,
         style = MaterialTheme.typography.bodyMedium,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        // Said at once, as the site's role="alert".
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
     )
 }
 
@@ -728,8 +729,18 @@ private fun QueueRow(
     /** The picked option, kept by the deck so paging away and back never resets it (web Row). */
     choice: Int,
     onChoice: (Int) -> Unit,
+    /** Set after the item before it was answered: the first answer takes the focus (web onGone). */
+    focusFirst: Boolean,
+    onFocused: () -> Unit,
     onGone: () -> Unit,
 ) {
+    val first = remember { FocusRequester() }
+    LaunchedEffect(item.key, focusFirst) {
+        if (focusFirst) {
+            runCatching { first.requestFocus() }
+            onFocused()
+        }
+    }
     val l = LocalLedger.current
     val scope = rememberCoroutineScope()
     var adjusting by rememberSaveable(item.key) { mutableStateOf(false) }
@@ -782,9 +793,9 @@ private fun QueueRow(
             // Lançar fills the row; Ajustar stays beside it, and a question's two answers share it.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (question) {
-                    item.options.forEach { o ->
+                    item.options.forEachIndexed { i, o ->
                         o.answer?.let { use ->
-                            Small(o.label, filled = false, enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp), answer = true) {
+                            Small(o.label, filled = false, enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp).then(if (i == 0) Modifier.focusRequester(first) else Modifier), answer = true) {
                                 run { it.account(item.key.removePrefix("conta:"), use) }
                             }
                         }
@@ -793,7 +804,7 @@ private fun QueueRow(
                     Small(
                         if (launching) "Lançando…" else "Lançar", filled = true,
                         enabled = canWrite && draft != null && (!busy || launching), spinning = launching,
-                        modifier = Modifier.weight(2f).heightIn(min = 48.dp), answer = true,
+                        modifier = Modifier.weight(2f).heightIn(min = 48.dp).focusRequester(first), answer = true,
                     ) {
                         if (busy) return@Small
                         val d = draft ?: return@Small
@@ -819,7 +830,7 @@ private fun QueueRow(
                         it.ignore(item.key)
                         onLaunched("$IGNORED${item.key}")
                     }
-                }, l.faint, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium))
+                }, l.muted, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium))
             }
             if (hasDetails) Reveal(details) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1017,6 +1028,7 @@ fun ParaLancar(
     val saldo = v.saldo
     // Gone until the next read of Hoje, which leaves out what was done and brings back what was undone.
     var gone by remember(items) { mutableStateOf(emptySet<String>()) }
+    var focusNext by remember { mutableStateOf(false) }
     val left = items.filter { it.key !in gone }
     if (items.isEmpty() && saldo == null && v.stalled.isEmpty()) return
     var at by rememberSaveable { mutableStateOf(0) }
@@ -1085,9 +1097,14 @@ fun ParaLancar(
                 },
                 label = "deck",
             ) { shown ->
-                QueueRow(shown, v, launcher, onLaunched, choices[shown.key] ?: 0, { choices = choices + (shown.key to it) }) {
+                QueueRow(
+                    shown, v, launcher, onLaunched, choices[shown.key] ?: 0, { choices = choices + (shown.key to it) },
+                    focusFirst = focusNext, onFocused = { focusNext = false },
+                ) {
                     back = false
                     gone = gone + shown.key
+                    // The next item's first answer takes the focus, so a run of items goes tap by tap.
+                    focusNext = true
                 }
             }
             if (!v.writing && left.isNotEmpty())

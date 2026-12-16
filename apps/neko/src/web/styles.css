@@ -3967,11 +3967,12 @@ button.q-toggle[aria-expanded="true"] > svg {
   min-height: 44px;
   /* Its words end on the edge the amounts use; the target grows to the left */
   padding: 0 0 0 8px;
-  color: var(--faint);
+  /* An action, in Atualizar's tone; the toggle beside it stays faint */
+  color: var(--muted);
   font-size: 0.8125rem;
 }
 .q-foot > button.q-ignore:hover {
-  color: var(--muted);
+  color: var(--text);
 }
 /* Room under the card while Desfazer floats over it */
 main:has(.toast) .q-deck {

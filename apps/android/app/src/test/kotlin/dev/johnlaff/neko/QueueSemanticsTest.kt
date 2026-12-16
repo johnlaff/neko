@@ -9,6 +9,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.assertTextContains
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.data.json
 import dev.johnlaff.neko.ui.NekoTheme
@@ -20,7 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 
-/** What a screen reader hears on a Para lançar choice, and that the choice holds while paging (as on the site). */
+/** What a screen reader hears on a Para lançar choice, that the choice holds while paging and where the focus goes next (as on the site). */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = android.app.Application::class)
 class QueueSemanticsTest {
@@ -43,5 +45,9 @@ class QueueSemanticsTest {
         compose.onNodeWithContentDescription("Anterior").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Só a fatura").assertIsSelected()
+        // Answered, the item goes and the next one's first answer takes the focus, as on the site.
+        compose.onNodeWithText("Ignorar").performClick()
+        compose.waitForIdle()
+        compose.onNode(isFocused()).assert(role(Role.Button)).assertTextContains("Guarda", substring = true)
     }
 }
