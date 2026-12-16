@@ -25,6 +25,8 @@
   --pill-active: color-mix(in oklch, var(--text) 13%, transparent);
   /* The picked segment of a choice: a step above its track, never the Lançar fill */
   --seg-on: color-mix(in srgb, var(--text) 24%, var(--surface));
+  /* The chosen segment's edge, 3:1 against the track, so the choice shows beyond its weight */
+  --seg-edge: color-mix(in srgb, var(--text) 50%, var(--surface));
   /* Mia's charts: up to three series, always in this order (checked for color blindness). */
   --series-1: #3f9e6a;
   --series-2: #7b8ae6;
@@ -54,6 +56,7 @@
     --skeleton: #e9e6e0;
     --pill-active: color-mix(in oklch, var(--text) 9%, transparent);
     --seg-on: var(--surface);
+    --seg-edge: color-mix(in srgb, var(--text) 60%, var(--surface));
     --series-1: #2e8b57;
     --series-2: #4a63c9;
     --series-3: #c4571c;
@@ -3804,7 +3807,9 @@ fieldset.q-choice > button[aria-pressed="true"] {
   background: var(--seg-on);
   color: var(--text);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.16);
+  box-shadow:
+    inset 0 0 0 1px var(--seg-edge),
+    0 1px 2px rgb(0 0 0 / 0.16);
 }
 /* What Lançar writes, as the sheet will read it: where, then before → after */
 .q-impact {
@@ -3864,6 +3869,12 @@ fieldset.q-choice > button[aria-pressed="true"] {
 .q-diff {
   justify-self: end;
   white-space: nowrap;
+}
+/* Why the line moves, on a line of its own across the row */
+.q-note {
+  grid-column: 1 / -1;
+  font-size: 0.8125rem;
+  color: var(--muted);
 }
 .q-impact details.formula > ul {
   margin-top: 8px;

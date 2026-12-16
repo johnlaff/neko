@@ -94,15 +94,15 @@ object Format {
 
     /** What opens the newest purchases when none add up, with the newest day (web/format.ts latestPurchases). */
     fun latestPurchases(n: Int, to: String?): String {
-        val head = if (n == 1) "Última compra" else "Últimas $n compras"
+        val head = count(n, "compra recente", "compras recentes")
         return if (to == null) head else "$head: ${if (n == 1) "" else "até "}${shortDate(to)}"
     }
 
-    /** What a queue item's Detalhes holds, a lone cell named by its day (web/format.ts detailsLabel). */
-    fun detailsLabel(cells: Int, bank: Int, day: String?): String = when {
-        bank > 0 -> "Detalhes"
-        cells == 1 && day != null -> "Total de ${day.substring(8, 10)}/${day.substring(5, 7)}"
-        else -> "Totais na planilha"
+    /** What a queue item's Detalhes holds, the sheet's cells named by their distinct days (web/format.ts detailsLabel). */
+    fun detailsLabel(bank: Int, days: List<String>): String = when {
+        bank > 0 || days.isEmpty() -> "Detalhes"
+        days.size == 1 -> "Dia ${days[0].substring(8, 10)}/${days[0].substring(5, 7)} na planilha"
+        else -> "${days.size} dias na planilha"
     }
 
     private val smallWords = setOf("a", "as", "o", "os", "e", "de", "da", "das", "do", "dos", "em", "na", "no", "para")

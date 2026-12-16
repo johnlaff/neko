@@ -110,8 +110,8 @@ class CopyContractTest {
         f.cases("latestPurchases").forEach { (n, to, want) ->
             assertEquals(want.s, Format.latestPurchases(n.jsonPrimitive.int, to.jsonPrimitive.contentOrNull))
         }
-        f.cases("detailsLabel").forEach { (cells, bank, day, want) ->
-            assertEquals(want.s, Format.detailsLabel(cells.jsonPrimitive.int, bank.jsonPrimitive.int, day.jsonPrimitive.contentOrNull))
+        f.cases("detailsLabel").forEach { (bank, days, want) ->
+            assertEquals(want.s, Format.detailsLabel(bank.jsonPrimitive.int, days.jsonArray.map { it.jsonPrimitive.content }))
         }
         f.cases("morePurchases").forEach { (hidden, shown, want) ->
             assertEquals(want.s, Format.morePurchases(hidden.jsonPrimitive.int, shown.jsonPrimitive.int))

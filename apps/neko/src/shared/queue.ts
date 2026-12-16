@@ -53,7 +53,7 @@ export interface QueueLine {
     /** The cell's day, so a lone cell's toggle can say "Total de 12/11". */
     readonly date: LocalDate;
   } | null;
-  /** Why a card's payback moves, beside what it was: "reembolso igual à fatura". */
+  /** Why a card's payback moves, on a line of its own under it: "Reembolso igual à fatura". */
   readonly note?: string;
 }
 
@@ -258,8 +258,8 @@ export const draftLines = (
         ? {
             note:
               p.amount === bill.amount
-                ? "reembolso igual à fatura"
-                : "reembolso: fatura menos o que já voltou",
+                ? "Reembolso igual à fatura"
+                : "Reembolso: fatura menos o que já voltou",
           }
         : {}),
     };

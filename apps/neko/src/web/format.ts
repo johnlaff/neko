@@ -113,24 +113,25 @@ export const morePurchases = (hidden: number, shown: number) =>
   shown > 0 ? `Mais ${count(hidden, "compra", "compras")}` : count(hidden, "compra", "compras");
 
 /**
- * What opens the newest purchases when none add up to a bill's change, with the newest day (it
- * tells whether the bank is behind): "Últimas 3 compras: até 4 out".
+ * What opens the newest purchases when none add up to a bill's change: a list, with the newest
+ * day (it tells whether the bank is behind): "3 compras recentes: até 4 out".
  */
 export const latestPurchases = (n: number, to: string | null) => {
-  const head = n === 1 ? "Última compra" : `Últimas ${n} compras`;
+  const head = count(n, "compra recente", "compras recentes");
   return to === null ? head : `${head}: ${n === 1 ? "" : "até "}${shortDate(to)}`;
 };
 
 /**
- * What a queue item's Detalhes holds: the bank's movements, or only the sheet's whole cells, a
- * lone one named by its day ("Total de 12/11"), since a card item carries several dates.
+ * What a queue item's Detalhes holds: the bank's movements, or only the sheet's whole cells, named
+ * by the day as the sheet's Data column writes it ("Dia 12/11 na planilha"), since a card item
+ * carries several dates. `days` are the cells' distinct days.
  */
-export const detailsLabel = (cells: number, bank: number, day: string | null) =>
-  bank > 0
+export const detailsLabel = (bank: number, days: readonly string[]) =>
+  bank > 0 || days.length === 0
     ? "Detalhes"
-    : cells === 1 && day !== null
-      ? `Total de ${day.slice(8, 10)}/${day.slice(5, 7)}`
-      : "Totais na planilha";
+    : days.length === 1
+      ? `Dia ${days[0]?.slice(8, 10)}/${days[0]?.slice(5, 7)} na planilha`
+      : `${days.length} dias na planilha`;
 
 export { bankText };
 

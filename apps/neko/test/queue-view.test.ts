@@ -115,9 +115,9 @@ describe("payback lines", () => {
     expect(back(200000)).toMatchObject({
       before: 53726,
       after: 200000,
-      note: "reembolso igual à fatura",
+      note: "Reembolso igual à fatura",
     });
-    expect(back(150000)?.note).toBe("reembolso: fatura menos o que já voltou");
+    expect(back(150000)?.note).toBe("Reembolso: fatura menos o que já voltou");
   });
 });
 

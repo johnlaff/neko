@@ -110,7 +110,7 @@ data class QueueLine(
     val change: String = "edit",
     /** How much an edited line goes up or down; null for new lines and the Economia. */
     val diff: Long? = null,
-    /** Why a card's payback moves, beside what it was: "reembolso igual à fatura". */
+    /** Why a card's payback moves, on a line of its own under it: "Reembolso igual à fatura". */
     val note: String? = null,
 )
 
@@ -120,7 +120,7 @@ data class QueueCell(
     val label: String,
     val before: Long,
     val after: Long,
-    /** The cell's day, so a lone cell's toggle says "Total de 12/11". */
+    /** The cell's day, so the toggle that opens it says "Dia 12/11 na planilha". */
     val date: String? = null,
 )
 

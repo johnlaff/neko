@@ -255,7 +255,7 @@ class ScreenshotTest {
         HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher)
     }
 
-    // Para lançar: one item at a time, the count and the bar over it, the edges of the rest under it.
+    // Para lançar: one item at a time, the count over it, the edges of the rest under it.
     @Test fun filaLight() {
         org.robolectric.RuntimeEnvironment.setQualifiers("+h2000dp")
         shot("fila-light", night = false) {
@@ -269,20 +269,20 @@ class ScreenshotTest {
     // sum and the bank's rounding in its own, so the rows always add up to the rise.
     @Test fun filaFaturaDark() = shot("fila-fatura-dark", night = true) {
         androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
-            dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = view.queue.orEmpty().filter { it.kind == "cartao" && it.options.size == 1 }), Fakes.launcher) {}
+            dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = view.queue.orEmpty().sortedByDescending { it.kind == "cartao" && it.options.size == 1 }), Fakes.launcher) {}
         }
     }
 
     @Test fun filaFaturaAbertaLight() = shot("fila-fatura-aberta-light", night = false, tap = "Mais 3 compras") {
         androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
-            dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = view.queue.orEmpty().filter { it.kind == "cartao" && it.options.size == 1 }), Fakes.launcher) {}
+            dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = view.queue.orEmpty().sortedByDescending { it.kind == "cartao" && it.options.size == 1 }), Fakes.launcher) {}
         }
     }
 
     // Someone else's card: the bill and her payback together, or only the bill.
     @Test fun filaEscolhaDark() = shot("fila-escolha-dark", night = true) {
         androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
-            dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = view.queue.orEmpty().filter { it.options.size > 1 }), Fakes.launcher) {}
+            dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = view.queue.orEmpty().sortedByDescending { it.options.size > 1 }), Fakes.launcher) {}
         }
     }
 

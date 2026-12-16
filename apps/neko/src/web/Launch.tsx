@@ -168,7 +168,7 @@ const Change = ({ line, allNew }: { line: QueueLine; allNew: boolean }) => {
         ? allNew
           ? null
           : "Linha nova"
-        : `Era ${money(line.before)}${line.note ? ` · ${line.note}` : ""}`;
+        : `Era ${money(line.before)}`;
   return (
     <li className="q-change">
       <span className="q-where">{bankText(line.label)}</span>
@@ -177,6 +177,7 @@ const Change = ({ line, allNew }: { line: QueueLine; allNew: boolean }) => {
       </strong>
       {was && <span className="q-was">{was}</span>}
       {line.diff !== null && line.diff !== 0 && <span className="q-diff">{signed(line.diff)}</span>}
+      {line.note && <span className="q-note">{line.note}</span>}
     </li>
   );
 };
@@ -308,7 +309,7 @@ const BillGroup = ({ g, own }: { g: PurchasesView; own: boolean }) => {
         g.lines.length > 0 && (
           <>
             <p className="q-delta-sub">
-              O total é o do banco; as compras não fecham com ele. Confira no app.
+              Esse valor é o da fatura, mas as compras não fecham com ele. Confira no app do banco.
             </p>
             <details className="formula q-more">
               <summary>
@@ -852,11 +853,9 @@ const Row = ({
             onClick={() => setOpen(!open)}
           >
             <IconChevron />
-            {detailsLabel(
-              details.cells.length,
-              details.bank.length,
-              details.cells[0]?.date ?? null,
-            )}
+            {detailsLabel(details.bank.length, [
+              ...new Set(details.cells.flatMap((c) => (c.date ? [c.date] : []))),
+            ])}
           </button>
         )}
         <button

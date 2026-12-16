@@ -196,7 +196,7 @@ private fun Change(line: QueueLine, allNew: Boolean) {
     val was = when {
         line.change == "economia" -> "Na aba Economia"
         before == null -> if (allNew) null else "Linha nova"
-        else -> "Era ${money(before)}" + (line.note?.let { " · $it" } ?: "")
+        else -> "Era ${money(before)}"
     }
     val diff = line.diff?.takeIf { it != 0L }?.let(sign)
     // With large text the value goes under the place instead of squeezing it (web @container).
@@ -205,6 +205,7 @@ private fun Change(line: QueueLine, allNew: Boolean) {
             Text(where, color = l.text, style = MaterialTheme.typography.bodyMedium)
             Text(value, color = l.text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
             if (was != null || diff != null) Text(listOfNotNull(was, diff).joinToString(" · "), color = l.muted, style = MaterialTheme.typography.bodySmall)
+            line.note?.let { Text(it, color = l.muted, style = MaterialTheme.typography.bodySmall) }
         }
         return
     }
@@ -217,6 +218,8 @@ private fun Change(line: QueueLine, allNew: Boolean) {
             Text(was.orEmpty(), Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodySmall)
             diff?.let { Text(it, color = l.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
         }
+        // Why the line moves, on a line of its own across the row (web .q-note).
+        line.note?.let { Text(it, color = l.muted, style = MaterialTheme.typography.bodySmall) }
     }
 }
 
@@ -283,7 +286,7 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
             val made = if (g.exact && g.lines.size > 1) Format.purchasesText(g.buys, g.refunds, g.from, g.to) else ""
             if (own && made.isNotEmpty()) Text(made, color = l.muted, style = MaterialTheme.typography.bodySmall)
             if (!g.exact && g.lines.isNotEmpty())
-                Text("O total é o do banco; as compras não fecham com ele. Confira no app.", color = l.muted, style = MaterialTheme.typography.bodySmall)
+                Text("Esse valor é o da fatura, mas as compras não fecham com ele. Confira no app do banco.", color = l.muted, style = MaterialTheme.typography.bodySmall)
         }
         if (g.exact) {
             g.lines.take(g.shown).forEach { Purchase(it) }
@@ -666,12 +669,14 @@ private fun Segments(labels: List<String>, picked: Int, enabled: Boolean, onPick
         labels.forEachIndexed { i, label ->
             val on = i == picked
             val bg by animateColorAsState(if (on) l.segOn else Color.Transparent, tween(160), label = "segment")
+            val edge by animateColorAsState(if (on) l.segEdge else Color.Transparent, tween(160), label = "segment edge")
             Box(
                 Modifier
                     .weight(1f)
                     .heightIn(min = 40.dp)
                     .shadow(if (on) 1.dp else 0.dp, RoundedCornerShape(9.dp))
                     .background(bg, RoundedCornerShape(9.dp))
+                    .border(1.dp, edge, RoundedCornerShape(9.dp))
                     .selectable(on, enabled = enabled, role = Role.RadioButton) { onPick(i) }
                     .padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
@@ -774,7 +779,7 @@ private fun QueueRow(item: QueueItem, v: TodayView, launcher: Launcher?, onLaunc
         Column(dim) {
             // Finger-sized targets that sit closer to the button above, like the site's negative margins.
             Row(Modifier.fillMaxWidth().trim(top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (hasDetails) TextAction(Format.detailsLabel(cells.size, item.bank.size, cells.firstOrNull()?.date), { details = !details }, l.faint, open = details, style = MaterialTheme.typography.bodySmall)
+                if (hasDetails) TextAction(Format.detailsLabel(item.bank.size, cells.mapNotNull { it.date }.distinct()), { details = !details }, l.faint, open = details, style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.weight(1f))
                 if (launcher != null) TextAction("Ignorar", {
                     if (!busy) run {
