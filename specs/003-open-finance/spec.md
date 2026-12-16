@@ -69,6 +69,9 @@ de saldo, fatura e projeção continuam vindo só da planilha.
     O saldo da conta soma o dinheiro posto numa Reserva ou num Cofrinho dela (Mercado Pago), que a
     Pluggy manda à parte (`reservedBalances`): continua sendo dinheiro do dono naquela conta, e
     sem ele o Saldo bate pareceria faltar tudo o que foi reservado (`accountCents`).
+    Por isso todo "Dinheiro reservado ..." ou "Dinheiro retirado ..." é movimento interno
+    (`isReserveMove`), mesmo quando o banco mostra só o lado com o nome do Cofrinho: nunca vira
+    Entrada nem Diário no Para lançar, e só o pagamento feito com esse dinheiro chega à planilha.
   - `bank_txn`: id do provedor, conta, data da compra, valor em centavos, descrição, parcela n de N,
     fatura e data prevista da fatura, e situação pendente ou lançada.
   - `bank_bill`: faturas fechadas.
