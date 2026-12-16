@@ -16,7 +16,7 @@ import { type HealthIssue, missingBills, sheetHealth } from "./health.ts";
 import { firstUnplannedMonth, type Insight, insights } from "./insights.ts";
 import type { CellRef, Ledger, NoteItem } from "./ledger.ts";
 import { add, type Cents, cents, divFloor, mul, sub, ZERO } from "./money.ts";
-import { paybackPerson } from "./owners.ts";
+import { paybackName, paybackPerson } from "./owners.ts";
 import { type MonthRecap, monthRecap } from "./recap.ts";
 import { type Reserve, reserve, type YearTotals, yearTotals } from "./reserve.ts";
 import { ceilingHeld, ownCardBills, type Saving, saveable } from "./savings.ts";
@@ -687,9 +687,9 @@ export const project = (ledger: Ledger, today: LocalDate, settings: Settings): P
       (i) =>
         through.has(i) ||
         paybacks.has(i) ||
-        // What someone sends for the card they use, ahead or on the due day, in any amount.
-        others.has(normalizeName(i.description)) ||
-        paybackPerson(i.description, people) !== null ||
+        // What someone sends for the card they use, ahead, on the due day or late, in any amount.
+        others.has(paybackName(i.description)) ||
+        paybackPerson(paybackName(i.description), people) !== null ||
         isSavingItem(i),
     );
     const own = add(m.ownIncome, ownToday);
