@@ -883,6 +883,25 @@ test("Lançar com a Mia fills the form from one sentence, and only Lançar write
   expect(errors).toEqual([]);
 });
 
+test("with no answer to take next, the focus waits on the deck's title", async ({ page }) => {
+  const data = JSON.parse(projection);
+  data.bank.queue = data.bank.queue.slice(0, 2);
+  data.writing = false;
+  const errors = await open(page, "/", JSON.stringify(data));
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  const title = queue.getByRole("heading", { name: "Para lançar" });
+  // Writing off: the next item's Lançar can't take the focus.
+  await expect(queue.getByRole("button", { name: "Lançar" })).toBeDisabled();
+  await queue.getByRole("button", { name: "Ignorar" }).click();
+  await expect(queue).toContainText("2 de 2");
+  await expect(title).toBeFocused();
+  // The last item gone: the Saldo takes its place, the focus stays on the title.
+  await queue.getByRole("button", { name: "Ignorar" }).click();
+  await expect(queue).toContainText("Faltam");
+  await expect(title).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
 test("with nothing left to launch, Para lançar compares the Saldo with the bank", async ({
   page,
 }) => {

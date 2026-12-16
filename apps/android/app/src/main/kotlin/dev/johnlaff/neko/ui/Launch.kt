@@ -16,6 +16,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
@@ -83,7 +84,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -729,18 +732,16 @@ private fun QueueRow(
     /** The picked option, kept by the deck so paging away and back never resets it (web Row). */
     choice: Int,
     onChoice: (Int) -> Unit,
-    /** Set after the item before it was answered: the first answer takes the focus (web onGone). */
+    /**
+     * Set after the item before it was answered: the first answer takes the focus, or, when it
+     * can't be tapped (writing off), `onNoAnswer` parks it on the deck's title (web onGone).
+     */
     focusFirst: Boolean,
     onFocused: () -> Unit,
+    onNoAnswer: () -> Unit,
     onGone: () -> Unit,
 ) {
     val first = remember { FocusRequester() }
-    LaunchedEffect(item.key, focusFirst) {
-        if (focusFirst) {
-            runCatching { first.requestFocus() }
-            onFocused()
-        }
-    }
     val l = LocalLedger.current
     val scope = rememberCoroutineScope()
     var adjusting by rememberSaveable(item.key) { mutableStateOf(false) }
@@ -754,6 +755,12 @@ private fun QueueRow(
     val question = item.options.all { it.draft == null }
     val canWrite = v.writing && launcher != null
     val isCard = draft?.get("type")?.jsonPrimitive?.content == "card"
+    LaunchedEffect(item.key, focusFirst) {
+        if (focusFirst) {
+            if (question || (canWrite && draft != null)) runCatching { first.requestFocus() } else onNoAnswer()
+            onFocused()
+        }
+    }
 
     // Done: the item slides off the deck (ParaLancar animates it) while Hoje reads again behind it.
     fun run(block: suspend (Launcher) -> Unit) {
@@ -1030,6 +1037,20 @@ fun ParaLancar(
     var gone by remember(items) { mutableStateOf(emptySet<String>()) }
     var focusNext by remember { mutableStateOf(false) }
     val left = items.filter { it.key !in gone }
+    // The title takes the focus only when parked there, like the site's h2 with tabIndex -1: with
+    // no answer to move to, it waits on the deck instead of dropping out of it.
+    val head = remember { FocusRequester() }
+    var parked by remember { mutableStateOf(false) }
+    fun park() {
+        parked = true
+        runCatching { head.requestFocus() }
+    }
+    LaunchedEffect(left.isEmpty(), focusNext) {
+        if (focusNext && left.isEmpty()) {
+            park()
+            focusNext = false
+        }
+    }
     if (items.isEmpty() && saldo == null && v.stalled.isEmpty()) return
     var at by rememberSaveable { mutableStateOf(0) }
     var back by remember { mutableStateOf(false) }
@@ -1055,7 +1076,14 @@ fun ParaLancar(
             )
         }
         Panel {
-            PanelHead("Para lançar") {
+            PanelHead(
+                "Para lançar",
+                titleModifier = Modifier
+                    .focusProperties { canFocus = parked }
+                    .focusRequester(head)
+                    .onFocusChanged { if (!it.isFocused) parked = false }
+                    .focusable(),
+            ) {
                 // The arrows' 48dp targets reach past the title's line and the panel's edge, as the
                 // site's .q-nav margins do, so the › lines up with the column and the head keeps its height.
                 if (total > 1 && left.isNotEmpty()) Row(Modifier.trim(top = 12.dp, bottom = 12.dp, end = 21.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1099,7 +1127,7 @@ fun ParaLancar(
             ) { shown ->
                 QueueRow(
                     shown, v, launcher, onLaunched, choices[shown.key] ?: 0, { choices = choices + (shown.key to it) },
-                    focusFirst = focusNext, onFocused = { focusNext = false },
+                    focusFirst = focusNext, onFocused = { focusNext = false }, onNoAnswer = ::park,
                 ) {
                     back = false
                     gone = gone + shown.key

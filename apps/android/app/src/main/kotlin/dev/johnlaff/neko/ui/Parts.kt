@@ -76,6 +76,8 @@ fun PanelHead(
     title: String,
     /** A card's name: when it names a known bank, its mark sits before the title. */
     card: String? = null,
+    /** On the title itself, such as a FocusRequester that parks the focus there (web h2 tabIndex -1). */
+    titleModifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {},
 ) {
     val bank = card?.let(::institutionOf)
@@ -99,7 +101,7 @@ fun PanelHead(
                 Spacer(Modifier.width(10.dp))
             }
             // The site's h2: 0.9375rem, weight 600.
-            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), modifier = Modifier.semantics { heading() })
+            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), modifier = titleModifier.semantics { heading() })
         }
         trailing()
     }

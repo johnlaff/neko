@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.data.json
 import dev.johnlaff.neko.ui.NekoTheme
@@ -49,5 +50,22 @@ class QueueSemanticsTest {
         compose.onNodeWithText("Ignorar").performClick()
         compose.waitForIdle()
         compose.onNode(isFocused()).assert(role(Role.Button)).assertTextContains("Guarda", substring = true)
+    }
+
+    // Items Lançar would write, so the first answer is Lançar and nothing else.
+    private val launches = view.queue.orEmpty().filter { item -> item.options.any { it.draft != null } }
+
+    @Test fun withWritingOffTheFocusWaitsOnTheTitle() {
+        compose.setContent { NekoTheme { ParaLancar(view.copy(queue = launches.take(2), writing = false), Fakes.launcher) {} } }
+        compose.onNodeWithText("Ignorar").performClick()
+        compose.waitForIdle()
+        compose.onNode(isFocused()).assertTextEquals("Para lançar")
+    }
+
+    @Test fun withTheLastItemGoneTheFocusWaitsOnTheTitle() {
+        compose.setContent { NekoTheme { ParaLancar(view.copy(queue = launches.take(1)), Fakes.launcher) {} } }
+        compose.onNodeWithText("Ignorar").performClick()
+        compose.waitForIdle()
+        compose.onNode(isFocused()).assertTextEquals("Para lançar")
     }
 }

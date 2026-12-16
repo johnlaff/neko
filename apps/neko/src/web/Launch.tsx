@@ -1147,12 +1147,15 @@ export const ParaLancar = ({
             onGone={(k) => {
               setBack(false);
               setHidden({ of: queue, keys: new Set(gone).add(k) });
-              // The next item's Lançar takes the focus, so a run of items goes tap by tap.
-              requestAnimationFrame(() =>
-                deck.current
-                  ?.querySelector<HTMLButtonElement>(".q-actions button:not(:disabled)")
-                  ?.focus(),
-              );
+              // The next item's Lançar takes the focus, so a run of items goes tap by tap. With no
+              // answer to take (writing off, or the last item gone), the deck's title does.
+              requestAnimationFrame(() => {
+                const at = deck.current;
+                const next = at?.querySelector<HTMLButtonElement>(
+                  ".queue .q-actions button:not(:disabled)",
+                );
+                (next ?? at?.querySelector<HTMLElement>("#h-queue"))?.focus();
+              });
             }}
           />
         </ul>
