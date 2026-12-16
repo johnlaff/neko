@@ -25,9 +25,11 @@ import {
   shortDate,
   stalledText,
   toCents,
+  unmatchedText,
   waitingText,
 } from "./format.ts";
 import {
+  IconAlert,
   IconCard,
   IconCheck,
   IconChevron,
@@ -157,6 +159,9 @@ export const LaunchToast = () => {
           type="button"
           className="ghost small"
           disabled={undo.isPending}
+          // Z reaches it from anywhere on the page, as in a mail app, before the toast goes.
+          aria-keyshortcuts="Z"
+          title="Desfazer (Z)"
           onClick={() => undo.mutate(t)}
         >
           {undo.isPending ? "Desfazendo…" : "Desfazer"}
@@ -237,6 +242,9 @@ const Impact = ({ lines }: { lines: readonly QueueLine[] }) => {
 
 type Purchase = PurchasesView["lines"][number];
 
+/** `5 out ·` held together, so a wrapped line never starts with the dot or splits the day. */
+const lead = (day: string) => `${shortDate(day)} ·`.replaceAll(" ", "\u00a0");
+
 /** `15 out · 1/3`: when, and which parcel when it is one. */
 const purchaseWhen = (l: Purchase) =>
   [
@@ -282,7 +290,7 @@ const BillGroup = ({ g, own }: { g: PurchasesView; own: boolean }) => {
         </p>
       ) : (
         <p className="q-buys-head">
-          Fatura de {shortDate(g.due)} · {moved}
+          Fatura de {lead(g.due)} {moved}
         </p>
       )}
       {g.exact ? (
@@ -321,8 +329,9 @@ const BillGroup = ({ g, own }: { g: PurchasesView; own: boolean }) => {
       ) : (
         g.lines.length > 0 && (
           <>
-            <p className="q-delta-sub">
-              As compras do banco não somam essa diferença. Confira no app do banco antes de lançar.
+            <p className="q-warn">
+              <IconAlert />
+              <span>{unmatchedText(g.due, g.bill)}</span>
             </p>
             <details className="formula q-more">
               <summary>
@@ -367,7 +376,7 @@ const Details = ({ id, of }: { id: string; of: ReturnType<typeof detailsOf> }) =
     {of.bank.map((m) => (
       <li key={`${m.date}|${m.amount}|${m.description}`}>
         <span>
-          {shortDate(m.date)} · {bankText(m.description)}
+          {lead(m.date)} {bankText(m.description)}
         </span>
         <span className={m.amount > 0 ? "pos" : undefined}>
           {m.amount > 0 ? "+" : "−"}
@@ -891,6 +900,7 @@ const Row = ({
           type="button"
           className="text-link q-ignore"
           disabled={busy}
+          aria-describedby={`${id}-name`}
           onClick={() => answer.mutate({ ignore: true })}
         >
           Ignorar
@@ -974,7 +984,7 @@ const Refresh = ({ syncedAt }: { syncedAt: string | null }) => {
       : refresh.isError || refresh.data?.ok === false
         ? "Algum banco não respondeu. Tente mais tarde."
         : syncedAt
-          ? `Bancos atualizados ${readAtLabel(syncedAt)}`
+          ? `Bancos atualizados ${readAtLabel(syncedAt).replaceAll(" ", "\u00a0")}`
           : "Bancos ainda não lidos";
   return (
     <p className="q-sync">
@@ -1241,7 +1251,7 @@ const Ignored = ({ items }: { items: readonly IgnoredItem[] }) => {
         {items.map((i) => (
           <li key={i.key}>
             <span>
-              {shortDate(i.date)} · {bankText(i.title)}
+              {lead(i.date)} {bankText(i.title)}
             </span>
             <button
               type="button"

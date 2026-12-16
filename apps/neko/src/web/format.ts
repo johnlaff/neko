@@ -122,6 +122,13 @@ export const latestPurchases = (n: number, to: string | null) => {
 };
 
 /**
+ * When the bank's purchases add up to nothing that explains a bill's change: the figure to check in
+ * the bank's app before launching it.
+ */
+export const unmatchedText = (due: string, bill: number) =>
+  `As compras do banco não somam essa diferença. Antes de lançar, confira no app do banco se a fatura de ${shortDate(due)} é ${money(bill)}.`;
+
+/**
  * What a queue item's Detalhes holds: the bank's movements, or only the sheet's whole cells, each a
  * whole day ("Dia inteiro na planilha"), which the line Lançar writes is a part of. `days` are the
  * cells' distinct days.

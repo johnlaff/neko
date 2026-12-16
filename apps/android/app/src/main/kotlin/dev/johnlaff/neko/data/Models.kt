@@ -169,6 +169,7 @@ data class BillPurchases(
     val due: String,
     val exact: Boolean,
     val lines: List<BankLine>,
+    val bill: Long = 0,
     val total: Long = 0,
     val change: Long = 0,
     val repeated: Long = 0,

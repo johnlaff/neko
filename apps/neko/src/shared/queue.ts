@@ -85,6 +85,8 @@ export interface QueueItemView {
 export interface PurchasesView {
   readonly due: LocalDate;
   readonly exact: boolean;
+  /** The bill's new value, as the bank shows it. */
+  readonly bill: Cents;
   /** What the lines add up to. */
   readonly total: Cents;
   /** How much the bill goes up, or down below zero. */
@@ -137,6 +139,7 @@ const purchasesView = (groups: readonly BillPurchases[]): PurchasesView[] => {
     return {
       due: p.due,
       exact: p.exact,
+      bill: p.bill,
       total: p.total,
       change: p.change,
       repeated: p.repeated,

@@ -122,12 +122,14 @@ com valores diferentes, valor negativo.
      recibo: três à vista, o resto numa linha "Mais 14 compras" com a soma, e os centavos que o
      banco arredonda nas parcelas (até R$ 0,10) numa linha "Arredondamento do banco". Assim as
      linhas à vista sempre somam a diferença, mesmo com a lista fechada. Se nenhuma compra soma a
-     diferença, o item diz que as compras do banco não somam essa diferença, manda conferir no app
-     do banco antes de lançar, o botão vira "Lançar o total do banco" e as compras recentes ("3
+     diferença, um aviso com triângulo diz que as compras do banco não somam essa diferença e
+     manda conferir no app do banco, antes de lançar, se a fatura é o valor novo ("se a fatura de
+     12 jan é R$ 3.312,54", `bill` em `BillPurchases`), o botão vira "Lançar o total do banco" e as compras recentes ("3
      compras recentes, até 4 out") ficam atrás de um toque, para ninguém tentar somá-las. Embaixo,
      sem movimento do banco, o toque que abre as células inteiras da planilha diz "Dia inteiro na
      planilha" (ou "2 dias inteiros na planilha"). O aviso de Desfazer diz o que foi feito
-     ("Lançado: Fatura Cartão Azul", "Ignorado: Pix Feira do Bairro").
+     ("Lançado: Fatura Cartão Azul", "Ignorado: Pix Feira do Bairro"), e a tecla Z aperta
+     Desfazer de qualquer ponto de Hoje enquanto ele está na tela (fora de um campo de texto).
    - Reembolso pago aos poucos: um Pix antes do vencimento, de quem já pagou o cartão de volta (ou
      de nome parecido com o do cartão), vem como "Reembolso adiantado": Entrada com o nome do
      cartão no dia do Pix, e o reembolso planejado da fatura seguinte baixa o mesmo tanto. A

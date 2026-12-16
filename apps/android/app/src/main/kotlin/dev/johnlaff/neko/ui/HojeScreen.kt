@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -52,6 +53,14 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -104,7 +113,12 @@ fun HojeScreen(
     var hidPoints by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var undo by remember { mutableStateOf<String?>(null) }
     var undoText by remember { mutableStateOf("Lançado na planilha") }
-    Box(Modifier.fillMaxSize()) {
+    // Z presses Desfazer from anywhere on Hoje, as on the site; a field that takes the key keeps it.
+    var undoAsk by remember { mutableIntStateOf(0) }
+    Box(Modifier.fillMaxSize().onKeyEvent { e ->
+        val z = e.type == KeyEventType.KeyDown && e.key == Key.Z && !e.isAltPressed && !e.isShiftPressed && !e.isMetaPressed
+        if (z && undo != null && undo != NOTICE) { undoAsk++; true } else false
+    }) {
     // A stale widget count can open Hoje with nothing waiting: the ask ends there, not on a later read.
     val nothingWaiting = !state.loading && state.view?.let { it.queue == null } == true
     LaunchedEffect(bringQueue, nothingWaiting) { if (bringQueue && nothingWaiting) onQueueShown() }
@@ -160,6 +174,7 @@ fun HojeScreen(
         undo, launcher, { undo = null },
         Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 84.dp),
         done = undoText,
+        ask = undoAsk,
     )
     }
 }

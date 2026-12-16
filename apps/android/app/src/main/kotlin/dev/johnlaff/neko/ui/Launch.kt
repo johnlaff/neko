@@ -275,6 +275,9 @@ private fun Purchase(p: BankLine) {
     }
 }
 
+/** `5 out ·` held together, so a wrapped line never starts with the dot or splits the day (web lead). */
+private fun lead(day: String): String = "${shortDate(day)} ·".replace(' ', '\u00a0')
+
 /** A row of the receipt that is no purchase: the bank's rounding, a parcel already shown. */
 @Composable
 private fun Adjust(text: String, amount: Long) {
@@ -306,11 +309,17 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
                 },
                 color = l.muted, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Normal),
             )
-            else Text("Fatura de ${shortDate(g.due)} · ${Format.billMove(g.change)} $moved", color = l.muted, style = MaterialTheme.typography.labelMedium)
+            else Text("Fatura de ${lead(g.due)} ${Format.billMove(g.change)} $moved", color = l.muted, style = MaterialTheme.typography.labelMedium)
             val made = if (g.exact && g.lines.size > 1) Format.purchasesText(g.buys, g.refunds, g.from, g.to) else ""
             if (own && made.isNotEmpty()) Text(made, color = l.muted, style = untrimmed(MaterialTheme.typography.bodySmall, 13, 19.5f))
-            if (!g.exact && g.lines.isNotEmpty())
-                Text("As compras do banco não somam essa diferença. Confira no app do banco antes de lançar.", color = l.muted, style = untrimmed(MaterialTheme.typography.bodySmall, 13, 19.5f))
+            // The one line of the receipt that asks for a look first: the triangle in the warning tone
+            // (web .q-warn), the words at full strength.
+            if (!g.exact && g.lines.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val style = untrimmed(MaterialTheme.typography.bodySmall, 13, 19.5f)
+                val size = with(LocalDensity.current) { 14.6.sp.toDp() }
+                Icon(AlertIcon, contentDescription = null, tint = l.warn, modifier = Modifier.padding(top = with(LocalDensity.current) { 1.3.sp.toDp() }).size(size))
+                Text(Format.unmatchedText(g.due, g.bill), Modifier.weight(1f), color = l.text, style = style)
+            }
         }
         if (g.exact) {
             g.lines.take(g.shown).forEach { Purchase(it) }
@@ -837,8 +846,10 @@ private fun QueueRow(
                         launching = true
                         run { onLaunched(it.launch(d, item.key)) }
                     }
+                    // A third of the row; with large text, as wide as its word, so it never breaks.
+                    val wide = if (LocalDensity.current.fontScale >= 1.3f) Modifier else Modifier.weight(1f)
                     if (item.adjustable && !isCard)
-                        Small("Ajustar", filled = false, enabled = canWrite && !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp).named("Ajustar", name), answer = true) { adjusting = true }
+                        Small("Ajustar", filled = false, enabled = canWrite && !busy, modifier = wide.heightIn(min = 48.dp).named("Ajustar", name), answer = true) { adjusting = true }
                 }
             }
         }
@@ -856,7 +867,7 @@ private fun QueueRow(
                         it.ignore(item.key)
                         onLaunched("$IGNORED${item.key}")
                     }
-                }, l.muted, enabled = !busy, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium))
+                }, l.muted, enabled = !busy, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), modifier = Modifier.named("Ignorar", name))
             }
             if (hasDetails) Reveal(details) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -868,7 +879,7 @@ private fun QueueRow(
                     }
                     item.bank.forEach { m ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("${shortDate(m.date)} · ${Format.bankText(m.description)}", Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodySmall)
+                            Text("${lead(m.date)} ${Format.bankText(m.description)}", Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodySmall)
                             Text(
                                 Format.signed(m.amount, if (m.amount > 0) '+' else '−'),
                                 color = if (m.amount > 0) l.pos else l.muted,
@@ -953,7 +964,7 @@ private fun Refresh(syncedAt: String?, launcher: Launcher?) {
                 openFailed -> "Não consegui abrir o Meu Pluggy. Tente mais tarde."
                 needsSignIn -> "Para atualizar os bancos na hora, entre no Meu Pluggy."
                 answer == Banks.Failed -> "Algum banco não respondeu. Tente mais tarde."
-                syncedAt != null -> "Bancos atualizados ${readAtText(syncedAt)}"
+                syncedAt != null -> "Bancos atualizados ${readAtText(syncedAt).replace(' ', '\u00a0')}"
                 else -> "Bancos ainda não lidos"
             },
             Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, color = l.faint, style = MaterialTheme.typography.bodySmall,
@@ -1223,6 +1234,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.Ignored(items: List<I
     val scope = rememberCoroutineScope()
     var open by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
     Box(Modifier.trim(top = 14.dp, bottom = 12.dp)) {
         TextAction(if (items.size == 1) "1 ignorado" else "${items.size} ignorados", { open = !open }, l.faint, open = open, style = MaterialTheme.typography.bodySmall)
     }
@@ -1231,13 +1243,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.Ignored(items: List<I
             items.forEach { i ->
                 val title = Format.bankText(i.title)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${shortDate(i.date)} · $title", Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodySmall)
+                    Text("${lead(i.date)} $title", Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodySmall)
                     androidx.compose.material3.TextButton(
                         onClick = {
                             if (!busy) {
                                 busy = true
+                                error = null
                                 scope.launch {
-                                    runCatching { launcher.undo("$IGNORED${i.key}") }
+                                    runCatching { launcher.undo("$IGNORED${i.key}") }.onFailure { error = reasonOf(it) }
                                     busy = false
                                 }
                             }
@@ -1247,11 +1260,16 @@ private fun androidx.compose.foundation.layout.ColumnScope.Ignored(items: List<I
                     ) { Text("Trazer de volta", color = l.accent, style = MaterialTheme.typography.labelLarge) }
                 }
             }
+            // As on the site: a failed return says why, under the list.
+            error?.let { Failed(it) }
         }
     }
 }
 
-/** Desfazer, over the dock, for a few seconds after each launch. */
+/**
+ * Desfazer, over the dock, for a few seconds after each launch. Each step of `ask` presses it, as
+ * the Z key does on the screen around it (web aria-keyshortcuts="Z").
+ */
 @Composable
 fun UndoBar(
     entryId: String?,
@@ -1259,6 +1277,7 @@ fun UndoBar(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
     done: String = "Lançado na planilha",
+    ask: Int = 0,
 ) {
     val l = LocalLedger.current
     val scope = rememberCoroutineScope()
@@ -1272,6 +1291,22 @@ fun UndoBar(
         delay(a11y?.calculateRecommendedTimeoutMillis(UNDO_MS, containsIcons = false, containsText = true, containsControls = true) ?: UNDO_MS)
         onDone()
     }
+    fun undoNow() {
+        val undoing = id
+        if (busy || undoing == null || undoing == NOTICE || launcher == null) return
+        busy = true
+        scope.launch {
+            text = runCatching { launcher.undo(undoing) }.fold(
+                { if (it) "Desfeito" else "A planilha mudou depois. Desfaça direto na planilha." },
+                ::reasonOf,
+            )
+            id = null
+            busy = false
+        }
+    }
+    // A key pressed before this launch is not an answer to it.
+    val asked = remember(entryId) { ask }
+    LaunchedEffect(ask) { if (ask > asked) undoNow() }
     val shown = text ?: return
     Row(
         modifier
@@ -1284,19 +1319,7 @@ fun UndoBar(
         Text(shown, Modifier.weight(1f), color = l.bg, style = MaterialTheme.typography.bodyMedium)
         val undoing = id
         if (undoing != null && undoing != NOTICE && launcher != null) {
-            TextAction(if (busy) "Desfazendo…" else "Desfazer", {
-                if (!busy) {
-                    busy = true
-                    scope.launch {
-                        text = runCatching { launcher.undo(undoing) }.fold(
-                            { if (it) "Desfeito" else "A planilha mudou depois. Desfaça direto na planilha." },
-                            ::reasonOf,
-                        )
-                        id = null
-                        busy = false
-                    }
-                }
-            }, l.bg)
+            TextAction(if (busy) "Desfazendo…" else "Desfazer", ::undoNow, l.bg)
         }
     }
 }

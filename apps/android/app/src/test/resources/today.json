@@ -315,6 +315,7 @@
         {
           "due": "2026-11-12",
           "exact": true,
+          "bill": 325911,
           "total": 42108,
           "change": 42104,
           "repeated": 0,
@@ -466,6 +467,7 @@
         {
           "due": "2026-11-12",
           "exact": false,
+          "bill": 200000,
           "total": 200000,
           "change": 163781,
           "repeated": 0,

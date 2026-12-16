@@ -98,6 +98,10 @@ object Format {
         return if (to == null) head else "$head, ${if (n == 1) "em" else "até"} ${shortDate(to)}"
     }
 
+    /** When the bank's purchases explain none of a bill's change: the figure to check first (web/format.ts unmatchedText). */
+    fun unmatchedText(due: String, bill: Long): String =
+        "As compras do banco não somam essa diferença. Antes de lançar, confira no app do banco se a fatura de ${shortDate(due)} é ${money(bill)}."
+
     /** What a queue item's Detalhes holds, the sheet's cells named by their distinct days (web/format.ts detailsLabel). */
     fun detailsLabel(bank: Int, days: List<String>): String = when {
         bank > 0 || days.isEmpty() -> "Detalhes"

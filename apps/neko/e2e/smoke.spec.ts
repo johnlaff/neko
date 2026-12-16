@@ -190,7 +190,7 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   // Nothing on it adds up to the rise: its newest purchases wait behind a tap.
   await next.click();
   await expect(queue).toContainText(
-    "As compras do banco não somam essa diferença. Confira no app do banco antes de lançar.",
+    "As compras do banco não somam essa diferença. Antes de lançar, confira no app do banco se a fatura de 12 nov é R$ 2.000,00.",
   );
   await expect(queue.getByRole("button", { name: "Lançar o total do banco" })).toBeVisible();
   await expect(queue.getByText("Livraria")).toBeHidden();
@@ -257,8 +257,13 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   // The bill before keeps its number: answering the ones after it never renumbers it.
   await expect(queue).toContainText("Fatura Cartão Azul");
   await expect(queue).toContainText("4 de 6");
-  // Desfazer brings it back, even when the next read is the very one it was ignored on.
-  await page.getByRole("button", { name: "Desfazer" }).click();
+  // Desfazer brings it back, even when the next read is the very one it was ignored on. Z presses
+  // it from wherever the keyboard is, so it is never out of reach in its few seconds.
+  await expect(page.getByRole("button", { name: "Desfazer" })).toHaveAttribute(
+    "aria-keyshortcuts",
+    "Z",
+  );
+  await page.keyboard.press("z");
   await expect(queue.getByRole("button", { name: "Guarda", exact: true })).toBeVisible();
   await expect(queue).toContainText("6 de 6");
   await page.getByRole("link", { name: "Faturas", exact: true }).click();

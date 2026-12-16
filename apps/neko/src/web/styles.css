@@ -3926,7 +3926,8 @@ fieldset.q-choice > label:has(> input:checked) {
 }
 .q-actions > button {
   flex: 1 1 0;
-  min-width: 0;
+  /* Enlarged text breaks between words, never inside "Ajustar" */
+  min-width: min-content;
 }
 .q-actions > button.q-go {
   flex-grow: 2;
@@ -4365,6 +4366,22 @@ details.bank-lines summary {
   margin: -6px 0 2px;
   font-size: 0.8125rem;
   color: var(--muted);
+}
+/* A change nothing explains: the one line in the receipt that asks for a look first. */
+.q-warn {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: -6px 0 2px;
+  font-size: 0.8125rem;
+  color: var(--text);
+}
+.q-warn > svg {
+  flex: none;
+  width: 1.125em;
+  height: 1.125em;
+  margin-top: 0.1em;
+  color: var(--warn);
 }
 /* One line a purchase: the name, its day beside it, the amount at the edge */
 .q-bill .text {

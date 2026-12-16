@@ -28,6 +28,7 @@ import {
   shortDate,
   signed,
   stalledText,
+  unmatchedText,
   waitingText,
 } from "../src/web/format.ts";
 import {
@@ -209,6 +210,10 @@ const contract = () => ({
         [2, []],
       ] as const
     ).map(([bank, days]) => [bank, days, detailsLabel(bank, days)]),
+    unmatchedText: [
+      ["2027-01-12", 331254],
+      ["2026-11-12", 200000],
+    ].map(([due, bill]) => [due, bill, unmatchedText(due as string, bill as number)]),
     morePurchases: [
       [14, 3],
       [1, 3],

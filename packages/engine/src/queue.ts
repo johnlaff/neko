@@ -159,6 +159,8 @@ export interface QueueItem {
 export interface BillPurchases {
   readonly due: LocalDate;
   readonly exact: boolean;
+  /** The bill's new value, as the bank shows it: what to check in the bank's app. */
+  readonly bill: Cents;
   /** How much the bill goes up (or down, below zero): its new value less the sheet's. */
   readonly change: Cents;
   /** What the lines add up to. */
@@ -977,6 +979,7 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
         {
           due: b.due,
           exact: behind !== null,
+          bill: b.amount,
           change: gap,
           total,
           repeated: behind ? sub(found, total) : ZERO,

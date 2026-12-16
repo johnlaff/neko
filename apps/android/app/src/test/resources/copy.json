@@ -412,6 +412,18 @@
         "Detalhes"
       ]
     ],
+    "unmatchedText": [
+      [
+        "2027-01-12",
+        331254,
+        "As compras do banco não somam essa diferença. Antes de lançar, confira no app do banco se a fatura de 12 jan é R$ 3.312,54."
+      ],
+      [
+        "2026-11-12",
+        200000,
+        "As compras do banco não somam essa diferença. Antes de lançar, confira no app do banco se a fatura de 12 nov é R$ 2.000,00."
+      ]
+    ],
     "morePurchases": [
       [
         14,

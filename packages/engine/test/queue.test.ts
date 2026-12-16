@@ -782,6 +782,7 @@ describe("Para lançar: card bills", () => {
       {
         due: "2026-11-10",
         exact: true,
+        bill: 45317,
         change: 4317,
         total: 4317,
         repeated: 0,
@@ -819,6 +820,7 @@ describe("Para lançar: card bills", () => {
       {
         due: "2026-12-10",
         exact: true,
+        bill: 3500,
         change: 3500,
         total: 500,
         repeated: 3000,
@@ -845,6 +847,7 @@ describe("Para lançar: card bills", () => {
       {
         due: "2026-11-10",
         exact: true,
+        bill: 45317,
         change: 4313,
         total: 4317,
         repeated: 0,
@@ -868,6 +871,7 @@ describe("Para lançar: card bills", () => {
       {
         due: "2026-11-10",
         exact: false,
+        bill: 39000,
         change: -2000,
         total: 0,
         repeated: 0,
@@ -889,6 +893,7 @@ describe("Para lançar: card bills", () => {
       {
         due: "2026-11-10",
         exact: false,
+        bill: 42000,
         change: 1000,
         total: 42000,
         repeated: 0,
@@ -1015,6 +1020,7 @@ describe("Para lançar: a card bill the owner ignored", () => {
       {
         due: "2026-11-10",
         exact: true,
+        bill: 42500,
         change: 1500,
         total: 1500,
         repeated: 0,
