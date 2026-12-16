@@ -1,6 +1,6 @@
 import type { Cents, Draft, EntryKind, LocalDate, MiaEntry } from "@neko/engine";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import {
   allLaunched,
   type PurchasesView,
@@ -14,7 +14,10 @@ import { CategoryIcon } from "./CategoryIcon.tsx";
 import {
   bankLineName,
   bankText,
+  billMove,
   money,
+  morePurchases,
+  purchasesText,
   readAtLabel,
   shortDate,
   stalledText,
@@ -154,7 +157,16 @@ const signed = (c: number) => `${c < 0 ? "−" : "+"}${money(Math.abs(c))}`;
  * One change, read like a ledger line: where on the left, the new value on the right, and under
  * them what it was and by how much it moves.
  */
-const Change = ({ line, allNew }: { line: QueueLine; allNew: boolean }) => {
+const Change = ({
+  line,
+  allNew,
+  known,
+}: {
+  line: QueueLine;
+  allNew: boolean;
+  /** A change already said above (the bill's), not repeated beside its line. */
+  known?: number | undefined;
+}) => {
   // When every line is new the box's head says so once; each line then needs no "Linha nova".
   const was =
     line.change === "economia"
@@ -171,7 +183,9 @@ const Change = ({ line, allNew }: { line: QueueLine; allNew: boolean }) => {
         {line.change === "economia" ? signed(line.after) : money(line.after)}
       </strong>
       {was && <span className="q-was">{was}</span>}
-      {line.diff !== null && line.diff !== 0 && <span className="q-diff">{signed(line.diff)}</span>}
+      {line.diff !== null && line.diff !== 0 && line.diff !== known && (
+        <span className="q-diff">{signed(line.diff)}</span>
+      )}
     </li>
   );
 };
@@ -181,7 +195,7 @@ const onlyNew = (lines: readonly QueueLine[]) =>
   lines.every((l) => l.before === null && l.change !== "economia");
 
 /** What Lançar writes in the sheet; past the first three, behind a tap. */
-const Impact = ({ lines }: { lines: readonly QueueLine[] }) => {
+const Impact = ({ lines, known }: { lines: readonly QueueLine[]; known?: number | undefined }) => {
   const first = lines.slice(0, 3);
   const rest = lines.slice(3);
   const allNew = onlyNew(lines);
@@ -196,7 +210,12 @@ const Impact = ({ lines }: { lines: readonly QueueLine[] }) => {
       </p>
       <ul>
         {first.map((l) => (
-          <Change key={`${l.label}|${l.before}|${l.after}`} line={l} allNew={allNew} />
+          <Change
+            key={`${l.label}|${l.before}|${l.after}`}
+            line={l}
+            allNew={allNew}
+            known={known}
+          />
         ))}
       </ul>
       {rest.length > 0 && (
@@ -207,7 +226,12 @@ const Impact = ({ lines }: { lines: readonly QueueLine[] }) => {
           </summary>
           <ul>
             {rest.map((l) => (
-              <Change key={`${l.label}|${l.before}|${l.after}`} line={l} allNew={allNew} />
+              <Change
+                key={`${l.label}|${l.before}|${l.after}`}
+                line={l}
+                allNew={allNew}
+                known={known}
+              />
             ))}
           </ul>
         </details>
@@ -236,52 +260,96 @@ const Purchase = ({ line }: { line: Purchase }) => (
   </li>
 );
 
+const Purchases = ({ rows }: { rows: readonly Purchase[] }) => (
+  <ul>
+    {rows.map((l, i) => (
+      // biome-ignore lint/suspicious/noArrayIndexKey: the bank can list two equal purchases.
+      <Purchase key={`${l.description}|${l.date}|${i}`} line={l} />
+    ))}
+  </ul>
+);
+
 /**
- * Why a bill goes up, as the bank lists it: the purchases that add up to the change, newest
- * first, like a bank app's bill. Past the first three, behind a tap.
+ * How one bill moves and why, like a receipt (specs/005-lancamentos): the change on top, then the
+ * purchases behind it, the biggest first. The rows in sight always add up to the change: the rest
+ * folds into one row with its sum, and the bank's rounding has a row of its own. When nothing adds
+ * up, the newest purchases wait behind a tap, so nobody tries to add them.
  */
-const Purchases = ({ groups }: { groups: readonly PurchasesView[] }) => {
-  const head = (g: PurchasesView) =>
-    !g.exact
-      ? "Últimas no banco"
-      : groups.length === 1
-        ? `Compras novas · ${money(g.total)}`
-        : `Compras novas · ${money(g.total)} na fatura de ${shortDate(g.due)}`;
-  // The first three purchases in sight, the rest of each bill behind one tap.
-  let left = 3;
-  const split = groups.map((g) => {
-    const shown = g.lines.slice(0, left);
-    left -= shown.length;
-    return { g, shown, hidden: g.lines.slice(shown.length) };
-  });
-  const hidden = split.reduce((n, s) => n + s.hidden.length, 0);
-  const block = (g: PurchasesView, rows: readonly Purchase[], titled: boolean) =>
-    rows.length > 0 && (
-      <Fragment key={g.due}>
-        {titled && <p className="q-buys-head">{head(g)}</p>}
-        <ul>
-          {rows.map((l, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the bank can list two equal purchases.
-            <Purchase key={`${l.description}|${l.date}|${i}`} line={l} />
-          ))}
-        </ul>
-      </Fragment>
-    );
+const BillGroup = ({ g, own }: { g: PurchasesView; own: boolean }) => {
+  const hidden = g.lines.slice(g.shown);
+  const moved = `${billMove(g.change)} ${money(Math.abs(g.change))}`;
+  const made = g.lines.length > 1 ? purchasesText(g) : "";
   return (
-    <div className="q-buys bank-lines">
-      {split.map(({ g, shown }) => block(g, shown, true))}
-      {hidden > 0 && (
-        <details className="formula">
-          <summary>
-            <IconChevron />
-            Mais {hidden === 1 ? "1 compra" : `${hidden} compras`}
-          </summary>
-          {split.map(({ g, shown, hidden: rows }) => block(g, rows, shown.length === 0))}
-        </details>
+    <div className="q-bill bank-lines">
+      {own ? (
+        <p className="q-delta">
+          {billMove(g.change)} <strong>{money(Math.abs(g.change))}</strong>
+        </p>
+      ) : (
+        <p className="q-buys-head">
+          Fatura de {shortDate(g.due)} · {moved}
+        </p>
+      )}
+      {g.exact ? (
+        <>
+          {own && made && <p className="q-delta-sub">{made}</p>}
+          {g.shown > 0 && <Purchases rows={g.lines.slice(0, g.shown)} />}
+          {hidden.length > 0 && (
+            <details className="formula q-more">
+              <summary>
+                <span>
+                  {morePurchases(hidden.length, g.shown)}
+                  <IconChevron />
+                </span>
+                <span className="amount">{money(g.more)}</span>
+              </summary>
+              <Purchases rows={hidden} />
+            </details>
+          )}
+          {(g.repeated !== 0 || g.rounding !== 0) && (
+            <ul className="q-adjust">
+              {g.repeated !== 0 && (
+                <li>
+                  <span className="text">Parcelas das compras acima</span>
+                  <span className="amount">{money(g.repeated)}</span>
+                </li>
+              )}
+              {g.rounding !== 0 && (
+                <li>
+                  <span className="text">Diferença de centavos</span>
+                  <span className="amount">{money(g.rounding)}</span>
+                </li>
+              )}
+            </ul>
+          )}
+        </>
+      ) : (
+        g.lines.length > 0 && (
+          <>
+            <p className="q-delta-sub">Nenhuma compra do banco soma essa diferença.</p>
+            <details className="formula q-more">
+              <summary>
+                <span>
+                  Últimas no banco
+                  <IconChevron />
+                </span>
+              </summary>
+              <Purchases rows={g.lines} />
+            </details>
+          </>
+        )
       )}
     </div>
   );
 };
+
+const BillChange = ({ groups, due }: { groups: readonly PurchasesView[]; due: LocalDate }) => (
+  <div className="q-bills">
+    {groups.map((g) => (
+      <BillGroup key={g.due} g={g} own={g.due === due} />
+    ))}
+  </div>
+);
 
 /** The day's whole cell and what the bank showed, for whoever wants to check; none, nothing to open. */
 const detailsOf = (item: QueueItemView, lines: readonly QueueLine[]) => ({
@@ -697,10 +765,12 @@ const Row = ({
       <div className="q-head">
         <Mark item={item} />
         <span className="name">{bankText(item.title)}</span>
-        <span className="meta">{shortDate(item.date)}</span>
+        <span className="meta">
+          {item.kind === "cartao" ? `Vence ${shortDate(item.date)}` : shortDate(item.date)}
+        </span>
       </div>
+      {item.purchases.length > 0 && <BillChange groups={item.purchases} due={item.date} />}
       {item.note && <p className="q-note">{item.note}</p>}
-      {item.purchases.length > 0 && <Purchases groups={item.purchases} />}
       {item.options.length > 1 && !question && (
         <fieldset className="q-choice">
           <legend className="sr-only">O que lançar</legend>
@@ -717,7 +787,9 @@ const Row = ({
           ))}
         </fieldset>
       )}
-      {lines.length > 0 && <Impact lines={lines} />}
+      {lines.length > 0 && (
+        <Impact lines={lines} known={item.purchases.find((g) => g.due === item.date)?.change} />
+      )}
       {adjusting &&
       draft &&
       draft.type !== "card" &&

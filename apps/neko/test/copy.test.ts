@@ -15,10 +15,13 @@ import { winShareText, winText } from "../src/shared/wins.ts";
 import { insightView, issueText } from "../src/web/Alerts.tsx";
 import {
   bankText,
+  billMove,
   closesIn,
   days,
   merchantName,
   money,
+  morePurchases,
+  purchasesText,
   relativeDay,
   shortDate,
   signed,
@@ -171,6 +174,31 @@ const contract = () => ({
       "UBER  *TRIP",
       "DL *",
     ].map((t) => [t, merchantName(t)]),
+    // A bill's change on Para lançar: which way, what it is made of, and the row with the rest.
+    billMove: [42_104, -2_000].map((c) => [c, billMove(c)]),
+    purchases: [
+      [17, 0, "2026-12-11", "2026-12-14"],
+      [2, 1, "2026-10-03", "2026-10-03"],
+      [3, 0, "2026-11-28", "2026-12-02"],
+      [0, 1, "2026-10-05", "2026-10-05"],
+      [1, 0, null, null],
+    ].map(([buys, refunds, from, to]) => [
+      buys,
+      refunds,
+      from,
+      to,
+      purchasesText({
+        buys: buys as number,
+        refunds: refunds as number,
+        from: from as string | null,
+        to: to as string | null,
+      }),
+    ]),
+    morePurchases: [
+      [14, 3],
+      [1, 3],
+      [3, 0],
+    ].map(([hidden, shown]) => [hidden, shown, morePurchases(hidden as number, shown as number)]),
   },
   labels: {
     streak: [

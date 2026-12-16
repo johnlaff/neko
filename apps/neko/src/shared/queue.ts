@@ -1,4 +1,5 @@
 import {
+  type BillPurchases,
   type CardConfig,
   type Cents,
   cents,
@@ -63,18 +64,26 @@ export interface QueueItemView {
   readonly origin: string | null;
   /** Why the item is there, in one plain sentence, without amounts. */
   readonly note: string;
-  /**
-   * For a card bill: the purchases behind each change, newest first (engine `BillPurchases`).
-   * `exact`: they add up to it; otherwise they are only the newest on the bill.
-   */
+  /** For a card bill: how each bill moves and the purchases behind it (engine `BillPurchases`). */
   readonly purchases: readonly PurchasesView[];
 }
 
+/**
+ * Why one bill changes, drawn like a receipt: when `exact`, the lines in sight, the rest in one
+ * row (`more`), the parcels shown on an earlier bill (`repeated`) and the bank's rounding add up to
+ * `change`, so the sum shows even with the list closed. Otherwise the lines are only the newest on
+ * the bill and add up to nothing in particular.
+ */
 export interface PurchasesView {
   readonly due: LocalDate;
   readonly exact: boolean;
-  /** What the lines add up to: the bill's change when `exact`. */
+  /** What the lines add up to. */
   readonly total: Cents;
+  /** How much the bill goes up, or down below zero. */
+  readonly change: Cents;
+  readonly repeated: Cents;
+  readonly rounding: Cents;
+  /** When `exact`, the biggest first; otherwise the newest first. */
   readonly lines: readonly {
     readonly description: string;
     readonly amount: Cents;
@@ -82,7 +91,58 @@ export interface PurchasesView {
     readonly installment: number | null;
     readonly installments: number | null;
   }[];
+  /** How many lines are in sight: the rest open with a tap, under one row worth `more`. */
+  readonly shown: number;
+  readonly more: Cents;
+  /** Purchases (above zero) and refunds (below) among the lines. */
+  readonly buys: number;
+  readonly refunds: number;
+  /** The first and the last day among the lines. */
+  readonly from: LocalDate | null;
+  readonly to: LocalDate | null;
 }
+
+/** Purchases in sight on a bill item, across its bills; past them, one row per bill. */
+const PURCHASES_SHOWN = 3;
+
+const purchasesView = (groups: readonly BillPurchases[]): PurchasesView[] => {
+  let left = PURCHASES_SHOWN;
+  return groups.map((p) => {
+    const lines = (
+      p.exact
+        ? p.lines.toSorted(
+            (a, b) =>
+              Math.abs(b.amount) - Math.abs(a.amount) || (b.date ?? "").localeCompare(a.date ?? ""),
+          )
+        : p.lines
+    ).map((l) => ({
+      description: l.description,
+      amount: l.amount,
+      date: l.date ?? null,
+      installment: l.installment,
+      installments: l.installments,
+    }));
+    // A row that says "Mais 1 compra" takes the room of that purchase: show it instead.
+    const shown = !p.exact ? 0 : lines.length <= left + 1 ? lines.length : left;
+    left = Math.max(0, left - shown);
+    const days = lines.flatMap((l) => (l.date ? [l.date] : [])).sort();
+    return {
+      due: p.due,
+      exact: p.exact,
+      total: p.total,
+      change: p.change,
+      repeated: p.repeated,
+      rounding: p.rounding,
+      lines,
+      shown,
+      more: cents(p.exact ? lines.slice(shown).reduce((n, l) => n + l.amount, 0) : 0),
+      buys: lines.filter((l) => l.amount > 0).length,
+      refunds: lines.filter((l) => l.amount < 0).length,
+      from: days[0] ?? null,
+      to: days.at(-1) ?? null,
+    };
+  });
+};
 
 export const dayMonth = (d: string): string => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
@@ -272,18 +332,7 @@ export const queueView = (
 ): QueueItemView[] =>
   items.flatMap((item) => {
     try {
-      const purchases = (item.purchases ?? []).map((p) => ({
-        due: p.due,
-        exact: p.exact,
-        total: p.total,
-        lines: p.lines.map((l) => ({
-          description: l.description,
-          amount: l.amount,
-          date: l.date ?? null,
-          installment: l.installment,
-          installments: l.installments,
-        })),
-      }));
+      const purchases = purchasesView(item.purchases ?? []);
       return [
         {
           key: item.key,
@@ -307,7 +356,9 @@ export const queueView = (
           origin:
             item.bank.length === 1 && item.bank[0] ? originKey(item.bank[0].description) : null,
           // The purchases say why the bill went up better than a sentence.
-          note: purchases.length > 0 ? "" : (closesToNothing(item, ledger) ?? noteOf(item)),
+          note: purchases.some((p) => p.lines.length > 0)
+            ? ""
+            : (closesToNothing(item, ledger) ?? noteOf(item)),
           purchases,
         },
       ];

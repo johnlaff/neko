@@ -146,13 +146,32 @@ data class QueueItem(
     val adjustable: Boolean = false,
     /** Why the item is there, in one plain sentence. */
     val note: String? = null,
-    /** For a card bill: the purchases behind each change, newest first (shared/queue.ts PurchasesView). */
+    /** For a card bill: how each bill moves and the purchases behind it (shared/queue.ts PurchasesView). */
     val purchases: List<BillPurchases> = emptyList(),
 )
 
-/** `exact`: these purchases add up to the bill's change; otherwise they are the newest on it. */
+/**
+ * How one bill moves and why (shared/queue.ts PurchasesView). When `exact`, the first `shown`
+ * lines (the biggest first), the rest worth `more`, the parcels shown on an earlier bill
+ * (`repeated`) and the bank's `rounding` add up to `change`; otherwise the lines are only the
+ * newest on the bill. `buys`/`refunds` count the lines above and below zero, `from`/`to` their days.
+ */
 @Serializable
-data class BillPurchases(val due: String, val exact: Boolean, val lines: List<BankLine>, val total: Long = 0)
+data class BillPurchases(
+    val due: String,
+    val exact: Boolean,
+    val lines: List<BankLine>,
+    val total: Long = 0,
+    val change: Long = 0,
+    val repeated: Long = 0,
+    val rounding: Long = 0,
+    val shown: Int = 0,
+    val more: Long = 0,
+    val buys: Int = 0,
+    val refunds: Int = 0,
+    val from: String? = null,
+    val to: String? = null,
+)
 
 /**
  * `diff` is bank − sheet; `draft` launches it on `date`, named by the owner. `waiting`: the planned

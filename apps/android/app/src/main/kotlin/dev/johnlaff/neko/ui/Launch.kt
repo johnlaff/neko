@@ -16,6 +16,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -182,7 +183,7 @@ internal fun isoDate(typed: String, year: String): String? {
  * and by how much it moves under them.
  */
 @Composable
-private fun Change(line: QueueLine, allNew: Boolean) {
+private fun Change(line: QueueLine, allNew: Boolean, known: Long? = null) {
     val l = LocalLedger.current
     val sign = { c: Long -> Format.signed(c, if (c < 0) '−' else '+') }
     val before = line.before
@@ -194,7 +195,8 @@ private fun Change(line: QueueLine, allNew: Boolean) {
         before == null -> if (allNew) null else "Linha nova"
         else -> "era ${money(before)}"
     }
-    val diff = line.diff?.takeIf { it != 0L }?.let(sign)
+    // A change already said above (the bill's) is not repeated beside its line (web Change).
+    val diff = line.diff?.takeIf { it != 0L && it != known }?.let(sign)
     // With large text the value goes under the place instead of squeezing it (web @container).
     if (LocalDensity.current.fontScale >= 1.5f) {
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -243,49 +245,84 @@ private fun Purchase(p: BankLine) {
     }
 }
 
+/** A row of the receipt that is no purchase: the bank's rounding, a parcel already shown. */
+@Composable
+private fun Adjust(text: String, amount: Long) {
+    val l = LocalLedger.current
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(text, Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodyMedium)
+        Text(money(amount), color = l.muted, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+    }
+}
+
 /**
- * Why a bill goes up, as the bank lists it: the purchases that add up to the change, newest
- * first, like a bank app's bill. Past the first three, behind a tap (web Purchases).
+ * How one bill moves and why, like a receipt (web BillGroup, specs/005-lancamentos): the change on
+ * top, then the purchases behind it, the biggest first. The rows in sight always add up to the
+ * change: the rest folds into one row with its sum, and the bank's rounding has a row of its own.
+ * When nothing adds up, the newest purchases wait behind a tap, so nobody tries to add them.
  */
 @Composable
-private fun Purchases(groups: List<BillPurchases>, key: String) {
+private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
     val l = LocalLedger.current
-    var all by rememberSaveable(key) { mutableStateOf(false) }
-    fun head(g: BillPurchases) = when {
-        !g.exact -> "Últimas no banco"
-        groups.size == 1 -> "Compras novas · ${money(g.total)}"
-        else -> "Compras novas · ${money(g.total)} na fatura de ${shortDate(g.due)}"
-    }
-    // The first three purchases in sight, the rest of each bill behind one tap.
-    var left = 3
-    val split = groups.map { g ->
-        val shown = g.lines.take(left)
-        left -= shown.size
-        Triple(g, shown, g.lines.drop(shown.size))
-    }
-    val hidden = split.sumOf { it.third.size }
-    val block: @Composable (BillPurchases, List<BankLine>, Boolean) -> Unit = { g, rows, titled ->
-        if (rows.isNotEmpty()) {
-            if (titled) Text(head(g), color = l.muted, style = MaterialTheme.typography.labelMedium)
-            rows.forEach { Purchase(it) }
-        }
-    }
+    var open by rememberSaveable("$key|${g.due}") { mutableStateOf(false) }
+    val moved = money(kotlin.math.abs(g.change))
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        split.forEach { (g, shown, _) -> block(g, shown, true) }
-        if (hidden > 0) {
-            TextAction(if (hidden == 1) "Mais 1 compra" else "Mais $hidden compras", { all = !all }, open = all)
-            Reveal(all) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    split.forEach { (g, shown, rest) -> block(g, rest, shown.isEmpty()) }
+        if (own) Text(
+            androidx.compose.ui.text.buildAnnotatedString {
+                append("${Format.billMove(g.change)} ")
+                withStyle(androidx.compose.ui.text.SpanStyle(color = l.text, fontWeight = FontWeight.SemiBold)) { append(moved) }
+            },
+            color = l.muted, style = MaterialTheme.typography.titleLarge,
+        )
+        else Text("Fatura de ${shortDate(g.due)} · ${Format.billMove(g.change)} $moved", color = l.muted, style = MaterialTheme.typography.labelMedium)
+        if (g.exact) {
+            val made = if (g.lines.size > 1) Format.purchasesText(g.buys, g.refunds, g.from, g.to) else ""
+            if (own && made.isNotEmpty()) Text(made, color = l.muted, style = MaterialTheme.typography.bodySmall)
+            g.lines.take(g.shown).forEach { Purchase(it) }
+            val hidden = g.lines.drop(g.shown)
+            if (hidden.isNotEmpty()) {
+                // The rest in one row that still counts in the sum: its words open it, its amount adds up.
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .clickable(role = Role.Button) { open = !open }
+                        .semantics { stateDescription = if (open) "Aberto" else "Fechado" },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(Format.morePurchases(hidden.size, g.shown), color = l.muted, style = MaterialTheme.typography.bodyMedium)
+                    Disclosure(open, l.muted)
+                    Spacer(Modifier.weight(1f))
+                    Text(money(g.more), color = l.text, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                }
+                Reveal(open) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(bottom = 4.dp)
+                            .drawBehind { drawRect(l.border, size = androidx.compose.ui.geometry.Size(2.dp.toPx(), size.height)) }
+                            .padding(start = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) { hidden.forEach { Purchase(it) } }
                 }
             }
+            if (g.repeated != 0L) Adjust("Parcelas das compras acima", g.repeated)
+            if (g.rounding != 0L) Adjust("Diferença de centavos", g.rounding)
+        } else if (g.lines.isNotEmpty()) {
+            Text("Nenhuma compra do banco soma essa diferença.", color = l.muted, style = MaterialTheme.typography.bodySmall)
+            TextAction("Últimas no banco", { open = !open }, open = open)
+            Reveal(open) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { g.lines.forEach { Purchase(it) } } }
         }
+    }
+}
+
+@Composable
+private fun BillChange(groups: List<BillPurchases>, due: String, key: String) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        groups.forEach { BillGroup(it, own = it.due == due, key = key) }
     }
 }
 
 /** What Lançar writes in the sheet, line by line; past the first three, behind a tap. */
 @Composable
-private fun Impact(lines: List<QueueLine>, key: String) {
+private fun Impact(lines: List<QueueLine>, key: String, known: Long? = null) {
     val l = LocalLedger.current
     var all by rememberSaveable(key) { mutableStateOf(false) }
     Column(
@@ -301,11 +338,11 @@ private fun Impact(lines: List<QueueLine>, key: String) {
             },
             color = l.faint, style = MaterialTheme.typography.labelMedium,
         )
-        lines.take(3).forEach { Change(it, allNew) }
+        lines.take(3).forEach { Change(it, allNew, known) }
         val rest = lines.drop(3)
         if (rest.isNotEmpty()) {
             TextAction(if (rest.size == 1) "Mais 1 mudança" else "Mais ${rest.size} mudanças", { all = !all }, open = all)
-            Reveal(all) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { rest.forEach { Change(it, allNew) } } }
+            Reveal(all) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { rest.forEach { Change(it, allNew, known) } } }
         }
     }
 }
@@ -675,14 +712,14 @@ private fun QueueRow(item: QueueItem, v: TodayView, launcher: Launcher?, onLaunc
         Row(Modifier.fillMaxWidth().then(dim), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Mark(item)
             Text(Format.bankText(item.title), Modifier.weight(1f), color = l.text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
-            Text(shortDate(item.date), color = l.faint, style = MaterialTheme.typography.labelMedium)
+            Text(if (item.kind == "cartao") "Vence ${shortDate(item.date)}" else shortDate(item.date), color = l.faint, style = MaterialTheme.typography.labelMedium)
         }
+        if (item.purchases.isNotEmpty()) Box(dim) { BillChange(item.purchases, item.date, item.key) }
         item.note?.takeIf { it.isNotBlank() }?.let { Text(it, dim, color = l.muted, style = MaterialTheme.typography.bodyMedium) }
-        if (item.purchases.isNotEmpty()) Box(dim) { Purchases(item.purchases, item.key) }
         if (item.options.size > 1 && !question) Box(dim.semantics { contentDescription = "O que lançar" }) {
             Segments(item.options.map { it.label }, choice, enabled = !busy) { choice = it }
         }
-        if (lines.isNotEmpty()) Box(dim) { Impact(lines, "${item.key}|$choice") }
+        if (lines.isNotEmpty()) Box(dim) { Impact(lines, "${item.key}|$choice", item.purchases.firstOrNull { it.due == item.date }?.change) }
         if (adjusting && draft != null && launcher != null && !isCard) {
             EntryForm(launcher, v.today, { adjusting = false }, { id -> onLaunched(id); onGone() }, draft = draft, key = item.key)
         } else if (launcher != null) {

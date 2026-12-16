@@ -482,6 +482,21 @@ describe("the purchases behind a bill's change", () => {
     ]);
   });
 
+  it("takes them when the bank's parcel rounding leaves a few cents over", () => {
+    // 13,17 + 50,00 = 63,17, but the bill rose 63,13: a plan's parcel came 4 cents lower.
+    expect(linesBehind(bill, cents(6313))?.map((l) => l.description)).toEqual(["PADARIA", "POSTO"]);
+    expect(linesBehind(bill, cents(6327))?.map((l) => l.description)).toEqual(["PADARIA", "POSTO"]);
+    // Past the rounding it is no longer those lines.
+    expect(linesBehind(bill, cents(6340))).toBeNull();
+  });
+
+  it("prefers lines that add up exactly over newer ones a few cents off", () => {
+    const close = [on(995, "2026-10-16", "BANCA"), on(5, "2026-10-15", "TAXA"), ...bill];
+    expect(linesBehind(close, cents(1000))?.map((l) => l.description)).toEqual(["BANCA", "TAXA"]);
+    const among = [on(1312, "2026-10-16", "CAFE"), ...bill];
+    expect(linesBehind(among, cents(1317))?.map((l) => l.description)).toEqual(["PADARIA"]);
+  });
+
   it("says nothing when no lines add up to it", () => {
     expect(linesBehind(bill, cents(1000))).toBeNull();
     expect(linesBehind(bill, cents(0))).toBeNull();

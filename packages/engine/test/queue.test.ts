@@ -782,11 +782,97 @@ describe("Para lançar: card bills", () => {
       {
         due: "2026-11-10",
         exact: true,
+        change: 4317,
         total: 4317,
+        repeated: 0,
+        rounding: 0,
         lines: [
           expect.objectContaining({ description: "PADARIA", amount: 1317 }),
           expect.objectContaining({ description: "LOJA PARC 01/02", installment: 1 }),
         ],
+      },
+    ]);
+  });
+
+  it("counts a parcel shown on an earlier bill in the later bill's change", () => {
+    const [i] = queue({
+      ledger: days,
+      lines: [
+        line("Visa", 41000, "2026-11", { date: d("2026-10-05"), description: "MERCADO" }),
+        line("Visa", 3000, "2026-11", {
+          date: d("2026-10-18"),
+          description: "LOJA PARC 01/02",
+          installment: 1,
+          installments: 2,
+        }),
+        line("Visa", 3000, "2026-12", {
+          date: d("2026-10-18"),
+          description: "LOJA PARC 02/02",
+          installment: 2,
+          installments: 2,
+        }),
+        line("Visa", 500, "2026-12", { date: d("2026-11-05"), description: "CAFE" }),
+      ],
+    });
+    expect(i?.purchases).toEqual([
+      expect.objectContaining({ due: "2026-11-10", change: 3000, total: 3000, repeated: 0 }),
+      {
+        due: "2026-12-10",
+        exact: true,
+        change: 3500,
+        total: 500,
+        repeated: 3000,
+        rounding: 0,
+        lines: [expect.objectContaining({ description: "CAFE" })],
+      },
+    ]);
+  });
+
+  it("says what the bank's parcel rounding took off, so the lines add up to the rise", () => {
+    // The sheet holds a parcel 4 cents above the bank's: the bill rose 4 cents less than PADARIA.
+    const held = ledger("2026-10-01", 130, 0, {
+      "2026-11-10": { saida: cell(41004, [item(41004, "Visa")]) },
+    });
+    const [i] = queue({
+      ledger: held,
+      lines: [
+        line("Visa", 41000, "2026-11", { date: d("2026-10-05"), description: "MERCADO" }),
+        line("Visa", 1317, "2026-11", { date: d("2026-10-19"), description: "PADARIA" }),
+        line("Visa", 3000, "2026-11", { date: d("2026-10-18"), description: "POSTO" }),
+      ],
+    });
+    expect(i?.purchases).toEqual([
+      {
+        due: "2026-11-10",
+        exact: true,
+        change: 4313,
+        total: 4317,
+        repeated: 0,
+        rounding: -4,
+        lines: [
+          expect.objectContaining({ description: "PADARIA" }),
+          expect.objectContaining({ description: "POSTO" }),
+        ],
+      },
+    ]);
+  });
+
+  it("says how much a bill fell even when no line explains it", () => {
+    const closed = [{ cards: ["Visa"], billMonth: "2026-11", total: cents(39000) }];
+    const [i] = queue({
+      ledger: days,
+      lines: [line("Visa", 41000, "2026-11", { date: d("2026-10-05"), description: "MERCADO" })],
+      closed,
+    });
+    expect(i?.purchases).toEqual([
+      {
+        due: "2026-11-10",
+        exact: false,
+        change: -2000,
+        total: 0,
+        repeated: 0,
+        rounding: 0,
+        lines: [],
       },
     ]);
   });
@@ -803,7 +889,10 @@ describe("Para lançar: card bills", () => {
       {
         due: "2026-11-10",
         exact: false,
+        change: 1000,
         total: 42000,
+        repeated: 0,
+        rounding: 0,
         lines: [
           expect.objectContaining({ description: "PADARIA" }),
           expect.objectContaining({ description: "MERCADO" }),
@@ -926,7 +1015,10 @@ describe("Para lançar: a card bill the owner ignored", () => {
       {
         due: "2026-11-10",
         exact: true,
+        change: 1500,
         total: 1500,
+        repeated: 0,
+        rounding: 0,
         lines: [expect.objectContaining({ description: "PADARIA" })],
       },
     ]);

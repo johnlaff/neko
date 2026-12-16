@@ -4293,42 +4293,77 @@ details.bank-lines summary {
 .figure-stack > .text-link {
   margin: -10px 0;
 }
-/* Why a bill goes up: the bank's purchases, plain ledger rows above what the sheet gets */
-.q-buys {
+/* How a bill moves and why, like a receipt: the change on top, the purchases under it, the rows in
+   sight always adding up to it, plain ledger rows above what the sheet gets */
+.q-bills {
   display: grid;
-  gap: 8px;
+  gap: 16px;
+}
+.q-bill {
+  display: grid;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.q-delta {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  color: var(--muted);
+}
+.q-delta > strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.q-delta-sub {
+  margin: -6px 0 2px;
+  font-size: 0.8125rem;
+  color: var(--muted);
 }
 /* One line a purchase: the name, its day beside it, the amount at the edge */
-.q-buys .text {
+.q-bill .text {
   display: block;
 }
-.q-buys .text > small {
+.q-bill .text > small {
   margin-left: 4px;
   font-size: 0.8125rem;
   white-space: nowrap;
 }
-.q-buys ul {
-  gap: 8px;
+.q-bill .amount {
+  white-space: nowrap;
+}
+.q-bill .amount.pos {
+  color: var(--pos);
 }
 .q-buys-head {
   margin: 0;
-  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   color: var(--muted);
 }
-.q-buys ul + .q-buys-head {
-  margin-top: 4px;
+/* The rest of the purchases, folded into one row that still counts in the sum */
+.q-bill details.q-more summary {
+  justify-content: space-between;
+  gap: 12px;
+  margin: -12px 0;
+  color: var(--text);
+  font-size: 0.875rem;
 }
-.q-buys .amount {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.q-more summary > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
 }
-.q-buys .amount.pos {
-  color: var(--pos);
+.q-more[open] > summary svg {
+  rotate: -90deg;
 }
-/* Opened, the rest follows the summary as the rows above follow each other */
-.q-buys details.formula > ul + .q-buys-head {
-  margin-top: 10px;
+.q-more > ul {
+  margin: 12px 0 2px;
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+}
+/* What no purchase explains: the bank's rounding, a parcel already shown */
+.q-adjust > li {
+  color: var(--muted);
 }
 
 /* Faturas: the bank's bill PDF, an optional read under the cards. */

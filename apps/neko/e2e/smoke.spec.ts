@@ -155,16 +155,28 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   await expect(queue.getByText("1 ignorado")).toBeVisible();
   const next = queue.getByRole("button", { name: "Próximo" });
   for (let i = 0; i < 3; i++) await next.click();
-  await expect(queue).toContainText(
-    "12/11 · Saída · Cartão AzulR$ 2.922,70era R$ 2.838,07+R$ 84,63",
-  );
-  // Why the bill goes up: the purchase the sheet lacks, in place of a sentence.
-  await expect(queue).toContainText("Compras novas · R$ 84,63Padaria do Ze 4 outR$ 52,90");
-  await queue.getByText("Mais 1 compra").click();
+  // How much the bill goes up, said once on top, then what Lançar writes.
+  await expect(queue).toContainText("Vence 12 nov");
+  await expect(queue).toContainText("Subiu R$ 421,04");
+  await expect(queue).toContainText("12/11 · Saída · Cartão AzulR$ 3.259,11era R$ 2.838,07");
+  await expect(queue).not.toContainText("+R$ 421,04");
+  // Why: the purchases the sheet lacks, the biggest first, every row in sight adding up to the
+  // rise, the rest folded into one row and the bank's 4 cents of rounding in one of its own.
+  await expect(queue).toContainText("6 compras de 2 a 4 out");
+  await expect(queue).toContainText("Posto da Avenida 3 outR$ 210,00");
+  await expect(queue).toContainText("Mais 3 comprasR$ 31,73");
+  await expect(queue).toContainText("Diferença de centavos−R$ 0,04");
+  await expect(queue.getByText("Uber *trip")).toBeHidden();
+  await queue.getByText("Mais 3 compras").click();
   await expect(queue).toContainText("Uber *trip 3 outR$ 4,00");
   await expect(queue).not.toContainText("O banco já tem compras");
+  await queue.screenshot({ path: "test-results/fatura-subiu.png", animations: "disabled" });
   // Someone else's card: the bill and her payback go together unless only the bill is picked.
+  // Nothing on it adds up to the rise: its newest purchases wait behind a tap.
   await next.click();
+  await expect(queue).toContainText("Nenhuma compra do banco soma essa diferença.");
+  await expect(queue.getByText("Livraria")).toBeHidden();
+  await queue.screenshot({ path: "test-results/fatura-sem-compras.png", animations: "disabled" });
   const choice = queue.getByRole("group", { name: "O que lançar" });
   await expect(choice.getByRole("button", { name: "Fatura e reembolso" })).toHaveAttribute(
     "aria-pressed",

@@ -76,6 +76,42 @@ export const waitingText = (waiting: readonly SaldoWaiting[]) => {
   return `${list ?? ""} ainda não ${waiting.length > 1 ? "aparecem" : "aparece"} no banco.`;
 };
 
+/** A bill's change on Para lançar, before its amount: "Subiu R$ 639,90", "Caiu R$ 20,00". */
+export const billMove = (change: number) => (change < 0 ? "Caiu" : "Subiu");
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * What a bill's change is made of, under it: "17 compras de 11 a 14 dez", "2 compras e 1 estorno
+ * em 3 out", "3 compras de 28 nov a 2 dez". The Android app (Format.purchasesText) says it the
+ * same way.
+ */
+export const purchasesText = (p: {
+  readonly buys: number;
+  readonly refunds: number;
+  readonly from: string | null;
+  readonly to: string | null;
+}) => {
+  const what = [
+    p.buys > 0 ? count(p.buys, "compra", "compras") : null,
+    p.refunds > 0 ? count(p.refunds, "estorno", "estornos") : null,
+  ]
+    .filter(Boolean)
+    .join(" e ");
+  if (!p.from || !p.to || what === "") return what;
+  const when =
+    p.from === p.to
+      ? `em ${shortDate(p.to)}`
+      : p.from.slice(0, 7) === p.to.slice(0, 7)
+        ? `de ${Number(p.from.slice(8, 10))} a ${shortDate(p.to)}`
+        : `de ${shortDate(p.from)} a ${shortDate(p.to)}`;
+  return `${what} ${when}`;
+};
+
+/** The row that opens the rest of a bill's purchases: "Mais 14 compras", or "3 compras" alone. */
+export const morePurchases = (hidden: number, shown: number) =>
+  shown > 0 ? `Mais ${count(hidden, "compra", "compras")}` : count(hidden, "compra", "compras");
+
 export { bankText };
 
 /** The usual card's closing, from `closesInDays`, which counts today: 1 is today, 2 tomorrow. */
