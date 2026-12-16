@@ -163,10 +163,13 @@ describe("credit mode projection", () => {
     expect(nov).toMatchObject({ livingCost: 3500_00, committed: 3800_00, ownIncome: 5000_00 });
   });
 
-  it("money someone sends for the card they use is not income, sent ahead or on the due day", () => {
-    // Her card's bill of R$ 900 is paid back R$ 400 ahead and R$ 500 on the due day.
+  it("money someone sends for the card they use is not income, sent ahead, on the due day or late", () => {
+    // Her card's bill of R$ 900 is paid back R$ 400 ahead and R$ 500 on the due day; October's
+    // payback of R$ 300 came late, on 3 November.
     const l = ledger("2026-10-01", 92, 10_000_00, {
-      "2026-11-03": { entrada: cell(400_00, [item(400_00, "Azul", null)]) },
+      "2026-11-03": {
+        entrada: cell(700_00, [item(400_00, "Azul", null), item(300_00, "Azul atrasado", null)]),
+      },
       "2026-11-05": { entrada: cell(5000_00, [item(5000_00, "Salário", null)]) },
       "2026-11-12": {
         entrada: cell(500_00, [item(500_00, "Azul", null)]),

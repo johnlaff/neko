@@ -166,6 +166,16 @@ export const cardOwner = (card: string, people: readonly string[]): string | nul
 };
 
 /**
+ * A payback someone sends after its due day goes in under its line's name and this word ("Banco
+ * Lia atrasado"): it pays the bill that is behind, so the next bill does not take it as sent ahead.
+ */
+export const latePaybackName = (description: string): string => `${description} atrasado`;
+
+/** The payback a line of the sheet stands for, by its name, late or not ("banco lia"). */
+export const paybackName = (description: string): string =>
+  normalizeName(description).replace(/ atrasado$/, "");
+
+/**
  * A line in the sheet that is someone's payback, by its name: it ends with a named person's name
  * ("Graphisoft Lia", "Lia"). The person, or null.
  */
