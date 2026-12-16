@@ -770,11 +770,10 @@ private fun QueueRow(
         if (item.purchases.isNotEmpty()) Box(dim) { BillChange(item.purchases, item.date, item.key) }
         item.note?.takeIf { it.isNotBlank() }?.let { Text(it, dim, color = l.muted, style = MaterialTheme.typography.bodyMedium) }
         if (item.options.size > 1 && !question) Column(dim, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            // Its name above the track, as "Na planilha" names the box under it (web .q-choice-head).
-            Text("O que lançar", Modifier.clearAndSetSemantics {}, color = l.muted, style = untrimmed(MaterialTheme.typography.labelMedium, 12, 18f))
-            Box(Modifier.semantics { contentDescription = "O que lançar" }) {
-                Segments(item.options.map { it.label }, choice, enabled = !busy, onPick = onChoice)
-            }
+            // Its name above the track, as "Na planilha" names the box under it (web .q-choice-head);
+            // read aloud before the options, as the site's legend.
+            Text("O que lançar", color = l.muted, style = untrimmed(MaterialTheme.typography.labelMedium, 12, 18f))
+            Segments(item.options.map { it.label }, choice, enabled = !busy, onPick = onChoice)
         }
         if (lines.isNotEmpty()) Box(dim) { Impact(lines, "${item.key}|$choice") }
         if (adjusting && draft != null && launcher != null && !isCard) {

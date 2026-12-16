@@ -684,7 +684,8 @@ fun TextAction(
     // A finger-sized target around a short line of text; a disclosure says whether it is open.
     Row(
         Modifier
-            .clickable(enabled = enabled, onClick = onClick)
+            // Read as a button, as the site's <button> and <summary> are.
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { if (open != null) stateDescription = if (open) "Aberto" else "Fechado" }
             .heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,

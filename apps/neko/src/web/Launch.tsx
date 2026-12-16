@@ -1092,7 +1092,13 @@ export const ParaLancar = ({
         const to = e.key === "ArrowLeft" ? index - 1 : e.key === "ArrowRight" ? index + 1 : -1;
         if (to < 0 || to >= items.length) return;
         e.preventDefault();
+        // From inside the item, which is redrawn, the focus goes to the deck's title, not the page.
+        const inside = e.target instanceof Element && e.target.closest(".queue") !== null;
         go(to);
+        if (inside)
+          requestAnimationFrame(() =>
+            deck.current?.querySelector<HTMLElement>("#h-queue")?.focus(),
+          );
       }}
     >
       <div className="panel-head">

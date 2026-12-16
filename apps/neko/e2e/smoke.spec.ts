@@ -206,6 +206,13 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   await expect(choice.getByRole("radio", { name: "Só a fatura" })).toBeFocused();
   await expect(queue).toContainText("5 de 6");
   await expect(queue).not.toContainText("12/11 · Entrada · Cartão Verde");
+  // From a button inside the item, → pages and the focus lands on the deck's title.
+  await queue.getByRole("button", { name: "Ignorar" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(queue).toContainText("6 de 6");
+  await expect(queue.getByRole("heading", { name: "Para lançar" })).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(queue).toContainText("5 de 6");
   // A question about an account comes last, naming the account.
   await next.click();
   await expect(queue).toContainText("6 de 6");
