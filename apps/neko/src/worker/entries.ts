@@ -1,5 +1,7 @@
 import {
   addDays,
+  adjustCardDraft,
+  adjustKey,
   type CardConfig,
   type CellDraft,
   cents,
@@ -14,12 +16,15 @@ import {
 } from "@neko/engine";
 import { Hono } from "hono";
 import { z } from "zod";
+import type { QueueItemView } from "../shared/queue.ts";
+import { retryD1 } from "./d1.ts";
 import type { AppEnv, Env } from "./env.ts";
 import { accessToken, WRITE_SCOPES } from "./google.ts";
 import { getProjection } from "./pipeline.ts";
 import { loadSettings, saveSettings } from "./settings.ts";
 import {
   commitEntry,
+  doneEntry,
   googleSheets,
   healOrphans,
   previewEntry,
@@ -110,13 +115,78 @@ export const DraftSchema = z.discriminatedUnion("type", [
 ]);
 
 const Preview = z.object({ draft: DraftSchema });
+/**
+ * A queue key's longest: a card item names each bill it moves, and a purchase in 12 parcels moves
+ * 12 bills (`card:<name>:<due>=<was>><amount>,…`).
+ */
+const KEY_MAX = 2000;
+
 const Commit = z.object({
   id: z.string().uuid(),
   draft: DraftSchema,
   /** From a preview the owner saw; without it, the write checks each line's value as it goes. */
   fingerprints: z.array(z.string().max(64)).max(60).optional(),
-  key: z.string().max(300).optional(),
+  key: z.string().max(KEY_MAX).optional(),
+  /** Outro valor on a card bill (`QueueItemView.adjust`): the value typed for the bill due `due`. */
+  adjust: z.object({ due: Day, amount: Money }).optional(),
 });
+
+/** The same draft whatever order its keys came in. */
+const canonical = (v: unknown): unknown =>
+  Array.isArray(v)
+    ? v.map(canonical)
+    : v !== null && typeof v === "object"
+      ? Object.fromEntries(
+          Object.entries(v)
+            .filter(([, x]) => x !== undefined)
+            .toSorted(([a], [b]) => a.localeCompare(b))
+            .map(([k, x]) => [k, canonical(x)]),
+        )
+      : v;
+const same = (a: unknown, b: unknown) =>
+  JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+
+/**
+ * Outro valor (specs/005-lancamentos): the bill takes the value the owner typed, and its payback
+ * follows. Built here from the item as Neko read it, never from figures the app sent: the app's
+ * draft must be one of the item's options as they are now. `quiet` is the gap left between the
+ * value typed and the bank's (engine `adjustKey`), kept so the item does not come back for it.
+ */
+export const adjustedLaunch = (
+  queue: readonly QueueItemView[],
+  key: string | undefined,
+  sent: Draft,
+  adjust: { readonly due: LocalDate; readonly amount: number },
+  entryId: string,
+): { draft: Draft; quiet: string | null } => {
+  const item = key === undefined ? undefined : queue.find((i) => i.key === key);
+  const draft = item?.options.find((o) => o.draft !== null && same(o.draft, sent))?.draft;
+  const bill = draft?.type === "card" ? draft.bills.find((b) => b.due === adjust.due) : undefined;
+  if (!item?.adjust || item.adjust.due !== adjust.due || draft?.type !== "card" || !bill)
+    throw new WriteError("a fatura mudou no banco agora há pouco; confira e lance de novo");
+  const amount = cents(adjust.amount);
+  if (amount === bill.was)
+    throw new WriteError("a planilha já tem esse valor; se o banco está errado, toque em Ignorar");
+  return {
+    draft: adjustCardDraft(draft, adjust.due, amount, item.adjust.ahead),
+    quiet: adjustQuiet(draft, adjust, entryId),
+  };
+};
+
+/**
+ * The gap Outro valor keeps quiet, from the draft the app sent (the bank's figure is its bill's
+ * amount): the same for the first send and a retry, whose item has already left the queue.
+ */
+export const adjustQuiet = (
+  sent: Draft,
+  adjust: { readonly due: LocalDate; readonly amount: number },
+  entryId: string,
+): string | null => {
+  const bill = sent.type === "card" ? sent.bills.find((b) => b.due === adjust.due) : undefined;
+  return sent.type === "card" && bill
+    ? adjustKey(sent.card, adjust.due, cents(adjust.amount), bill.amount, entryId)
+    : null;
+};
 
 /** How long a write may hold the lock: a crashed one frees it by itself. */
 const LOCK_MS = 120_000;
@@ -224,12 +294,27 @@ entries.post("/preview", async (c) => {
 /** Launches a draft whose preview the owner saw; the same id sent twice writes once. */
 entries.post("/", async (c) => {
   const body = Commit.parse(await c.req.json());
-  const draft = body.draft as Draft;
   const env = c.env;
   const [data, api] = await Promise.all([getProjection(env, todayIn(new Date())), writerApi(env)]);
   if (!api) throw new WriteError("o Neko ainda não pode gravar");
-  const placements = draft.type === "forecast" ? [] : place(draft, data.cardsKnown);
+  // Sent again after a dropped connection, Outro valor finds its item gone from the queue: the
+  // write it already made is reported, and its decisions kept, from what the request says. An
+  // attempt cut short is not finished: it goes through the item again, as the first one did.
+  const finished = body.adjust ? await doneEntry(env.DB, body.id) : null;
+  const { draft, quiet } = !body.adjust
+    ? { draft: body.draft as Draft, quiet: null }
+    : finished
+      ? {
+          draft: body.draft as Draft,
+          quiet: adjustQuiet(body.draft as Draft, body.adjust, body.id),
+        }
+      : adjustedLaunch(data.bank?.queue ?? [], body.key, body.draft as Draft, body.adjust, body.id);
+  const placements = finished || draft.type === "forecast" ? [] : place(draft, data.cardsKnown);
   const launch = async () => {
+    if (finished) {
+      if (body.key) await remember(body.key);
+      return finished;
+    }
     const result = await withLock(env.DB, async () => {
       await healOrphans(env.DB, api, new Date(Date.now() - LOCK_MS).toISOString());
       return draft.type === "forecast"
@@ -240,11 +325,22 @@ entries.post("/", async (c) => {
     return result;
   };
   const remember = async (key: string) => {
-    await env.DB.prepare(
-      "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES (?, 'launched', ?, ?) ON CONFLICT(key) DO UPDATE SET state = 'launched', entry_id = excluded.entry_id",
-    )
-      .bind(key, body.id, new Date().toISOString())
-      .run();
+    const at = new Date().toISOString();
+    await retryD1(() =>
+      env.DB.batch([
+        env.DB.prepare(
+          "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES (?, 'launched', ?, ?) ON CONFLICT(key) DO UPDATE SET state = 'launched', entry_id = excluded.entry_id",
+        ).bind(key, body.id, at),
+        // Desfazer takes it away with the launch (by entry_id), and the bill asks again.
+        ...(quiet
+          ? [
+              env.DB.prepare(
+                "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES (?, 'ignored', ?, ?) ON CONFLICT(key) DO NOTHING",
+              ).bind(quiet, body.id, at),
+            ]
+          : []),
+      ]),
+    );
     // A Pix launched as savings: the next one from the same origin is proposed as savings.
     const item = data.bank?.queue?.find((i) => i.key === key);
     if (item?.kind === "diario" && draft.type === "new" && draft.kind === "reserva") {
@@ -339,7 +435,7 @@ entries.post("/:id/undo", async (c) => {
 export const queue = new Hono<AppEnv>();
 
 queue.post("/ignore", async (c) => {
-  const { key } = z.object({ key: z.string().min(1).max(300) }).parse(await c.req.json());
+  const { key } = z.object({ key: z.string().min(1).max(KEY_MAX) }).parse(await c.req.json());
   await c.env.DB.prepare(
     "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES (?, 'ignored', NULL, ?) ON CONFLICT(key) DO NOTHING",
   )
@@ -350,7 +446,7 @@ queue.post("/ignore", async (c) => {
 
 /** Desfazer after Ignorar: the item comes back. Only an ignored key; a launched one undoes by its entry. */
 queue.post("/unignore", async (c) => {
-  const { key } = z.object({ key: z.string().min(1).max(300) }).parse(await c.req.json());
+  const { key } = z.object({ key: z.string().min(1).max(KEY_MAX) }).parse(await c.req.json());
   await c.env.DB.prepare("DELETE FROM queue_decision WHERE key = ? AND state = 'ignored'")
     .bind(key)
     .run();

@@ -1,9 +1,12 @@
+import { cents, type Draft, localDate } from "@neko/engine";
 import { describe, expect, it } from "vitest";
-import { Busy, withLock } from "../src/worker/entries.ts";
+import type { QueueItemView } from "../src/shared/queue.ts";
+import { adjustedLaunch, adjustQuiet, Busy, withLock } from "../src/worker/entries.ts";
 import type { Env } from "../src/worker/env.ts";
 import worker from "../src/worker/index.ts";
 import { loadSettings, saveSettings } from "../src/worker/settings.ts";
 import { hashToken } from "../src/worker/token.ts";
+import { WriteError } from "../src/worker/writer.ts";
 import { sqliteD1 } from "./d1.ts";
 
 const setup = async (extra: Partial<Env> = {}) => {
@@ -110,5 +113,80 @@ describe("one write at a time", () => {
     release();
     await first;
     expect(await withLock(db, async () => 2, 0)).toBe(2);
+  });
+});
+
+describe("Outro valor on a card bill", () => {
+  const due = localDate("2026-11-12");
+  const payback = {
+    line: {
+      date: due,
+      column: "entrada" as const,
+      section: null,
+      description: "Visa Lia",
+      amount: cents(100000),
+    },
+    amount: cents(150000),
+  };
+  const bill: Draft = {
+    type: "card",
+    card: "Visa Lia",
+    bills: [{ due, was: cents(100000), amount: cents(150000) }],
+    also: [payback],
+  };
+  // Invented: 300,00 came back ahead of the due day.
+  const item = {
+    key: "card:visa lia:2026-11-12=100000>150000",
+    options: [
+      { label: "Fatura e reembolso", draft: bill, lines: [] },
+      { label: "Só a fatura", draft: { ...bill, also: undefined }, lines: [] },
+    ],
+    adjust: { due, bank: cents(150000), ahead: cents(30000) },
+  } as unknown as QueueItemView;
+
+  it("writes the value typed and the payback that follows it, from the item as Neko read it", () => {
+    // The app's draft came through JSON: its keys in another order.
+    const sent = JSON.parse(
+      JSON.stringify({ also: [payback], bills: bill.bills, card: "Visa Lia", type: "card" }),
+    );
+    expect(adjustedLaunch([item], item.key, sent, { due, amount: 140000 }, "e1")).toEqual({
+      draft: {
+        ...bill,
+        bills: [{ due, was: 100000, amount: 140000 }],
+        also: [{ ...payback, amount: 110000 }],
+      },
+      quiet: "card:visa lia:2026-11-12=140000>150000:ajuste:e1",
+    });
+    // "Só a fatura" writes no payback; the bank's own value leaves no gap to keep.
+    expect(
+      adjustedLaunch(
+        [item],
+        item.key,
+        { type: "card", card: "Visa Lia", bills: bill.bills },
+        { due, amount: 150000 },
+        "e2",
+      ),
+    ).toEqual({ draft: { type: "card", card: "Visa Lia", bills: bill.bills }, quiet: null });
+  });
+
+  it("refuses a bill that changed since the app read it, or another bill", () => {
+    const stale = { ...bill, bills: [{ due, was: cents(100000), amount: cents(160000) }] };
+    for (const [key, sent, at] of [
+      ["card:outro", bill, due],
+      [item.key, stale, due],
+      [item.key, bill, localDate("2026-12-12")],
+    ] as const)
+      expect(() => adjustedLaunch([item], key, sent, { due: at, amount: 1 }, "e")).toThrow(
+        WriteError,
+      );
+    // Sent again after it was written, the item is gone: the gap to keep comes from the request.
+    expect(adjustQuiet(bill, { due, amount: 140000 }, "e1")).toBe(
+      "card:visa lia:2026-11-12=140000>150000:ajuste:e1",
+    );
+    expect(adjustQuiet(bill, { due, amount: 150000 }, "e1")).toBeNull();
+    // The sheet already holds the value typed: nothing to write, Ignorar says the bank is wrong.
+    expect(() => adjustedLaunch([item], item.key, bill, { due, amount: 100000 }, "e")).toThrow(
+      "toque em Ignorar",
+    );
   });
 });

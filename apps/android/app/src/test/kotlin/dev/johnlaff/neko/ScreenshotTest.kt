@@ -279,6 +279,40 @@ class ScreenshotTest {
         }
     }
 
+    // A bill whose purchases don't add up: Outro valor takes the value the bank's app shows.
+    @Test fun filaOutroValorLight() {
+        org.robolectric.RuntimeEnvironment.setQualifiers("+h1400dp")
+        shot("fila-outro-valor-light", night = false, tap = "Outro valor") {
+            androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
+                dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = view.queue.orEmpty().sortedByDescending { it.adjust != null }), Fakes.launcher) {}
+            }
+        }
+    }
+
+    // A bill whose purchases don't add up: the bank's total to check, and Outro valor beside it.
+    @Test fun filaNaoBateDark() = shot("fila-nao-bate-dark", night = true) {
+        androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
+            dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = view.queue.orEmpty().sortedByDescending { it.adjust != null }), Fakes.launcher) {}
+        }
+    }
+
+    // "1 de 6" opens the list of what's left, to go straight to one item.
+    @Test fun filaIrDiretoDark() = shot("fila-ir-direto-dark", night = true, tap = "1 de 6", screen = true) {
+        androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
+            dev.johnlaff.neko.ui.ParaLancar(view, Fakes.launcher) {}
+        }
+    }
+
+    // Today's launches behind a tap, each with Desfazer while the sheet still holds what Neko wrote.
+    @Test fun filaLancadosLight() {
+        org.robolectric.RuntimeEnvironment.setQualifiers("+h2000dp")
+        shot("fila-lancados-light", night = false, tap = "2 lançados hoje") {
+            androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
+                dev.johnlaff.neko.ui.ParaLancar(view, Fakes.launcher) {}
+            }
+        }
+    }
+
     // Someone else's card: the bill and her payback together, or only the bill.
     @Test fun filaEscolhaDark() = shot("fila-escolha-dark", night = true) {
         androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {

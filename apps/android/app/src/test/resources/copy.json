@@ -389,7 +389,7 @@
         [
           "2026-11-12"
         ],
-        "Dia inteiro na planilha"
+        "Ver o dia na planilha"
       ],
       [
         0,
@@ -397,7 +397,7 @@
           "2026-11-12",
           "2026-12-12"
         ],
-        "2 dias inteiros na planilha"
+        "Ver os 2 dias na planilha"
       ],
       [
         1,
@@ -416,12 +416,127 @@
       [
         "2027-01-12",
         331254,
-        "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de 12 jan é R$ 3.312,54. Se não for, toque em Ignorar."
+        true,
+        "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de 12 jan é R$ 3.312,54. Se não for, toque em Outro valor."
       ],
       [
         "2026-11-12",
         200000,
+        false,
         "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de 12 nov é R$ 2.000,00. Se não for, toque em Ignorar."
+      ]
+    ],
+    "bankSaid": [
+      [
+        331254,
+        "O banco informou R$ 3.312,54"
+      ]
+    ],
+    "paybackFollows": [
+      [
+        0,
+        "O reembolso segue o valor que você escrever."
+      ],
+      [
+        30000,
+        "O reembolso segue o valor que você escrever, menos R$ 300,00 que já voltou."
+      ]
+    ],
+    "launchedCount": [
+      [
+        1,
+        "1 lançado hoje"
+      ],
+      [
+        3,
+        "3 lançados hoje"
+      ]
+    ],
+    "undoneText": [
+      [
+        "Lançado: Fatura Cartão Azul, R$ 3.259,11",
+        "Desfeito: Fatura Cartão Azul, R$ 3.259,11"
+      ],
+      [
+        "Ignorado: Pix Feira do Bairro",
+        "Desfeito: Pix Feira do Bairro"
+      ],
+      [
+        "Lançado na planilha",
+        "Desfeito"
+      ]
+    ],
+    "toCents": [
+      [
+        "42,50",
+        4250
+      ],
+      [
+        "2.000",
+        200000
+      ],
+      [
+        "1.950,00",
+        195000
+      ],
+      [
+        "42.50",
+        4250
+      ],
+      [
+        "1.23",
+        123
+      ],
+      [
+        "1.234",
+        123400
+      ],
+      [
+        "1.950.5",
+        null
+      ],
+      [
+        "42.50.",
+        null
+      ],
+      [
+        "42.50,",
+        null
+      ],
+      [
+        "12,345",
+        1235
+      ],
+      [
+        "1950",
+        195000
+      ],
+      [
+        "12,",
+        1200
+      ],
+      [
+        ",50",
+        50
+      ],
+      [
+        ",",
+        null
+      ],
+      [
+        "abc",
+        null
+      ],
+      [
+        "",
+        null
+      ]
+    ],
+    "jumpLabel": [
+      [
+        5,
+        6,
+        "Escolher item, 5 de 6"
       ]
     ],
     "morePurchases": [

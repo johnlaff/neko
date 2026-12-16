@@ -5,17 +5,21 @@ import {
   cents,
   type Draft,
   dropsForecast,
+  FORECAST,
   forecastIn,
   isFreeDiario,
   isOnlyForecast,
   type Ledger,
   type LocalDate,
+  normalizeName,
   originKey,
   type Placement,
+  paidAhead,
   placeDraft,
   type QueueItem,
   type QueueKind,
   type SaldoCheck,
+  todayIn,
 } from "@neko/engine";
 
 /**
@@ -33,7 +37,7 @@ export interface QueueOptionView {
 }
 
 /**
- * One line of the sheet a launch changes, drawn as "12/11 · Saída · Cartão Azul: R$ 1.210,40 →
+ * One line of the sheet a launch changes, drawn as "12 nov · Saída · Cartão Azul: R$ 1.210,40 →
  * R$ 1.302,55". `cell` is the whole cell when it holds more than this line, so the day's total
  * shows too.
  */
@@ -50,10 +54,10 @@ export interface QueueLine {
     readonly label: string;
     readonly before: Cents;
     readonly after: Cents;
-    /** The cell's day, so a lone cell's toggle can say "Total de 12/11". */
+    /** The cell's day, so a lone cell's toggle can say "Ver o dia na planilha". */
     readonly date: LocalDate;
   } | null;
-  /** Why a card's payback moves, on a line of its own under it: "Reembolso igual à fatura". */
+  /** Why a card's payback moves, on a line of its own under it: "Reembolso igual ao total da fatura". */
   readonly note?: string;
 }
 
@@ -74,6 +78,17 @@ export interface QueueItemView {
   readonly note: string;
   /** For a card bill: how each bill moves and the purchases behind it (engine `BillPurchases`). */
   readonly purchases: readonly PurchasesView[];
+  /**
+   * The value the item writes, beside its name in the list of items and in "Lançado: …": the bill
+   * for a card, the line otherwise. Null for a question and for the Diário previsto.
+   */
+  readonly amount: Cents | null;
+  /**
+   * Outro valor, on a card bill the bank's purchases don't explain: `due` takes the value typed
+   * in place of the bank's `bank`, and its payback follows, less `ahead` (engine `paidAhead`).
+   * The Worker rebuilds the draft from its own read (engine `adjustCardDraft`).
+   */
+  readonly adjust?: { readonly due: LocalDate; readonly bank: Cents; readonly ahead: Cents };
 }
 
 /**
@@ -155,8 +170,6 @@ const purchasesView = (groups: readonly BillPurchases[]): PurchasesView[] => {
   });
 };
 
-export const dayMonth = (d: string): string => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-
 const COLUMN: Record<Placement["column"], string> = {
   entrada: "Entrada",
   saida: "Saída",
@@ -165,8 +178,12 @@ const COLUMN: Record<Placement["column"], string> = {
 
 const MONTHS = "jan fev mar abr mai jun jul ago set out nov dez".split(" ");
 
+/** `2026-11-12` → "12 nov", never broken across two lines. */
+export const dayMonth = (d: string): string =>
+  `${Number(d.slice(8, 10))}\u00a0${MONTHS[Number(d.slice(5, 7)) - 1] ?? ""}`;
+
 /**
- * The Diário previsto of many days, as one line: "Diário de 17/10: R$ 45,00 → R$ 0,00", or
+ * The Diário previsto of many days, as one line: "17 out · Diário: R$ 45,00 → R$ 0,00", or
  * "Diário de 365 dias: R$ 0,00 → R$ 16.425,00". Days the owner wrote in stay as they are.
  */
 const forecastLine = (draft: Extract<Draft, { type: "forecast" }>, ledger: Ledger): QueueLine => {
@@ -261,7 +278,7 @@ export const draftLines = (
         ? {
             note:
               p.amount === bill.amount
-                ? "Reembolso igual à fatura"
+                ? "Reembolso igual ao total da fatura"
                 : "Reembolso: fatura menos o que já voltou",
           }
         : {}),
@@ -344,11 +361,46 @@ const closesToNothing = (item: QueueItem, ledger: Ledger): string | null => {
     : "Você não gastou nada nesses dias: o Diário deles fica zerado.";
 };
 
-/** "03/10 · Diário · Padaria" under the title "Padaria" reads "03/10 · Diário". */
+/** "3 out · Diário · Padaria" under the title "Padaria" reads "3 out · Diário". */
 const untitled = (lines: QueueLine[], title: string): QueueLine[] =>
   lines.map((l) =>
     l.label.endsWith(` · ${title}`) ? { ...l, label: l.label.slice(0, -` · ${title}`.length) } : l,
   );
+
+/** What the item writes, in one value: the first bill of a card, else the first line of the sheet. */
+const amountOf = (item: QueueItem, ledger: Ledger, cards: readonly CardConfig[]): Cents | null => {
+  const draft = item.options[0]?.draft;
+  if (!draft || draft.type === "forecast") return null;
+  if (draft.type === "card") return draft.bills[0]?.amount ?? null;
+  // The line it writes, not one it empties (a move takes the planned day to zero first).
+  const lines = draftLines(draft, ledger, cards).filter((l) => l.change !== "economia");
+  return (lines.find((l) => l.after !== 0) ?? lines[0])?.after ?? null;
+};
+
+/**
+ * Outro valor, for the first bill whose purchases don't add up to what the bank shows, while it is
+ * open: a closed bill's total is final (engine `billChecks`), so a value typed over it never holds.
+ */
+const adjustOf = (
+  item: QueueItem,
+  ledger: Ledger,
+  cards: readonly CardConfig[],
+): Pick<QueueItemView, "adjust"> => {
+  const draft = item.options[0]?.draft;
+  if (draft?.type !== "card") return {};
+  // The first open bill the bank's purchases don't explain: a closed one's total is final.
+  const unsure = (item.purchases ?? []).find((g) => !g.exact && g.lines.length > 0 && !g.closed);
+  const bill = unsure && draft.bills.find((b) => b.due === unsure.due);
+  if (!bill) return {};
+  const dueDay = cards.find((c) => normalizeName(c.name) === normalizeName(draft.card))?.dueDay;
+  return {
+    adjust: {
+      due: bill.due,
+      bank: bill.amount,
+      ahead: paidAhead(ledger, draft.card, bill.due, dueDay),
+    },
+  };
+};
 
 export const queueView = (
   items: readonly QueueItem[],
@@ -385,6 +437,8 @@ export const queueView = (
             ? ""
             : (closesToNothing(item, ledger) ?? noteOf(item)),
           purchases,
+          amount: amountOf(item, ledger, cards),
+          ...adjustOf(item, ledger, cards),
         },
       ];
     } catch (error) {
@@ -430,4 +484,81 @@ export const saldoView = (s: SaldoCheck | null | undefined): SaldoView | null =>
             description: "Diferença do banco",
           },
   };
+};
+
+/** One cell a launch wrote, as the journal (`entry_op`) keeps it. */
+export interface LaunchedOp {
+  readonly entryId: string;
+  readonly part: number;
+  /** When it was written, ISO. */
+  readonly createdAt: string;
+  readonly state: "writing" | "done" | "failed" | "undone";
+  readonly date: LocalDate;
+  readonly column: Placement["column"];
+  readonly target: string;
+  readonly amount: Cents;
+  readonly description: string;
+  /** The cell's whole value right after the write. */
+  readonly afterTotal: Cents;
+}
+
+/**
+ * "3 lançados hoje", under Para lançar: each launch of today that is still in the sheet, so it
+ * can be undone after the toast is gone. Drawn as "Cartão Azul  R$ 3.259,11" over "12 nov · Saída".
+ */
+export interface LaunchedView {
+  readonly entryId: string;
+  /** The first line written, in the sheet's words. */
+  readonly title: string;
+  readonly amount: Cents;
+  /** Where it went: "12 nov · Saída", and "e mais 1 linha" when the launch wrote more. */
+  readonly where: string;
+  /** A cell no longer holds what Neko wrote (the owner or another launch changed it): no Desfazer. */
+  readonly changed: boolean;
+}
+
+const isForecastOp = (o: LaunchedOp) =>
+  o.column === "diario" && o.target === "line" && o.description === FORECAST;
+
+/**
+ * Today's launches, the newest first. The Diário previsto stays out: it has its own Desfazer in
+ * Ajustes, and its days are no line to name.
+ */
+export const launchedView = (
+  ops: readonly LaunchedOp[],
+  ledger: Ledger,
+  today: LocalDate,
+): LaunchedView[] => {
+  const entries = new Map<string, LaunchedOp[]>();
+  for (const o of ops) entries.set(o.entryId, [...(entries.get(o.entryId) ?? []), o]);
+  return [...entries.values()]
+    .filter(
+      (parts) =>
+        parts.every((o) => o.state === "done") &&
+        !parts.every(isForecastOp) &&
+        parts.some((o) => todayIn(new Date(o.createdAt)) === today),
+    )
+    .toSorted((a, b) => (b[0]?.createdAt ?? "").localeCompare(a[0]?.createdAt ?? ""))
+    .flatMap((parts) => {
+      const lines = parts
+        .filter((o) => o.target !== "economia")
+        .toSorted((a, b) => a.part - b.part);
+      // The line it wrote, not one it took away (a move empties the old day first).
+      const first = lines.find((o) => o.amount !== 0) ?? lines[0];
+      if (!first) return [];
+      const more = lines.length - 1;
+      return [
+        {
+          entryId: first.entryId,
+          title: first.description,
+          amount: first.amount,
+          where: `${dayMonth(first.date)} · ${COLUMN[first.column]}${more > 0 ? ` e mais ${more} ${more === 1 ? "linha" : "linhas"}` : ""}`,
+          // A day the sheet no longer has counts as changed: Desfazer would find nothing to restore.
+          changed: lines.some((o) => {
+            const row = ledger.find((r) => r.date === o.date);
+            return row === undefined || row[o.column].amount !== o.afterTotal;
+          }),
+        },
+      ];
+    });
 };

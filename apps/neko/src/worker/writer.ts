@@ -446,6 +446,12 @@ const result = async (db: D1Database, entryId: string): Promise<CommitResult> =>
   };
 };
 
+/** A launch already written whole, reported as `commitEntry` does; null when it is not (yet). */
+export const doneEntry = async (db: D1Database, entryId: string): Promise<CommitResult | null> => {
+  const ops = await opsOf(db, entryId);
+  return ops.length > 0 && ops.every((o) => o.state === "done") ? result(db, entryId) : null;
+};
+
 const setAll = (
   db: D1Database,
   entryId: string,

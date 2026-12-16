@@ -253,6 +253,23 @@ const bank = {
   queue: queueView(queue, rows, cards),
   // One item set aside with Ignorar, to bring back from Para lançar's foot.
   ignored: [{ key: "ignorado-exemplo", date: "2026-10-02", title: "Pix Lanchonete da Esquina" }],
+  // Two launches of today, at the same foot: one to undo, one changed in the sheet since.
+  launched: [
+    {
+      entryId: "11111111-2222-4333-8444-555555555555",
+      title: "Sorveteria",
+      amount: cents(23_50),
+      where: "4\u00a0out · Diário",
+      changed: false,
+    },
+    {
+      entryId: "11111111-2222-4333-8444-666666666666",
+      title: "Salário",
+      amount: cents(5_000_00),
+      where: "1\u00a0out · Entrada",
+      changed: true,
+    },
+  ],
   saldo: saldoCheck(
     rows,
     TODAY,

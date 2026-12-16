@@ -1,4 +1,5 @@
 import {
+  ADJUSTED,
   addDays,
   type BankCardLine,
   type BankMovement,
@@ -30,7 +31,7 @@ import {
   watchNews,
   withStatements,
 } from "@neko/engine";
-import { queueView } from "../shared/queue.ts";
+import { type LaunchedOp, launchedView, queueView } from "../shared/queue.ts";
 import type { BankView, UserSettings } from "../shared/types.ts";
 import { loadPhonePurchases, PHONE_RELEASED, type PhonePurchase } from "./phone.ts";
 import { loadProposals, type ProposalRow, proposalsOf } from "./proposals.ts";
@@ -132,6 +133,8 @@ export interface BankRows {
   readonly phone?: readonly PhonePurchase[];
   /** What Mia proposed in a conversation; none before migration 0019. */
   readonly proposals?: readonly ProposalRow[];
+  /** The cells written lately (`entry_op`), for Lançados hoje. */
+  readonly launched?: readonly LaunchedOp[];
 }
 
 const last4 = (s: string | null) => (s ? s.replace(/\D/g, "").slice(-4) : null);
@@ -349,6 +352,8 @@ export const bankView = (
     label: labels.get(a.item_id ?? "")?.label ?? "Banco",
     use: settings.accountUse[a.id] ?? null,
   }));
+  // Also the gaps Outro valor left (engine `adjustKey`): they keep a bill quiet like Ignorar, but
+  // nobody ignored anything, so they are not listed to bring back.
   const ignored = new Set(rows.ignored ?? []);
   const gaps = ignoredGaps(ignored);
   const built = buildQueue({
@@ -390,8 +395,14 @@ export const bankView = (
           date: i.date,
           title: queueView([i], ledger, cards)[0]?.title ?? "",
         })),
-      ...ignoredBills(ignored, built, cards, today),
+      ...ignoredBills(
+        [...ignored].filter((k) => !k.includes(ADJUSTED)),
+        built,
+        cards,
+        today,
+      ),
     ],
+    launched: launchedView(rows.launched ?? [], ledger, today),
     saldo: saldoCheck(
       ledger,
       today,
@@ -521,6 +532,7 @@ export const loadBank = async (db: D1Database): Promise<BankRows | null> => {
       mailedContas,
       phone,
       proposals,
+      launched,
     ] = await Promise.all([
       db
         .prepare(
@@ -546,6 +558,7 @@ export const loadBank = async (db: D1Database): Promise<BankRows | null> => {
       loadMailedContas(db),
       loadPhonePurchases(db),
       loadProposals(db),
+      loadLaunched(db, new Date(Date.now() - LAUNCHED_MS).toISOString()),
     ]);
     return {
       items: items.n,
@@ -561,6 +574,7 @@ export const loadBank = async (db: D1Database): Promise<BankRows | null> => {
       mailedContas,
       phone,
       proposals,
+      launched,
     };
   } catch (error) {
     console.error("bank tables unreadable", error);
@@ -573,7 +587,7 @@ export const loadBank = async (db: D1Database): Promise<BankRows | null> => {
  * built again: listed from its key, while its bill is still to come, so it can be brought back.
  */
 const ignoredBills = (
-  ignored: ReadonlySet<string>,
+  ignored: readonly string[],
   built: readonly { readonly key: string }[],
   cards: readonly CardConfig[],
   today: LocalDate,
@@ -630,6 +644,29 @@ const loadMailedContas = async (db: D1Database): Promise<MailedContaRow[]> => {
     ).results;
   } catch (error) {
     console.error("mailed contas unreadable", error);
+    return [];
+  }
+};
+
+/** Lançados hoje reads back this far: a day in any time zone, and the minutes around it. */
+const LAUNCHED_MS = 36 * 60 * 60 * 1000;
+
+/** The cells launched since `since`, for Lançados hoje; none before migration 0008 is applied. */
+const loadLaunched = async (db: D1Database, since: string): Promise<LaunchedOp[]> => {
+  try {
+    return (
+      await db
+        .prepare(
+          `SELECT entry_id AS entryId, part, created_at AS createdAt, state, date,
+            column_name AS "column", target, amount, description, after_total AS afterTotal
+           FROM entry_op WHERE entry_id IN (SELECT entry_id FROM entry_op WHERE created_at >= ?)
+           ORDER BY created_at, entry_id, part`,
+        )
+        .bind(since)
+        .all<LaunchedOp>()
+    ).results;
+  } catch (error) {
+    console.error("entries unreadable", error);
     return [];
   }
 };

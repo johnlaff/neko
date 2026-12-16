@@ -1,4 +1,4 @@
-import { type CardConfig, localDate } from "@neko/engine";
+import { adjustKey, type CardConfig, cents, localDate, todayIn } from "@neko/engine";
 import { describe, expect, it } from "vitest";
 import { UserSettings } from "../src/shared/types.ts";
 import {
@@ -396,6 +396,71 @@ describe("what Mia proposed in a conversation", () => {
   });
 });
 
+describe("a card bill launched with another value (Outro valor)", () => {
+  const open = {
+    ...rows,
+    txns: [txn({ account_id: "cartao", amount: 50000, bill_month: "2026-11", date: "2026-10-20" })],
+    bills: [],
+  };
+  const view = async (keys: string[]) => {
+    const { cell, item, ledger } = await import("../../../packages/engine/test/builders.ts");
+    // The owner launched 490,00 where the bank says 500,00.
+    const days = ledger("2026-10-01", 92, 100000, {
+      "2026-11-12": { saida: cell(49000, [item(49000, "Visa")]) },
+    });
+    return bankView(
+      { ...open, ignored: keys, decided: keys },
+      days,
+      cards,
+      UserSettings.parse({ bankCards: map }),
+      localDate("2026-10-28"),
+    );
+  };
+
+  it("stays quiet, and is not listed among the ignored", async () => {
+    const quiet = adjustKey("Visa", localDate("2026-11-12"), cents(49000), cents(50000), "e1");
+    const after = await view([quiet ?? ""]);
+    expect(after?.queue).toEqual([]);
+    expect(after?.ignored).toEqual([]);
+    // Without it, the bill asks again.
+    expect((await view([]))?.queue?.map((i) => i.key)).toEqual([
+      "card:visa:2026-11-12=49000>50000",
+    ]);
+  });
+});
+
+describe("Lançados hoje", () => {
+  it("reads today's launches back from the journal", async () => {
+    const { ledger } = await import("../../../packages/engine/test/builders.ts");
+    const db = sqliteD1();
+    const now = new Date().toISOString();
+    const old = new Date(Date.now() - 3 * 86_400_000).toISOString();
+    const today = todayIn(new Date());
+    db.sqlite.exec(
+      `INSERT INTO bank_item (item_id, label, synced_at) VALUES ('i', 'Banco', '2026-10-08T09:00:00Z');
+       INSERT INTO entry_op (entry_id, part, created_at, updated_at, state, tab, cell, date, column_name,
+         section, target, amount, description, before_value, before_note, after_formula, after_note,
+         before_total, after_total) VALUES
+       ('e1', 0, '${now}', '${now}', 'done', '2026', 'B2', '${today}', 'diario', NULL, 'line', 1890,
+         'Padaria', '{}', '', '=18,9', '', 0, 1890),
+       ('e0', 0, '${old}', '${old}', 'done', '2026', 'B2', '${today}', 'diario', NULL, 'line', 500,
+         'Banca', '{}', '', '=5', '', 0, 500)`,
+    );
+    const read = await loadBank(db as never);
+    expect(read?.launched?.map((o) => o.entryId)).toEqual(["e1"]);
+    const view = bankView(
+      { ...rows, launched: read?.launched ?? [] },
+      ledger(today, 1, 100000),
+      cards,
+      UserSettings.parse({ bankCards: map }),
+      today,
+    );
+    expect(view?.launched).toMatchObject([
+      { entryId: "e1", title: "Padaria", amount: 1890, changed: true },
+    ]);
+  });
+});
+
 describe("bank tables", () => {
   it("are no bank at all until one is linked, and tell syncs apart", async () => {
     const db = sqliteD1();
@@ -519,7 +584,7 @@ describe("Para lançar from the bank rows", () => {
         "PIX RECEBIDO",
         [
           {
-            label: "05/10 · Entrada",
+            label: "5\u00a0out · Entrada",
             change: "new",
             before: null,
             after: 5000,
@@ -534,7 +599,7 @@ describe("Para lançar from the bank rows", () => {
         "PADARIA",
         [
           {
-            label: "05/10 · Diário",
+            label: "5\u00a0out · Diário",
             change: "new",
             before: null,
             after: 1990,
@@ -550,7 +615,7 @@ describe("Para lançar from the bank rows", () => {
         "Fatura Visa",
         [
           {
-            label: "12/10 · Saída · Visa",
+            label: "12\u00a0out · Saída · Visa",
             change: "edit",
             before: 0,
             after: 98000,
