@@ -289,6 +289,13 @@ class ScreenshotTest {
         }
     }
 
+    // A bill whose purchases don't add up: the bank's total to check, and Outro valor beside it.
+    @Test fun filaNaoBateDark() = shot("fila-nao-bate-dark", night = true) {
+        androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
+            dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = view.queue.orEmpty().sortedByDescending { it.adjust != null }), Fakes.launcher) {}
+        }
+    }
+
     // "1 de 6" opens the list of what's left, to go straight to one item.
     @Test fun filaIrDiretoDark() = shot("fila-ir-direto-dark", night = true, tap = "1 de 6", screen = true) {
         androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {

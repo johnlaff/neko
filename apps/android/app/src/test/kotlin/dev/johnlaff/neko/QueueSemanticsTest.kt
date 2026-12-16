@@ -153,6 +153,8 @@ class QueueSemanticsTest {
         compose.onNodeWithText("2 de 3").assertExists()
     }
 
+    // A tall screen, so Outro valor is in view to tap.
+    @Config(qualifiers = "w400dp-h1400dp")
     @Test fun theCountOpensTheListAndGoesStraightToAnItem() {
         val bills = view.queue.orEmpty().filter { it.title.startsWith("Fatura Cartão") }
         compose.setContent { NekoTheme { ParaLancar(view.copy(queue = bills), Fakes.launcher) {} } }
@@ -164,7 +166,13 @@ class QueueSemanticsTest {
         compose.onNodeWithText("Fatura Cartão Verde").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("2 de 2").assertExists()
-        compose.onNodeWithText("Outro valor").assertExists()
+        // While Outro valor is open the deck holds still: no arrows, no count.
+        compose.onNodeWithText("Outro valor").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Anterior").assertDoesNotExist()
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Anterior").assertExists()
     }
 
     // A tall screen, so the whole card is in view to tap.

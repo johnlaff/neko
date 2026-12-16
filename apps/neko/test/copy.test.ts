@@ -33,6 +33,7 @@ import {
   signed,
   stalledText,
   toCents,
+  undoneText,
   unmatchedText,
   waitingText,
 } from "../src/web/format.ts";
@@ -227,6 +228,11 @@ const contract = () => ({
     bankSaid: [[331254]].map(([bill]) => [bill, bankSaid(bill as number)]),
     paybackFollows: [[0], [30000]].map(([ahead]) => [ahead, paybackFollows(ahead as number)]),
     launchedCount: [[1], [3]].map(([n]) => [n, launchedCount(n as number)]),
+    undoneText: [
+      "Lançado: Fatura Cartão Azul, R$ 3.259,11",
+      "Ignorado: Pix Feira do Bairro",
+      "Lançado na planilha",
+    ].map((said) => [said, undoneText(said)]),
     toCents: [
       "42,50",
       "2.000",

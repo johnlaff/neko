@@ -89,6 +89,13 @@ class StressScreensTest {
         }
     }
 
+    // A bill whose purchases don't add up: "Lançar R$ X" beside "Outro valor", on a small phone with large text.
+    @Test fun filaNaoBate() = compose.shot(path("fila-nao-bate"), night = false, Device.SmallLargeText) {
+        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) {
+            dev.johnlaff.neko.ui.ParaLancar(today.copy(queue = today.queue.orEmpty().sortedByDescending { it.adjust != null }), Fakes.launcher) {}
+        }
+    }
+
     @Test fun filaEscolha() = compose.shot(path("fila-escolha"), night = false, Device.SmallLargeText) {
         androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) {
             dev.johnlaff.neko.ui.ParaLancar(today.copy(queue = today.queue.orEmpty().sortedByDescending { it.options.size > 1 }), Fakes.launcher) {}

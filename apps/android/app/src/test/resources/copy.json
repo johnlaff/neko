@@ -452,6 +452,20 @@
         "3 lançados hoje"
       ]
     ],
+    "undoneText": [
+      [
+        "Lançado: Fatura Cartão Azul, R$ 3.259,11",
+        "Desfeito: Fatura Cartão Azul, R$ 3.259,11"
+      ],
+      [
+        "Ignorado: Pix Feira do Bairro",
+        "Desfeito: Pix Feira do Bairro"
+      ],
+      [
+        "Lançado na planilha",
+        "Desfeito"
+      ]
+    ],
     "toCents": [
       [
         "42,50",

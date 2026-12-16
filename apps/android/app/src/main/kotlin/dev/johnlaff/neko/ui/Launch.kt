@@ -80,6 +80,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -797,7 +798,10 @@ private fun OtherValue(
     val go = remember { FocusRequester() }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
+    // Back is Cancelar, as Esc is on the site.
+    androidx.activity.compose.BackHandler(enabled = !busy, onBack = onClose)
     val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.accent, unfocusedBorderColor = l.borderInput)
+    val bad = typed.isNotBlank() && amount == null
     fun submit() {
         val value = amount ?: return
         if (busy) return
@@ -818,8 +822,14 @@ private fun OtherValue(
             prefix = { Text("R$ ", color = l.faint) },
             placeholder = { Text("0,00", color = l.faint) },
             supportingText = {
-                Text(Format.bankSaid(adjust.bank) + "." + if (payback) " ${Format.paybackFollows(adjust.ahead)}" else "", color = l.muted)
+                // A value it can't read says so first, on the field itself (TalkBack hears the error).
+                Text(
+                    (if (bad) "Escreva o valor como 42,50. " else "") +
+                        Format.bankSaid(adjust.bank) + "." + if (payback) " ${Format.paybackFollows(adjust.ahead)}" else "",
+                    color = l.muted,
+                )
             },
+            isError = bad,
             textStyle = AMOUNT_FIELD,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             // Done puts the keyboard away and moves to Lançar, which says the value read: a money
@@ -832,8 +842,6 @@ private fun OtherValue(
             modifier = Modifier.fillMaxWidth().focusRequester(field),
         )
         error?.let { Failed(it) }
-        if (typed.isNotBlank() && amount == null)
-            Text("Escreva o valor como 42,50", color = l.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         // The same row as the item's own answers: Lançar two thirds, Cancelar the rest (web .q-actions).
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // The figure as read, so "1950.00" can't go in as R$ 195.000,00 unseen (web).
@@ -869,6 +877,8 @@ private fun QueueRow(
     focusFirst: Boolean,
     onFocused: () -> Unit,
     onNoAnswer: () -> Unit,
+    /** Outro valor open: the deck holds still, so a page never drops what is being typed (web onTyping). */
+    onTyping: (Boolean) -> Unit,
     onGone: () -> Unit,
 ) {
     val first = remember { FocusRequester() }
@@ -936,6 +946,8 @@ private fun QueueRow(
         // Outro valor open: the form says what the bank showed; the receipt, Ignorar and the bank's
         // lines wait under it, so nothing on screen argues with the value being typed (web typing).
         val typing = adjusting && draft != null && launcher != null && isCard && item.adjust != null
+        LaunchedEffect(typing) { onTyping(typing) }
+        DisposableEffect(Unit) { onDispose { onTyping(false) } }
         if (item.purchases.isNotEmpty() && !typing) Box(dim) { BillChange(item.purchases, item.date, item.key, item.adjust?.due) }
         item.note?.takeIf { it.isNotBlank() }?.let { Text(it, dim, color = l.muted, style = MaterialTheme.typography.bodyMedium) }
         if (item.options.size > 1 && !question) Column(dim, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1243,6 +1255,8 @@ fun ParaLancar(
     if (items.isEmpty() && saldo == null && v.stalled.isEmpty() && !(v.writing && v.launched.isNotEmpty())) return
     var at by rememberSaveable { mutableStateOf(0) }
     var back by remember { mutableStateOf(false) }
+    // An item's Outro valor is open: no paging until it is sent or Cancelar (web typing).
+    var typing by remember { mutableStateOf(false) }
     val index = at.coerceIn(0, (left.size - 1).coerceAtLeast(0))
     val item = left.getOrNull(index)
     val numbered = seen.filter { k -> k in gone || left.any { it.key == k } }
@@ -1288,7 +1302,7 @@ fun ParaLancar(
             ) {
                 // The arrows' 48dp targets reach past the title's line and the panel's edge, as the
                 // site's .q-nav margins do, so the › lines up with the column and the head keeps its height.
-                if (total > 1 && left.isNotEmpty()) Row(Modifier.trim(top = 12.dp, bottom = 12.dp, end = 21.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (total > 1 && left.isNotEmpty() && !typing) Row(Modifier.trim(top = 12.dp, bottom = 12.dp, end = 21.dp), verticalAlignment = Alignment.CenterVertically) {
                     // At the ends an arrow stays focusable, faded and read as disabled (web aria-disabled),
                     // so a keyboard's focus never drops out of the deck there.
                     val first = index == 0
@@ -1374,11 +1388,12 @@ fun ParaLancar(
                 if (saldo != null) Saldo(saldo, v, launcher) { onToast("Lançado na planilha"); onLaunched(it) }
             } else AnimatedContent(
                 // A swipe sideways goes to the next or the previous item, like the arrows.
-                modifier = Modifier.pointerInput(index, left.size) {
+                modifier = Modifier.pointerInput(index, left.size, typing) {
                     var dx = 0f
                     detectHorizontalDragGestures(
                         onDragStart = { dx = 0f },
                         onDragEnd = {
+                            if (typing) return@detectHorizontalDragGestures
                             val far = 64.dp.toPx()
                             if (dx < -far && index < left.size - 1) go(index + 1)
                             else if (dx > far && index > 0) go(index - 1)
@@ -1405,6 +1420,7 @@ fun ParaLancar(
                     choices[shown.key] ?: 0, { choices = choices + (shown.key to it) },
                     // Only the item coming in: the one leaving still has its Lançar enabled.
                     focusFirst = focusNext && shown.key == item.key, onFocused = { focusNext = false }, onNoAnswer = ::park,
+                    onTyping = { if (shown.key == item.key) typing = it },
                 ) {
                     back = false
                     answered = answered + shown.key
@@ -1455,9 +1471,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.Launched(
                     Column(Modifier.weight(1f)) {
                         Text("$title · ${money(i.amount)}", color = l.text, style = MaterialTheme.typography.bodySmall)
                         Text(i.where, color = l.faint, style = MaterialTheme.typography.labelSmall)
+                        // Under the day, so a long name keeps the row's width at any text size (web).
+                        if (i.changed) Text("Mudou na planilha · desfaça lá", color = l.faint, style = MaterialTheme.typography.labelSmall)
                     }
-                    if (i.changed) Text("Mudou na planilha · desfaça lá", color = l.faint, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.End)
-                    else androidx.compose.material3.TextButton(
+                    if (!i.changed) androidx.compose.material3.TextButton(
                         onClick = {
                             if (busy == null) {
                                 busy = i.entryId
@@ -1474,10 +1491,12 @@ private fun androidx.compose.foundation.layout.ColumnScope.Launched(
                         // Its word on the panel's right edge, as Ignorar and Atualizar above it.
                         contentPadding = PaddingValues(horizontal = 0.dp),
                         modifier = Modifier.semantics { contentDescription = "Desfazer $title" },
-                    ) { Text(if (busy == i.entryId) "Desfazendo…" else "Desfazer", color = l.accent, style = MaterialTheme.typography.labelLarge) }
+                    ) { Text(if (busy == i.entryId) "Desfazendo…" else "Desfazer", color = l.muted, style = MaterialTheme.typography.labelLarge) }
                 }
             }
             error?.let { Failed(it) }
+            // Room before "N ignorados", as the site's margin under the list (.q-launched).
+            Spacer(Modifier.height(10.dp))
         }
     }
 }
@@ -1514,7 +1533,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.Ignored(items: List<I
                         enabled = !busy,
                         contentPadding = PaddingValues(horizontal = 0.dp),
                         modifier = Modifier.semantics { contentDescription = "Trazer de volta $title" },
-                    ) { Text("Trazer de volta", color = l.accent, style = MaterialTheme.typography.labelLarge) }
+                    ) { Text("Trazer de volta", color = l.muted, style = MaterialTheme.typography.labelLarge) }
                 }
             }
             // As on the site: a failed return says why, under the list.
@@ -1554,7 +1573,7 @@ fun UndoBar(
         busy = true
         scope.launch {
             text = runCatching { launcher.undo(undoing) }.fold(
-                { if (it) "Desfeito" else "A planilha mudou depois. Desfaça direto na planilha." },
+                { if (it) Format.undoneText(done) else "A planilha mudou depois. Desfaça direto na planilha." },
                 ::reasonOf,
             )
             id = null

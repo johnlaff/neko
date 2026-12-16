@@ -4310,10 +4310,23 @@ form.entry {
   font-size: 0.75rem;
 }
 .q-done-changed {
-  flex: none;
   color: var(--faint);
   font-size: 0.75rem;
-  text-align: end;
+}
+/* Desfazer and Trazer de volta: quiet actions in Ignorar's tone; the accent stays on the answer */
+.q-ignored .q-bank .text-link {
+  color: var(--muted);
+}
+.q-ignored .q-bank .text-link:hover {
+  color: var(--text);
+}
+/* Outro valor's two lines under the field, close together */
+.q-notes {
+  display: grid;
+  gap: 4px;
+}
+.q-notes > .hint {
+  margin: 0;
 }
 /* A second line under a row's meta (Faturas no banco: what of the bank's amount are parcels). */
 .meta-line {

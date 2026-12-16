@@ -180,6 +180,12 @@ export const relativeDay = (iso: string, today: string) => {
   return `${name.charAt(0).toUpperCase()}${name.slice(1)}, ${shortDate(iso)}`;
 };
 
+/** Desfazer on the toast says what came back: "Lançado: Sorveteria, R$ 23,50" → "Desfeito: Sorveteria, R$ 23,50". */
+export const undoneText = (said: string) => {
+  const what = /^(?:Lançado|Ignorado): (.+)$/.exec(said)?.[1];
+  return what ? `Desfeito: ${what}` : "Desfeito";
+};
+
 /** Digits with dots every three, or none, then a comma and its cents: `1.234,56`, `1234`, `12,`. */
 const MONEY = /^(?:\d{1,3}(?:\.\d{3})+|\d*)(?:,\d*)?$/;
 

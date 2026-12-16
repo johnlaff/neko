@@ -30,6 +30,7 @@ import {
   shortDate,
   stalledText,
   toCents,
+  undoneText,
   unmatchedText,
   waitingText,
 } from "./format.ts";
@@ -140,7 +141,7 @@ export const LaunchToast = () => {
       const back = undone ? (t.ignored ?? t.key) : undefined;
       showToast({
         entryId: null,
-        text: undone ? "Desfeito" : "A planilha mudou depois. Desfaça direto na planilha.",
+        text: undone ? undoneText(t.text) : "A planilha mudou depois. Desfaça direto na planilha.",
         ...(back ? { back } : {}),
       });
       queryClient.invalidateQueries({ queryKey: ["projection"] });
@@ -772,6 +773,13 @@ const OtherValue = ({
     <form
       className="panel sim entry"
       aria-label={`Outro valor da fatura de ${shortDate(adjust.due)}`}
+      // Esc is Cancelar, as it closes the list of items.
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || pending) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         if (!ok || amount === null || pending) return;
@@ -799,23 +807,27 @@ const OtherValue = ({
           autoFocus
           placeholder="0,00"
           aria-describedby={`${id}-h`}
+          aria-invalid={(typed.trim() !== "" && !ok) || undefined}
           enterKeyHint="done"
           readOnly={pending}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
         />
       </span>
-      <p className="hint" id={`${id}-h`}>
-        {bankSaid(adjust.bank)}.{payback && ` ${paybackFollows(adjust.ahead)}`}
-      </p>
+      {/* One block, so the line that waits for a bad value takes no room until it has one */}
+      <div className="q-notes">
+        <p className="hint" id={`${id}-h`}>
+          {bankSaid(adjust.bank)}.{payback && ` ${paybackFollows(adjust.ahead)}`}
+        </p>
+        <p className="hint" aria-live="polite">
+          {typed.trim() !== "" && !ok ? "Escreva o valor como 42,50" : ""}
+        </p>
+      </div>
       {launch.isError && (
         <p className="setting-error" role="alert">
           {message(launch.error)}
         </p>
       )}
-      <p className="hint" aria-live="polite">
-        {typed.trim() !== "" && !ok ? "Escreva o valor como 42,50" : ""}
-      </p>
       {/* The same row as the item's own answers: Lançar wide, Cancelar beside it */}
       <div className="q-actions">
         {/* The figure as read, so "1950.00" can't go in as R$ 195.000,00 unseen */}
@@ -865,6 +877,7 @@ const Row = ({
   choice,
   onChoice,
   onGone,
+  onTyping,
 }: {
   item: QueueItemView;
   writing: boolean;
@@ -873,6 +886,8 @@ const Row = ({
   choice: number;
   onChoice: (choice: number) => void;
   onGone: (key: string) => void;
+  /** Outro valor open: the deck holds still, so a page never drops what is being typed. */
+  onTyping: (typing: boolean) => void;
 }) => {
   const id = useId();
   const [adjusting, setAdjusting] = useState(false);
@@ -916,6 +931,10 @@ const Row = ({
   // Outro valor open: the form says what the bank showed; the receipt, Ignorar and the bank's
   // lines wait under it, so nothing on screen argues with the value being typed.
   const typing = adjusting && draft?.type === "card" && item.adjust !== undefined;
+  useEffect(() => {
+    onTyping(typing);
+    return () => onTyping(false);
+  }, [typing, onTyping]);
   const details = detailsOf(item, lines);
   const hasDetails = details.cells.length > 0 || details.bank.length > 0;
   return (
@@ -1260,6 +1279,8 @@ export const ParaLancar = ({
   const [back, setBack] = useState(false);
   // "5 de 6" opens the list of items, to go straight to one.
   const [jumping, setJumping] = useState(false);
+  // An item's Outro valor is open: no paging until it is sent or Cancelar.
+  const [typing, setTyping] = useState(false);
   const jump = useRef<HTMLButtonElement>(null);
   const jumpList = useRef<HTMLUListElement>(null);
   // Open, the list puts the focus on the item in front; any tap outside closes it.
@@ -1328,7 +1349,8 @@ export const ParaLancar = ({
       data-under={Math.min(Math.max(items.length - 1 - index, 0), 2)}
       onPointerDown={(e) => {
         swiped.current = false;
-        swipe.current = e.pointerType === "touch" ? { x: e.clientX, y: e.clientY } : null;
+        swipe.current =
+          e.pointerType === "touch" && !typing ? { x: e.clientX, y: e.clientY } : null;
       }}
       onPointerCancel={() => {
         swipe.current = null;
@@ -1351,7 +1373,7 @@ export const ParaLancar = ({
       }}
       // ← and → go through the items while the focus is on the card, but not inside a field.
       onKeyDown={(e) => {
-        if (e.defaultPrevented || e.target instanceof HTMLInputElement) return;
+        if (e.defaultPrevented || e.target instanceof HTMLInputElement || typing) return;
         const to = e.key === "ArrowLeft" ? index - 1 : e.key === "ArrowRight" ? index + 1 : -1;
         if (to < 0 || to >= items.length) return;
         e.preventDefault();
@@ -1368,7 +1390,7 @@ export const ParaLancar = ({
         <h2 id="h-queue" tabIndex={-1}>
           Para lançar
         </h2>
-        {total > 1 && items.length > 0 && (
+        {total > 1 && items.length > 0 && !typing && (
           <span className="q-nav">
             <button
               type="button"
@@ -1478,6 +1500,7 @@ export const ParaLancar = ({
             today={today}
             choice={choices[item.key] ?? 0}
             onChoice={(c) => setChoices({ ...choices, [item.key]: c })}
+            onTyping={setTyping}
             onGone={(k) => {
               // Drawn at once, so the next item is there to take the focus.
               flushSync(() => {
@@ -1546,10 +1569,10 @@ const Launched = ({ items }: { items: readonly LaunchedView[] }) => {
                 {bankText(l.title)} · <span className="amount">{money(l.amount)}</span>
               </span>
               <span className="q-done-where">{l.where}</span>
+              {/* Under the day, so a long name keeps the row's width at any text size */}
+              {l.changed && <span className="q-done-changed">Mudou na planilha · desfaça lá</span>}
             </span>
-            {l.changed ? (
-              <span className="q-done-changed">Mudou na planilha · desfaça lá</span>
-            ) : (
+            {!l.changed && (
               <button
                 type="button"
                 className="text-link"

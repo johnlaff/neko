@@ -971,11 +971,21 @@ test("Outro valor launches the bill as the bank's app shows it, and the payback 
   // While typing, nothing else on the card argues with the value: no receipt, no Ignorar.
   await expect(queue.getByRole("button", { name: "Ignorar" })).toHaveCount(0);
   await expect(queue).not.toContainText("toque em Outro valor");
+  // The deck holds still while it is open: no arrows, no count, so nothing typed is lost.
+  await expect(queue.getByRole("button", { name: "Próximo" })).toHaveCount(0);
   await queue.screenshot({ path: "test-results/outro-valor.png", animations: "disabled" });
   // Cancelar gives the focus back to the button that opened it.
   await queue.getByRole("button", { name: "Cancelar" }).click();
   await expect(queue.getByRole("button", { name: "Outro valor" })).toBeFocused();
+  // Esc is Cancelar too.
   await queue.getByRole("button", { name: "Outro valor" }).click();
+  await expect(field).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(queue.getByRole("button", { name: "Outro valor" })).toBeFocused();
+  await queue.getByRole("button", { name: "Outro valor" }).click();
+  await field.fill("42.50.");
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await expect(queue).toContainText("Escreva o valor como 42,50");
   await field.fill("1.950,00");
   // The button says the figure it read, so a typo shows before it goes in.
   await queue.getByRole("button", { name: "Lançar R$ 1.950,00", exact: true }).click();

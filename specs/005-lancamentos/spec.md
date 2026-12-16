@@ -138,6 +138,9 @@ com valores diferentes, valor negativo.
      como ignorada (`adjustKey`: a chave do cartão com `:ajuste:<id>`, ligada ao lançamento), para
      a fatura não voltar à fila até o banco mudar de novo; essa chave não aparece em "N
      ignorados" e sai com o Desfazer. Repetir o mesmo envio devolve o resultado guardado.
+     Enquanto ele está aberto, o deck não pagina (setas, contagem e deslizar somem) para nada
+     digitado se perder; Esc (no site) e Voltar (no Android) são Cancelar, e um valor que não dá
+     para ler marca o campo com erro ("Escreva o valor como 42,50").
      Com o campo aberto, o recibo da fatura, as linhas da planilha, "Ver o dia" e Ignorar saem da
      tela, para nada contradizer o valor digitado; o botão diz o valor lido ("Lançar R$ 1.950,00",
      na mesma fileira do Cancelar); no Android, o Concluído do teclado guarda o teclado e leva ao
@@ -216,7 +219,8 @@ com valores diferentes, valor negativo.
      em São Paulo, sem os Fechar o dia), o mais novo primeiro: nome e valor, e o dia e a coluna
      ("4 out · Diário"). Desfazer funciona depois do aviso de 10 s enquanto a célula ainda guarda o
      que o Neko escreveu (`launchedView`), e o aviso diz o que voltou ("Desfeito: Sorveteria,
-     R$ 23,50"); se ela mudou, a linha diz "Mudou na planilha · desfaça lá" e não oferece Desfazer.
+     R$ 23,50", e o mesmo no Desfazer do aviso); se ela mudou, uma terceira linha diz "Mudou na
+     planilha · desfaça lá" e não há Desfazer. Desfazer e Trazer de volta ficam no tom do Ignorar.
    - Aba Economia: guardar soma e resgatar subtrai na célula Economia do mês, do jeito do método
      (`=500+500-300`), no mesmo envio da linha em `Reserva:` (`withEconomia`). Ou as duas gravam,
      ou nenhuma. O gravador acha o mês pelo bloco do ano na linha 4 (`ano | Entradas | Economia`)
