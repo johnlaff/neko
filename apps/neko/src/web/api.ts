@@ -255,7 +255,12 @@ export const api = {
       LONG_WAIT,
     ),
   /** One request: the Worker reads each cell and writes only if every changed line still holds what Neko saw. */
-  launch: (body: { id: string; draft: Draft; key?: string }) =>
+  launch: (body: {
+    id: string;
+    draft: Draft;
+    key?: string;
+    adjust?: { due: string; amount: number };
+  }) =>
     request<LaunchResult>("/entries", { method: "POST", body: JSON.stringify(body) }, LONG_WAIT),
   /** The bank's bill PDF, base64: kept only when its sums close. */
   readStatement: (pdf: string) =>

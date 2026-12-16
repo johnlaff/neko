@@ -114,6 +114,10 @@ const open = async (
       return route.fulfill({ json: { parts: [{ fingerprint: "f" }] } });
     if (pathname === "/api/entries")
       return route.fulfill({ json: { entryId: "e", state: "done" } });
+    if (pathname.startsWith("/api/entries/") && pathname.endsWith("/undo"))
+      return route.fulfill({
+        json: { entryId: pathname.split("/")[3], state: "undone", parts: [] },
+      });
     if (
       pathname.startsWith("/api/queue/") ||
       ["/api/banks/subscription", "/api/banks/owner", "/api/banks/person"].includes(pathname)
@@ -190,9 +194,10 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   // Nothing on it adds up to the rise: its newest purchases wait behind a tap.
   await next.click();
   await expect(queue).toContainText(
-    "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de 12 nov é R$ 2.000,00. Se não for, toque em Ignorar.",
+    "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de 12 nov é R$ 2.000,00. Se não for, toque em Outro valor.",
   );
-  await expect(queue.getByRole("button", { name: "Lançar o total do banco" })).toBeVisible();
+  await expect(queue.getByRole("button", { name: "Lançar R$ 2.000,00" })).toBeVisible();
+  await expect(queue.getByRole("button", { name: "Outro valor" })).toBeVisible();
   await expect(queue.getByText("Livraria")).toBeHidden();
   await queue.screenshot({ path: "test-results/fatura-sem-compras.png", animations: "disabled" });
   const choice = queue.getByRole("group", { name: "O que lançar" });
@@ -243,7 +248,7 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   await read;
   // The toast says what Desfazer would undo.
   await expect(
-    page.getByRole("status").filter({ hasText: "Lançado: Fatura Cartão Verde" }),
+    page.getByRole("status").filter({ hasText: "Lançado: Fatura Cartão Verde, R$ 2.000,00" }),
   ).toBeVisible();
   // The next one takes its place and its first answer the focus, and the count keeps its place
   // in the whole queue.
@@ -941,8 +946,89 @@ test("a bank total to check never takes the focus by itself", async ({ page }) =
   const queue = page.getByRole("region", { name: "Para lançar" });
   await queue.getByRole("button", { name: "Ignorar" }).click();
   await expect(queue).toContainText("2 de 2");
-  await expect(queue.getByRole("button", { name: "Lançar o total do banco" })).toBeEnabled();
+  await expect(queue.getByRole("button", { name: "Lançar R$ 2.000,00" })).toBeEnabled();
   await expect(queue.getByRole("heading", { name: "Para lançar" })).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("Outro valor launches the bill as the bank's app shows it, and the payback follows", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  const sent: unknown[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname === "/api/entries") sent.push(r.postDataJSON());
+  });
+  for (let i = 0; i < 4; i++) await queue.getByRole("button", { name: "Próximo" }).click();
+  await expect(queue).toContainText("Fatura Cartão Verde");
+  await queue.getByRole("button", { name: "Outro valor" }).click();
+  const field = queue.getByRole("textbox", { name: "Valor da fatura no app do banco" });
+  await expect(field).toBeFocused();
+  await expect(queue).toContainText(
+    "O banco informou R$ 2.000,00. O reembolso acompanha esse valor.",
+  );
+  await queue.screenshot({ path: "test-results/outro-valor.png", animations: "disabled" });
+  // Cancelar gives the focus back to the button that opened it.
+  await queue.getByRole("button", { name: "Cancelar" }).click();
+  await expect(queue.getByRole("button", { name: "Outro valor" })).toBeFocused();
+  await queue.getByRole("button", { name: "Outro valor" }).click();
+  await field.fill("1.950,00");
+  await queue.getByRole("button", { name: "Lançar", exact: true }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Lançado: Fatura Cartão Verde, R$ 1.950,00" }),
+  ).toBeVisible();
+  // The app sends the option it showed and the value typed; the Worker builds the rest.
+  expect(sent).toMatchObject([
+    {
+      key: expect.stringMatching(/^card:cartao verde:/),
+      draft: { type: "card", card: "Cartão Verde" },
+      adjust: { due: "2026-11-12", amount: 195_000 },
+    },
+  ]);
+  expect(errors).toEqual([]);
+});
+
+test("5 de 6 opens the list of items, to go straight to one", async ({ page }) => {
+  const errors = await open(page, "/");
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  const count = queue.getByRole("button", { name: "Escolher item, 1 de 6" });
+  await count.click();
+  await expect(count).toHaveAttribute("aria-expanded", "true");
+  const list = queue.locator("#q-jump-list");
+  await expect(list.getByRole("button")).toHaveCount(6);
+  await expect(list).toContainText("Fatura Cartão AzulR$ 3.259,11");
+  // The item in front has the focus; ↓ walks the list, Esc closes it back on the count.
+  await expect(list.getByRole("button").first()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(list.getByRole("button").nth(1)).toBeFocused();
+  await queue.screenshot({ path: "test-results/ir-direto.png", animations: "disabled" });
+  await page.keyboard.press("Escape");
+  await expect(list).toBeHidden();
+  await expect(count).toBeFocused();
+  await count.click();
+  await list.getByRole("button", { name: /Fatura Cartão Verde/ }).click();
+  await expect(queue).toContainText("5 de 6");
+  await expect(queue.getByRole("button", { name: "Escolher item, 5 de 6" })).toBeFocused();
+  await expect(queue).toContainText("Fatura Cartão Verde");
+  expect(errors).toEqual([]);
+});
+
+test("Lançados hoje undoes a launch after its toast is gone", async ({ page }) => {
+  const errors = await open(page, "/");
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  await queue.getByText("2 lançados hoje").click();
+  await expect(queue).toContainText("Sorveteria · R$ 23,50");
+  await expect(queue).toContainText("4 out · Diário");
+  // Changed in the sheet since: undo it there, not here.
+  await expect(queue).toContainText("Salário · R$ 5.000,00");
+  await expect(queue).toContainText("Mudou na planilha");
+  await expect(queue.getByRole("button", { name: "Desfazer Salário" })).toHaveCount(0);
+  await queue.screenshot({ path: "test-results/lancados-hoje.png", animations: "disabled" });
+  const undo = page.waitForRequest((r) => r.url().endsWith("/undo"));
+  await queue.getByRole("button", { name: "Desfazer Sorveteria" }).click();
+  expect((await undo).url()).toContain("/api/entries/11111111-2222-4333-8444-555555555555/undo");
+  await expect(page.getByRole("status").filter({ hasText: "Desfeito: Sorveteria" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

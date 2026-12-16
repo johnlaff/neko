@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
@@ -51,7 +52,7 @@ class QueueSemanticsTest {
         compose.setContent { NekoTheme { ParaLancar(view.copy(queue = queue), Fakes.launcher) {} } }
         compose.onNodeWithText("O que lançar").assertExists()
         compose.onNodeWithText("Ignorar").assert(role(Role.Button))
-        compose.onNodeWithText("Dia inteiro na planilha").assert(role(Role.Button))
+        compose.onNodeWithText("Ver o dia na planilha").assert(role(Role.Button))
         compose.onNodeWithText("Só a fatura").assert(role(Role.RadioButton)).performClick()
         compose.onNodeWithContentDescription("Próximo").performClick()
         compose.waitForIdle()
@@ -81,7 +82,8 @@ class QueueSemanticsTest {
         compose.setContent { NekoTheme { ParaLancar(view.copy(queue = bills), Fakes.launcher) {} } }
         compose.onNodeWithText("Ignorar").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Lançar o total do banco").assertIsEnabled()
+        // A single bill: Lançar names the bank's figure it writes.
+        compose.onNodeWithText("Lançar R\$\u00a02.000,00").assertIsEnabled()
         compose.onNode(isFocused()).assertTextEquals("Para lançar")
     }
 
@@ -148,5 +150,60 @@ class QueueSemanticsTest {
         compose.waitForIdle()
         restore.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("2 de 3").assertExists()
+    }
+
+    @Test fun theCountOpensTheListAndGoesStraightToAnItem() {
+        val bills = view.queue.orEmpty().filter { it.title.startsWith("Fatura Cartão") }
+        compose.setContent { NekoTheme { ParaLancar(view.copy(queue = bills), Fakes.launcher) {} } }
+        compose.onNodeWithContentDescription("Escolher item, 1 de 2").assert(role(Role.Button)).performClick()
+        compose.waitForIdle()
+        // Each item with its amount; the one in front marked.
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+            .assertTextContains("Fatura Cartão Azul", substring = true).assertTextContains("R\$\u00a03.259,11", substring = true)
+        compose.onNodeWithText("Fatura Cartão Verde").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("2 de 2").assertExists()
+        compose.onNodeWithText("Outro valor").assertExists()
+    }
+
+    // A tall screen, so the whole card is in view to tap.
+    @Config(qualifiers = "w400dp-h1400dp")
+    @Test fun outroValorSendsTheBankValueAndCancelGivesTheFocusBack() {
+        val sent = mutableListOf<Pair<String, Long>?>()
+        val launcher = object : dev.johnlaff.neko.ui.Launcher by Fakes.launcher {
+            override suspend fun launch(draft: kotlinx.serialization.json.JsonObject, key: String?, adjust: Pair<String, Long>?): String {
+                sent += adjust
+                return "e"
+            }
+        }
+        var toast = ""
+        val green = view.queue.orEmpty().filter { it.title == "Fatura Cartão Verde" }
+        compose.setContent { NekoTheme { ParaLancar(view.copy(queue = green), launcher, onToast = { toast = it }) {} } }
+        compose.onNodeWithText("Lançar R\$\u00a02.000,00").assertExists()
+        compose.onNodeWithText("Outro valor").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("O banco informou R\$\u00a02.000,00.", substring = true).assertExists()
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.waitForIdle()
+        compose.onNode(isFocused()).assertTextContains("Outro valor", substring = true)
+        compose.onNodeWithText("Outro valor").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Valor da fatura no app do banco").performTextInput("1950,00")
+        compose.onNodeWithText("Lançar").performClick()
+        compose.waitForIdle()
+        check(sent == listOf("2026-11-12" to 195000L)) { sent.toString() }
+        check(toast == "Lançado: Fatura Cartão Verde, R\$\u00a01.950,00") { toast }
+    }
+
+    // A tall screen, so the whole card is in view to tap.
+    @Config(qualifiers = "w400dp-h1400dp")
+    @Test fun todaysLaunchesWaitBehindATapWithDesfazer() {
+        compose.setContent { NekoTheme { ParaLancar(view, Fakes.launcher) {} } }
+        compose.onNodeWithText("2 lançados hoje").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Sorveteria · R\$\u00a023,50").assertExists()
+        compose.onNodeWithContentDescription("Desfazer Sorveteria").assert(role(Role.Button))
+        // Changed in the sheet since: nothing to undo here.
+        compose.onNodeWithText("Mudou na planilha").assertExists()
     }
 }

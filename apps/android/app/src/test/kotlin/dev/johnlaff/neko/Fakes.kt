@@ -291,7 +291,7 @@ object Fakes {
 
     /** Launches nothing: the prints only draw Para lançar and Lançar à mão. */
     val launcher = object : dev.johnlaff.neko.ui.Launcher {
-        override suspend fun launch(draft: kotlinx.serialization.json.JsonObject, key: String?) = "e"
+        override suspend fun launch(draft: kotlinx.serialization.json.JsonObject, key: String?, adjust: Pair<String, Long>?) = "e"
         override suspend fun undo(id: String) = true
         override suspend fun ignore(key: String) = Unit
         override suspend fun account(account: String, use: String) = Unit

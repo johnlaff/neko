@@ -32,6 +32,8 @@ data class TodayView(
     val queue: List<QueueItem>? = null,
     /** Para lançar items set aside with Ignorar, to bring back (shared/types.ts IgnoredItem). */
     val ignored: List<IgnoredItem> = emptyList(),
+    /** Today's launches still in the sheet, to undo after the toast (Lançados hoje). */
+    val launched: List<LaunchedItem> = emptyList(),
     /** When the banks were last read, beside Atualizar agora. */
     val bankSyncedAt: String? = null,
     /** "Saldo bate": yesterday's Saldo against the accounts, shown when the queue is empty. */
@@ -156,6 +158,26 @@ data class QueueItem(
     val note: String? = null,
     /** For a card bill: how each bill moves and the purchases behind it (shared/queue.ts PurchasesView). */
     val purchases: List<BillPurchases> = emptyList(),
+    /** What the item writes, beside its name in the list of items and in "Lançado: …"; null for a question. */
+    val amount: Long? = null,
+    /** Outro valor, on an open card bill the bank's purchases don't explain (shared/queue.ts adjust). */
+    val adjust: QueueAdjust? = null,
+)
+
+/** The bill Outro valor changes, what the bank said, and what came back ahead of it (shared/queue.ts). */
+@Serializable
+data class QueueAdjust(val due: String, val bank: Long, val ahead: Long = 0)
+
+/** One launch of today still in the sheet, to undo after the toast (shared/queue.ts LaunchedView). */
+@Serializable
+data class LaunchedItem(
+    val entryId: String,
+    val title: String,
+    val amount: Long,
+    /** "12 nov · Saída", and "e mais 1 linha" when the launch wrote more. */
+    val where: String,
+    /** A cell no longer holds what Neko wrote: no Desfazer here, only in the sheet. */
+    val changed: Boolean = false,
 )
 
 /**

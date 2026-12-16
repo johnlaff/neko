@@ -99,14 +99,28 @@ object Format {
     }
 
     /** When the bank's purchases explain none of a bill's change: the figure to check, and what if it is not (web/format.ts unmatchedText). */
-    fun unmatchedText(due: String, bill: Long): String =
-        "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de ${shortDate(due)} é ${money(bill)}. Se não for, toque em Ignorar."
+    fun unmatchedText(due: String, bill: Long, other: Boolean): String =
+        "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de ${shortDate(due)} é ${money(bill)}. Se não for, toque em ${if (other) "Outro valor" else "Ignorar"}."
+
+    /** Outro valor's field: what the bank said (web/format.ts bankSaid). */
+    fun bankSaid(bill: Long): String = "O banco informou ${money(bill)}"
+
+    /** Under Outro valor's field, when the bill has a payback (web/format.ts paybackFollows). */
+    fun paybackFollows(ahead: Long): String =
+        if (ahead > 0) "O reembolso acompanha esse valor, menos ${money(ahead)} que já voltou."
+        else "O reembolso acompanha esse valor."
+
+    /** Under Para lançar: today's launches, still to undo (web/format.ts launchedCount). */
+    fun launchedCount(n: Int): String = if (n == 1) "1 lançado hoje" else "$n lançados hoje"
+
+    /** "5 de 6", read aloud as the button it is (web/format.ts jumpLabel). */
+    fun jumpLabel(at: Int, total: Int): String = "Escolher item, $at de $total"
 
     /** What a queue item's Detalhes holds, the sheet's cells named by their distinct days (web/format.ts detailsLabel). */
     fun detailsLabel(bank: Int, days: List<String>): String = when {
         bank > 0 || days.isEmpty() -> "Detalhes"
-        days.size == 1 -> "Dia inteiro na planilha"
-        else -> "${days.size} dias inteiros na planilha"
+        days.size == 1 -> "Ver o dia na planilha"
+        else -> "Ver os ${days.size} dias na planilha"
     }
 
     private val smallWords = setOf("a", "as", "o", "os", "e", "de", "da", "das", "do", "dos", "em", "na", "no", "para")

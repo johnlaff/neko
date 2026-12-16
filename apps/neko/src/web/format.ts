@@ -123,22 +123,38 @@ export const latestPurchases = (n: number, to: string | null) => {
 
 /**
  * When the bank's purchases add up to nothing that explains a bill's change: the figure to check in
- * the bank's app, and what to do when it is not that.
+ * the bank's app, and what to do when it is not that: type the bank app's figure (`other`, an open
+ * bill), or leave the item.
  */
-export const unmatchedText = (due: string, bill: number) =>
-  `As compras do banco não somam essa diferença. Confira no app do banco se a fatura de ${shortDate(due)} é ${money(bill)}. Se não for, toque em Ignorar.`;
+export const unmatchedText = (due: string, bill: number, other: boolean) =>
+  `As compras do banco não somam essa diferença. Confira no app do banco se a fatura de ${shortDate(due)} é ${money(bill)}. Se não for, toque em ${other ? "Outro valor" : "Ignorar"}.`;
+
+/** Outro valor's field: what the bank said, so the owner compares it with the bank's app. */
+export const bankSaid = (bill: number) => `O banco informou ${money(bill)}`;
+
+/** Under Outro valor's field, when the bill has a payback: it follows the value typed. */
+export const paybackFollows = (ahead: number) =>
+  ahead > 0
+    ? `O reembolso acompanha esse valor, menos ${money(ahead)} que já voltou.`
+    : "O reembolso acompanha esse valor.";
+
+/** Under Para lançar: today's launches, still to undo. */
+export const launchedCount = (n: number) => (n === 1 ? "1 lançado hoje" : `${n} lançados hoje`);
+
+/** "5 de 6", read aloud as the button it is: it opens the list of items. */
+export const jumpLabel = (at: number, total: number) => `Escolher item, ${at} de ${total}`;
 
 /**
  * What a queue item's Detalhes holds: the bank's movements, or only the sheet's whole cells, each a
- * whole day ("Dia inteiro na planilha"), which the line Lançar writes is a part of. `days` are the
+ * whole day ("Ver o dia na planilha"), which the line Lançar writes is a part of. `days` are the
  * cells' distinct days.
  */
 export const detailsLabel = (bank: number, days: readonly string[]) =>
   bank > 0 || days.length === 0
     ? "Detalhes"
     : days.length === 1
-      ? "Dia inteiro na planilha"
-      : `${days.length} dias inteiros na planilha`;
+      ? "Ver o dia na planilha"
+      : `Ver os ${days.length} dias na planilha`;
 
 export { bankText };
 

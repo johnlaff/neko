@@ -14,15 +14,19 @@ import { describe, expect, it } from "vitest";
 import { winShareText, winText } from "../src/shared/wins.ts";
 import { insightView, issueText } from "../src/web/Alerts.tsx";
 import {
+  bankSaid,
   bankText,
   billMove,
   closesIn,
   days,
   detailsLabel,
+  jumpLabel,
   latestPurchases,
+  launchedCount,
   merchantName,
   money,
   morePurchases,
+  paybackFollows,
   purchasesText,
   relativeDay,
   shortDate,
@@ -211,9 +215,18 @@ const contract = () => ({
       ] as const
     ).map(([bank, days]) => [bank, days, detailsLabel(bank, days)]),
     unmatchedText: [
-      ["2027-01-12", 331254],
-      ["2026-11-12", 200000],
-    ].map(([due, bill]) => [due, bill, unmatchedText(due as string, bill as number)]),
+      ["2027-01-12", 331254, true],
+      ["2026-11-12", 200000, false],
+    ].map(([due, bill, other]) => [
+      due,
+      bill,
+      other,
+      unmatchedText(due as string, bill as number, other as boolean),
+    ]),
+    bankSaid: [[331254]].map(([bill]) => [bill, bankSaid(bill as number)]),
+    paybackFollows: [[0], [30000]].map(([ahead]) => [ahead, paybackFollows(ahead as number)]),
+    launchedCount: [[1], [3]].map(([n]) => [n, launchedCount(n as number)]),
+    jumpLabel: [[5, 6]].map(([at, total]) => [at, total, jumpLabel(at as number, total as number)]),
     morePurchases: [
       [14, 3],
       [1, 3],

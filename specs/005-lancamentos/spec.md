@@ -115,8 +115,8 @@ com valores diferentes, valor negativo.
    - A linha de cada cartão vai ao total do banco em cada fatura futura, num item por cartão, com as
      parcelas até a última. Sobe sempre; baixa só com a fatura fechada ou por arredondamento (até
      R$ 0,10). No cartão de outra pessoa, o dono diz se o reembolso planejado acompanha, e a linha
-     do reembolso diz por quê, numa linha só dela ("Reembolso igual à fatura", ou "Reembolso: fatura
-     menos o que já voltou"). O item
+     do reembolso diz por quê, numa linha só dela ("Reembolso igual ao total da fatura", ou
+     "Reembolso: fatura menos o que já voltou"). O item
      diz quanto a fatura subiu ou caiu ("Subiu R$ 639,90", "17 compras de 11 a 14 dez") e mostra
      as compras do banco que fazem essa diferença (`linesBehind`), as maiores primeiro, como um
      recibo: três à vista, o resto numa linha "Mais 14 compras" com a soma, e os centavos que o
@@ -124,13 +124,25 @@ com valores diferentes, valor negativo.
      linhas à vista sempre somam a diferença, mesmo com a lista fechada. Se nenhuma compra soma a
      diferença, um aviso com triângulo diz que as compras do banco não somam essa diferença e
      manda conferir no app do banco se a fatura é o valor novo, em negrito ("se a fatura de 12 jan
-     é R$ 3.312,54", `bill` em `BillPurchases`), e diz o que fazer se não for ("toque em
-     Ignorar"); o botão vira "Lançar o total do banco" e as compras recentes ("3
-     compras recentes, até 4 out") ficam atrás de um toque, para ninguém tentar somá-las. Embaixo,
-     sem movimento do banco, o toque que abre as células inteiras da planilha diz "Dia inteiro na
-     planilha" (ou "2 dias inteiros na planilha"). O aviso de Desfazer diz o que foi feito
-     ("Lançado: Fatura Cartão Azul", "Ignorado: Pix Feira do Bairro"), e a tecla Z aperta
-     Desfazer de qualquer ponto de Hoje enquanto ele está na tela (fora de um campo de texto).
+     é R$ 3.312,54", `bill` em `BillPurchases`), e diz o que fazer se não for ("toque em Outro
+     valor", ou "toque em Ignorar" quando a fatura já fechou, `closed`); o botão diz o valor que
+     grava ("Lançar R$ 3.312,54", ou "Lançar o total do banco" com mais de uma fatura) e as
+     compras recentes ("3 compras recentes, até 4 out") ficam atrás de um toque, para ninguém
+     tentar somá-las.
+   - **Outro valor** (fatura aberta que não bate, como o ajuste de conciliação do YNAB): um campo
+     vazio "Valor da fatura no app do banco", com "O banco informou R$ X" embaixo e, com reembolso,
+     "O reembolso acompanha esse valor" (ou "…, menos R$ Y que já voltou"). O app manda o rascunho
+     de sempre e `adjust: { due, amount }`; o Worker relê a fila, confere que o item e o rascunho
+     são os mesmos (`adjustedLaunch`) e refaz o rascunho com o valor digitado (`adjustCardDraft`,
+     reembolso menos `paidAhead`). Junto com a decisão de lançado, guarda a diferença do banco
+     como ignorada (`adjustKey`: a chave do cartão com `:ajuste:<id>`, ligada ao lançamento), para
+     a fatura não voltar à fila até o banco mudar de novo; essa chave não aparece em "N
+     ignorados" e sai com o Desfazer. Repetir o mesmo envio devolve o resultado guardado.
+   - Embaixo, sem movimento do banco, o toque que abre as células inteiras da planilha diz "Ver o
+     dia na planilha" (ou "Ver os 2 dias na planilha"); as datas curtas vêm como "12 nov". O aviso
+     de Desfazer diz o que foi feito e quanto ("Lançado: Fatura Cartão Azul, R$ 3.259,11",
+     "Ignorado: Pix Feira do Bairro"), e a tecla Z aperta Desfazer de qualquer ponto de Hoje
+     enquanto ele está na tela (fora de um campo de texto).
    - Reembolso pago aos poucos: um Pix antes do vencimento, de quem já pagou o cartão de volta (ou
      de nome parecido com o do cartão), vem como "Reembolso adiantado": Entrada com o nome do
      cartão no dia do Pix, e o reembolso planejado da fatura seguinte baixa o mesmo tanto. A
@@ -187,8 +199,17 @@ com valores diferentes, valor negativo.
      respondido nesta visita continua na conta, mesmo quando Hoje lê de novo sem ele; só volta com
      Desfazer, que o traz de volta mesmo se a leitura seguinte for igual à anterior. Respondido, o
      foco vai para a primeira resposta do próximo item, ou para o título Para lançar quando não há
-     resposta para tocar (Lançar desligado, celular em modo toque, fila no fim, ou "Lançar o total
-     do banco", que nunca pega o foco sozinho para um Enter não gravar um total sem conferir).
+     resposta para tocar (Lançar desligado, celular em modo toque, fila no fim, ou o Lançar e o
+     Outro valor de uma fatura que não bate, que nunca pegam o foco sozinhos para um Enter não
+     gravar um total sem conferir).
+   - Tocar em "5 de 6" abre a lista do que falta (nome e valor, o item da frente marcado) para ir
+     direto a um; Esc ou um toque fora fecha e devolve o foco à contagem. Pular continua sendo →.
+   - **Lançados hoje:** com Lançar ligado, "N lançados hoje" (atrás de um toque, antes de "N
+     ignorados") lista o que o Neko gravou hoje (`entry_op` das últimas 36 horas, só o dia de hoje
+     em São Paulo, sem os Fechar o dia), o mais novo primeiro: nome e valor, e o dia e a coluna
+     ("4 out · Diário"). Desfazer funciona depois do aviso de 10 s enquanto a célula ainda guarda o
+     que o Neko escreveu (`launchedView`); se ela mudou, a linha diz "Mudou na planilha" e não
+     oferece Desfazer.
    - Aba Economia: guardar soma e resgatar subtrai na célula Economia do mês, do jeito do método
      (`=500+500-300`), no mesmo envio da linha em `Reserva:` (`withEconomia`). Ou as duas gravam,
      ou nenhuma. O gravador acha o mês pelo bloco do ano na linha 4 (`ano | Entradas | Economia`)

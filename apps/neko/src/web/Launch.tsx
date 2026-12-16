@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import { flushSync } from "react-dom";
 import {
   allLaunched,
+  type LaunchedView,
   type PurchasesView,
   type QueueItemView,
   type QueueLine,
@@ -14,12 +15,16 @@ import { ApiError, api, once, reasonOf, used } from "./api.ts";
 import { CategoryIcon } from "./CategoryIcon.tsx";
 import {
   bankLineName,
+  bankSaid,
   bankText,
   billMove,
   detailsLabel,
+  jumpLabel,
   latestPurchases,
+  launchedCount,
   money,
   morePurchases,
+  paybackFollows,
   purchasesText,
   readAtLabel,
   shortDate,
@@ -82,9 +87,19 @@ const message = reasonOf;
 const useLaunch = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ draft, key }: { draft: Draft; key?: string; name?: string }) => {
-      const result = await once(`launch:${JSON.stringify(draft)}`, (id) =>
-        api.launch({ id, draft, ...(key ? { key } : {}) }),
+    mutationFn: async ({
+      draft,
+      key,
+      adjust,
+    }: {
+      draft: Draft;
+      key?: string;
+      name?: string;
+      /** Outro valor: the value typed for one bill of a card item (`QueueItemView.adjust`). */
+      adjust?: { due: LocalDate; amount: number };
+    }) => {
+      const result = await once(`launch:${JSON.stringify({ draft, adjust })}`, (id) =>
+        api.launch({ id, draft, ...(key ? { key } : {}), ...(adjust ? { adjust } : {}) }),
       );
       if (result.state !== "done")
         throw new ApiError(
@@ -292,7 +307,7 @@ const Purchases = ({ rows }: { rows: readonly Purchase[] }) => (
  * folds into one row with its sum, and the bank's rounding has a row of its own. When nothing adds
  * up, the newest purchases wait behind a tap, so nobody tries to add them.
  */
-const BillGroup = ({ g, own }: { g: PurchasesView; own: boolean }) => {
+const BillGroup = ({ g, own, other }: { g: PurchasesView; own: boolean; other: boolean }) => {
   const hidden = g.lines.slice(g.shown);
   const moved = `${billMove(g.change)} ${money(Math.abs(g.change))}`;
   const made = g.lines.length > 1 ? purchasesText(g) : "";
@@ -345,7 +360,7 @@ const BillGroup = ({ g, own }: { g: PurchasesView; own: boolean }) => {
           <>
             <p className="q-warn">
               <IconAlert />
-              <span>{strong(unmatchedText(g.due, g.bill), money(g.bill))}</span>
+              <span>{strong(unmatchedText(g.due, g.bill, other), money(g.bill))}</span>
             </p>
             <details className="formula q-more">
               <summary>
@@ -363,10 +378,19 @@ const BillGroup = ({ g, own }: { g: PurchasesView; own: boolean }) => {
   );
 };
 
-const BillChange = ({ groups, due }: { groups: readonly PurchasesView[]; due: LocalDate }) => (
+const BillChange = ({
+  groups,
+  due,
+  other,
+}: {
+  groups: readonly PurchasesView[];
+  due: LocalDate;
+  /** The bill Outro valor can change, if any. */
+  other: LocalDate | undefined;
+}) => (
   <div className="q-bills">
     {groups.map((g) => (
-      <BillGroup key={g.due} g={g} own={g.due === due} />
+      <BillGroup key={g.due} g={g} own={g.due === due} other={g.due === other} />
     ))}
   </div>
 );
@@ -711,6 +735,90 @@ export const ManualLaunch = ({ cards, today }: { cards: readonly string[]; today
 };
 
 /** The item's mark: what it is about when the name says it, else what kind of line it makes. */
+/**
+ * Outro valor (specs/005-lancamentos): the bill's value as the bank's app shows it, typed in when
+ * the bank's purchases don't explain the change. The Worker builds what it writes from its own
+ * read; the payback, when the option has one, follows the value typed.
+ */
+const OtherValue = ({
+  adjust,
+  draft,
+  launchKey,
+  name,
+  onClose,
+  onDone,
+}: {
+  adjust: NonNullable<QueueItemView["adjust"]>;
+  draft: Extract<Draft, { type: "card" }>;
+  launchKey: string;
+  name: string;
+  onClose: () => void;
+  onDone: () => void;
+}) => {
+  const id = useId();
+  const [typed, setTyped] = useState("");
+  const launch = useLaunch();
+  const amount = toCents(typed);
+  const ok = amount !== null && amount > 0;
+  const payback = draft.also?.some((a) => a.line.date === adjust.due) ?? false;
+  return (
+    <form
+      className="panel sim entry"
+      aria-label={`Outro valor da fatura de ${shortDate(adjust.due)}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!ok || amount === null || launch.isPending) return;
+        launch.mutate(
+          {
+            draft,
+            key: launchKey,
+            name: `${name}, ${money(amount)}`,
+            adjust: { due: adjust.due, amount },
+          },
+          { onSuccess: onDone },
+        );
+      }}
+    >
+      <label className="field" htmlFor={`${id}-v`}>
+        Valor da fatura no app do banco
+      </label>
+      <span className="affix big">
+        <span aria-hidden="true">R$</span>
+        <input
+          id={`${id}-v`}
+          inputMode="decimal"
+          autoComplete="off"
+          // biome-ignore lint/a11y/noAutofocus: the value is what this form opens for
+          autoFocus
+          placeholder="0,00"
+          aria-describedby={`${id}-h`}
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+        />
+      </span>
+      <p className="hint" id={`${id}-h`}>
+        {bankSaid(adjust.bank)}.{payback && ` ${paybackFollows(adjust.ahead)}`}
+      </p>
+      {launch.isError && (
+        <p className="setting-error" role="alert">
+          {message(launch.error)}
+        </p>
+      )}
+      <p className="hint" aria-live="polite">
+        {typed.trim() !== "" && !ok ? "Escreva o valor como 42,50" : ""}
+      </p>
+      <div className="actions">
+        <button type="submit" disabled={!ok || launch.isPending}>
+          {launch.isPending ? "Lançando…" : "Lançar"}
+        </button>
+        <button type="button" className="ghost" onClick={onClose}>
+          Cancelar
+        </button>
+      </div>
+    </form>
+  );
+};
+
 const KIND_ICON: Partial<Record<QueueItemView["kind"], () => React.JSX.Element>> = {
   cartao: IconCard,
   entrada: IconIncome,
@@ -776,9 +884,13 @@ const Row = ({
   const option = item.options[choice] ?? item.options[0];
   const draft = option?.draft ?? null;
   const question = item.options.every((o) => o.draft === null);
-  // A bill whose purchases don't add up to the change: Lançar says it writes the bank's total.
-  const unsure = item.purchases.some((g) => !g.exact && g.lines.length > 0);
+  // A bill whose purchases don't add up to the change: Lançar says the bank's figure it writes.
+  const unsureBill = item.purchases.find((g) => !g.exact && g.lines.length > 0);
+  const unsure = unsureBill !== undefined;
   const name = bankText(item.title);
+  // The toast says what and how much: "Lançado: Fatura Cartão Azul, R$ 3.259,11".
+  const said = (amount: number | null) => (amount === null ? name : `${name}, ${money(amount)}`);
+  const other = useRef<HTMLButtonElement>(null);
   const busy = launch.isPending || answer.isPending || leaving;
   const error = launch.error ?? answer.error;
   const lines = option?.lines ?? [];
@@ -799,7 +911,9 @@ const Row = ({
           {item.kind === "cartao" ? `Vence ${shortDate(item.date)}` : shortDate(item.date)}
         </span>
       </div>
-      {item.purchases.length > 0 && <BillChange groups={item.purchases} due={item.date} />}
+      {item.purchases.length > 0 && (
+        <BillChange groups={item.purchases} due={item.date} other={item.adjust?.due} />
+      )}
       {item.note && <p className="q-note">{item.note}</p>}
       {item.options.length > 1 && !question && (
         <>
@@ -826,11 +940,23 @@ const Row = ({
         </>
       )}
       {lines.length > 0 && <Impact lines={lines} />}
-      {adjusting &&
-      draft &&
-      draft.type !== "card" &&
-      draft.type !== "forecast" &&
-      draft.type !== "parte" ? (
+      {adjusting && draft?.type === "card" && item.adjust ? (
+        <OtherValue
+          adjust={item.adjust}
+          draft={draft}
+          launchKey={item.key}
+          name={name}
+          onClose={() => {
+            setAdjusting(false);
+            requestAnimationFrame(() => other.current?.focus());
+          }}
+          onDone={leave}
+        />
+      ) : adjusting &&
+        draft &&
+        draft.type !== "card" &&
+        draft.type !== "forecast" &&
+        draft.type !== "parte" ? (
         <EntryForm
           draft={draft}
           today={today}
@@ -870,12 +996,35 @@ const Row = ({
                 onClick={() =>
                   !busy &&
                   draft &&
-                  launch.mutate({ draft, key: item.key, name }, { onSuccess: leave })
+                  launch.mutate(
+                    { draft, key: item.key, name: said(item.amount) },
+                    { onSuccess: leave },
+                  )
                 }
               >
                 {launch.isPending && <span className="q-spinner" aria-hidden="true" />}
-                {launch.isPending ? "Lançando…" : unsure ? "Lançar o total do banco" : "Lançar"}
+                {launch.isPending
+                  ? "Lançando…"
+                  : !unsureBill
+                    ? "Lançar"
+                    : draft?.type === "card" && draft.bills.length === 1
+                      ? `Lançar ${money(unsureBill.bill)}`
+                      : "Lançar o total do banco"}
               </button>
+              {item.adjust && draft?.type === "card" && (
+                <button
+                  ref={other}
+                  type="button"
+                  className="ghost"
+                  // Like the total beside it, a bill to check first: the focus goes to the title.
+                  data-check
+                  disabled={!writing || busy}
+                  aria-describedby={`${id}-name`}
+                  onClick={() => setAdjusting(true)}
+                >
+                  Outro valor
+                </button>
+              )}
               {item.adjustable && draft?.type !== "card" && (
                 <button
                   type="button"
@@ -1083,6 +1232,21 @@ export const ParaLancar = ({
   );
   const [at, setAt] = useState(0);
   const [back, setBack] = useState(false);
+  // "5 de 6" opens the list of items, to go straight to one.
+  const [jumping, setJumping] = useState(false);
+  const jump = useRef<HTMLButtonElement>(null);
+  const jumpList = useRef<HTMLUListElement>(null);
+  // Open, the list puts the focus on the item in front; any tap outside closes it.
+  useEffect(() => {
+    if (!jumping) return;
+    jumpList.current?.querySelector<HTMLElement>("[aria-current='true']")?.focus();
+    const away = (e: PointerEvent) => {
+      if (!(e.target instanceof Node && jump.current?.parentElement?.contains(e.target)))
+        setJumping(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [jumping]);
   // Each item's picked option ("Só a fatura"), so a peek at the next item never undoes it.
   const [choices, setChoices] = useState<Readonly<Record<string, number>>>({});
   const deck = useRef<HTMLElement>(null);
@@ -1190,9 +1354,67 @@ export const ParaLancar = ({
             >
               <IconChevronLeft />
             </button>
-            <span className="q-count" aria-live="polite">
-              {item ? numbered.indexOf(item.key) + 1 : total} de {total}
-              {item && <span className="sr-only">, {bankText(item.title)}</span>}
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: Escape and ↑ ↓ for the list inside */}
+            <span
+              className="q-jump"
+              onKeyDown={(e) => {
+                if (!jumping) return;
+                const buttons = [
+                  ...(jumpList.current?.querySelectorAll<HTMLButtonElement>("button") ?? []),
+                ];
+                const now = buttons.indexOf(document.activeElement as HTMLButtonElement);
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  setJumping(false);
+                  jump.current?.focus();
+                } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && now >= 0) {
+                  e.preventDefault();
+                  const to = now + (e.key === "ArrowDown" ? 1 : -1);
+                  buttons[Math.min(Math.max(to, 0), buttons.length - 1)]?.focus();
+                } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                  // ← and → page the deck; inside the list they do nothing.
+                  e.preventDefault();
+                }
+              }}
+            >
+              <button
+                ref={jump}
+                type="button"
+                className="q-count"
+                aria-expanded={jumping}
+                aria-controls="q-jump-list"
+                aria-label={jumpLabel(item ? numbered.indexOf(item.key) + 1 : total, total)}
+                onClick={() => setJumping(!jumping)}
+              >
+                {item ? numbered.indexOf(item.key) + 1 : total} de {total}
+                <IconChevron />
+              </button>
+              {jumping && (
+                <ul id="q-jump-list" className="q-jump-list" ref={jumpList}>
+                  {items.map((i, k) => (
+                    <li key={i.key}>
+                      <button
+                        type="button"
+                        aria-current={k === index || undefined}
+                        onClick={() => {
+                          go(k);
+                          setJumping(false);
+                          jump.current?.focus();
+                        }}
+                      >
+                        <span className="name">{bankText(i.title)}</span>
+                        {i.amount !== null && <span className="amount">{money(i.amount)}</span>}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {/* Where the deck is, said after each page or pick */}
+              <span className="sr-only" aria-live="polite">
+                {item
+                  ? `${numbered.indexOf(item.key) + 1} de ${total}, ${bankText(item.title)}`
+                  : ""}
+              </span>
             </span>
             <button
               type="button"
@@ -1244,9 +1466,68 @@ export const ParaLancar = ({
       {stalled.length > 0 && <p className="hint">{stalledText(stalled)}</p>}
       <div className="q-tail">
         <Refresh syncedAt={bank.syncedAt} />
+        {writing && <Launched items={bank.launched ?? []} />}
         <Ignored items={bank.ignored ?? []} />
       </div>
     </section>
+  );
+};
+
+/**
+ * Today's launches, behind a tap: each one undone after its toast is gone, while its cells still
+ * hold what Neko wrote; otherwise the line says the sheet changed, and the sheet is where to undo.
+ */
+const Launched = ({ items }: { items: readonly LaunchedView[] }) => {
+  const queryClient = useQueryClient();
+  const undo = useMutation({
+    mutationFn: async (l: LaunchedView) =>
+      (await once(`undo:${l.entryId}`, () => api.undoEntry(l.entryId))).state === "undone",
+    onSuccess: (undone, l) => {
+      showToast({
+        entryId: null,
+        text: undone
+          ? `Desfeito: ${bankText(l.title)}`
+          : "A planilha mudou depois. Desfaça direto na planilha.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["projection"] });
+    },
+  });
+  if (items.length === 0) return null;
+  return (
+    <details className="formula q-ignored q-launched">
+      <summary>
+        <IconChevron />
+        {launchedCount(items.length)}
+      </summary>
+      <ul className="q-bank">
+        {items.map((l) => (
+          <li key={l.entryId}>
+            <span className="q-done">
+              <span className="q-done-name">
+                {bankText(l.title)} · <span className="amount">{money(l.amount)}</span>
+              </span>
+              <span className="q-done-where">{l.where}</span>
+            </span>
+            {l.changed ? (
+              <span className="q-done-changed">Mudou na planilha</span>
+            ) : (
+              <button
+                type="button"
+                className="text-link"
+                disabled={undo.isPending}
+                aria-label={`Desfazer ${bankText(l.title)}`}
+                onClick={() => undo.mutate(l)}
+              >
+                {undo.isPending && undo.variables?.entryId === l.entryId
+                  ? "Desfazendo…"
+                  : "Desfazer"}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {undo.isError && <p className="hint error">{message(undo.error)}</p>}
+    </details>
   );
 };
 

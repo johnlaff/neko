@@ -164,11 +164,16 @@ class Api(
     }
 
     /** One request: the Worker writes only if each changed line still holds what Neko showed. */
-    suspend fun launch(id: String, draft: JsonObject, key: String?): LaunchResult {
+    suspend fun launch(id: String, draft: JsonObject, key: String?, adjust: Pair<String, Long>? = null): LaunchResult {
         val body = buildJsonObject {
             put("id", id)
             put("draft", draft)
             if (key != null) put("key", key)
+            // Outro valor: the bill due `first` takes `second`; the Worker builds the rest.
+            if (adjust != null) put("adjust", buildJsonObject {
+                put("due", adjust.first)
+                put("amount", adjust.second)
+            })
         }
         return json.decodeFromString(call("/entries", body.asBody(), via = patient))
     }

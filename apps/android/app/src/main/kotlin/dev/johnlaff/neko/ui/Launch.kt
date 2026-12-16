@@ -20,6 +20,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -65,6 +66,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -136,8 +141,11 @@ import kotlinx.serialization.json.put
  * The app sends back drafts the Worker built; it never decides a cell.
  */
 interface Launcher {
-    /** Writes in one request, refusing a line that changed; the launch's id, for Desfazer. */
-    suspend fun launch(draft: JsonObject, key: String?): String
+    /**
+     * Writes in one request, refusing a line that changed; the launch's id, for Desfazer. `adjust`
+     * is Outro valor: the bill due `first` takes `second` cents (web useLaunch adjust).
+     */
+    suspend fun launch(draft: JsonObject, key: String?, adjust: Pair<String, Long>? = null): String
     /** Atualizar: Meu Pluggy reads every bank now, and Neko reads them after. */
     suspend fun refreshBanks(): Banks = Banks.Failed
     /** Meu Pluggy's login page, for Entrar when Neko has no session there. */
@@ -295,7 +303,7 @@ private fun Adjust(text: String, amount: Long) {
  * When nothing adds up, the newest purchases wait behind a tap, so nobody tries to add them.
  */
 @Composable
-private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
+private fun BillGroup(g: BillPurchases, own: Boolean, key: String, other: Boolean) {
     val l = LocalLedger.current
     var open by rememberSaveable("$key|${g.due}") { mutableStateOf(false) }
     val moved = money(kotlin.math.abs(g.change))
@@ -319,7 +327,7 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
                 val size = with(LocalDensity.current) { 14.6.sp.toDp() }
                 Icon(AlertIcon, contentDescription = null, tint = l.warn, modifier = Modifier.padding(top = with(LocalDensity.current) { 1.3.sp.toDp() }).size(size))
                 // The figure to check in bold, as the headline's (web strong()).
-                val text = Format.unmatchedText(g.due, g.bill)
+                val text = Format.unmatchedText(g.due, g.bill, other)
                 val figure = money(g.bill)
                 val at = text.indexOf(figure)
                 Text(
@@ -374,9 +382,9 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
 }
 
 @Composable
-private fun BillChange(groups: List<BillPurchases>, due: String, key: String) {
+private fun BillChange(groups: List<BillPurchases>, due: String, key: String, other: String?) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        groups.forEach { BillGroup(it, own = it.due == due, key = key) }
+        groups.forEach { BillGroup(it, own = it.due == due, key = key, other = it.due == other) }
     }
 }
 
@@ -754,12 +762,74 @@ private fun Segments(labels: List<String>, picked: Int, enabled: Boolean, onPick
 /** An answer read with its item's name, as the site's aria-describedby: "Lançar, Fatura Cartão Azul". */
 private fun Modifier.named(label: String, name: String) = semantics { contentDescription = "$label, $name" }
 
+/**
+ * Outro valor (web OtherValue, specs/005-lancamentos): the bill's value as the bank's app shows it,
+ * typed in when the bank's purchases don't explain the change. The Worker builds what it writes;
+ * the payback, when the option has one, follows the value typed.
+ */
+@Composable
+private fun OtherValue(
+    launcher: Launcher,
+    adjust: dev.johnlaff.neko.data.QueueAdjust,
+    draft: JsonObject,
+    key: String,
+    onClose: () -> Unit,
+    onLaunched: (String, Long) -> Unit,
+) {
+    val l = LocalLedger.current
+    val scope = rememberCoroutineScope()
+    var typed by rememberSaveable(key) { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val amount = toCents(typed)?.takeIf { it > 0 }
+    val payback = (draft["also"] as? kotlinx.serialization.json.JsonArray).orEmpty().any {
+        ((it as? JsonObject)?.get("line") as? JsonObject)?.get("date")?.jsonPrimitive?.content == adjust.due
+    }
+    val field = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
+    val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.accent, unfocusedBorderColor = l.borderInput)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(
+            value = typed,
+            onValueChange = { typed = it },
+            label = { Text("Valor da fatura no app do banco") },
+            singleLine = true,
+            prefix = { Text("R$ ", color = l.faint) },
+            placeholder = { Text("0,00", color = l.faint) },
+            supportingText = {
+                Text(Format.bankSaid(adjust.bank) + "." + if (payback) " ${Format.paybackFollows(adjust.ahead)}" else "", color = l.muted)
+            },
+            textStyle = MaterialTheme.typography.headlineSmall,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+            colors = colors,
+            modifier = Modifier.fillMaxWidth().focusRequester(field),
+        )
+        error?.let { Failed(it) }
+        if (typed.isNotBlank() && amount == null)
+            Text("Escreva o valor como 42,50", color = l.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Small(if (busy) "Lançando…" else "Lançar", filled = true, enabled = amount != null && !busy, spinning = busy) {
+                val value = amount ?: return@Small
+                busy = true
+                error = null
+                scope.launch {
+                    runCatching { launcher.launch(draft, key, adjust.due to value) }
+                        .onSuccess { id -> onLaunched(id, value) }
+                        .onFailure { error = reasonOf(it); busy = false }
+                }
+            }
+            Small("Cancelar", filled = false, enabled = !busy, onClick = onClose)
+        }
+    }
+}
+
 @Composable
 private fun QueueRow(
     item: QueueItem,
     v: TodayView,
     launcher: Launcher?,
-    onLaunched: (String) -> Unit,
+    /** The launch's id, and the amount the toast names ("Lançado: Fatura Cartão Azul, R$ 3.259,11"). */
+    onLaunched: (String, Long?) -> Unit,
     /** The picked option, kept by the deck so paging away and back never resets it (web Row). */
     choice: Int,
     onChoice: (Int) -> Unit,
@@ -786,9 +856,20 @@ private fun QueueRow(
     val question = item.options.all { it.draft == null }
     val canWrite = v.writing && launcher != null
     val isCard = draft?.get("type")?.jsonPrimitive?.content == "card"
-    // A bill whose purchases don't add up to the change: Lançar says it writes the bank's total (web unsure).
-    val unsure = item.purchases.any { !it.exact && it.lines.isNotEmpty() }
+    // A bill whose purchases don't add up to the change: Lançar says the bank's figure it writes (web unsure).
+    val unsureBill = item.purchases.firstOrNull { !it.exact && it.lines.isNotEmpty() }
+    val unsure = unsureBill != null
+    val oneBill = (draft?.get("bills") as? kotlinx.serialization.json.JsonArray)?.size == 1
     val name = Format.bankText(item.title)
+    // Cancelar on Outro valor gives the focus back to the button that opened it (web).
+    val otherFocus = remember { FocusRequester() }
+    var refocus by remember { mutableStateOf(false) }
+    LaunchedEffect(refocus) {
+        if (refocus) {
+            runCatching { otherFocus.requestFocus() }
+            refocus = false
+        }
+    }
     LaunchedEffect(item.key, focusFirst) {
         if (focusFirst) {
             // A phone in touch mode keeps buttons out of focus: then the title takes it as well, and
@@ -823,7 +904,7 @@ private fun QueueRow(
             Text(Format.bankText(item.title), Modifier.weight(1f), color = l.text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
             Text(if (item.kind == "cartao") "Vence ${shortDate(item.date)}" else shortDate(item.date), color = l.faint, style = MaterialTheme.typography.labelMedium)
         }
-        if (item.purchases.isNotEmpty()) Box(dim) { BillChange(item.purchases, item.date, item.key) }
+        if (item.purchases.isNotEmpty()) Box(dim) { BillChange(item.purchases, item.date, item.key, item.adjust?.due) }
         item.note?.takeIf { it.isNotBlank() }?.let { Text(it, dim, color = l.muted, style = MaterialTheme.typography.bodyMedium) }
         if (item.options.size > 1 && !question) Column(dim, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // Its name above the track, as "Na planilha" names the box under it (web .q-choice-head);
@@ -832,8 +913,14 @@ private fun QueueRow(
             Segments(item.options.map { it.label }, choice, enabled = !busy, onPick = onChoice)
         }
         if (lines.isNotEmpty()) Box(dim) { Impact(lines, "${item.key}|$choice") }
-        if (adjusting && draft != null && launcher != null && !isCard) {
-            EntryForm(launcher, v.today, { adjusting = false }, { id -> onLaunched(id); onGone() }, draft = draft, key = item.key)
+        val adjust = item.adjust
+        if (adjusting && draft != null && launcher != null && isCard && adjust != null) {
+            OtherValue(launcher, adjust, draft, item.key, { adjusting = false; refocus = true }) { id, amount ->
+                onLaunched(id, amount)
+                onGone()
+            }
+        } else if (adjusting && draft != null && launcher != null && !isCard) {
+            EntryForm(launcher, v.today, { adjusting = false }, { id -> onLaunched(id, null); onGone() }, draft = draft, key = item.key)
         } else if (launcher != null) {
             // Lançar fills the row; Ajustar stays beside it, and a question's two answers share it.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -846,7 +933,12 @@ private fun QueueRow(
                         }
                     }
                 } else {
-                    val go = if (launching) "Lançando…" else if (unsure) "Lançar o total do banco" else "Lançar"
+                    val go = when {
+                        launching -> "Lançando…"
+                        unsureBill == null -> "Lançar"
+                        oneBill -> "Lançar ${money(unsureBill.bill)}"
+                        else -> "Lançar o total do banco"
+                    }
                     Small(
                         go, filled = true,
                         enabled = canWrite && draft != null && (!busy || launching), spinning = launching,
@@ -855,12 +947,14 @@ private fun QueueRow(
                         if (busy) return@Small
                         val d = draft ?: return@Small
                         launching = true
-                        run { onLaunched(it.launch(d, item.key)) }
+                        run { onLaunched(it.launch(d, item.key), item.amount) }
                     }
                     // A third of the row; with large text, as wide as its word, so it never breaks.
                     val wide = if (LocalDensity.current.fontScale >= 1.3f) Modifier else Modifier.weight(1f)
                     if (item.adjustable && !isCard)
                         Small("Ajustar", filled = false, enabled = canWrite && !busy, modifier = wide.heightIn(min = 48.dp).named("Ajustar", name), answer = true) { adjusting = true }
+                    if (isCard && item.adjust != null)
+                        Small("Outro valor", filled = false, enabled = canWrite && !busy, modifier = wide.heightIn(min = 48.dp).named("Outro valor", name).focusRequester(otherFocus), answer = true) { adjusting = true }
                 }
             }
         }
@@ -876,7 +970,7 @@ private fun QueueRow(
                 if (launcher != null) TextAction("Ignorar", {
                     if (!busy) run {
                         it.ignore(item.key)
-                        onLaunched("$IGNORED${item.key}")
+                        onLaunched("$IGNORED${item.key}", null)
                     }
                 }, l.muted, enabled = !busy, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), modifier = Modifier.named("Ignorar", name))
             }
@@ -1168,16 +1262,70 @@ fun ParaLancar(
                     IconButton(onClick = { if (!first) go(index - 1) }, Modifier.semantics { if (first) disabled() }) {
                         Icon(PrevIcon, contentDescription = "Anterior", tint = l.muted.copy(alpha = if (first) 0.35f else 1f), modifier = Modifier.size(18.dp))
                     }
-                    val count = "${item?.let { numbered.indexOf(it.key) + 1 } ?: total} de $total"
-                    Text(
-                        count,
-                        // Read with the item's name, as the site's hidden ", Fatura Cartão Verde".
-                        Modifier.widthIn(min = 44.dp).semantics {
-                            liveRegion = LiveRegionMode.Polite
-                            item?.let { contentDescription = "$count, ${Format.bankText(it.title)}" }
-                        },
-                        color = l.muted, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
-                    )
+                    val n = item?.let { numbered.indexOf(it.key) + 1 } ?: total
+                    val count = "$n de $total"
+                    // "5 de 6" opens the list of items, to go straight to one (web .q-jump).
+                    var jumping by remember { mutableStateOf(false) }
+                    Box {
+                        Row(
+                            Modifier.heightIn(min = 48.dp).widthIn(min = 44.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(role = Role.Button) { jumping = !jumping }
+                                .semantics {
+                                    contentDescription = Format.jumpLabel(n, total)
+                                    stateDescription = if (jumping) "Aberto" else "Fechado"
+                                }
+                                .padding(horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(count, color = l.muted, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                            Disclosure(jumping, l.muted, Modifier.size(14.dp))
+                        }
+                        // The site's popover: the panel's surface, its edge and a soft shadow, not Material's tint.
+                        DropdownMenu(
+                            expanded = jumping,
+                            onDismissRequest = { jumping = false },
+                            modifier = Modifier.widthIn(min = 260.dp, max = 320.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            containerColor = l.surface,
+                            tonalElevation = 0.dp,
+                            shadowElevation = 8.dp,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, l.border),
+                        ) {
+                            left.forEachIndexed { k, it ->
+                                val now = k == index
+                                DropdownMenuItem(
+                                    text = {
+                                        // The name takes what the amount leaves, so two bills of one bank still read apart.
+                                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                Format.bankText(it.title), Modifier.weight(1f),
+                                                color = l.text, fontWeight = if (now) FontWeight.SemiBold else FontWeight.Normal,
+                                                style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                            )
+                                            it.amount?.let { a -> Text(money(a), color = l.muted, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false) }
+                                        }
+                                    },
+                                    onClick = {
+                                        go(k)
+                                        jumping = false
+                                    },
+                                    // The item in front, marked as the choice already made (web aria-current).
+                                    modifier = Modifier
+                                        .padding(horizontal = 6.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .then(if (now) Modifier.background(l.accent.copy(alpha = 0.12f)) else Modifier)
+                                        .semantics { selected = now },
+                                )
+                            }
+                        }
+                    }
+                    // Where the deck is, said after each page or pick, as the site's hidden live line.
+                    Box(Modifier.size(0.dp).semantics {
+                        liveRegion = LiveRegionMode.Polite
+                        item?.let { contentDescription = "$count, ${Format.bankText(it.title)}" }
+                    })
                     IconButton(onClick = { if (!last) go(index + 1) }, Modifier.semantics { if (last) disabled() }) {
                         Icon(NextIcon, contentDescription = "Próximo", tint = l.muted.copy(alpha = if (last) 0.35f else 1f), modifier = Modifier.size(18.dp))
                     }
@@ -1211,7 +1359,10 @@ fun ParaLancar(
                 val name = Format.bankText(shown.title)
                 QueueRow(
                     shown, v, launcher,
-                    { id -> onToast(if (id.startsWith(IGNORED)) "Ignorado: $name" else "Lançado: $name"); onLaunched(id) },
+                    { id, amount ->
+                        onToast(if (id.startsWith(IGNORED)) "Ignorado: $name" else "Lançado: $name" + (amount?.let { ", ${money(it)}" } ?: ""))
+                        onLaunched(id)
+                    },
                     choices[shown.key] ?: 0, { choices = choices + (shown.key to it) },
                     // Only the item coming in: the one leaving still has its Lançar enabled.
                     focusFirst = focusNext && shown.key == item.key, onFocused = { focusNext = false }, onNoAnswer = ::park,
@@ -1231,8 +1382,63 @@ fun ParaLancar(
             Column {
                 Box(Modifier.bleed(16.dp).height(1.dp).background(l.border))
                 Refresh(v.bankSyncedAt, launcher)
+                if (launcher != null && v.writing) Launched(v.launched, launcher) { onToast(it); onLaunched(NOTICE) }
                 if (launcher != null) Ignored(v.ignored, launcher)
             }
+        }
+    }
+}
+
+/**
+ * Today's launches, behind a tap (web Launched): each one undone after its toast is gone, while its
+ * cells still hold what Neko wrote; otherwise the line says the sheet changed.
+ */
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.Launched(
+    items: List<dev.johnlaff.neko.data.LaunchedItem>,
+    launcher: Launcher,
+    onNotice: (String) -> Unit,
+) {
+    if (items.isEmpty()) return
+    val l = LocalLedger.current
+    val scope = rememberCoroutineScope()
+    var open by rememberSaveable { mutableStateOf(false) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    Box(Modifier.trim(top = 14.dp, bottom = 0.dp)) {
+        TextAction(Format.launchedCount(items.size), { open = !open }, l.faint, open = open, style = MaterialTheme.typography.bodySmall)
+    }
+    Reveal(open) {
+        Column {
+            items.forEach { i ->
+                val title = Format.bankText(i.title)
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("$title · ${money(i.amount)}", color = l.text, style = MaterialTheme.typography.bodySmall)
+                        Text(i.where, color = l.faint, style = MaterialTheme.typography.labelSmall)
+                    }
+                    if (i.changed) Text("Mudou na planilha", color = l.faint, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.End)
+                    else androidx.compose.material3.TextButton(
+                        onClick = {
+                            if (busy == null) {
+                                busy = i.entryId
+                                error = null
+                                scope.launch {
+                                    runCatching { launcher.undo(i.entryId) }
+                                        .onSuccess { onNotice(if (it) "Desfeito: $title" else "A planilha mudou depois. Desfaça direto na planilha.") }
+                                        .onFailure { error = reasonOf(it) }
+                                    busy = null
+                                }
+                            }
+                        },
+                        enabled = busy == null,
+                        // Its word on the panel's right edge, as Ignorar and Atualizar above it.
+                        contentPadding = PaddingValues(horizontal = 0.dp),
+                        modifier = Modifier.semantics { contentDescription = "Desfazer $title" },
+                    ) { Text(if (busy == i.entryId) "Desfazendo…" else "Desfazer", color = l.accent, style = MaterialTheme.typography.labelLarge) }
+                }
+            }
+            error?.let { Failed(it) }
         }
     }
 }
@@ -1267,6 +1473,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.Ignored(items: List<I
                             }
                         },
                         enabled = !busy,
+                        contentPadding = PaddingValues(horizontal = 0.dp),
                         modifier = Modifier.semantics { contentDescription = "Trazer de volta $title" },
                     ) { Text("Trazer de volta", color = l.accent, style = MaterialTheme.typography.labelLarge) }
                 }

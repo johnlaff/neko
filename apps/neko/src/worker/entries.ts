@@ -272,9 +272,17 @@ entries.post("/", async (c) => {
   const env = c.env;
   const [data, api] = await Promise.all([getProjection(env, todayIn(new Date())), writerApi(env)]);
   if (!api) throw new WriteError("o Neko ainda não pode gravar");
-  const { draft, quiet } = body.adjust
-    ? adjustedLaunch(data.bank?.queue ?? [], body.key, body.draft as Draft, body.adjust, body.id)
-    : { draft: body.draft as Draft, quiet: null };
+  // Sent again after a dropped connection, Outro valor finds its item gone from the queue: the
+  // write it already made is reported (`commitEntry`), not refused.
+  const again =
+    body.adjust !== undefined &&
+    (await env.DB.prepare("SELECT 1 FROM entry_op WHERE entry_id = ? LIMIT 1")
+      .bind(body.id)
+      .first()) !== null;
+  const { draft, quiet } =
+    body.adjust && !again
+      ? adjustedLaunch(data.bank?.queue ?? [], body.key, body.draft as Draft, body.adjust, body.id)
+      : { draft: body.draft as Draft, quiet: null };
   const placements = draft.type === "forecast" ? [] : place(draft, data.cardsKnown);
   const launch = async () => {
     const result = await withLock(env.DB, async () => {
