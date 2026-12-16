@@ -15,6 +15,7 @@ import {
   bankLineName,
   bankText,
   billMove,
+  latestPurchases,
   money,
   morePurchases,
   purchasesText,
@@ -161,11 +162,13 @@ const Change = ({
   line,
   allNew,
   known,
+  alone = false,
 }: {
   line: QueueLine;
   allNew: boolean;
-  /** A change already said above (the bill's), not repeated beside its line. */
+  /** A change already said above (the bill's), not repeated beside the box's only line. */
   known?: number | undefined;
+  alone?: boolean;
 }) => {
   // When every line is new the box's head says so once; each line then needs no "Linha nova".
   const was =
@@ -183,7 +186,7 @@ const Change = ({
         {line.change === "economia" ? signed(line.after) : money(line.after)}
       </strong>
       {was && <span className="q-was">{was}</span>}
-      {line.diff !== null && line.diff !== 0 && line.diff !== known && (
+      {line.diff !== null && line.diff !== 0 && (line.diff !== known || !alone) && (
         <span className="q-diff">{signed(line.diff)}</span>
       )}
     </li>
@@ -215,6 +218,7 @@ const Impact = ({ lines, known }: { lines: readonly QueueLine[]; known?: number 
             line={l}
             allNew={allNew}
             known={known}
+            alone={lines.length === 1}
           />
         ))}
       </ul>
@@ -316,7 +320,7 @@ const BillGroup = ({ g, own }: { g: PurchasesView; own: boolean }) => {
               )}
               {g.rounding !== 0 && (
                 <li>
-                  <span className="text">Diferença de centavos</span>
+                  <span className="text">Arredondamento do banco</span>
                   <span className="amount">{money(g.rounding)}</span>
                 </li>
               )}
@@ -326,11 +330,13 @@ const BillGroup = ({ g, own }: { g: PurchasesView; own: boolean }) => {
       ) : (
         g.lines.length > 0 && (
           <>
-            <p className="q-delta-sub">Nenhuma compra do banco soma essa diferença.</p>
+            <p className="q-delta-sub">
+              Nenhuma compra do banco soma esse valor: confira a fatura no app do banco.
+            </p>
             <details className="formula q-more">
               <summary>
                 <span>
-                  Últimas no banco
+                  {latestPurchases(g.lines.length)}
                   <IconChevron />
                 </span>
               </summary>
@@ -772,20 +778,26 @@ const Row = ({
       {item.purchases.length > 0 && <BillChange groups={item.purchases} due={item.date} />}
       {item.note && <p className="q-note">{item.note}</p>}
       {item.options.length > 1 && !question && (
-        <fieldset className="q-choice">
-          <legend className="sr-only">O que lançar</legend>
-          {item.options.map((o, i) => (
-            <button
-              key={o.label}
-              type="button"
-              aria-pressed={choice === i}
-              disabled={busy}
-              onClick={() => setChoice(i)}
-            >
-              {o.label}
-            </button>
-          ))}
-        </fieldset>
+        <>
+          {/* Read aloud once, from the legend */}
+          <p className="q-choice-head" aria-hidden="true">
+            O que lançar
+          </p>
+          <fieldset className="q-choice">
+            <legend className="sr-only">O que lançar</legend>
+            {item.options.map((o, i) => (
+              <button
+                key={o.label}
+                type="button"
+                aria-pressed={choice === i}
+                disabled={busy}
+                onClick={() => setChoice(i)}
+              >
+                {o.label}
+              </button>
+            ))}
+          </fieldset>
+        </>
       )}
       {lines.length > 0 && (
         <Impact lines={lines} known={item.purchases.find((g) => g.due === item.date)?.change} />

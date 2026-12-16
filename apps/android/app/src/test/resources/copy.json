@@ -366,6 +366,16 @@
         "1 compra"
       ]
     ],
+    "latestPurchases": [
+      [
+        1,
+        "A última no banco"
+      ],
+      [
+        3,
+        "As 3 últimas no banco"
+      ]
+    ],
     "morePurchases": [
       [
         14,

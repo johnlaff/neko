@@ -3790,6 +3790,12 @@ fieldset.q-choice {
   border-radius: 12px;
   background: var(--pill-active);
 }
+/* Its name above the track, as "Na planilha" names the box under it */
+.q-choice-head {
+  margin: 0 0 -6px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
 fieldset.q-choice > button {
   flex: 1 1 0;
   min-width: 0;

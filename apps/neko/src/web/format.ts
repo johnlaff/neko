@@ -112,6 +112,10 @@ export const purchasesText = (p: {
 export const morePurchases = (hidden: number, shown: number) =>
   shown > 0 ? `Mais ${count(hidden, "compra", "compras")}` : count(hidden, "compra", "compras");
 
+/** What opens the newest purchases when none add up to a bill's change: "As 3 últimas no banco". */
+export const latestPurchases = (n: number) =>
+  n === 1 ? "A última no banco" : `As ${n} últimas no banco`;
+
 export { bankText };
 
 /** The usual card's closing, from `closesInDays`, which counts today: 1 is today, 2 tomorrow. */

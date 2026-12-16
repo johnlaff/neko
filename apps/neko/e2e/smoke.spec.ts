@@ -165,7 +165,7 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   await expect(queue).toContainText("6 compras de 2 a 4 out");
   await expect(queue).toContainText("Posto da Avenida 3 outR$ 210,00");
   await expect(queue).toContainText("Mais 3 comprasR$ 31,73");
-  await expect(queue).toContainText("Diferença de centavos−R$ 0,04");
+  await expect(queue).toContainText("Arredondamento do banco−R$ 0,04");
   await expect(queue.getByText("Uber *trip")).toBeHidden();
   await queue.getByText("Mais 3 compras").click();
   await expect(queue).toContainText("Uber *trip 3 outR$ 4,00");
@@ -174,7 +174,9 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   // Someone else's card: the bill and her payback go together unless only the bill is picked.
   // Nothing on it adds up to the rise: its newest purchases wait behind a tap.
   await next.click();
-  await expect(queue).toContainText("Nenhuma compra do banco soma essa diferença.");
+  await expect(queue).toContainText(
+    "Nenhuma compra do banco soma esse valor: confira a fatura no app do banco.",
+  );
   await expect(queue.getByText("Livraria")).toBeHidden();
   await queue.screenshot({ path: "test-results/fatura-sem-compras.png", animations: "disabled" });
   const choice = queue.getByRole("group", { name: "O que lançar" });

@@ -85,6 +85,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -183,7 +184,7 @@ internal fun isoDate(typed: String, year: String): String? {
  * and by how much it moves under them.
  */
 @Composable
-private fun Change(line: QueueLine, allNew: Boolean, known: Long? = null) {
+private fun Change(line: QueueLine, allNew: Boolean, known: Long? = null, alone: Boolean = false) {
     val l = LocalLedger.current
     val sign = { c: Long -> Format.signed(c, if (c < 0) '−' else '+') }
     val before = line.before
@@ -195,8 +196,8 @@ private fun Change(line: QueueLine, allNew: Boolean, known: Long? = null) {
         before == null -> if (allNew) null else "Linha nova"
         else -> "era ${money(before)}"
     }
-    // A change already said above (the bill's) is not repeated beside its line (web Change).
-    val diff = line.diff?.takeIf { it != 0L && it != known }?.let(sign)
+    // A change already said above (the bill's) is not repeated beside the box's only line (web Change).
+    val diff = line.diff?.takeIf { it != 0L && (it != known || !alone) }?.let(sign)
     // With large text the value goes under the place instead of squeezing it (web @container).
     if (LocalDensity.current.fontScale >= 1.5f) {
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -227,7 +228,8 @@ private fun purchaseWhen(p: BankLine): String = listOfNotNull(
 @Composable
 private fun Purchase(p: BankLine) {
     val l = LocalLedger.current
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Rows of one height, so the folded row (48dp to tap) keeps the list's rhythm (web .q-bill).
+    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         // One line a purchase: the name, its day beside it in a quieter tone (web .q-buys).
         val name = bankLineName(p)
         val day = purchaseWhen(p)
@@ -249,7 +251,7 @@ private fun Purchase(p: BankLine) {
 @Composable
 private fun Adjust(text: String, amount: Long) {
     val l = LocalLedger.current
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodyMedium)
         Text(money(amount), color = l.muted, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
     }
@@ -278,37 +280,38 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
         if (g.exact) {
             val made = if (g.lines.size > 1) Format.purchasesText(g.buys, g.refunds, g.from, g.to) else ""
             if (own && made.isNotEmpty()) Text(made, color = l.muted, style = MaterialTheme.typography.bodySmall)
-            g.lines.take(g.shown).forEach { Purchase(it) }
-            val hidden = g.lines.drop(g.shown)
-            if (hidden.isNotEmpty()) {
-                // The rest in one row that still counts in the sum: its words open it, its amount adds up.
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .clickable(role = Role.Button) { open = !open }
-                        .semantics { stateDescription = if (open) "Aberto" else "Fechado" },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(Format.morePurchases(hidden.size, g.shown), color = l.muted, style = MaterialTheme.typography.bodyMedium)
-                    Disclosure(open, l.muted)
-                    Spacer(Modifier.weight(1f))
-                    Text(money(g.more), color = l.text, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+            Column(Modifier.fillMaxWidth()) {
+                g.lines.take(g.shown).forEach { Purchase(it) }
+                val hidden = g.lines.drop(g.shown)
+                if (hidden.isNotEmpty()) {
+                    // The rest in one row that still counts in the sum: its words open it, its amount adds up.
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .clickable(role = Role.Button) { open = !open }
+                            .semantics { stateDescription = if (open) "Aberto" else "Fechado" },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(Format.morePurchases(hidden.size, g.shown), color = l.muted, style = MaterialTheme.typography.bodyMedium)
+                        Disclosure(open, l.muted)
+                        Spacer(Modifier.weight(1f))
+                        Text(money(g.more), color = l.text, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                    }
+                    Reveal(open) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(bottom = 4.dp)
+                                .drawBehind { drawRect(l.border, size = androidx.compose.ui.geometry.Size(2.dp.toPx(), size.height)) }
+                                .padding(start = 12.dp),
+                        ) { hidden.forEach { Purchase(it) } }
+                    }
                 }
-                Reveal(open) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(bottom = 4.dp)
-                            .drawBehind { drawRect(l.border, size = androidx.compose.ui.geometry.Size(2.dp.toPx(), size.height)) }
-                            .padding(start = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) { hidden.forEach { Purchase(it) } }
-                }
+                if (g.repeated != 0L) Adjust("Parcelas das compras acima", g.repeated)
+                if (g.rounding != 0L) Adjust("Arredondamento do banco", g.rounding)
             }
-            if (g.repeated != 0L) Adjust("Parcelas das compras acima", g.repeated)
-            if (g.rounding != 0L) Adjust("Diferença de centavos", g.rounding)
         } else if (g.lines.isNotEmpty()) {
-            Text("Nenhuma compra do banco soma essa diferença.", color = l.muted, style = MaterialTheme.typography.bodySmall)
-            TextAction("Últimas no banco", { open = !open }, open = open)
-            Reveal(open) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { g.lines.forEach { Purchase(it) } } }
+            Text("Nenhuma compra do banco soma esse valor: confira a fatura no app do banco.", color = l.muted, style = MaterialTheme.typography.bodySmall)
+            TextAction(Format.latestPurchases(g.lines.size), { open = !open }, open = open)
+            Reveal(open) { Column { g.lines.forEach { Purchase(it) } } }
         }
     }
 }
@@ -338,11 +341,11 @@ private fun Impact(lines: List<QueueLine>, key: String, known: Long? = null) {
             },
             color = l.faint, style = MaterialTheme.typography.labelMedium,
         )
-        lines.take(3).forEach { Change(it, allNew, known) }
+        lines.take(3).forEach { Change(it, allNew, known, alone = lines.size == 1) }
         val rest = lines.drop(3)
         if (rest.isNotEmpty()) {
             TextAction(if (rest.size == 1) "Mais 1 mudança" else "Mais ${rest.size} mudanças", { all = !all }, open = all)
-            Reveal(all) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { rest.forEach { Change(it, allNew, known) } } }
+            Reveal(all) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { rest.forEach { Change(it, allNew, known, alone = false) } } }
         }
     }
 }
@@ -716,8 +719,12 @@ private fun QueueRow(item: QueueItem, v: TodayView, launcher: Launcher?, onLaunc
         }
         if (item.purchases.isNotEmpty()) Box(dim) { BillChange(item.purchases, item.date, item.key) }
         item.note?.takeIf { it.isNotBlank() }?.let { Text(it, dim, color = l.muted, style = MaterialTheme.typography.bodyMedium) }
-        if (item.options.size > 1 && !question) Box(dim.semantics { contentDescription = "O que lançar" }) {
-            Segments(item.options.map { it.label }, choice, enabled = !busy) { choice = it }
+        if (item.options.size > 1 && !question) Column(dim, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Its name above the track, as "Na planilha" names the box under it (web .q-choice-head).
+            Text("O que lançar", Modifier.clearAndSetSemantics {}, color = l.muted, style = MaterialTheme.typography.labelMedium)
+            Box(Modifier.semantics { contentDescription = "O que lançar" }) {
+                Segments(item.options.map { it.label }, choice, enabled = !busy) { choice = it }
+            }
         }
         if (lines.isNotEmpty()) Box(dim) { Impact(lines, "${item.key}|$choice", item.purchases.firstOrNull { it.due == item.date }?.change) }
         if (adjusting && draft != null && launcher != null && !isCard) {

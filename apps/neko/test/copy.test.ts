@@ -18,6 +18,7 @@ import {
   billMove,
   closesIn,
   days,
+  latestPurchases,
   merchantName,
   money,
   morePurchases,
@@ -194,6 +195,7 @@ const contract = () => ({
         to: to as string | null,
       }),
     ]),
+    latestPurchases: [1, 3].map((n) => [n, latestPurchases(n)]),
     morePurchases: [
       [14, 3],
       [1, 3],
