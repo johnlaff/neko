@@ -15,6 +15,7 @@ import {
   bankLineName,
   bankText,
   billMove,
+  detailsLabel,
   latestPurchases,
   money,
   morePurchases,
@@ -307,12 +308,12 @@ const BillGroup = ({ g, own }: { g: PurchasesView; own: boolean }) => {
         g.lines.length > 0 && (
           <>
             <p className="q-delta-sub">
-              As compras do banco não fecham esse valor: confira no app do banco.
+              O total vem do banco, mas as compras não fecham: confira no app do banco.
             </p>
             <details className="formula q-more">
               <summary>
                 <span>
-                  {latestPurchases(g.lines.length)}
+                  {latestPurchases(g.lines.length, g.to)}
                   <IconChevron />
                 </span>
               </summary>
@@ -851,7 +852,7 @@ const Row = ({
             onClick={() => setOpen(!open)}
           >
             <IconChevron />
-            Detalhes
+            {detailsLabel(details.cells.length, details.bank.length)}
           </button>
         )}
         <button

@@ -369,11 +369,40 @@
     "latestPurchases": [
       [
         1,
-        "A última compra no banco"
+        "2026-10-02",
+        "Última compra no banco: 2 out"
       ],
       [
         3,
-        "As 3 últimas compras no banco"
+        "2026-10-04",
+        "Últimas 3 compras no banco: até 4 out"
+      ],
+      [
+        2,
+        null,
+        "Últimas 2 compras no banco"
+      ]
+    ],
+    "detailsLabel": [
+      [
+        1,
+        0,
+        "Total do dia"
+      ],
+      [
+        2,
+        0,
+        "Totais na planilha"
+      ],
+      [
+        1,
+        1,
+        "Detalhes"
+      ],
+      [
+        0,
+        2,
+        "Detalhes"
       ]
     ],
     "morePurchases": [

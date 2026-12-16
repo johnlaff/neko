@@ -47,7 +47,7 @@ export interface QueueLine {
   /** How much an edited line goes up or down; null for new lines and the Economia. */
   readonly diff: Cents | null;
   readonly cell: { readonly label: string; readonly before: Cents; readonly after: Cents } | null;
-  /** Why a card's payback moves, beside what it was: "igual à fatura". */
+  /** Why a card's payback moves, beside what it was: "agora igual à fatura". */
   readonly note?: string;
 }
 
@@ -248,7 +248,12 @@ export const draftLines = (
       diff: before === null ? null : cents(p.amount - before),
       cell: whole,
       ...(bill
-        ? { note: p.amount === bill.amount ? "igual à fatura" : "fatura menos o que já voltou" }
+        ? {
+            note:
+              p.amount === bill.amount
+                ? "agora igual à fatura"
+                : "agora a fatura menos o que já voltou",
+          }
         : {}),
     };
   });

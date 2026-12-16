@@ -92,8 +92,15 @@ object Format {
     fun morePurchases(hidden: Int, shown: Int): String =
         if (shown > 0) "Mais ${count(hidden, "compra", "compras")}" else count(hidden, "compra", "compras")
 
-    /** What opens the newest purchases when none add up (web/format.ts latestPurchases). */
-    fun latestPurchases(n: Int): String = if (n == 1) "A última compra no banco" else "As $n últimas compras no banco"
+    /** What opens the newest purchases when none add up, with the newest day (web/format.ts latestPurchases). */
+    fun latestPurchases(n: Int, to: String?): String {
+        val head = if (n == 1) "Última compra no banco" else "Últimas $n compras no banco"
+        return if (to == null) head else "$head: ${if (n == 1) "" else "até "}${shortDate(to)}"
+    }
+
+    /** What a queue item's Detalhes holds (web/format.ts detailsLabel). */
+    fun detailsLabel(cells: Int, bank: Int): String =
+        if (bank > 0) "Detalhes" else if (cells == 1) "Total do dia" else "Totais na planilha"
 
     private val smallWords = setOf("a", "as", "o", "os", "e", "de", "da", "das", "do", "dos", "em", "na", "no", "para")
 

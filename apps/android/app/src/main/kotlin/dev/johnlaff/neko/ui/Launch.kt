@@ -283,7 +283,7 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
             val made = if (g.exact && g.lines.size > 1) Format.purchasesText(g.buys, g.refunds, g.from, g.to) else ""
             if (own && made.isNotEmpty()) Text(made, color = l.muted, style = MaterialTheme.typography.bodySmall)
             if (!g.exact && g.lines.isNotEmpty())
-                Text("As compras do banco não fecham esse valor: confira no app do banco.", color = l.muted, style = MaterialTheme.typography.bodySmall)
+                Text("O total vem do banco, mas as compras não fecham: confira no app do banco.", color = l.muted, style = MaterialTheme.typography.bodySmall)
         }
         if (g.exact) {
             g.lines.take(g.shown).forEach { Purchase(it) }
@@ -319,7 +319,7 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
             if (g.rounding != 0L) Adjust("Arredondamento do banco", g.rounding)
         } else if (g.lines.isNotEmpty()) {
             // A finger-sized target that sits as close as the site's (its negative margins).
-            Box(Modifier.trim(top = 12.dp, bottom = 12.dp)) { TextAction(Format.latestPurchases(g.lines.size), { open = !open }, open = open) }
+            Box(Modifier.trim(top = 12.dp, bottom = 12.dp)) { TextAction(Format.latestPurchases(g.lines.size, g.to), { open = !open }, open = open) }
             Reveal(open) { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { g.lines.forEach { Purchase(it) } } }
         }
     }
@@ -348,7 +348,7 @@ private fun Impact(lines: List<QueueLine>, key: String) {
                 lines.size == 1 -> "Linha nova na planilha"
                 else -> "${lines.size} linhas novas na planilha"
             },
-            color = l.faint, style = MaterialTheme.typography.labelMedium,
+            color = l.muted, style = MaterialTheme.typography.labelMedium,
         )
         lines.take(3).forEach { Change(it, allNew) }
         val rest = lines.drop(3)
@@ -773,7 +773,7 @@ private fun QueueRow(item: QueueItem, v: TodayView, launcher: Launcher?, onLaunc
         Column(dim) {
             // Finger-sized targets that sit closer to the button above, like the site's negative margins.
             Row(Modifier.fillMaxWidth().trim(top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (hasDetails) TextAction("Detalhes", { details = !details }, l.faint, open = details, style = MaterialTheme.typography.bodySmall)
+                if (hasDetails) TextAction(Format.detailsLabel(cells.size, item.bank.size), { details = !details }, l.faint, open = details, style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.weight(1f))
                 if (launcher != null) TextAction("Ignorar", {
                     if (!busy) run {

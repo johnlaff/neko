@@ -18,6 +18,7 @@ import {
   billMove,
   closesIn,
   days,
+  detailsLabel,
   latestPurchases,
   merchantName,
   money,
@@ -195,7 +196,17 @@ const contract = () => ({
         to: to as string | null,
       }),
     ]),
-    latestPurchases: [1, 3].map((n) => [n, latestPurchases(n)]),
+    latestPurchases: [
+      [1, "2026-10-02"],
+      [3, "2026-10-04"],
+      [2, null],
+    ].map(([n, to]) => [n, to, latestPurchases(n as number, to as string | null)]),
+    detailsLabel: [
+      [1, 0],
+      [2, 0],
+      [1, 1],
+      [0, 2],
+    ].map(([cells, bank]) => [cells, bank, detailsLabel(cells as number, bank as number)]),
     morePurchases: [
       [14, 3],
       [1, 3],

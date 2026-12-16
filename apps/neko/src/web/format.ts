@@ -112,9 +112,18 @@ export const purchasesText = (p: {
 export const morePurchases = (hidden: number, shown: number) =>
   shown > 0 ? `Mais ${count(hidden, "compra", "compras")}` : count(hidden, "compra", "compras");
 
-/** What opens the newest purchases when none add up to a bill's change: "As 3 últimas compras no banco". */
-export const latestPurchases = (n: number) =>
-  n === 1 ? "A última compra no banco" : `As ${n} últimas compras no banco`;
+/**
+ * What opens the newest purchases when none add up to a bill's change, with the newest day (it
+ * tells whether the bank is behind): "Últimas 3 compras no banco: até 4 out".
+ */
+export const latestPurchases = (n: number, to: string | null) => {
+  const head = n === 1 ? "Última compra no banco" : `Últimas ${n} compras no banco`;
+  return to === null ? head : `${head}: ${n === 1 ? "" : "até "}${shortDate(to)}`;
+};
+
+/** What a queue item's Detalhes holds: the bank's movements, or only the day's whole cell. */
+export const detailsLabel = (cells: number, bank: number) =>
+  bank > 0 ? "Detalhes" : cells === 1 ? "Total do dia" : "Totais na planilha";
 
 export { bankText };
 

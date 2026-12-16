@@ -107,8 +107,12 @@ describe("payback lines", () => {
         days,
         [lia],
       ).find((l) => l.label.includes("Entrada"));
-    expect(back(200000)).toMatchObject({ before: 53726, after: 200000, note: "igual à fatura" });
-    expect(back(150000)?.note).toBe("fatura menos o que já voltou");
+    expect(back(200000)).toMatchObject({
+      before: 53726,
+      after: 200000,
+      note: "agora igual à fatura",
+    });
+    expect(back(150000)?.note).toBe("agora a fatura menos o que já voltou");
   });
 });
 

@@ -178,7 +178,7 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   // Nothing on it adds up to the rise: its newest purchases wait behind a tap.
   await next.click();
   await expect(queue).toContainText(
-    "As compras do banco não fecham esse valor: confira no app do banco.",
+    "O total vem do banco, mas as compras não fecham: confira no app do banco.",
   );
   await expect(queue.getByText("Livraria")).toBeHidden();
   await queue.screenshot({ path: "test-results/fatura-sem-compras.png", animations: "disabled" });
@@ -189,7 +189,7 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   );
   // Her payback follows the whole bill, and says so.
   await expect(queue).toContainText("12/11 · Entrada · Cartão Verde");
-  await expect(queue).toContainText("Era R$ 537,26 · igual à fatura");
+  await expect(queue).toContainText("Era R$ 537,26 · agora igual à fatura");
   await choice.getByRole("button", { name: "Só a fatura" }).click();
   await expect(queue).not.toContainText("12/11 · Entrada · Cartão Verde");
   // A question about an account comes last, naming the account.
