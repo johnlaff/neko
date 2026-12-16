@@ -202,11 +202,16 @@ const contract = () => ({
       [2, null],
     ].map(([n, to]) => [n, to, latestPurchases(n as number, to as string | null)]),
     detailsLabel: [
-      [1, 0],
-      [2, 0],
-      [1, 1],
-      [0, 2],
-    ].map(([cells, bank]) => [cells, bank, detailsLabel(cells as number, bank as number)]),
+      [1, 0, "2026-11-12"],
+      [2, 0, "2026-11-12"],
+      [1, 1, "2026-11-12"],
+      [0, 2, null],
+    ].map(([cells, bank, day]) => [
+      cells,
+      bank,
+      day,
+      detailsLabel(cells as number, bank as number, day as string | null),
+    ]),
     morePurchases: [
       [14, 3],
       [1, 3],

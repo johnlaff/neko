@@ -46,8 +46,14 @@ export interface QueueLine {
   readonly after: Cents;
   /** How much an edited line goes up or down; null for new lines and the Economia. */
   readonly diff: Cents | null;
-  readonly cell: { readonly label: string; readonly before: Cents; readonly after: Cents } | null;
-  /** Why a card's payback moves, beside what it was: "agora igual à fatura". */
+  readonly cell: {
+    readonly label: string;
+    readonly before: Cents;
+    readonly after: Cents;
+    /** The cell's day, so a lone cell's toggle can say "Total de 12/11". */
+    readonly date: LocalDate;
+  } | null;
+  /** Why a card's payback moves, beside what it was: "reembolso igual à fatura". */
   readonly note?: string;
 }
 
@@ -232,6 +238,7 @@ export const draftLines = (
             label: `Total ${p.column === "diario" ? "do" : "da"} ${COLUMN[p.column]} em ${dayMonth(p.date)}`,
             before: cell.before,
             after: cents(cell.before + cell.delta),
+            date: p.date,
           }
         : null;
     shown.add(key);
@@ -251,8 +258,8 @@ export const draftLines = (
         ? {
             note:
               p.amount === bill.amount
-                ? "agora igual à fatura"
-                : "agora a fatura menos o que já voltou",
+                ? "reembolso igual à fatura"
+                : "reembolso: fatura menos o que já voltou",
           }
         : {}),
     };

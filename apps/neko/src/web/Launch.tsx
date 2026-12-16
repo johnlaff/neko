@@ -308,7 +308,7 @@ const BillGroup = ({ g, own }: { g: PurchasesView; own: boolean }) => {
         g.lines.length > 0 && (
           <>
             <p className="q-delta-sub">
-              O total vem do banco, mas as compras não fecham: confira no app do banco.
+              O total é o do banco; as compras não fecham com ele. Confira no app.
             </p>
             <details className="formula q-more">
               <summary>
@@ -852,7 +852,11 @@ const Row = ({
             onClick={() => setOpen(!open)}
           >
             <IconChevron />
-            {detailsLabel(details.cells.length, details.bank.length)}
+            {detailsLabel(
+              details.cells.length,
+              details.bank.length,
+              details.cells[0]?.date ?? null,
+            )}
           </button>
         )}
         <button

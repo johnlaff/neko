@@ -370,38 +370,42 @@
       [
         1,
         "2026-10-02",
-        "Última compra no banco: 2 out"
+        "Última compra: 2 out"
       ],
       [
         3,
         "2026-10-04",
-        "Últimas 3 compras no banco: até 4 out"
+        "Últimas 3 compras: até 4 out"
       ],
       [
         2,
         null,
-        "Últimas 2 compras no banco"
+        "Últimas 2 compras"
       ]
     ],
     "detailsLabel": [
       [
         1,
         0,
-        "Total do dia"
+        "2026-11-12",
+        "Total de 12/11"
       ],
       [
         2,
         0,
+        "2026-11-12",
         "Totais na planilha"
       ],
       [
         1,
         1,
+        "2026-11-12",
         "Detalhes"
       ],
       [
         0,
         2,
+        null,
         "Detalhes"
       ]
     ],

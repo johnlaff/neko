@@ -110,13 +110,19 @@ data class QueueLine(
     val change: String = "edit",
     /** How much an edited line goes up or down; null for new lines and the Economia. */
     val diff: Long? = null,
-    /** Why a card's payback moves, beside what it was: "agora igual à fatura". */
+    /** Why a card's payback moves, beside what it was: "reembolso igual à fatura". */
     val note: String? = null,
 )
 
 /** The whole cell around a changed line, when it holds more than that line. */
 @Serializable
-data class QueueCell(val label: String, val before: Long, val after: Long)
+data class QueueCell(
+    val label: String,
+    val before: Long,
+    val after: Long,
+    /** The cell's day, so a lone cell's toggle says "Total de 12/11". */
+    val date: String? = null,
+)
 
 /**
  * One way to launch an item. `draft` goes back to the Worker as is (only value, day and name may

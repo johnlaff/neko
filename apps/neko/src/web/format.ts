@@ -114,16 +114,23 @@ export const morePurchases = (hidden: number, shown: number) =>
 
 /**
  * What opens the newest purchases when none add up to a bill's change, with the newest day (it
- * tells whether the bank is behind): "Últimas 3 compras no banco: até 4 out".
+ * tells whether the bank is behind): "Últimas 3 compras: até 4 out".
  */
 export const latestPurchases = (n: number, to: string | null) => {
-  const head = n === 1 ? "Última compra no banco" : `Últimas ${n} compras no banco`;
+  const head = n === 1 ? "Última compra" : `Últimas ${n} compras`;
   return to === null ? head : `${head}: ${n === 1 ? "" : "até "}${shortDate(to)}`;
 };
 
-/** What a queue item's Detalhes holds: the bank's movements, or only the day's whole cell. */
-export const detailsLabel = (cells: number, bank: number) =>
-  bank > 0 ? "Detalhes" : cells === 1 ? "Total do dia" : "Totais na planilha";
+/**
+ * What a queue item's Detalhes holds: the bank's movements, or only the sheet's whole cells, a
+ * lone one named by its day ("Total de 12/11"), since a card item carries several dates.
+ */
+export const detailsLabel = (cells: number, bank: number, day: string | null) =>
+  bank > 0
+    ? "Detalhes"
+    : cells === 1 && day !== null
+      ? `Total de ${day.slice(8, 10)}/${day.slice(5, 7)}`
+      : "Totais na planilha";
 
 export { bankText };
 

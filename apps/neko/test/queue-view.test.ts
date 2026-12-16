@@ -68,7 +68,12 @@ describe("queue lines", () => {
         before: 31941,
         after: 40255,
         diff: 8314,
-        cell: { label: "Total da Saída em 12/11", before: 41941, after: 50255 },
+        cell: {
+          label: "Total da Saída em 12/11",
+          before: 41941,
+          after: 50255,
+          date: "2026-11-12",
+        },
       },
     ]);
   });
@@ -110,9 +115,9 @@ describe("payback lines", () => {
     expect(back(200000)).toMatchObject({
       before: 53726,
       after: 200000,
-      note: "agora igual à fatura",
+      note: "reembolso igual à fatura",
     });
-    expect(back(150000)?.note).toBe("agora a fatura menos o que já voltou");
+    expect(back(150000)?.note).toBe("reembolso: fatura menos o que já voltou");
   });
 });
 

@@ -115,15 +115,18 @@ com valores diferentes, valor negativo.
    - A linha de cada cartão vai ao total do banco em cada fatura futura, num item por cartão, com as
      parcelas até a última. Sobe sempre; baixa só com a fatura fechada ou por arredondamento (até
      R$ 0,10). No cartão de outra pessoa, o dono diz se o reembolso planejado acompanha, e a linha
-     do reembolso diz por quê ("Era R$ 537,26 · agora igual à fatura", ou "agora a fatura menos o
-     que já voltou"). O item
+     do reembolso diz por quê ("Era R$ 537,26 · reembolso igual à fatura", ou "reembolso: fatura
+     menos o que já voltou"). O item
      diz quanto a fatura subiu ou caiu ("Subiu R$ 639,90", "17 compras de 11 a 14 dez") e mostra
      as compras do banco que fazem essa diferença (`linesBehind`), as maiores primeiro, como um
      recibo: três à vista, o resto numa linha "Mais 14 compras" com a soma, e os centavos que o
      banco arredonda nas parcelas (até R$ 0,10) numa linha "Arredondamento do banco". Assim as
      linhas à vista sempre somam a diferença, mesmo com a lista fechada. Se nenhuma compra soma a
-     diferença, o item diz isso, manda conferir a fatura no app do banco e deixa as últimas compras
-     do banco atrás de um toque, para ninguém tentar somá-las.
+     diferença, o item diz que o total é o do banco e que as compras não fecham com ele, manda
+     conferir no app e deixa as últimas compras ("Últimas 3 compras: até 4 out") atrás de um toque,
+     para ninguém tentar somá-las. Embaixo, sem movimento do banco, o toque que abre a célula
+     inteira da planilha diz o dia dela ("Total de 12/11"), porque um item de cartão tem várias
+     datas.
    - Reembolso pago aos poucos: um Pix antes do vencimento, de quem já pagou o cartão de volta (ou
      de nome parecido com o do cartão), vem como "Reembolso adiantado": Entrada com o nome do
      cartão no dia do Pix, e o reembolso planejado da fatura seguinte baixa o mesmo tanto. A

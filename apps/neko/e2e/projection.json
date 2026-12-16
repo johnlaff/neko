@@ -11494,7 +11494,8 @@
                 "cell": {
                   "label": "Total do Diário em 03/10",
                   "before": 5638,
-                  "after": 9888
+                  "after": 9888,
+                  "date": "2026-10-03"
                 }
               }
             ]
@@ -11611,7 +11612,8 @@
                 "cell": {
                   "label": "Total da Saída em 12/11",
                   "before": 320026,
-                  "after": 362130
+                  "after": 362130,
+                  "date": "2026-11-12"
                 }
               }
             ]
@@ -11723,7 +11725,8 @@
                 "cell": {
                   "label": "Total da Saída em 12/11",
                   "before": 320026,
-                  "after": 483807
+                  "after": 483807,
+                  "date": "2026-11-12"
                 }
               },
               {
@@ -11733,7 +11736,7 @@
                 "after": 200000,
                 "diff": 146274,
                 "cell": null,
-                "note": "agora igual à fatura"
+                "note": "reembolso igual à fatura"
               }
             ]
           },
@@ -11760,7 +11763,8 @@
                 "cell": {
                   "label": "Total da Saída em 12/11",
                   "before": 320026,
-                  "after": 483807
+                  "after": 483807,
+                  "date": "2026-11-12"
                 }
               }
             ]
