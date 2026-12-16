@@ -123,10 +123,10 @@ export const latestPurchases = (n: number, to: string | null) => {
 
 /**
  * When the bank's purchases add up to nothing that explains a bill's change: the figure to check in
- * the bank's app before launching it.
+ * the bank's app, and what to do when it is not that.
  */
 export const unmatchedText = (due: string, bill: number) =>
-  `As compras do banco não somam essa diferença. Antes de lançar, confira no app do banco se a fatura de ${shortDate(due)} é ${money(bill)}.`;
+  `As compras do banco não somam essa diferença. Confira no app do banco se a fatura de ${shortDate(due)} é ${money(bill)}. Se não for, toque em Ignorar.`;
 
 /**
  * What a queue item's Detalhes holds: the bank's movements, or only the sheet's whole cells, each a

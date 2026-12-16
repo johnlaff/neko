@@ -190,7 +190,7 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   // Nothing on it adds up to the rise: its newest purchases wait behind a tap.
   await next.click();
   await expect(queue).toContainText(
-    "As compras do banco não somam essa diferença. Antes de lançar, confira no app do banco se a fatura de 12 nov é R$ 2.000,00.",
+    "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de 12 nov é R$ 2.000,00. Se não for, toque em Ignorar.",
   );
   await expect(queue.getByRole("button", { name: "Lançar o total do banco" })).toBeVisible();
   await expect(queue.getByText("Livraria")).toBeHidden();
@@ -930,6 +930,19 @@ test("with no answer to take next, the focus waits on the deck's title", async (
   await queue.getByRole("button", { name: "Ignorar" }).click();
   await expect(queue).toContainText("Faltam");
   await expect(title).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("a bank total to check never takes the focus by itself", async ({ page }) => {
+  const data = JSON.parse(projection);
+  // Cartão Azul adds up; Cartão Verde's purchases don't, so its total waits for a look first.
+  data.bank.queue = data.bank.queue.slice(3, 5);
+  const errors = await open(page, "/", JSON.stringify(data));
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  await queue.getByRole("button", { name: "Ignorar" }).click();
+  await expect(queue).toContainText("2 de 2");
+  await expect(queue.getByRole("button", { name: "Lançar o total do banco" })).toBeEnabled();
+  await expect(queue.getByRole("heading", { name: "Para lançar" })).toBeFocused();
   expect(errors).toEqual([]);
 });
 

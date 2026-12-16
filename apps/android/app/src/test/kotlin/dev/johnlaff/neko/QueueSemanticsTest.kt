@@ -13,6 +13,7 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.requestFocus
@@ -70,6 +71,17 @@ class QueueSemanticsTest {
         compose.setContent { NekoTheme { ParaLancar(view.copy(queue = launches.take(2), writing = false), Fakes.launcher) {} } }
         compose.onNodeWithText("Ignorar").performClick()
         compose.waitForIdle()
+        compose.onNode(isFocused()).assertTextEquals("Para lançar")
+    }
+
+    @Test fun aBankTotalToCheckNeverTakesTheFocus() {
+        // Cartão Azul adds up; Cartão Verde's purchases don't, so its total waits for a look first.
+        val bills = view.queue.orEmpty().filter { it.title.startsWith("Fatura Cartão") }
+        check(bills.map { it.title } == listOf("Fatura Cartão Azul", "Fatura Cartão Verde")) { bills.map { it.title }.toString() }
+        compose.setContent { NekoTheme { ParaLancar(view.copy(queue = bills), Fakes.launcher) {} } }
+        compose.onNodeWithText("Ignorar").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Lançar o total do banco").assertIsEnabled()
         compose.onNode(isFocused()).assertTextEquals("Para lançar")
     }
 

@@ -318,7 +318,17 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
                 val style = untrimmed(MaterialTheme.typography.bodySmall, 13, 19.5f)
                 val size = with(LocalDensity.current) { 14.6.sp.toDp() }
                 Icon(AlertIcon, contentDescription = null, tint = l.warn, modifier = Modifier.padding(top = with(LocalDensity.current) { 1.3.sp.toDp() }).size(size))
-                Text(Format.unmatchedText(g.due, g.bill), Modifier.weight(1f), color = l.text, style = style)
+                // The figure to check in bold, as the headline's (web strong()).
+                val text = Format.unmatchedText(g.due, g.bill)
+                val figure = money(g.bill)
+                val at = text.indexOf(figure)
+                Text(
+                    androidx.compose.ui.text.buildAnnotatedString {
+                        append(text)
+                        if (at >= 0) addStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold), at, at + figure.length)
+                    },
+                    Modifier.weight(1f), color = l.text, style = style,
+                )
             }
         }
         if (g.exact) {
@@ -781,8 +791,9 @@ private fun QueueRow(
     val name = Format.bankText(item.title)
     LaunchedEffect(item.key, focusFirst) {
         if (focusFirst) {
-            // A phone in touch mode keeps buttons out of focus: then the title takes it as well.
-            val took = (question || (canWrite && draft != null)) &&
+            // A phone in touch mode keeps buttons out of focus: then the title takes it as well, and
+            // so it does before a bank total to check, so a run of Enter never writes it (web data-check).
+            val took = (question || (canWrite && draft != null && !unsure)) &&
                 runCatching { first.requestFocus(FocusDirection.Enter) }.getOrDefault(false)
             if (!took) onNoAnswer()
             onFocused()

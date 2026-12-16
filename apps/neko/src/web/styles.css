@@ -4376,6 +4376,9 @@ details.bank-lines summary {
   font-size: 0.8125rem;
   color: var(--text);
 }
+.q-warn strong {
+  font-weight: 600;
+}
 .q-warn > svg {
   flex: none;
   width: 1.125em;

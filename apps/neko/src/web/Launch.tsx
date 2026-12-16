@@ -242,6 +242,20 @@ const Impact = ({ lines }: { lines: readonly QueueLine[] }) => {
 
 type Purchase = PurchasesView["lines"][number];
 
+/** `text` with `part` in bold: the figure a sentence asks to check stands out as the headline's. */
+const strong = (text: string, part: string) => {
+  const at = text.indexOf(part);
+  return at < 0 ? (
+    text
+  ) : (
+    <>
+      {text.slice(0, at)}
+      <strong>{part}</strong>
+      {text.slice(at + part.length)}
+    </>
+  );
+};
+
 /** `5 out ·` held together, so a wrapped line never starts with the dot or splits the day. */
 const lead = (day: string) => `${shortDate(day)} ·`.replaceAll(" ", "\u00a0");
 
@@ -331,7 +345,7 @@ const BillGroup = ({ g, own }: { g: PurchasesView; own: boolean }) => {
           <>
             <p className="q-warn">
               <IconAlert />
-              <span>{unmatchedText(g.due, g.bill)}</span>
+              <span>{strong(unmatchedText(g.due, g.bill), money(g.bill))}</span>
             </p>
             <details className="formula q-more">
               <summary>
@@ -847,6 +861,8 @@ const Row = ({
               <button
                 type="button"
                 className="q-go"
+                // A total to check first never takes the focus by itself (see onGone).
+                data-check={unsure || undefined}
                 disabled={!writing || !draft || (busy && !launch.isPending)}
                 aria-disabled={launch.isPending || undefined}
                 aria-busy={launch.isPending || undefined}
@@ -1208,10 +1224,11 @@ export const ParaLancar = ({
                 setAnswered((a) => new Map(a).set(k, queue));
               });
               // The next item's Lançar takes the focus, so a run of items goes tap by tap. With no
-              // answer to take (writing off, or the last item gone), the deck's title does.
+              // answer to take (writing off, the last item gone, or a bank total to check before
+              // it is written), the deck's title does: a run of Enter never writes an unchecked total.
               const at = deck.current;
               const next = at?.querySelector<HTMLButtonElement>(
-                ".queue .q-actions button:not(:disabled)",
+                ".queue .q-actions button:not(:disabled):not([data-check])",
               );
               (next ?? at?.querySelector<HTMLElement>("#h-queue"))?.focus();
             }}
