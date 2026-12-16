@@ -338,6 +338,17 @@ const BILL_PAYMENT_BACK =
 const AUTO_INVEST = /aplic(?:a[cç][aã]o)?\.?\s+aut/i;
 export const isAutoInvest = (description: string): boolean => AUTO_INVEST.test(description);
 
+/**
+ * Money put in or taken out of a Reserva or Cofrinho inside the account ("Dinheiro reservado
+ * Viagem", "Dinheiro retirado Cofrinho"): the account's balance counts what it keeps there
+ * (`reservedBalances`), so it is the owner's money staying put. The bank used to list each such
+ * move twice, both sides in the account; now it often lists only the side with the Cofrinho's
+ * name, so a lone line is still a move and never an Entrada or a Diário.
+ */
+const RESERVE_MOVE = /^dinheiro (reservado|retirado)\b/;
+export const isReserveMove = (description: string): boolean =>
+  RESERVE_MOVE.test(normalizeName(description));
+
 /** How far apart the bank's date and the sheet's day may be, as in Actual Budget's matching. */
 export const MATCH_DAYS = 7;
 
@@ -376,6 +387,7 @@ export const movedToday = (
         (m) =>
           !earlier.has(m) &&
           !isAutoInvest(m.description) &&
+          !isReserveMove(m.description) &&
           !(m.pending && m.amount < 0 && BILL_PAYMENT.test(m.description)) &&
           !(
             m.amount < 0 &&
@@ -510,11 +522,11 @@ export const matchMovements = (
     ].map((line) => ({ line, used: false })),
   );
   const transfers: { out: BankMovement; in: BankMovement }[] = [];
-  const moved = new Set<BankMovement>();
+  const moved = new Set<BankMovement>(movements.filter((m) => isReserveMove(m.description)));
   const own = new Set<string>();
   const outs = movements.filter((m) => m.amount < 0);
   for (const m of movements) {
-    if (m.amount <= 0 || m.account === undefined) continue;
+    if (m.amount <= 0 || m.account === undefined || moved.has(m)) continue;
     const other = outs.find(
       (o) =>
         !moved.has(o) &&
@@ -537,11 +549,12 @@ export const matchMovements = (
   }
   // Money taken out of a Cofrinho can come a little short: Mercado Pago lists what left it
   // ("Liberação de dinheiro") and, apart, the smaller sum that reached the account ("Dinheiro
-  // retirado Cofrinho X"). Both are one move inside the account; only what the bank kept is gone.
+  // retirado Cofrinho X", a move already). Both are one move inside the account; only what the
+  // bank kept is gone.
   const kept: BankMovement[] = [];
   for (const m of movements) {
     const pot = withdrawnFrom(m.description);
-    if (m.amount <= 0 || moved.has(m) || pot === null) continue;
+    if (m.amount <= 0 || pot === null) continue;
     const out = outs.find(
       (o) =>
         !moved.has(o) &&

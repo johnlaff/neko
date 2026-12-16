@@ -705,7 +705,8 @@ describe("Para lançar: the owner's own accounts", () => {
         },
       ],
     ]);
-    // Taken out whole, nothing is launched; a release far bigger than what arrived is no match.
+    // Taken out whole, nothing is launched; a release far bigger than what arrived is no match,
+    // and only the money taken out stays a move.
     expect(
       queue({
         movements: [
@@ -721,7 +722,25 @@ describe("Para lançar: the owner's own accounts", () => {
           mov("2026-10-15", 1500, "Dinheiro retirado Cofrinho Teste", { id: "b" }),
         ],
       }).map((i) => i.key),
-    ).toEqual(["mov:a", "mov:b"]);
+    ).toEqual(["mov:a"]);
+  });
+
+  it("a lone line in or out of a Cofrinho is a move too, now that the bank shows only one side", () => {
+    // The account's balance counts what is kept in its Cofrinhos, so taking money out to pay a
+    // bill or a Pix is no Entrada: only the payment itself reaches the sheet.
+    const items = queue({
+      movements: [
+        mov("2026-10-10", 148424, "Dinheiro retirado Cofrinho da Viagem", { id: "a" }),
+        mov("2026-10-10", -148424, "Pagamento de conta IMOBILIARIA EXEMPLO LTDA", { id: "b" }),
+        mov("2026-10-10", -13121, "Dinheiro reservado Cofrinho da Viagem", { id: "c" }),
+        mov("2026-10-11", 2000, "Dinheiro retirado Cofrinho Teste", { id: "d" }),
+        mov("2026-10-11", -2000, "Pix enviado Joana Outra Pessoa", { id: "e" }),
+      ],
+    });
+    expect(items.map((i) => [i.kind, i.bank.map((b) => b.description)])).toEqual([
+      ["diario", ["Pagamento de conta IMOBILIARIA EXEMPLO LTDA"]],
+      ["diario", ["Pix enviado Joana Outra Pessoa"]],
+    ]);
   });
 
   it("a Pix from oneself whose other side the bank has not shown yet is a move, not an Entrada", () => {
@@ -1048,6 +1067,47 @@ describe("Para lançar: someone paying a card back bit by bit", () => {
       ["Reembolso adiantado", "advance"],
       ["Entrada nova", "new"],
     ]);
+  });
+
+  it("takes her late Pix as the payback she still owes, not as next month's", () => {
+    // October's payback was planned on its due day and never came; she pays it after.
+    const days = plan({
+      "2026-10-12": {
+        saida: cell(50000, [item(50000, "Banco Lia")]),
+        entrada: cell(50000, [item(50000, "Banco Lia", null)]),
+      },
+      "2026-10-05": { entrada: cell(10000, [item(10000, "Banco Lia", null)]) },
+    });
+    const [i] = queue({
+      ledger: days,
+      movements: [fromGio("2026-10-05", 10000), fromGio("2026-10-15", 80000)],
+    });
+    expect(i?.options[0]).toEqual({
+      label: "Reembolso atrasado",
+      draft: {
+        type: "advance",
+        amount: 80000,
+        date: "2026-10-15",
+        description: "Banco Lia",
+        payback: { ...payback, date: "2026-10-12", amount: 50000 },
+      },
+    });
+  });
+
+  it("never takes the owner's own money for her payback", () => {
+    const days = plan({
+      "2026-10-12": {
+        saida: cell(50000, [item(50000, "Banco Lia")]),
+        entrada: cell(50000, [item(50000, "Banco Lia", null)]),
+      },
+    });
+    const [i] = queue({
+      ledger: days,
+      movements: [mov("2026-10-14", 51000, "Dinheiro retirado Cofrinho Mercado Livre")],
+    });
+    // Money out of the owner's Cofrinho is his own money staying in the account: no payback and
+    // no Entrada either.
+    expect(i).toBeUndefined();
   });
 
   it("leaves someone else's Pix, or one bigger than the payback ahead, as a plain Entrada", () => {

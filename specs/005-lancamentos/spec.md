@@ -118,7 +118,11 @@ com valores diferentes, valor negativo.
      de nome parecido com o do cartão), vem como "Reembolso adiantado": Entrada com o nome do
      cartão no dia do Pix, e o reembolso planejado da fatura seguinte baixa o mesmo tanto. A
      conferência do reembolso desconta o que chegou desde o vencimento anterior, e nada disso conta
-     como renda do dono.
+     como renda do dono. Se um reembolso dela de um vencimento passado (até 31 dias) ainda não
+     chegou, o Pix dela paga esse primeiro: vem como "Reembolso atrasado", Entrada no dia do Pix e
+     o reembolso atrasado baixa o mesmo tanto, em vez de mexer na fatura seguinte. Uma linha de
+     reembolso só é corrigida por dinheiro de quem paga (quem já pagou o cartão ou nome parecido),
+     nunca pelo dinheiro do próprio dono, como o que sai de um cofrinho.
    - Parte de outra pessoa (Faturas › De quem é): a parte marcada de uma compra num cartão do
      dono vira Entrada no dia em que cada fatura vence, de hoje em diante, como o método planeja o
      que vai ser pago de volta ("no dia previsto que você deve receber"): uma linha por loja e

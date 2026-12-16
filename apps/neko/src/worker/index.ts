@@ -41,10 +41,11 @@ import { entries, queue } from "./entries.ts";
 import type { AppEnv, Env } from "./env.ts";
 import { receiveEmail } from "./inbox.ts";
 import {
-  beginSignIn,
   downAllDay,
   downReminder,
+  keepSignIn,
   refreshBanks,
+  SIGN_IN_URL,
   signInReminder,
 } from "./meupluggy.ts";
 import {
@@ -534,14 +535,31 @@ app.post("/banks/refresh", async (c) => {
   });
 });
 
-/** Entrar no Meu Pluggy: starts a sign-in; the app opens the page this returns. */
-app.post("/banks/meu-pluggy", async (c) => {
+/** Entrar no Meu Pluggy: the page the Android app opens in a WebView for the owner to sign in. */
+app.post("/banks/meu-pluggy", (c) => c.json({ url: SIGN_IN_URL }));
+
+const MeuPluggySession = z.object({ cookie: z.string().min(1).max(16_000) });
+
+/**
+ * The cookies the app's WebView ended the sign-in with. Kept once the site says they sign
+ * someone in; then the banks are read at once, as after any sign-in.
+ */
+app.post("/banks/meu-pluggy/session", async (c) => {
+  const body = MeuPluggySession.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ ok: false }, 400);
   try {
-    return c.json({ url: await beginSignIn(c.env.DB, c.env, fetch) });
+    const ok = await keepSignIn(c.env.DB, c.env, fetch, body.data.cookie);
+    if (ok)
+      c.executionCtx.waitUntil(
+        Promise.all([clearNotices(c.env.DB, "meu-pluggy"), bankSync(c.env)]).catch((error) =>
+          Sentry.captureException(error),
+        ),
+      );
+    return c.json({ ok });
   } catch (error) {
     console.error("meu pluggy sign-in failed", error);
     Sentry.captureException(error);
-    return c.json({ error: "Não consegui abrir o Meu Pluggy. Tente mais tarde." }, 502);
+    return c.json({ ok: false }, 502);
   }
 });
 
@@ -1054,19 +1072,9 @@ site.route("/", app);
 
 export default Sentry.withSentry(sentry, {
   fetch: site.fetch,
-  /**
-   * fatura@ on the Neko domain: the bank's bill PDF, read like one sent from Faturas, and Meu
-   * Pluggy's sign-in link, after which the banks are refreshed at once.
-   */
-  async email(message, env, ctx) {
-    await receiveEmail(message, env, takeStatement, new Date(), {
-      signedIn: () =>
-        ctx.waitUntil(
-          Promise.all([clearNotices(env.DB, "meu-pluggy"), bankSync(env)]).catch((error) =>
-            Sentry.captureException(error),
-          ),
-        ),
-    });
+  /** fatura@ on the Neko domain: the bank's bill PDF, read like one sent from Faturas. */
+  async email(message, env) {
+    await receiveEmail(message, env, takeStatement, new Date());
   },
   /**
    * 08:00 in São Paulo: refresh the projection, record the day's point in the forecast history
