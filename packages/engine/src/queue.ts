@@ -28,7 +28,7 @@ import {
 import { isFreeDiario } from "./forecast.ts";
 import { type Column, forecastIn, type Ledger, type NoteItem } from "./ledger.ts";
 import { add, type Cents, cents, sub, ZERO } from "./money.ts";
-import { markOf, type OwnerMark, partOf, paybackPerson } from "./owners.ts";
+import { latePaybackName, markOf, type OwnerMark, partOf, paybackPerson } from "./owners.ts";
 
 /**
  * "Para lançar" (specs/005-lancamentos, Fase 2): what the bank showed and the sheet does not have
@@ -660,7 +660,9 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
                     type: "advance" as const,
                     amount: cents(m.amount),
                     date: m.date,
-                    description: back.description,
+                    // Late, it pays the bill behind: its own name keeps it out of what the next
+                    // bill counts as sent ahead.
+                    description: late ? latePaybackName(back.description) : back.description,
                     payback: ref(back),
                   },
                 })),

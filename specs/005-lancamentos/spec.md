@@ -46,8 +46,9 @@ planilha mudam exatamente o valor lançado, e nenhuma outra célula muda.
 - Pix e débito vão no Diário (decisão do dono, 2026-10-09), como o método ensina.
 - Transferência entre contas do próprio dono não é lançada: o método trata todas as contas correntes
   como um saldo só.
-- Pagamento de fatura na conta não é lançado (a fatura é conferida à parte), e o banco devolver esse
-  pagamento também não ("Ressarcimento - pagamento cartão", quando o débito automático tirou mais que
+- Pagamento de fatura na conta não é lançado (a fatura é conferida à parte), nem a provisão que o
+  banco lista no dia útil seguinte quando o vencimento cai no fim de semana ("PROVISAO GASTO CART
+  CRED", pendente até o débito), e o banco devolver esse pagamento também não ("Ressarcimento - pagamento cartão", quando o débito automático tirou mais que
   a fatura): não é uma Entrada. O estorno de uma compra no débito ("pagamento com cartão") continua
   vindo.
 
@@ -119,8 +120,11 @@ com valores diferentes, valor negativo.
      cartão no dia do Pix, e o reembolso planejado da fatura seguinte baixa o mesmo tanto. A
      conferência do reembolso desconta o que chegou desde o vencimento anterior, e nada disso conta
      como renda do dono. Se um reembolso dela de um vencimento passado (até 31 dias) ainda não
-     chegou, o Pix dela paga esse primeiro: vem como "Reembolso atrasado", Entrada no dia do Pix e
-     o reembolso atrasado baixa o mesmo tanto, em vez de mexer na fatura seguinte. Uma linha de
+     chegou, o Pix dela paga esse primeiro: vem como "Reembolso atrasado", Entrada no dia do Pix com
+     o nome do reembolso e a palavra "atrasado" ("Cartão Lia atrasado"), e o reembolso atrasado
+     baixa o mesmo tanto, em vez de mexer na fatura seguinte. Com esse nome a conferência do
+     reembolso da fatura seguinte não conta esse dinheiro como adiantado (só uma Entrada com o nome
+     exato do cartão conta), e ele também não conta como renda do dono. Uma linha de
      reembolso só é corrigida por dinheiro de quem paga (quem já pagou o cartão ou nome parecido),
      nunca pelo dinheiro do próprio dono, como o que sai de um cofrinho.
    - Parte de outra pessoa (Faturas › De quem é): a parte marcada de uma compra num cartão do
@@ -147,9 +151,8 @@ com valores diferentes, valor negativo.
      pode ser lançada como Entrada ou Saída, menos quando é só o banco atrasado: linhas planejadas
      dos últimos dias que ainda não se moveram e somam a diferença (um Pix do dono para si mesmo
      no valor das faturas não as paga: só leva o dinheiro à conta que o banco debita no dia útil
-     seguinte), ou linhas planejadas de hoje
-     que o banco ainda não listou, do lado da diferença (Saídas se o banco tem menos, Entradas se
-     tem mais). Um banco pode tirar um pagamento do saldo antes de listá-lo (o Mercado Pago lista
+     seguinte), ou linhas planejadas de hoje que o banco ainda não listou, do lado da diferença
+     (Saídas se o banco tem menos, Entradas se tem mais). Um banco pode tirar um pagamento do saldo antes de listá-lo (o Mercado Pago lista
      com atraso), e aí o Saldo de ontem não se separa do que saiu hoje. Nesses casos Para lançar
      diz "Tudo lançado" e "Aluguel (R$ 1.350,00, 10 nov) ainda não aparece no banco.", sem botão;
      no dia seguinte a conta confere de novo. Um débito pendente conta como já saído do saldo,

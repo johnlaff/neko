@@ -1088,9 +1088,23 @@ describe("Para lançar: someone paying a card back bit by bit", () => {
         type: "advance",
         amount: 80000,
         date: "2026-10-15",
-        description: "Banco Lia",
+        description: "Banco Lia atrasado",
         payback: { ...payback, date: "2026-10-12", amount: 50000 },
       },
+    });
+  });
+
+  it("does not take a late payback as sent ahead: the next payback stays the whole bill", () => {
+    // October's payback came late on the 15th and went in under its own name; November's is next.
+    const paid = plan({
+      "2026-10-12": { saida: cell(50000, [item(50000, "Banco Lia")]) },
+      "2026-10-15": { entrada: cell(80000, [item(80000, "Banco Lia atrasado", null)]) },
+    });
+    expect(queue({ ledger: paid, lines: [cardLine(200000)] })).toEqual([]);
+    const [grew] = queue({ ledger: paid, lines: [cardLine(210000)] });
+    expect(grew?.options[0]?.draft).toMatchObject({
+      bills: [{ was: 200000, amount: 210000 }],
+      also: [{ line: { amount: 200000 }, amount: 210000 }],
     });
   });
 

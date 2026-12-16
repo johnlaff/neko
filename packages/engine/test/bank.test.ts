@@ -532,6 +532,15 @@ describe("what moved today, before comparing with yesterday's Saldo", () => {
     ).toBe(0);
   });
 
+  it("leaves out the bill the bank sets aside on the next working day", () => {
+    // Bill due on a Saturday: on Monday the bank lists the automatic debit as a pending provision.
+    const provision = {
+      ...m("2026-10-15", -499035, "PROVISAO GASTO CART CRED - DOCTO: 1"),
+      pending: true,
+    };
+    expect(movedToday(days, today, [provision])).toBe(0);
+  });
+
   it("leaves out a card bill the bank only scheduled for today", () => {
     // Due today: the bank lists the automatic debit as pending before it takes the money.
     const due = ledger("2026-10-01", 20, 0, {

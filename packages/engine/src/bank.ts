@@ -319,7 +319,7 @@ export const originKey = (description: string): string =>
 export const TRANSFER_DAYS = 2;
 
 /** Paying a card bill from the account: the bills are checked on their own. */
-const BILL_PAYMENT = /gastos cart[aã]o|pagamento (de )?fatura|pagto\.? fatura/i;
+const BILL_PAYMENT = /gastos? cart(?:[aã]o)?\b|pagamento (de )?fatura|pagto\.? fatura/i;
 export const isBillPayment = (description: string): boolean => BILL_PAYMENT.test(description);
 
 /**
