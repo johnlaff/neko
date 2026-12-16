@@ -226,7 +226,17 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   await expect(queue.getByRole("button", { name: "Guarda", exact: true })).toBeVisible();
   await queue.screenshot({ path: "test-results/para-lancar.png" });
   await queue.getByRole("button", { name: "Anterior" }).click();
+  // Hoje is read again after the launch, now without the launched item.
+  const after = JSON.parse(projection);
+  after.bank.queue = after.bank.queue.filter(
+    (i: { title: string }) => i.title !== "Fatura Cartão Verde",
+  );
+  await page.route("**/api/projection", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify(after) }),
+  );
+  const read = page.waitForResponse("**/api/projection");
   await queue.getByRole("button", { name: "Lançar" }).click();
+  await read;
   await expect(page.getByRole("status").filter({ hasText: "Lançado na planilha" })).toBeVisible();
   // The next one takes its place, and the count keeps its place in the whole queue.
   await expect(queue.getByRole("button", { name: "Guarda", exact: true })).toBeVisible();

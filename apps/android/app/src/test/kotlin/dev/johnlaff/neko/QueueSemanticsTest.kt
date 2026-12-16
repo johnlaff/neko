@@ -12,6 +12,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalView
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.data.json
 import dev.johnlaff.neko.ui.NekoTheme
@@ -67,5 +74,40 @@ class QueueSemanticsTest {
         compose.onNodeWithText("Ignorar").performClick()
         compose.waitForIdle()
         compose.onNode(isFocused()).assertTextEquals("Para lançar")
+    }
+
+    @Test fun onAPhoneInTouchModeTheTitleTakesTheFocus() {
+        // A finger keeps buttons out of focus, so the next Lançar can't take it (TalkBack runs here too).
+        lateinit var input: InputModeManager
+        lateinit var host: android.view.View
+        compose.setContent {
+            input = LocalInputModeManager.current
+            host = LocalView.current
+            NekoTheme { ParaLancar(view.copy(queue = launches.take(2)), Fakes.launcher) {} }
+        }
+        // As the first touch on a phone does: the window enters touch mode (Robolectric starts in keyboard mode).
+        compose.runOnIdle {
+            val root = host.rootView.parent
+            root.javaClass.getDeclaredMethod("ensureTouchModeLocally", Boolean::class.javaPrimitiveType)
+                .apply { isAccessible = true }.invoke(root, true)
+        }
+        compose.runOnIdle { check(input.inputMode == InputMode.Touch) { "not in touch mode: ${input.inputMode}" } }
+        compose.onNodeWithText("Ignorar").performClick()
+        compose.waitForIdle()
+        compose.onNode(isFocused()).assertTextEquals("Para lançar")
+    }
+
+    @Test fun theCountKeepsItsPlaceWhenHojeIsReadAgain() {
+        val queue = launches.take(3)
+        var shown by mutableStateOf(view.copy(queue = queue))
+        compose.setContent { NekoTheme { ParaLancar(shown, Fakes.launcher) {} } }
+        compose.onNodeWithText("1 de 3").assertExists()
+        compose.onNodeWithText("Ignorar").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("2 de 3").assertExists()
+        // The next read no longer lists the item set aside.
+        shown = view.copy(queue = queue.drop(1))
+        compose.waitForIdle()
+        compose.onNodeWithText("2 de 3").assertExists()
     }
 }

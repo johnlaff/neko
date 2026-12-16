@@ -179,6 +179,10 @@ com valores diferentes, valor negativo.
    (`placeDraft`), mostra a prévia e grava (`/api/entries`, um por vez, trava no D1), com Desfazer
    e o interruptor em Ajustes. Lançar à mão no botão Lançar da tela Hoje. O aviso da noite (na hora
    escolhida em Ajustes, 21h por padrão) abre o Neko em Para lançar.
+   - Um item por vez ("5 de 6"): o que foi respondido nesta visita continua na conta, mesmo quando
+     Hoje lê de novo sem ele, e só volta se uma leitura o trouxer de novo (Desfazer). Respondido, o
+     foco vai para a primeira resposta do próximo item, ou para o título Para lançar quando não há
+     resposta para tocar (Lançar desligado, celular em modo toque, ou fila no fim).
    - Aba Economia: guardar soma e resgatar subtrai na célula Economia do mês, do jeito do método
      (`=500+500-300`), no mesmo envio da linha em `Reserva:` (`withEconomia`). Ou as duas gravam,
      ou nenhuma. O gravador acha o mês pelo bloco do ano na linha 4 (`ano | Entradas | Economia`)

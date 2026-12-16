@@ -1014,13 +1014,14 @@ export const ParaLancar = ({
 }) => {
   const queue = bank.queue;
   useCheckDay(allLaunched(queue, bank.saldo) && !counted, bank);
-  // Hidden until the next read of the queue, which leaves out what was launched and brings back
-  // what was undone.
-  const [hidden, setHidden] = useState<{ of: unknown; keys: ReadonlySet<string> }>({
-    of: queue,
-    keys: new Set(),
-  });
-  const gone = hidden.of === queue ? hidden.keys : new Set<string>();
+  // What this visit answered, each with the read of the queue it was answered on. It stays out
+  // of that read; a later read leaves it out by itself, or lists it again after Desfazer and it is
+  // back. Answered items count as done, so "5 de 6" never moves when Hoje is read again.
+  const [answered, setAnswered] = useState<ReadonlyMap<string, unknown>>(new Map());
+  const listed = new Set((queue ?? []).map((i) => i.key));
+  const gone = new Set(
+    [...answered].filter(([k, of]) => of === queue || !listed.has(k)).map(([k]) => k),
+  );
   const [at, setAt] = useState(0);
   const [back, setBack] = useState(false);
   // Each item's picked option ("Só a fatura"), so a peek at the next item never undoes it.
@@ -1048,7 +1049,8 @@ export const ParaLancar = ({
   if (!queue) return null;
   const items = queue.filter((i) => !gone.has(i.key));
   const stalled = bank.stalled ?? [];
-  if (items.length === 0 && !bank.saldo && stalled.length === 0) return null;
+  // Only a read with nothing in it hides the deck: the last item going keeps it, and the focus.
+  if (queue.length === 0 && !bank.saldo && stalled.length === 0) return null;
   const index = Math.min(at, Math.max(items.length - 1, 0));
   const item = items[index];
   const total = items.length + gone.size;
@@ -1146,7 +1148,7 @@ export const ParaLancar = ({
             onChoice={(c) => setChoices({ ...choices, [item.key]: c })}
             onGone={(k) => {
               setBack(false);
-              setHidden({ of: queue, keys: new Set(gone).add(k) });
+              setAnswered((a) => new Map(a).set(k, queue));
               // The next item's Lançar takes the focus, so a run of items goes tap by tap. With no
               // answer to take (writing off, or the last item gone), the deck's title does.
               requestAnimationFrame(() => {

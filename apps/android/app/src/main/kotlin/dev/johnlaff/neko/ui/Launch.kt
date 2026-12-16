@@ -83,11 +83,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -757,7 +764,10 @@ private fun QueueRow(
     val isCard = draft?.get("type")?.jsonPrimitive?.content == "card"
     LaunchedEffect(item.key, focusFirst) {
         if (focusFirst) {
-            if (question || (canWrite && draft != null)) runCatching { first.requestFocus() } else onNoAnswer()
+            // A phone in touch mode keeps buttons out of focus: then the title takes it as well.
+            val took = (question || (canWrite && draft != null)) &&
+                runCatching { first.requestFocus(FocusDirection.Enter) }.getOrDefault(false)
+            if (!took) onNoAnswer()
             onFocused()
         }
     }
@@ -837,7 +847,7 @@ private fun QueueRow(
                         it.ignore(item.key)
                         onLaunched("$IGNORED${item.key}")
                     }
-                }, l.muted, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium))
+                }, l.muted, enabled = !busy, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium))
             }
             if (hasDetails) Reveal(details) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1033,14 +1043,21 @@ fun ParaLancar(
         }
     }
     val saldo = v.saldo
-    // Gone until the next read of Hoje, which leaves out what was done and brings back what was undone.
-    var gone by remember(items) { mutableStateOf(emptySet<String>()) }
+    // What this visit answered, each with the read of Hoje it was answered on (web answered). It
+    // stays out of that read; a later read leaves it out by itself, or lists it again after Desfazer
+    // and it is back. Answered items count as done, so "5 de 6" never moves when Hoje is read again.
+    val read = remember(items) { Any() }
+    var answered by remember { mutableStateOf(emptyMap<String, Any>()) }
+    val gone = answered.filter { (k, of) -> of === read || items.none { it.key == k } }.keys
     var focusNext by remember { mutableStateOf(false) }
     val left = items.filter { it.key !in gone }
     // The title takes the focus only when parked there, like the site's h2 with tabIndex -1: with
     // no answer to move to, it waits on the deck instead of dropping out of it.
     val head = remember { FocusRequester() }
     var parked by remember { mutableStateOf(false) }
+    var headFocused by remember { mutableStateOf(false) }
+    // A ring as the site's :focus-visible, only for a keyboard: a finger or TalkBack shows its own.
+    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     fun park() {
         parked = true
         runCatching { head.requestFocus() }
@@ -1079,9 +1096,21 @@ fun ParaLancar(
             PanelHead(
                 "Para lançar",
                 titleModifier = Modifier
+                    .drawBehind {
+                        if (headFocused && keyboard) {
+                            val out = 3.dp.toPx()
+                            drawRoundRect(
+                                l.accent, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out),
+                                CornerRadius(10.dp.toPx()), style = Stroke(2.dp.toPx()),
+                            )
+                        }
+                    }
                     .focusProperties { canFocus = parked }
                     .focusRequester(head)
-                    .onFocusChanged { if (!it.isFocused) parked = false }
+                    .onFocusChanged {
+                        headFocused = it.isFocused
+                        if (!it.isFocused) parked = false
+                    }
                     .focusable(),
             ) {
                 // The arrows' 48dp targets reach past the title's line and the panel's edge, as the
@@ -1127,10 +1156,11 @@ fun ParaLancar(
             ) { shown ->
                 QueueRow(
                     shown, v, launcher, onLaunched, choices[shown.key] ?: 0, { choices = choices + (shown.key to it) },
-                    focusFirst = focusNext, onFocused = { focusNext = false }, onNoAnswer = ::park,
+                    // Only the item coming in: the one leaving still has its Lançar enabled.
+                    focusFirst = focusNext && shown.key == item.key, onFocused = { focusNext = false }, onNoAnswer = ::park,
                 ) {
                     back = false
-                    gone = gone + shown.key
+                    answered = answered + (shown.key to read)
                     // The next item's first answer takes the focus, so a run of items goes tap by tap.
                     focusNext = true
                 }
