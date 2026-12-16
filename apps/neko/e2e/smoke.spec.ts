@@ -207,6 +207,15 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   // A question about an account comes last, naming the account.
   await next.click();
   await expect(queue).toContainText("6 de 6");
+  // The choice holds after a peek at the next item.
+  await queue.getByRole("button", { name: "Anterior" }).click();
+  await expect(choice.getByRole("button", { name: "Só a fatura" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(queue).not.toContainText("12/11 · Entrada · Cartão Verde");
+  await next.click();
+  await expect(queue).toContainText("6 de 6");
   await expect(queue.getByRole("listitem").last()).toContainText("Conta Banco Verde");
   await expect(queue.getByRole("button", { name: "Guarda", exact: true })).toBeVisible();
   await queue.screenshot({ path: "test-results/para-lancar.png" });

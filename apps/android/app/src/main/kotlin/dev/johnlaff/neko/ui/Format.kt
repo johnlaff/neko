@@ -95,7 +95,7 @@ object Format {
     /** What opens the newest purchases when none add up, with the newest day (web/format.ts latestPurchases). */
     fun latestPurchases(n: Int, to: String?): String {
         val head = count(n, "compra recente", "compras recentes")
-        return if (to == null) head else "$head: ${if (n == 1) "" else "até "}${shortDate(to)}"
+        return if (to == null) head else "$head, ${if (n == 1) "em" else "até"} ${shortDate(to)}"
     }
 
     /** What a queue item's Detalhes holds, the sheet's cells named by their distinct days (web/format.ts detailsLabel). */

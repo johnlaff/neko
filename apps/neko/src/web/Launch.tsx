@@ -701,15 +701,19 @@ const Row = ({
   item,
   writing,
   today,
+  choice,
+  onChoice,
   onGone,
 }: {
   item: QueueItemView;
   writing: boolean;
   today: LocalDate;
+  /** The picked option, kept by the deck so paging away and back never resets it. */
+  choice: number;
+  onChoice: (choice: number) => void;
   onGone: (key: string) => void;
 }) => {
   const id = useId();
-  const [choice, setChoice] = useState(0);
   const [adjusting, setAdjusting] = useState(false);
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -770,7 +774,7 @@ const Row = ({
                 type="button"
                 aria-pressed={choice === i}
                 disabled={busy}
-                onClick={() => setChoice(i)}
+                onClick={() => onChoice(i)}
               >
                 {o.label}
               </button>
@@ -1017,6 +1021,8 @@ export const ParaLancar = ({
   const gone = hidden.of === queue ? hidden.keys : new Set<string>();
   const [at, setAt] = useState(0);
   const [back, setBack] = useState(false);
+  // Each item's picked option ("Só a fatura"), so a peek at the next item never undoes it.
+  const [choices, setChoices] = useState<Readonly<Record<string, number>>>({});
   const deck = useRef<HTMLElement>(null);
   // A finger's sideways swipe pages the deck, as on Android (64px, mostly sideways). The tap a
   // swipe can end in is dropped, so a swipe across Lançar never writes.
@@ -1128,6 +1134,8 @@ export const ParaLancar = ({
             item={item}
             writing={writing}
             today={today}
+            choice={choices[item.key] ?? 0}
+            onChoice={(c) => setChoices({ ...choices, [item.key]: c })}
             onGone={(k) => {
               setBack(false);
               setHidden({ of: queue, keys: new Set(gone).add(k) });

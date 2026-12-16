@@ -114,11 +114,11 @@ export const morePurchases = (hidden: number, shown: number) =>
 
 /**
  * What opens the newest purchases when none add up to a bill's change: a list, with the newest
- * day (it tells whether the bank is behind): "3 compras recentes: até 4 out".
+ * day (it tells whether the bank is behind): "3 compras recentes, até 4 out".
  */
 export const latestPurchases = (n: number, to: string | null) => {
   const head = count(n, "compra recente", "compras recentes");
-  return to === null ? head : `${head}: ${n === 1 ? "" : "até "}${shortDate(to)}`;
+  return to === null ? head : `${head}, ${n === 1 ? "em" : "até"} ${shortDate(to)}`;
 };
 
 /**

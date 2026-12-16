@@ -719,10 +719,18 @@ private fun Segments(labels: List<String>, picked: Int, enabled: Boolean, onPick
 }
 
 @Composable
-private fun QueueRow(item: QueueItem, v: TodayView, launcher: Launcher?, onLaunched: (String) -> Unit, onGone: () -> Unit) {
+private fun QueueRow(
+    item: QueueItem,
+    v: TodayView,
+    launcher: Launcher?,
+    onLaunched: (String) -> Unit,
+    /** The picked option, kept by the deck so paging away and back never resets it (web Row). */
+    choice: Int,
+    onChoice: (Int) -> Unit,
+    onGone: () -> Unit,
+) {
     val l = LocalLedger.current
     val scope = rememberCoroutineScope()
-    var choice by rememberSaveable(item.key) { mutableStateOf(0) }
     var adjusting by rememberSaveable(item.key) { mutableStateOf(false) }
     var details by rememberSaveable(item.key) { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -764,7 +772,7 @@ private fun QueueRow(item: QueueItem, v: TodayView, launcher: Launcher?, onLaunc
             // Its name above the track, as "Na planilha" names the box under it (web .q-choice-head).
             Text("O que lançar", Modifier.clearAndSetSemantics {}, color = l.muted, style = MaterialTheme.typography.labelMedium)
             Box(Modifier.semantics { contentDescription = "O que lançar" }) {
-                Segments(item.options.map { it.label }, choice, enabled = !busy) { choice = it }
+                Segments(item.options.map { it.label }, choice, enabled = !busy, onPick = onChoice)
             }
         }
         if (lines.isNotEmpty()) Box(dim) { Impact(lines, "${item.key}|$choice") }
@@ -997,6 +1005,8 @@ fun ParaLancar(
 ) {
     val l = LocalLedger.current
     val items = v.queue ?: return
+    // Each item's picked option ("Só a fatura"), so a peek at the next item never undoes it (web choices).
+    var choices by rememberSaveable { mutableStateOf(emptyMap<String, Int>()) }
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(bring) {
         if (bring) {
@@ -1075,7 +1085,7 @@ fun ParaLancar(
                 },
                 label = "deck",
             ) { shown ->
-                QueueRow(shown, v, launcher, onLaunched) {
+                QueueRow(shown, v, launcher, onLaunched, choices[shown.key] ?: 0, { choices = choices + (shown.key to it) }) {
                     back = false
                     gone = gone + shown.key
                 }
