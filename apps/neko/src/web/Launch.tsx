@@ -766,18 +766,20 @@ const Row = ({
           <p className="q-choice-head" aria-hidden="true">
             O que lançar
           </p>
+          {/* One pick of a few, native radios as Android's radio group: ← and → move the pick. */}
           <fieldset className="q-choice">
             <legend className="sr-only">O que lançar</legend>
             {item.options.map((o, i) => (
-              <button
-                key={o.label}
-                type="button"
-                aria-pressed={choice === i}
-                disabled={busy}
-                onClick={() => onChoice(i)}
-              >
+              <label key={o.label}>
+                <input
+                  type="radio"
+                  name={`${id}-choice`}
+                  checked={choice === i}
+                  disabled={busy}
+                  onChange={() => onChoice(i)}
+                />
                 {o.label}
-              </button>
+              </label>
             ))}
           </fieldset>
         </>

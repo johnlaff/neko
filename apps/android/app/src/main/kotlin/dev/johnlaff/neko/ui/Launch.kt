@@ -293,7 +293,7 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
                     append("${Format.billMove(g.change)} ")
                     withStyle(androidx.compose.ui.text.SpanStyle(color = l.text, fontWeight = FontWeight.SemiBold)) { append(moved) }
                 },
-                color = l.muted, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 25.sp),
+                color = l.muted, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Normal),
             )
             else Text("Fatura de ${shortDate(g.due)} · ${Format.billMove(g.change)} $moved", color = l.muted, style = MaterialTheme.typography.labelMedium)
             val made = if (g.exact && g.lines.size > 1) Format.purchasesText(g.buys, g.refunds, g.from, g.to) else ""

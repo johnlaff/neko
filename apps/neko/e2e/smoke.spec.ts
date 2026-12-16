@@ -195,24 +195,23 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   await expect(queue.getByText("Livraria")).toBeHidden();
   await queue.screenshot({ path: "test-results/fatura-sem-compras.png", animations: "disabled" });
   const choice = queue.getByRole("group", { name: "O que lançar" });
-  await expect(choice.getByRole("button", { name: "Fatura e reembolso" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(choice.getByRole("radio", { name: "Fatura e reembolso" })).toBeChecked();
   // Her payback follows the whole bill, and says so.
   await expect(queue).toContainText("12/11 · Entrada · Cartão Verde");
   await expect(queue).toContainText("Era R$ 537,26+R$ 1.462,74Reembolso igual à fatura");
-  await choice.getByRole("button", { name: "Só a fatura" }).click();
+  // ← and → move the pick inside the choice, not the deck.
+  await choice.getByRole("radio", { name: "Fatura e reembolso" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(choice.getByRole("radio", { name: "Só a fatura" })).toBeChecked();
+  await expect(choice.getByRole("radio", { name: "Só a fatura" })).toBeFocused();
+  await expect(queue).toContainText("5 de 6");
   await expect(queue).not.toContainText("12/11 · Entrada · Cartão Verde");
   // A question about an account comes last, naming the account.
   await next.click();
   await expect(queue).toContainText("6 de 6");
   // The choice holds after a peek at the next item.
   await queue.getByRole("button", { name: "Anterior" }).click();
-  await expect(choice.getByRole("button", { name: "Só a fatura" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(choice.getByRole("radio", { name: "Só a fatura" })).toBeChecked();
   await expect(queue).not.toContainText("12/11 · Entrada · Cartão Verde");
   await next.click();
   await expect(queue).toContainText("6 de 6");
