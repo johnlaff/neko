@@ -140,8 +140,10 @@ com valores diferentes, valor negativo.
      ignorados" e sai com o Desfazer. Repetir o mesmo envio devolve o resultado guardado.
      Com o campo aberto, o recibo da fatura, as linhas da planilha, "Ver o dia" e Ignorar saem da
      tela, para nada contradizer o valor digitado; o botão diz o valor lido ("Lançar R$ 1.950,00",
-     na mesma fileira do Cancelar) e o Concluído do teclado lança. O valor aceita "1.950,00",
-     "1950" e "42.50" (um ponto com um ou dois dígitos no fim é decimal, `toCents`).
+     na mesma fileira do Cancelar); no Android, o Concluído do teclado guarda o teclado e leva ao
+     Lançar, que é quem grava. O valor aceita "1.950,00", "1950" e "42.50" (um ponto com um ou dois
+     dígitos no fim é decimal); "42.50." ou "1.950.5" não são valor (`toCents`), para uma marca a
+     mais nunca virar cem vezes o valor.
    - Embaixo, sem movimento do banco, o toque que abre as células inteiras da planilha diz "Ver o
      dia na planilha" (ou "Ver os 2 dias na planilha"); as datas curtas vêm como "12 nov". O aviso
      de Desfazer diz o que foi feito e quanto ("Lançado: Fatura Cartão Azul, R$ 3.259,11",

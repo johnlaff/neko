@@ -762,7 +762,9 @@ const OtherValue = ({
   const id = useId();
   const [typed, setTyped] = useState("");
   const launch = useLaunch();
-  useEffect(() => onPending(launch.isPending), [launch.isPending, onPending]);
+  // Written stays pending while the item slides away, so a second Enter never sends it again.
+  const pending = launch.isPending || launch.isSuccess;
+  useEffect(() => onPending(pending), [pending, onPending]);
   const amount = toCents(typed);
   const ok = amount !== null && amount > 0;
   const payback = draft.also?.some((a) => a.line.date === adjust.due) ?? false;
@@ -772,7 +774,7 @@ const OtherValue = ({
       aria-label={`Outro valor da fatura de ${shortDate(adjust.due)}`}
       onSubmit={(e) => {
         e.preventDefault();
-        if (!ok || amount === null || launch.isPending) return;
+        if (!ok || amount === null || pending) return;
         launch.mutate(
           {
             draft,
@@ -798,7 +800,7 @@ const OtherValue = ({
           placeholder="0,00"
           aria-describedby={`${id}-h`}
           enterKeyHint="done"
-          readOnly={launch.isPending}
+          readOnly={pending}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
         />
@@ -820,14 +822,14 @@ const OtherValue = ({
         <button
           type="submit"
           className="q-go"
-          disabled={!ok && !launch.isPending}
-          aria-disabled={launch.isPending || undefined}
-          aria-busy={launch.isPending || undefined}
+          disabled={!ok && !pending}
+          aria-disabled={pending || undefined}
+          aria-busy={pending || undefined}
         >
-          {launch.isPending && <span className="q-spinner" aria-hidden="true" />}
-          {launch.isPending ? "Lançando…" : ok ? `Lançar ${money(amount)}` : "Lançar"}
+          {pending && <span className="q-spinner" aria-hidden="true" />}
+          {pending ? "Lançando…" : ok ? `Lançar ${money(amount)}` : "Lançar"}
         </button>
-        <button type="button" className="ghost" disabled={launch.isPending} onClick={onClose}>
+        <button type="button" className="ghost" disabled={pending} onClick={onClose}>
           Cancelar
         </button>
       </div>
@@ -1383,9 +1385,11 @@ export const ParaLancar = ({
             {/* biome-ignore lint/a11y/noStaticElementInteractions: Escape and ↑ ↓ for the list inside */}
             <span
               className="q-jump"
-              // Tab out of the list closes it, as a tap outside does.
+              // Tab out of the list closes it, as a tap outside does. A click leaves no next focus in
+              // Safari: that one is the tap's to handle, or the pick inside would close the list first.
               onBlur={(e) => {
-                if (jumping && !e.currentTarget.contains(e.relatedTarget)) setJumping(false);
+                const to = e.relatedTarget;
+                if (jumping && to && !e.currentTarget.contains(to)) setJumping(false);
               }}
               onKeyDown={(e) => {
                 if (!jumping) return;

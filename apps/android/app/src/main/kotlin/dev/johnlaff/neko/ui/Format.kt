@@ -178,15 +178,18 @@ object Format {
 
     fun capitalize(s: String): String = s.replaceFirstChar { it.uppercase() }
 
+    /** Digits with dots every three, or none, then a comma and its cents: `1.234,56`, `1234`, `12,`. */
+    private val MONEY = Regex("""(?:\d{1,3}(?:\.\d{3})+|\d*)(?:,\d*)?""")
+
     /** What was typed in a money field, `1.234,56`, as cents; null when empty or not a value. */
     fun toCents(s: String): Long? {
         val raw = s.trim()
-        // "42,50" and "2.000" as written here; with no comma, a final ".5" or ".50" is the cents
-        // ("42.50" from a keypad with only a dot), never a thousands mark (web/format.ts toCents).
-        val t = if (',' !in raw && Regex("""\.\d{1,2}$""").containsMatchIn(raw))
-            raw.replace(Regex("""\.(?=.*\.)"""), "")
-        else raw.replace(".", "").replace(",", ".")
-        if (t.isEmpty()) return null
+        // "42,50", "1.950,00" and "2.000" as written here; with no comma, a final ".5" or ".50" is
+        // the cents ("42.50" from a keypad with only a dot). Anything else ("42.50.", "1.950.5") is no
+        // value, so a stray mark never turns into 100 times the amount (web/format.ts toCents).
+        val dot = Regex("""\d*\.\d{1,2}""").matches(raw)
+        if (raw.none { it.isDigit() } || !(dot || MONEY.matches(raw))) return null
+        val t = if (dot) raw else raw.replace(".", "").replace(",", ".")
         val n = t.toBigDecimalOrNull() ?: return null
         if (n.signum() < 0) return null
         return n.movePointRight(2).setScale(0, java.math.RoundingMode.HALF_UP).toLong()

@@ -794,6 +794,8 @@ private fun OtherValue(
         ((it as? JsonObject)?.get("line") as? JsonObject)?.get("date")?.jsonPrimitive?.content == adjust.due
     }
     val field = remember { FocusRequester() }
+    val go = remember { FocusRequester() }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
     val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.accent, unfocusedBorderColor = l.borderInput)
     fun submit() {
@@ -820,8 +822,12 @@ private fun OtherValue(
             },
             textStyle = AMOUNT_FIELD,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-            // Done on the keyboard is Lançar, as Enter is on the site (the button says the value).
-            keyboardActions = KeyboardActions(onDone = { submit() }),
+            // Done puts the keyboard away and moves to Lançar, which says the value read: a money
+            // write is that button's tap, never the keyboard's.
+            keyboardActions = KeyboardActions(onDone = {
+                keyboard?.hide()
+                if (amount != null) runCatching { go.requestFocus() }
+            }),
             colors = colors,
             modifier = Modifier.fillMaxWidth().focusRequester(field),
         )
@@ -831,14 +837,14 @@ private fun OtherValue(
         // The same row as the item's own answers: Lançar two thirds, Cancelar the rest (web .q-actions).
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // The figure as read, so "1950.00" can't go in as R$ 195.000,00 unseen (web).
-            val go = when {
+            val label = when {
                 busy -> "Lançando…"
                 amount != null -> "Lançar ${money(amount)}"
                 else -> "Lançar"
             }
             Small(
-                go, filled = true, enabled = amount != null || busy, spinning = busy,
-                modifier = Modifier.weight(2f).heightIn(min = 48.dp).named(go, name), answer = true,
+                label, filled = true, enabled = amount != null || busy, spinning = busy,
+                modifier = Modifier.weight(2f).heightIn(min = 48.dp).named(label, name).focusRequester(go), answer = true,
             ) { submit() }
             val wide = if (LocalDensity.current.fontScale >= 1.3f) Modifier else Modifier.weight(1f)
             Small("Cancelar", filled = false, enabled = !busy, modifier = wide.heightIn(min = 48.dp).named("Cancelar", name), answer = true, onClick = onClose)

@@ -180,16 +180,18 @@ export const relativeDay = (iso: string, today: string) => {
   return `${name.charAt(0).toUpperCase()}${name.slice(1)}, ${shortDate(iso)}`;
 };
 
+/** Digits with dots every three, or none, then a comma and its cents: `1.234,56`, `1234`, `12,`. */
+const MONEY = /^(?:\d{1,3}(?:\.\d{3})+|\d*)(?:,\d*)?$/;
+
 /** Parses a typed amount like `1.234,56` into cents; null when empty or invalid. */
 export const toCents = (s: string): number | null => {
   const raw = s.trim();
-  // "42,50" and "2.000" as written here; with no comma, a final ".5" or ".50" is the cents
-  // ("42.50" from a keypad with only a dot), never a thousands mark.
-  const t =
-    !raw.includes(",") && /\.\d{1,2}$/.test(raw)
-      ? raw.replace(/\.(?=.*\.)/g, "")
-      : raw.replace(/\./g, "").replace(",", ".");
-  if (t === "") return null;
+  // "42,50", "1.950,00" and "2.000" as written here; with no comma, a final ".5" or ".50" is the
+  // cents ("42.50" from a keypad with only a dot). Anything else ("42.50.", "1.950.5") is no value,
+  // so a stray mark never turns into 100 times the amount.
+  const dot = /^\d*\.\d{1,2}$/.test(raw);
+  if (!/\d/.test(raw) || !(dot || MONEY.test(raw))) return null;
+  const t = dot ? raw : raw.replace(/\./g, "").replace(",", ".");
   const n = Number(t);
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
 };
