@@ -1010,7 +1010,8 @@ private fun Mia2TurnItem(
 private fun Mia2Suggestion(q: String, wrap: Boolean = false, onClick: () -> Unit) =
     Suggestion(q, wrap, onClickLabel = if (q in MIA2_FILLS) "começar a pergunta no campo" else null, onClick = onClick)
 
-private val AlertIcon = stroke("alert", "M12 4 2.8 19.5h18.4zM12 10v4.5M12 17.2v.3")
+/** The warning triangle, also on a bill nothing explains (Launch.kt BillGroup). */
+internal val AlertIcon = stroke("alert", "M12 4 2.8 19.5h18.4zM12 10v4.5M12 17.2v.3")
 private val CloseIcon = stroke("close", "M6.5 6.5l11 11M17.5 6.5l-11 11")
 
 /** How long it lasts, in the words of the parcel hint; never rounded, so it reads as checked. */

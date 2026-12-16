@@ -680,11 +680,13 @@ fun TextAction(
     open: Boolean? = null,
     enabled: Boolean = true,
     style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.labelLarge,
+    modifier: Modifier = Modifier,
 ) {
     // A finger-sized target around a short line of text; a disclosure says whether it is open.
     Row(
-        Modifier
-            .clickable(enabled = enabled, onClick = onClick)
+        modifier
+            // Read as a button, as the site's <button> and <summary> are.
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { if (open != null) stateDescription = if (open) "Aberto" else "Fechado" }
             .heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -703,13 +705,14 @@ fun TextAction(
 @Composable
 fun Disclosure(open: Boolean, color: Color, modifier: Modifier = Modifier) {
     val turn by animateFloatAsState(if (open) 180f else 0f, tween(180, easing = Motion.Settle), label = "chevron")
-    Canvas(modifier.size(12.dp).graphicsLayer { rotationZ = turn }) {
-        val w = size.width
+    // The site's IconChevron: a 24-unit box drawn at 16, the path m9 6 6 6-6 6 turned down, stroke 1.75.
+    Canvas(modifier.size(16.dp).graphicsLayer { rotationZ = turn }) {
+        val u = size.width / 24f
         val path = Path().apply {
-            moveTo(w * 0.2f, w * 0.38f)
-            lineTo(w * 0.5f, w * 0.66f)
-            lineTo(w * 0.8f, w * 0.38f)
+            moveTo(6 * u, 9 * u)
+            lineTo(12 * u, 15 * u)
+            lineTo(18 * u, 9 * u)
         }
-        drawPath(path, color, style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(path, color, style = Stroke(width = 1.75f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }

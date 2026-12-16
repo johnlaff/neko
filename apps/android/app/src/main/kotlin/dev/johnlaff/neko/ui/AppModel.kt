@@ -329,8 +329,8 @@ class AppModel(
         override val fill: (suspend (String, List<String>) -> MiaEntry?)?
             get() = _mia.value?.takeIf { it.ligada && it.pausadaAte == null }?.let { { f, c -> neko.api.miaEntry(f, c) } }
 
-        override suspend fun launch(draft: JsonObject, key: String?): String = write("launch:$draft") { id ->
-            val r = neko.api.launch(id, draft, key)
+        override suspend fun launch(draft: JsonObject, key: String?, adjust: Pair<String, Long>?): String = write("launch:$draft|$adjust") { id ->
+            val r = neko.api.launch(id, draft, key, adjust)
             if (r.state != "done") throw ApiException(422, "write", r.error ?: "Não gravou. A planilha ficou como estava.")
             readToday(shown = false, after = true)
             r.entryId

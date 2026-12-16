@@ -65,6 +65,64 @@ object Format {
         return "$list ainda não ${if (waiting.size > 1) "aparecem" else "aparece"} no banco."
     }
 
+    /** A bill's change on Para lançar, before its amount: "Subiu", "Caiu" (web/format.ts billMove). */
+    fun billMove(change: Long): String = if (change < 0) "Caiu" else "Subiu"
+
+    private fun count(n: Int, one: String, many: String) = "$n ${if (n == 1) one else many}"
+
+    /**
+     * What a bill's change is made of: "17 compras de 11 a 14 dez", "2 compras e 1 estorno em 3
+     * out". Word for word with the site (web/format.ts purchasesText).
+     */
+    fun purchasesText(buys: Int, refunds: Int, from: String?, to: String?): String {
+        val what = listOfNotNull(
+            if (buys > 0) count(buys, "compra", "compras") else null,
+            if (refunds > 0) count(refunds, "estorno", "estornos") else null,
+        ).joinToString(" e ")
+        if (from == null || to == null || what.isEmpty()) return what
+        val span = when {
+            from == to -> "em ${shortDate(to)}"
+            from.take(7) == to.take(7) -> "de ${from.substring(8, 10).toInt()} a ${shortDate(to)}"
+            else -> "de ${shortDate(from)} a ${shortDate(to)}"
+        }
+        return "$what $span"
+    }
+
+    /** The row that opens the rest of a bill's purchases (web/format.ts morePurchases). */
+    fun morePurchases(hidden: Int, shown: Int): String =
+        if (shown > 0) "Mais ${count(hidden, "compra", "compras")}" else count(hidden, "compra", "compras")
+
+    /** What opens the newest purchases when none add up, with the newest day (web/format.ts latestPurchases). */
+    fun latestPurchases(n: Int, to: String?): String {
+        val head = count(n, "compra recente", "compras recentes")
+        return if (to == null) head else "$head, ${if (n == 1) "em" else "até"} ${shortDate(to)}"
+    }
+
+    /** When the bank's purchases explain none of a bill's change: the figure to check, and what if it is not (web/format.ts unmatchedText). */
+    fun unmatchedText(due: String, bill: Long, other: Boolean): String =
+        "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de ${shortDate(due)} é ${money(bill)}. Se não for, toque em ${if (other) "Outro valor" else "Ignorar"}."
+
+    /** Outro valor's field: what the bank said (web/format.ts bankSaid). */
+    fun bankSaid(bill: Long): String = "O banco informou ${money(bill)}"
+
+    /** Under Outro valor's field, when the bill has a payback (web/format.ts paybackFollows). */
+    fun paybackFollows(ahead: Long): String =
+        if (ahead > 0) "O reembolso segue o valor que você escrever, menos ${money(ahead)} que já voltou."
+        else "O reembolso segue o valor que você escrever."
+
+    /** Under Para lançar: today's launches, still to undo (web/format.ts launchedCount). */
+    fun launchedCount(n: Int): String = if (n == 1) "1 lançado hoje" else "$n lançados hoje"
+
+    /** "5 de 6", read aloud as the button it is (web/format.ts jumpLabel). */
+    fun jumpLabel(at: Int, total: Int): String = "Escolher item, $at de $total"
+
+    /** What a queue item's Detalhes holds, the sheet's cells named by their distinct days (web/format.ts detailsLabel). */
+    fun detailsLabel(bank: Int, days: List<String>): String = when {
+        bank > 0 || days.isEmpty() -> "Detalhes"
+        days.size == 1 -> "Ver o dia na planilha"
+        else -> "Ver os ${days.size} dias na planilha"
+    }
+
     private val smallWords = setOf("a", "as", "o", "os", "e", "de", "da", "das", "do", "dos", "em", "na", "no", "para")
 
     /**
@@ -120,10 +178,22 @@ object Format {
 
     fun capitalize(s: String): String = s.replaceFirstChar { it.uppercase() }
 
+    /** Desfazer on the toast says what came back: "Lançado: Sorveteria, R$ 23,50" → "Desfeito: Sorveteria, R$ 23,50". */
+    fun undoneText(said: String): String =
+        Regex("""^(?:Lançado|Ignorado): (.+)$""").find(said)?.groupValues?.get(1)?.let { "Desfeito: $it" } ?: "Desfeito"
+
+    /** Digits with dots every three, or none, then a comma and its cents: `1.234,56`, `1234`, `12,`. */
+    private val MONEY = Regex("""(?:\d{1,3}(?:\.\d{3})+|\d*)(?:,\d*)?""")
+
     /** What was typed in a money field, `1.234,56`, as cents; null when empty or not a value. */
     fun toCents(s: String): Long? {
-        val t = s.trim().replace(".", "").replace(",", ".")
-        if (t.isEmpty()) return null
+        val raw = s.trim()
+        // "42,50", "1.950,00" and "2.000" as written here; with no comma, a final ".5" or ".50" is
+        // the cents ("42.50" from a keypad with only a dot). Anything else ("42.50.", "1.950.5") is no
+        // value, so a stray mark never turns into 100 times the amount (web/format.ts toCents).
+        val dot = Regex("""\d*\.\d{1,2}""").matches(raw)
+        if (raw.none { it.isDigit() } || !(dot || MONEY.matches(raw))) return null
+        val t = if (dot) raw else raw.replace(".", "").replace(",", ".")
         val n = t.toBigDecimalOrNull() ?: return null
         if (n.signum() < 0) return null
         return n.movePointRight(2).setScale(0, java.math.RoundingMode.HALF_UP).toLong()

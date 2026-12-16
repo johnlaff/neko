@@ -124,7 +124,10 @@ the method's shape. The owner taps Lançar (or launches by hand, or accepts a se
 Mia). The client sends a draft, never cells; the Worker turns it into placements, previews them,
 and `writer.ts` writes one entry at a time: re-read, journal in `entry_op`, one `batchUpdate`,
 read back, roll back on any mismatch. Desfazer restores the cells if they are still as Neko left
-them.
+them, from the toast or later from "N lançados hoje" (`launchedView` over today's `entry_op`).
+Outro valor on a card bill that doesn't add up sends the bank app's figure beside the draft; the
+Worker re-reads the queue, rebuilds the draft with that figure (`adjustCardDraft`) and keeps the
+bank's gap quiet with a decision tied to the launch (`adjustKey`).
 
 **Someone else's part.** Marks in `setting` (Faturas › De quem é) say whose a purchase on the
 owner's card is, all of it or a share of each charge; a parcel's mark holds its whole plan and a

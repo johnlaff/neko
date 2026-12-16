@@ -41,6 +41,12 @@ data class Ledger(
     val mia: Color,
     /** Mia's charts: up to three series, always in this order (the site's --series-1..3, checked for color blindness). */
     val series: List<Color>,
+    /** A track or a quiet box on a panel (the site's --pill-active). */
+    val pill: Color,
+    /** The picked segment of a choice, a step above its track and never the Lançar fill (--seg-on). */
+    val segOn: Color,
+    /** The picked segment's edge, 3:1 against the track, so the choice shows beyond its weight (--seg-edge). */
+    val segEdge: Color,
 )
 
 val DarkLedger = Ledger(
@@ -49,6 +55,7 @@ val DarkLedger = Ledger(
     faint = Color(0xFF938E86), accent = Color(0xFF7CBF96), pos = Color(0xFF7CBF96),
     warn = Color(0xFFE7B765), neg = Color(0xFFF08F78), mia = Color(0xFFE0A85A),
     series = listOf(Color(0xFF3F9E6A), Color(0xFF7B8AE6), Color(0xFFD26A2E)),
+    pill = Color(0xFFFAFAF9).copy(alpha = 0.13f), segOn = Color(0xFF4D4C4B), segEdge = Color(0xFF888786),
 )
 
 val LightLedger = Ledger(
@@ -57,6 +64,7 @@ val LightLedger = Ledger(
     faint = Color(0xFF6D6861), accent = Color(0xFF2A6B47), pos = Color(0xFF2A6B47),
     warn = Color(0xFF96580B), neg = Color(0xFFB0412B), mia = Color(0xFFA8661A),
     series = listOf(Color(0xFF2E8B57), Color(0xFF4A63C9), Color(0xFFC4571C)),
+    pill = Color(0xFF1C1A17).copy(alpha = 0.09f), segOn = Color(0xFFFFFEFC), segEdge = Color(0xFF777573),
 )
 
 val LocalLedger = staticCompositionLocalOf { DarkLedger }
@@ -89,8 +97,11 @@ fun NekoTheme(content: @Composable () -> Unit) {
         bodyMedium = base.copy(fontSize = 14.sp, lineHeight = 20.sp),
         labelLarge = base.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
         labelMedium = base.copy(fontSize = 13.sp, lineHeight = 18.sp),
-        // Roles a screen asks for must exist, or Material fills them with its own face.
+        // Roles a screen asks for must exist, or Material fills them with its own face and its wide
+        // letter spacing (bodySmall is the site's 0.8125rem secondary text).
         titleLarge = base.copy(fontSize = 18.sp, fontWeight = FontWeight.Medium, lineHeight = 24.sp),
+        titleSmall = base.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium, lineHeight = 20.sp),
+        bodySmall = base.copy(fontSize = 13.sp, lineHeight = 18.sp),
         labelSmall = base.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp),
     )
     androidx.compose.runtime.CompositionLocalProvider(LocalLedger provides l) {

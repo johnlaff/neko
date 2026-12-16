@@ -253,11 +253,18 @@ export const billChecks = (
 const NEWEST = 12;
 
 /**
+ * How far a bill's change may be from the lines behind it: the bank rounds a plan's parcels its own
+ * way (25,13 then 25,11), so a bill can rise a few cents less than its new purchases.
+ */
+export const PARCEL_ROUNDING = 10;
+
+/**
  * The bank's lines behind a change of `gap` on one bill, newest first: the newest lines whose sum
- * is exactly the change, as when the sheet holds the bank's total of an earlier day; parcels after
- * the first count as oldest. First the
- * newest in a row; else, among the newest `NEWEST`, the fewest (the bank may date a purchase days
- * before it shows it). Null when nothing adds up, as when the bank changed or took off a charge.
+ * is the change, as when the sheet holds the bank's total of an earlier day; parcels after the
+ * first count as oldest. First the newest in a row; else, among the newest `NEWEST`, the fewest
+ * (the bank may date a purchase days before it shows it). A sum that is exact wins; failing that,
+ * one up to `PARCEL_ROUNDING` off, the nearest. Null when nothing adds up, as when the bank changed
+ * or took off a charge.
  */
 export const linesBehind = (lines: readonly BankCardLine[], gap: Cents): BankCardLine[] | null => {
   if (gap === 0) return null;
@@ -268,29 +275,37 @@ export const linesBehind = (lines: readonly BankCardLine[], gap: Cents): BankCar
     if (!a.date || !b.date) return Number(!a.date) - Number(!b.date);
     return b.date.localeCompare(a.date);
   });
-  let run = 0;
-  for (const [i, l] of newest.entries()) {
-    run += l.amount;
-    if (run === gap) return newest.slice(0, i + 1);
-  }
   const pool = newest.slice(0, NEWEST);
-  let best: { mask: number; count: number; age: number } | null = null;
-  for (let mask = 1; mask < 1 << pool.length; mask++) {
-    let total = 0;
-    let count = 0;
-    let age = 0;
-    for (const [i, l] of pool.entries())
-      if (mask & (1 << i)) {
-        total += l.amount;
-        count++;
-        age += i;
-      }
-    if (total !== gap) continue;
-    if (!best || count < best.count || (count === best.count && age < best.age))
-      best = { mask, count, age };
+  for (const slack of [0, PARCEL_ROUNDING]) {
+    let run = 0;
+    for (const [i, l] of newest.entries()) {
+      run += l.amount;
+      if (Math.abs(run - gap) <= slack) return newest.slice(0, i + 1);
+    }
+    let best: { mask: number; off: number; count: number; age: number } | null = null;
+    for (let mask = 1; mask < 1 << pool.length; mask++) {
+      let total = 0;
+      let count = 0;
+      let age = 0;
+      for (const [i, l] of pool.entries())
+        if (mask & (1 << i)) {
+          total += l.amount;
+          count++;
+          age += i;
+        }
+      const off = Math.abs(total - gap);
+      if (off > slack) continue;
+      if (
+        !best ||
+        off < best.off ||
+        (off === best.off && (count < best.count || (count === best.count && age < best.age)))
+      )
+        best = { mask, off, count, age };
+    }
+    const found = best?.mask ?? 0;
+    if (found !== 0) return pool.filter((_, i) => found & (1 << i));
   }
-  const found = best?.mask ?? 0;
-  return found === 0 ? null : pool.filter((_, i) => found & (1 << i));
+  return null;
 };
 
 /** A checking-account movement: positive comes in, negative goes out. */

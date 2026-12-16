@@ -22,6 +22,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.long
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -100,6 +101,35 @@ class CopyContractTest {
         f.cases("closesIn").forEach { (n, want) -> assertEquals(want.s, Format.closesIn(n.jsonPrimitive.int)) }
         f.cases("bankText").forEach { (t, want) -> assertEquals(want.s, Format.bankText(t.s)) }
         f.cases("merchantName").forEach { (t, want) -> assertEquals(want.s, Format.merchantName(t.s)) }
+        f.cases("billMove").forEach { (c, want) -> assertEquals(want.s, Format.billMove(c.jsonPrimitive.long)) }
+        f.cases("purchases").forEach { (buys, refunds, from, to, want) ->
+            assertEquals(
+                want.s,
+                Format.purchasesText(buys.jsonPrimitive.int, refunds.jsonPrimitive.int, from.jsonPrimitive.contentOrNull, to.jsonPrimitive.contentOrNull),
+            )
+        }
+        f.cases("latestPurchases").forEach { (n, to, want) ->
+            assertEquals(want.s, Format.latestPurchases(n.jsonPrimitive.int, to.jsonPrimitive.contentOrNull))
+        }
+        f.cases("detailsLabel").forEach { (bank, days, want) ->
+            assertEquals(want.s, Format.detailsLabel(bank.jsonPrimitive.int, days.jsonArray.map { it.jsonPrimitive.content }))
+        }
+        f.cases("unmatchedText").forEach { (due, bill, other, want) ->
+            assertEquals(want.s, Format.unmatchedText(due.jsonPrimitive.content, bill.jsonPrimitive.long, other.jsonPrimitive.boolean))
+        }
+        f.cases("bankSaid").forEach { (bill, want) -> assertEquals(want.s, Format.bankSaid(bill.jsonPrimitive.long)) }
+        f.cases("paybackFollows").forEach { (ahead, want) -> assertEquals(want.s, Format.paybackFollows(ahead.jsonPrimitive.long)) }
+        f.cases("launchedCount").forEach { (n, want) -> assertEquals(want.s, Format.launchedCount(n.jsonPrimitive.int)) }
+        f.cases("undoneText").forEach { (said, want) -> assertEquals(want.s, Format.undoneText(said.jsonPrimitive.content)) }
+        f.cases("toCents").forEach { (typed, want) ->
+            assertEquals(typed.toString(), want.jsonPrimitive.longOrNull, Format.toCents(typed.jsonPrimitive.content))
+        }
+        f.cases("jumpLabel").forEach { (at, total, want) ->
+            assertEquals(want.s, Format.jumpLabel(at.jsonPrimitive.int, total.jsonPrimitive.int))
+        }
+        f.cases("morePurchases").forEach { (hidden, shown, want) ->
+            assertEquals(want.s, Format.morePurchases(hidden.jsonPrimitive.int, shown.jsonPrimitive.int))
+        }
     }
 
     @Test fun labels() {

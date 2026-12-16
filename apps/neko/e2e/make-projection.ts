@@ -189,15 +189,18 @@ const queue = buildQueue({
   today: TODAY,
   since: addDays(TODAY, -10),
   movements,
-  // A purchase of September's end already on November's bill: the bill rises past the sheet's.
+  // A purchase of September's end already on November's bill, 4 cents under what the sheet has
+  // for it (the bank rounding a parcel its own way): the bill rises past the sheet's.
   lines: [
     ...lines,
-    { ...bankLine(1_958_17, "2026-11", "LOJA"), date: localDate("2026-09-30") },
-    // The newest one is what the sheet lacks: Para lançar names it.
+    { ...bankLine(1_958_13, "2026-11", "LOJA"), date: localDate("2026-09-30") },
+    // The newest ones are what the sheet lacks: Para lançar names them, biggest first.
     { ...bankLine(52_90, "2026-11", "PADARIA DO ZE"), date: localDate("2026-10-04") },
     { ...bankLine(18_73, "2026-11", "FARMACIA CENTRAL"), date: localDate("2026-10-04") },
+    { ...bankLine(210_00, "2026-11", "POSTO DA AVENIDA"), date: localDate("2026-10-03") },
     { ...bankLine(9_00, "2026-11", "CAFE DA PRACA"), date: localDate("2026-10-03") },
     { ...bankLine(4_00, "2026-11", "UBER *TRIP"), date: localDate("2026-10-03") },
+    { ...bankLine(126_45, "2026-11", "MERCADO BOM PRECO"), date: localDate("2026-10-02") },
     // Someone else's card: its bill and her payback rise together, unless only the bill is picked.
     { ...bankLine(2_000_00, "2026-11", "LIVRARIA"), card: "Cartão Verde" },
   ],
@@ -250,6 +253,23 @@ const bank = {
   queue: queueView(queue, rows, cards),
   // One item set aside with Ignorar, to bring back from Para lançar's foot.
   ignored: [{ key: "ignorado-exemplo", date: "2026-10-02", title: "Pix Lanchonete da Esquina" }],
+  // Two launches of today, at the same foot: one to undo, one changed in the sheet since.
+  launched: [
+    {
+      entryId: "11111111-2222-4333-8444-555555555555",
+      title: "Sorveteria",
+      amount: cents(23_50),
+      where: "4\u00a0out · Diário",
+      changed: false,
+    },
+    {
+      entryId: "11111111-2222-4333-8444-666666666666",
+      title: "Salário",
+      amount: cents(5_000_00),
+      where: "1\u00a0out · Entrada",
+      changed: true,
+    },
+  ],
   saldo: saldoCheck(
     rows,
     TODAY,

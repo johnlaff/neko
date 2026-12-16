@@ -76,6 +76,86 @@ export const waitingText = (waiting: readonly SaldoWaiting[]) => {
   return `${list ?? ""} ainda não ${waiting.length > 1 ? "aparecem" : "aparece"} no banco.`;
 };
 
+/** A bill's change on Para lançar, before its amount: "Subiu R$ 639,90", "Caiu R$ 20,00". */
+export const billMove = (change: number) => (change < 0 ? "Caiu" : "Subiu");
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * What a bill's change is made of, under it: "17 compras de 11 a 14 dez", "2 compras e 1 estorno
+ * em 3 out", "3 compras de 28 nov a 2 dez". The Android app (Format.purchasesText) says it the
+ * same way.
+ */
+export const purchasesText = (p: {
+  readonly buys: number;
+  readonly refunds: number;
+  readonly from: string | null;
+  readonly to: string | null;
+}) => {
+  const what = [
+    p.buys > 0 ? count(p.buys, "compra", "compras") : null,
+    p.refunds > 0 ? count(p.refunds, "estorno", "estornos") : null,
+  ]
+    .filter(Boolean)
+    .join(" e ");
+  if (!p.from || !p.to || what === "") return what;
+  const when =
+    p.from === p.to
+      ? `em ${shortDate(p.to)}`
+      : p.from.slice(0, 7) === p.to.slice(0, 7)
+        ? `de ${Number(p.from.slice(8, 10))} a ${shortDate(p.to)}`
+        : `de ${shortDate(p.from)} a ${shortDate(p.to)}`;
+  return `${what} ${when}`;
+};
+
+/** The row that opens the rest of a bill's purchases: "Mais 14 compras", or "3 compras" alone. */
+export const morePurchases = (hidden: number, shown: number) =>
+  shown > 0 ? `Mais ${count(hidden, "compra", "compras")}` : count(hidden, "compra", "compras");
+
+/**
+ * What opens the newest purchases when none add up to a bill's change: a list, with the newest
+ * day (it tells whether the bank is behind): "3 compras recentes, até 4 out".
+ */
+export const latestPurchases = (n: number, to: string | null) => {
+  const head = count(n, "compra recente", "compras recentes");
+  return to === null ? head : `${head}, ${n === 1 ? "em" : "até"} ${shortDate(to)}`;
+};
+
+/**
+ * When the bank's purchases add up to nothing that explains a bill's change: the figure to check in
+ * the bank's app, and what to do when it is not that: type the bank app's figure (`other`, an open
+ * bill), or leave the item.
+ */
+export const unmatchedText = (due: string, bill: number, other: boolean) =>
+  `As compras do banco não somam essa diferença. Confira no app do banco se a fatura de ${shortDate(due)} é ${money(bill)}. Se não for, toque em ${other ? "Outro valor" : "Ignorar"}.`;
+
+/** Outro valor's field: what the bank said, so the owner compares it with the bank's app. */
+export const bankSaid = (bill: number) => `O banco informou ${money(bill)}`;
+
+/** Under Outro valor's field, when the bill has a payback: it follows the value typed. */
+export const paybackFollows = (ahead: number) =>
+  ahead > 0
+    ? `O reembolso segue o valor que você escrever, menos ${money(ahead)} que já voltou.`
+    : "O reembolso segue o valor que você escrever.";
+
+/** Under Para lançar: today's launches, still to undo. */
+export const launchedCount = (n: number) => (n === 1 ? "1 lançado hoje" : `${n} lançados hoje`);
+
+/** "5 de 6", read aloud as the button it is: it opens the list of items. */
+export const jumpLabel = (at: number, total: number) => `Escolher item, ${at} de ${total}`;
+
+/**
+ * What a queue item's Detalhes holds: the bank's movements, or only the sheet's whole cells, each a
+ * whole day ("Ver o dia na planilha"), which the line Lançar writes is a part of. `days` are the
+ * cells' distinct days.
+ */
+export const detailsLabel = (bank: number, days: readonly string[]) =>
+  bank > 0 || days.length === 0
+    ? "Detalhes"
+    : days.length === 1
+      ? "Ver o dia na planilha"
+      : `Ver os ${days.length} dias na planilha`;
+
 export { bankText };
 
 /** The usual card's closing, from `closesInDays`, which counts today: 1 is today, 2 tomorrow. */
@@ -100,10 +180,24 @@ export const relativeDay = (iso: string, today: string) => {
   return `${name.charAt(0).toUpperCase()}${name.slice(1)}, ${shortDate(iso)}`;
 };
 
+/** Desfazer on the toast says what came back: "Lançado: Sorveteria, R$ 23,50" → "Desfeito: Sorveteria, R$ 23,50". */
+export const undoneText = (said: string) => {
+  const what = /^(?:Lançado|Ignorado): (.+)$/.exec(said)?.[1];
+  return what ? `Desfeito: ${what}` : "Desfeito";
+};
+
+/** Digits with dots every three, or none, then a comma and its cents: `1.234,56`, `1234`, `12,`. */
+const MONEY = /^(?:\d{1,3}(?:\.\d{3})+|\d*)(?:,\d*)?$/;
+
 /** Parses a typed amount like `1.234,56` into cents; null when empty or invalid. */
 export const toCents = (s: string): number | null => {
-  const t = s.trim().replace(/\./g, "").replace(",", ".");
-  if (t === "") return null;
+  const raw = s.trim();
+  // "42,50", "1.950,00" and "2.000" as written here; with no comma, a final ".5" or ".50" is the
+  // cents ("42.50" from a keypad with only a dot). Anything else ("42.50.", "1.950.5") is no value,
+  // so a stray mark never turns into 100 times the amount.
+  const dot = /^\d*\.\d{1,2}$/.test(raw);
+  if (!/\d/.test(raw) || !(dot || MONEY.test(raw))) return null;
+  const t = dot ? raw : raw.replace(/\./g, "").replace(",", ".");
   const n = Number(t);
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
 };

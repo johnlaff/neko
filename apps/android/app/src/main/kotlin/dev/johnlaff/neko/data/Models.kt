@@ -32,6 +32,8 @@ data class TodayView(
     val queue: List<QueueItem>? = null,
     /** Para lançar items set aside with Ignorar, to bring back (shared/types.ts IgnoredItem). */
     val ignored: List<IgnoredItem> = emptyList(),
+    /** Today's launches still in the sheet, to undo after the toast (Lançados hoje). */
+    val launched: List<LaunchedItem> = emptyList(),
     /** When the banks were last read, beside Atualizar agora. */
     val bankSyncedAt: String? = null,
     /** "Saldo bate": yesterday's Saldo against the accounts, shown when the queue is empty. */
@@ -110,11 +112,19 @@ data class QueueLine(
     val change: String = "edit",
     /** How much an edited line goes up or down; null for new lines and the Economia. */
     val diff: Long? = null,
+    /** Why a card's payback moves, on a line of its own under it: "Reembolso igual à fatura". */
+    val note: String? = null,
 )
 
 /** The whole cell around a changed line, when it holds more than that line. */
 @Serializable
-data class QueueCell(val label: String, val before: Long, val after: Long)
+data class QueueCell(
+    val label: String,
+    val before: Long,
+    val after: Long,
+    /** The cell's day, so the toggle that opens it says "Dia 12/11 na planilha". */
+    val date: String? = null,
+)
 
 /**
  * One way to launch an item. `draft` goes back to the Worker as is (only value, day and name may
@@ -146,13 +156,53 @@ data class QueueItem(
     val adjustable: Boolean = false,
     /** Why the item is there, in one plain sentence. */
     val note: String? = null,
-    /** For a card bill: the purchases behind each change, newest first (shared/queue.ts PurchasesView). */
+    /** For a card bill: how each bill moves and the purchases behind it (shared/queue.ts PurchasesView). */
     val purchases: List<BillPurchases> = emptyList(),
+    /** What the item writes, beside its name in the list of items and in "Lançado: …"; null for a question. */
+    val amount: Long? = null,
+    /** Outro valor, on an open card bill the bank's purchases don't explain (shared/queue.ts adjust). */
+    val adjust: QueueAdjust? = null,
 )
 
-/** `exact`: these purchases add up to the bill's change; otherwise they are the newest on it. */
+/** The bill Outro valor changes, what the bank said, and what came back ahead of it (shared/queue.ts). */
 @Serializable
-data class BillPurchases(val due: String, val exact: Boolean, val lines: List<BankLine>, val total: Long = 0)
+data class QueueAdjust(val due: String, val bank: Long, val ahead: Long = 0)
+
+/** One launch of today still in the sheet, to undo after the toast (shared/queue.ts LaunchedView). */
+@Serializable
+data class LaunchedItem(
+    val entryId: String,
+    val title: String,
+    val amount: Long,
+    /** "12 nov · Saída", and "e mais 1 linha" when the launch wrote more. */
+    val where: String,
+    /** A cell no longer holds what Neko wrote: no Desfazer here, only in the sheet. */
+    val changed: Boolean = false,
+)
+
+/**
+ * How one bill moves and why (shared/queue.ts PurchasesView). When `exact`, the first `shown`
+ * lines (the biggest first), the rest worth `more`, the parcels shown on an earlier bill
+ * (`repeated`) and the bank's `rounding` add up to `change`; otherwise the lines are only the
+ * newest on the bill. `buys`/`refunds` count the lines above and below zero, `from`/`to` their days.
+ */
+@Serializable
+data class BillPurchases(
+    val due: String,
+    val exact: Boolean,
+    val lines: List<BankLine>,
+    val bill: Long = 0,
+    val total: Long = 0,
+    val change: Long = 0,
+    val repeated: Long = 0,
+    val rounding: Long = 0,
+    val shown: Int = 0,
+    val more: Long = 0,
+    val buys: Int = 0,
+    val refunds: Int = 0,
+    val from: String? = null,
+    val to: String? = null,
+)
 
 /**
  * `diff` is bank − sheet; `draft` launches it on `date`, named by the owner. `waiting`: the planned

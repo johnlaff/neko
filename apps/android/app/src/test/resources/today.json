@@ -172,15 +172,16 @@
           },
           "lines": [
             {
-              "label": "03/10 · Diário",
+              "label": "3 out · Diário",
               "change": "new",
               "before": null,
               "after": 4250,
               "diff": null,
               "cell": {
-                "label": "Total do Diário em 03/10",
+                "label": "Total do Diário em 3 out",
                 "before": 5638,
-                "after": 9888
+                "after": 9888,
+                "date": "2026-10-03"
               }
             }
           ]
@@ -196,7 +197,8 @@
       "adjustable": true,
       "origin": "pix feira do bairro",
       "note": "",
-      "purchases": []
+      "purchases": [],
+      "amount": 4250
     },
     {
       "key": "mov:m3",
@@ -215,7 +217,7 @@
           },
           "lines": [
             {
-              "label": "04/10 · Entrada",
+              "label": "4 out · Entrada",
               "change": "new",
               "before": null,
               "after": 15000,
@@ -235,7 +237,8 @@
       "adjustable": true,
       "origin": "pix recebido ana",
       "note": "",
-      "purchases": []
+      "purchases": [],
+      "amount": 15000
     },
     {
       "key": "previsto:fechar:2026-10-04",
@@ -254,7 +257,7 @@
           },
           "lines": [
             {
-              "label": "04/10 · Diário",
+              "label": "4 out · Diário",
               "change": "edit",
               "before": 9500,
               "after": 0,
@@ -268,10 +271,11 @@
       "adjustable": false,
       "origin": null,
       "note": "Você não gastou nada nesse dia: o Diário dele fica zerado.",
-      "purchases": []
+      "purchases": [],
+      "amount": null
     },
     {
-      "key": "card:cartao azul:2026-11-12=283807>292270",
+      "key": "card:cartao azul:2026-11-12=283807>325911",
       "kind": "cartao",
       "date": "2026-11-12",
       "title": "Fatura Cartão Azul",
@@ -285,21 +289,22 @@
               {
                 "due": "2026-11-12",
                 "was": 283807,
-                "amount": 292270
+                "amount": 325911
               }
             ]
           },
           "lines": [
             {
-              "label": "12/11 · Saída · Cartão Azul",
+              "label": "12 nov · Saída · Cartão Azul",
               "change": "edit",
               "before": 283807,
-              "after": 292270,
-              "diff": 8463,
+              "after": 325911,
+              "diff": 42104,
               "cell": {
-                "label": "Total da Saída em 12/11",
+                "label": "Total da Saída em 12 nov",
                 "before": 320026,
-                "after": 328489
+                "after": 362130,
+                "date": "2026-11-12"
               }
             }
           ]
@@ -313,8 +318,26 @@
         {
           "due": "2026-11-12",
           "exact": true,
-          "total": 8463,
+          "bill": 325911,
+          "total": 42108,
+          "change": 42104,
+          "repeated": 0,
+          "rounding": -4,
           "lines": [
+            {
+              "description": "POSTO DA AVENIDA",
+              "amount": 21000,
+              "date": "2026-10-03",
+              "installment": null,
+              "installments": null
+            },
+            {
+              "description": "MERCADO BOM PRECO",
+              "amount": 12645,
+              "date": "2026-10-02",
+              "installment": null,
+              "installments": null
+            },
             {
               "description": "PADARIA DO ZE",
               "amount": 5290,
@@ -343,9 +366,16 @@
               "installment": null,
               "installments": null
             }
-          ]
+          ],
+          "shown": 3,
+          "more": 3173,
+          "buys": 6,
+          "refunds": 0,
+          "from": "2026-10-02",
+          "to": "2026-10-04"
         }
-      ]
+      ],
+      "amount": 325911
     },
     {
       "key": "card:cartao verde:2026-11-12=36219>200000",
@@ -380,24 +410,26 @@
           },
           "lines": [
             {
-              "label": "12/11 · Saída · Cartão Verde",
+              "label": "12 nov · Saída · Cartão Verde",
               "change": "edit",
               "before": 36219,
               "after": 200000,
               "diff": 163781,
               "cell": {
-                "label": "Total da Saída em 12/11",
+                "label": "Total da Saída em 12 nov",
                 "before": 320026,
-                "after": 483807
+                "after": 483807,
+                "date": "2026-11-12"
               }
             },
             {
-              "label": "12/11 · Entrada · Cartão Verde",
+              "label": "12 nov · Entrada · Cartão Verde",
               "change": "edit",
               "before": 53726,
               "after": 200000,
               "diff": 146274,
-              "cell": null
+              "cell": null,
+              "note": "Reembolso igual ao total da fatura"
             }
           ]
         },
@@ -416,15 +448,16 @@
           },
           "lines": [
             {
-              "label": "12/11 · Saída · Cartão Verde",
+              "label": "12 nov · Saída · Cartão Verde",
               "change": "edit",
               "before": 36219,
               "after": 200000,
               "diff": 163781,
               "cell": {
-                "label": "Total da Saída em 12/11",
+                "label": "Total da Saída em 12 nov",
                 "before": 320026,
-                "after": 483807
+                "after": 483807,
+                "date": "2026-11-12"
               }
             }
           ]
@@ -438,7 +471,11 @@
         {
           "due": "2026-11-12",
           "exact": false,
+          "bill": 200000,
           "total": 200000,
+          "change": 163781,
+          "repeated": 0,
+          "rounding": 0,
           "lines": [
             {
               "description": "LIVRARIA",
@@ -447,9 +484,21 @@
               "installment": null,
               "installments": null
             }
-          ]
+          ],
+          "shown": 0,
+          "more": 0,
+          "buys": 1,
+          "refunds": 0,
+          "from": "2026-10-02",
+          "to": "2026-10-02"
         }
-      ]
+      ],
+      "amount": 200000,
+      "adjust": {
+        "due": "2026-11-12",
+        "bank": 200000,
+        "ahead": 0
+      }
     },
     {
       "key": "conta:outra",
@@ -485,7 +534,8 @@
       "adjustable": false,
       "origin": null,
       "note": "Dinheiro passou entre suas contas. A conta Banco Verde guarda dinheiro ou é do dia a dia?",
-      "purchases": []
+      "purchases": [],
+      "amount": null
     }
   ],
   "ignored": [
@@ -493,6 +543,22 @@
       "key": "ignorado-exemplo",
       "date": "2026-10-02",
       "title": "Pix Lanchonete da Esquina"
+    }
+  ],
+  "launched": [
+    {
+      "entryId": "11111111-2222-4333-8444-555555555555",
+      "title": "Sorveteria",
+      "amount": 2350,
+      "where": "4 out · Diário",
+      "changed": false
+    },
+    {
+      "entryId": "11111111-2222-4333-8444-666666666666",
+      "title": "Salário",
+      "amount": 500000,
+      "where": "1 out · Entrada",
+      "changed": true
     }
   ],
   "bankSyncedAt": "2026-10-05T09:00:00.000Z",

@@ -18,7 +18,7 @@ import type {
   WeekSpend,
 } from "@neko/engine";
 import { z } from "zod";
-import type { QueueItemView } from "./queue.ts";
+import type { LaunchedView, QueueItemView } from "./queue.ts";
 
 /** Shared by the Worker and the web app; no runtime-specific types here. */
 
@@ -130,6 +130,8 @@ export interface BankView {
   readonly queue?: readonly QueueItemView[];
   /** Items set aside with Ignorar, still in the bank's window: one tap brings each back. */
   readonly ignored?: readonly IgnoredItem[];
+  /** Today's launches still in the sheet, to undo after the toast; absent from a Worker that predates it. */
+  readonly launched?: readonly LaunchedView[];
   /** Yesterday's Saldo against the accounts; null without a balance to compare. */
   readonly saldo?: SaldoCheck | null;
   /** Charges that come back each month on your cards; absent from a Worker that predates it. */
