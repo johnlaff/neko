@@ -155,11 +155,12 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   await expect(queue.getByText("1 ignorado")).toBeVisible();
   const next = queue.getByRole("button", { name: "Próximo" });
   for (let i = 0; i < 3; i++) await next.click();
-  // How much the bill goes up, said once on top, then what Lançar writes.
+  // How much the bill goes up on top, then what Lançar writes, as in every item.
   await expect(queue).toContainText("Vence 12 nov");
   await expect(queue).toContainText("Subiu R$ 421,04");
-  await expect(queue).toContainText("12/11 · Saída · Cartão AzulR$ 3.259,11Era R$ 2.838,07");
-  await expect(queue).not.toContainText("+R$ 421,04");
+  await expect(queue).toContainText(
+    "12/11 · Saída · Cartão AzulR$ 3.259,11Era R$ 2.838,07+R$ 421,04",
+  );
   // Why: the purchases the sheet lacks, the biggest first, every row in sight adding up to the
   // rise, the rest folded into one row and the bank's 4 cents of rounding in one of its own.
   await expect(queue).toContainText("6 compras de 2 a 4 out");

@@ -96,7 +96,8 @@ fun PanelHead(
                 }
                 Spacer(Modifier.width(10.dp))
             }
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            // The site's h2: 0.9375rem, weight 600.
+            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), modifier = Modifier.semantics { heading() })
         }
         trailing()
     }

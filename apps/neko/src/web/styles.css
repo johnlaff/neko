@@ -3678,24 +3678,6 @@ details.mia-chart-table th[scope="row"] {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.q-progress {
-  display: flex;
-  gap: 3px;
-  margin-top: -6px;
-}
-.q-progress > span {
-  flex: 1;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--border);
-  transition: background-color 300ms ease-out;
-}
-.q-progress > span.done {
-  background: var(--accent);
-}
-.q-progress > span.here {
-  background: var(--muted);
-}
 .queue {
   list-style: none;
   margin: 0;

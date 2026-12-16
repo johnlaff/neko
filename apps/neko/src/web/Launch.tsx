@@ -158,18 +158,7 @@ const signed = (c: number) => `${c < 0 ? "−" : "+"}${money(Math.abs(c))}`;
  * One change, read like a ledger line: where on the left, the new value on the right, and under
  * them what it was and by how much it moves.
  */
-const Change = ({
-  line,
-  allNew,
-  known,
-  alone = false,
-}: {
-  line: QueueLine;
-  allNew: boolean;
-  /** A change already said above (the bill's), not repeated beside the box's only line. */
-  known?: number | undefined;
-  alone?: boolean;
-}) => {
+const Change = ({ line, allNew }: { line: QueueLine; allNew: boolean }) => {
   // When every line is new the box's head says so once; each line then needs no "Linha nova".
   const was =
     line.change === "economia"
@@ -186,9 +175,7 @@ const Change = ({
         {line.change === "economia" ? signed(line.after) : money(line.after)}
       </strong>
       {was && <span className="q-was">{was}</span>}
-      {line.diff !== null && line.diff !== 0 && (line.diff !== known || !alone) && (
-        <span className="q-diff">{signed(line.diff)}</span>
-      )}
+      {line.diff !== null && line.diff !== 0 && <span className="q-diff">{signed(line.diff)}</span>}
     </li>
   );
 };
@@ -198,7 +185,7 @@ const onlyNew = (lines: readonly QueueLine[]) =>
   lines.every((l) => l.before === null && l.change !== "economia");
 
 /** What Lançar writes in the sheet; past the first three, behind a tap. */
-const Impact = ({ lines, known }: { lines: readonly QueueLine[]; known?: number | undefined }) => {
+const Impact = ({ lines }: { lines: readonly QueueLine[] }) => {
   const first = lines.slice(0, 3);
   const rest = lines.slice(3);
   const allNew = onlyNew(lines);
@@ -213,13 +200,7 @@ const Impact = ({ lines, known }: { lines: readonly QueueLine[]; known?: number 
       </p>
       <ul>
         {first.map((l) => (
-          <Change
-            key={`${l.label}|${l.before}|${l.after}`}
-            line={l}
-            allNew={allNew}
-            known={known}
-            alone={lines.length === 1}
-          />
+          <Change key={`${l.label}|${l.before}|${l.after}`} line={l} allNew={allNew} />
         ))}
       </ul>
       {rest.length > 0 && (
@@ -230,12 +211,7 @@ const Impact = ({ lines, known }: { lines: readonly QueueLine[]; known?: number 
           </summary>
           <ul>
             {rest.map((l) => (
-              <Change
-                key={`${l.label}|${l.before}|${l.after}`}
-                line={l}
-                allNew={allNew}
-                known={known}
-              />
+              <Change key={`${l.label}|${l.before}|${l.after}`} line={l} allNew={allNew} />
             ))}
           </ul>
         </details>
@@ -799,9 +775,7 @@ const Row = ({
           </fieldset>
         </>
       )}
-      {lines.length > 0 && (
-        <Impact lines={lines} known={item.purchases.find((g) => g.due === item.date)?.change} />
-      )}
+      {lines.length > 0 && <Impact lines={lines} />}
       {adjusting &&
       draft &&
       draft.type !== "card" &&
@@ -1115,18 +1089,6 @@ export const ParaLancar = ({
           </span>
         )}
       </div>
-      {total > 1 && (
-        <div className="q-progress" aria-hidden="true">
-          {Array.from({ length: total }, (_, i) => i).map((i) => (
-            <span
-              key={i}
-              className={
-                i < gone.size ? "done" : i === gone.size + index && item ? "here" : undefined
-              }
-            />
-          ))}
-        </div>
-      )}
       {item ? (
         <ul className={`queue${back ? " back" : ""}`}>
           <Row

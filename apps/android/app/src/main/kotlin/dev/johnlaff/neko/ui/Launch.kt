@@ -184,7 +184,7 @@ internal fun isoDate(typed: String, year: String): String? {
  * and by how much it moves under them.
  */
 @Composable
-private fun Change(line: QueueLine, allNew: Boolean, known: Long? = null, alone: Boolean = false) {
+private fun Change(line: QueueLine, allNew: Boolean) {
     val l = LocalLedger.current
     val sign = { c: Long -> Format.signed(c, if (c < 0) '−' else '+') }
     val before = line.before
@@ -196,8 +196,7 @@ private fun Change(line: QueueLine, allNew: Boolean, known: Long? = null, alone:
         before == null -> if (allNew) null else "Linha nova"
         else -> "Era ${money(before)}"
     }
-    // A change already said above (the bill's) is not repeated beside the box's only line (web Change).
-    val diff = line.diff?.takeIf { it != 0L && (it != known || !alone) }?.let(sign)
+    val diff = line.diff?.takeIf { it != 0L }?.let(sign)
     // With large text the value goes under the place instead of squeezing it (web @container).
     if (LocalDensity.current.fontScale >= 1.5f) {
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -325,7 +324,7 @@ private fun BillChange(groups: List<BillPurchases>, due: String, key: String) {
 
 /** What Lançar writes in the sheet, line by line; past the first three, behind a tap. */
 @Composable
-private fun Impact(lines: List<QueueLine>, key: String, known: Long? = null) {
+private fun Impact(lines: List<QueueLine>, key: String) {
     val l = LocalLedger.current
     var all by rememberSaveable(key) { mutableStateOf(false) }
     Column(
@@ -341,11 +340,11 @@ private fun Impact(lines: List<QueueLine>, key: String, known: Long? = null) {
             },
             color = l.faint, style = MaterialTheme.typography.labelMedium,
         )
-        lines.take(3).forEach { Change(it, allNew, known, alone = lines.size == 1) }
+        lines.take(3).forEach { Change(it, allNew) }
         val rest = lines.drop(3)
         if (rest.isNotEmpty()) {
             TextAction(if (rest.size == 1) "Mais 1 mudança" else "Mais ${rest.size} mudanças", { all = !all }, open = all)
-            Reveal(all) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { rest.forEach { Change(it, allNew, known, alone = false) } } }
+            Reveal(all) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { rest.forEach { Change(it, allNew) } } }
         }
     }
 }
@@ -726,7 +725,7 @@ private fun QueueRow(item: QueueItem, v: TodayView, launcher: Launcher?, onLaunc
                 Segments(item.options.map { it.label }, choice, enabled = !busy) { choice = it }
             }
         }
-        if (lines.isNotEmpty()) Box(dim) { Impact(lines, "${item.key}|$choice", item.purchases.firstOrNull { it.due == item.date }?.change) }
+        if (lines.isNotEmpty()) Box(dim) { Impact(lines, "${item.key}|$choice") }
         if (adjusting && draft != null && launcher != null && !isCard) {
             EntryForm(launcher, v.today, { adjusting = false }, { id -> onLaunched(id); onGone() }, draft = draft, key = item.key)
         } else if (launcher != null) {
@@ -887,7 +886,7 @@ private fun Refresh(syncedAt: String?, launcher: Launcher?) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text("Entrar", color = l.muted, style = MaterialTheme.typography.bodySmall)
+            Text("Entrar", color = l.muted, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodySmall)
             Icon(ExternalIcon, contentDescription = null, tint = l.muted, modifier = Modifier.size(14.dp))
         }
         else Row(
@@ -906,7 +905,7 @@ private fun Refresh(syncedAt: String?, launcher: Launcher?) {
         ) {
             if (reading) Turning { Icon(RefreshIcon, contentDescription = null, tint = l.muted, modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = it() }) }
             else Icon(RefreshIcon, contentDescription = null, tint = l.muted, modifier = Modifier.size(14.dp))
-            Text("Atualizar", color = l.muted, style = MaterialTheme.typography.bodySmall)
+            Text("Atualizar", color = l.muted, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -993,19 +992,6 @@ fun ParaLancar(
                     IconButton(onClick = { go(index + 1) }, enabled = index < left.size - 1) {
                         Icon(NextIcon, contentDescription = "Próximo", tint = l.muted.copy(alpha = if (index < left.size - 1) 1f else 0.35f), modifier = Modifier.size(18.dp))
                     }
-                }
-            }
-            if (total > 1) Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                repeat(total) { i ->
-                    val color by animateColorAsState(
-                        when {
-                            i < gone.size -> l.accent
-                            item != null && i == gone.size + index -> l.muted
-                            else -> l.border
-                        },
-                        tween(300), label = "segment",
-                    )
-                    Box(Modifier.weight(1f).height(3.dp).background(color, RoundedCornerShape(2.dp)))
                 }
             }
             if (item == null) {

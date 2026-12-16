@@ -119,10 +119,9 @@ com valores diferentes, valor negativo.
      as compras do banco que fazem essa diferença (`linesBehind`), as maiores primeiro, como um
      recibo: três à vista, o resto numa linha "Mais 14 compras" com a soma, e os centavos que o
      banco arredonda nas parcelas (até R$ 0,10) numa linha "Arredondamento do banco". Assim as
-     linhas à vista sempre somam a diferença, mesmo com a lista fechada, e a caixa "Na planilha"
-     com uma linha só não repete o valor. Se nenhuma compra soma a diferença, o item diz isso, manda
-     conferir a fatura no app do banco e deixa as últimas compras do banco atrás de um toque, para ninguém
-     tentar somá-las.
+     linhas à vista sempre somam a diferença, mesmo com a lista fechada. Se nenhuma compra soma a
+     diferença, o item diz isso, manda conferir a fatura no app do banco e deixa as últimas compras
+     do banco atrás de um toque, para ninguém tentar somá-las.
    - Reembolso pago aos poucos: um Pix antes do vencimento, de quem já pagou o cartão de volta (ou
      de nome parecido com o do cartão), vem como "Reembolso adiantado": Entrada com o nome do
      cartão no dia do Pix, e o reembolso planejado da fatura seguinte baixa o mesmo tanto. A
