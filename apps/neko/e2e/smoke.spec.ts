@@ -158,7 +158,7 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   // How much the bill goes up, said once on top, then what Lançar writes.
   await expect(queue).toContainText("Vence 12 nov");
   await expect(queue).toContainText("Subiu R$ 421,04");
-  await expect(queue).toContainText("12/11 · Saída · Cartão AzulR$ 3.259,11era R$ 2.838,07");
+  await expect(queue).toContainText("12/11 · Saída · Cartão AzulR$ 3.259,11Era R$ 2.838,07");
   await expect(queue).not.toContainText("+R$ 421,04");
   // Why: the purchases the sheet lacks, the biggest first, every row in sight adding up to the
   // rise, the rest folded into one row and the bank's 4 cents of rounding in one of its own.
@@ -236,7 +236,7 @@ test("the Diário previsto paces the month, closes the day and asks for its revi
   await queue.getByRole("button", { name: "Próximo" }).click();
   await queue.getByRole("button", { name: "Próximo" }).click();
   await expect(queue).toContainText("Fechar o dia");
-  await expect(queue).toContainText("04/10 · DiárioR$ 0,00era R$ 95,00−R$ 95,00");
+  await expect(queue).toContainText("04/10 · DiárioR$ 0,00Era R$ 95,00−R$ 95,00");
   const review = page.getByRole("region", { name: "Diário previsto" });
   await expect(review).toContainText(
     "Hora de ver se o valor ainda serve. Usar grava o novo valor nos dias que vêm, até dezembro de 2026.",

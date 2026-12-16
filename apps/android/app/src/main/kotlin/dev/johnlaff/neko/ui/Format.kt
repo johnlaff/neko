@@ -93,7 +93,7 @@ object Format {
         if (shown > 0) "Mais ${count(hidden, "compra", "compras")}" else count(hidden, "compra", "compras")
 
     /** What opens the newest purchases when none add up (web/format.ts latestPurchases). */
-    fun latestPurchases(n: Int): String = if (n == 1) "A última no banco" else "As $n últimas no banco"
+    fun latestPurchases(n: Int): String = if (n == 1) "A última compra no banco" else "As $n últimas compras no banco"
 
     private val smallWords = setOf("a", "as", "o", "os", "e", "de", "da", "das", "do", "dos", "em", "na", "no", "para")
 

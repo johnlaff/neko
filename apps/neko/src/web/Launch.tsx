@@ -173,12 +173,12 @@ const Change = ({
   // When every line is new the box's head says so once; each line then needs no "Linha nova".
   const was =
     line.change === "economia"
-      ? "na aba Economia"
+      ? "Na aba Economia"
       : line.before === null
         ? allNew
           ? null
           : "Linha nova"
-        : `era ${money(line.before)}`;
+        : `Era ${money(line.before)}`;
   return (
     <li className="q-change">
       <span className="q-where">{bankText(line.label)}</span>

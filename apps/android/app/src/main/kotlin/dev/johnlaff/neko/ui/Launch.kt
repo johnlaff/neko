@@ -192,9 +192,9 @@ private fun Change(line: QueueLine, allNew: Boolean, known: Long? = null, alone:
     val value = if (line.change == "economia") sign(line.after) else money(line.after)
     // When every line is new the box's head says so once; each line then needs no "Linha nova" (as on the site).
     val was = when {
-        line.change == "economia" -> "na aba Economia"
+        line.change == "economia" -> "Na aba Economia"
         before == null -> if (allNew) null else "Linha nova"
-        else -> "era ${money(before)}"
+        else -> "Era ${money(before)}"
     }
     // A change already said above (the bill's) is not repeated beside the box's only line (web Change).
     val diff = line.diff?.takeIf { it != 0L && (it != known || !alone) }?.let(sign)

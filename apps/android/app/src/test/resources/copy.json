@@ -369,11 +369,11 @@
     "latestPurchases": [
       [
         1,
-        "A última no banco"
+        "A última compra no banco"
       ],
       [
         3,
-        "As 3 últimas no banco"
+        "As 3 últimas compras no banco"
       ]
     ],
     "morePurchases": [
