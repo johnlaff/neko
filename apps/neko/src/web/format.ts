@@ -182,7 +182,13 @@ export const relativeDay = (iso: string, today: string) => {
 
 /** Parses a typed amount like `1.234,56` into cents; null when empty or invalid. */
 export const toCents = (s: string): number | null => {
-  const t = s.trim().replace(/\./g, "").replace(",", ".");
+  const raw = s.trim();
+  // "42,50" and "2.000" as written here; with no comma, a final ".5" or ".50" is the cents
+  // ("42.50" from a keypad with only a dot), never a thousands mark.
+  const t =
+    !raw.includes(",") && /\.\d{1,2}$/.test(raw)
+      ? raw.replace(/\.(?=.*\.)/g, "")
+      : raw.replace(/\./g, "").replace(",", ".");
   if (t === "") return null;
   const n = Number(t);
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;

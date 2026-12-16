@@ -797,6 +797,8 @@ const OtherValue = ({
           autoFocus
           placeholder="0,00"
           aria-describedby={`${id}-h`}
+          enterKeyHint="done"
+          readOnly={launch.isPending}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
         />
@@ -812,9 +814,17 @@ const OtherValue = ({
       <p className="hint" aria-live="polite">
         {typed.trim() !== "" && !ok ? "Escreva o valor como 42,50" : ""}
       </p>
-      <div className="actions">
+      {/* The same row as the item's own answers: Lançar wide, Cancelar beside it */}
+      <div className="q-actions">
         {/* The figure as read, so "1950.00" can't go in as R$ 195.000,00 unseen */}
-        <button type="submit" disabled={!ok || launch.isPending}>
+        <button
+          type="submit"
+          className="q-go"
+          disabled={!ok && !launch.isPending}
+          aria-disabled={launch.isPending || undefined}
+          aria-busy={launch.isPending || undefined}
+        >
+          {launch.isPending && <span className="q-spinner" aria-hidden="true" />}
           {launch.isPending ? "Lançando…" : ok ? `Lançar ${money(amount)}` : "Lançar"}
         </button>
         <button type="button" className="ghost" disabled={launch.isPending} onClick={onClose}>
@@ -901,6 +911,9 @@ const Row = ({
   const busy = launch.isPending || answer.isPending || leaving || otherPending;
   const error = launch.error ?? answer.error;
   const lines = option?.lines ?? [];
+  // Outro valor open: the form says what the bank showed; the receipt, Ignorar and the bank's
+  // lines wait under it, so nothing on screen argues with the value being typed.
+  const typing = adjusting && draft?.type === "card" && item.adjust !== undefined;
   const details = detailsOf(item, lines);
   const hasDetails = details.cells.length > 0 || details.bank.length > 0;
   return (
@@ -918,7 +931,7 @@ const Row = ({
           {item.kind === "cartao" ? `Vence ${shortDate(item.date)}` : shortDate(item.date)}
         </span>
       </div>
-      {item.purchases.length > 0 && (
+      {item.purchases.length > 0 && !typing && (
         <BillChange groups={item.purchases} due={item.date} other={item.adjust?.due} />
       )}
       {item.note && <p className="q-note">{item.note}</p>}
@@ -947,10 +960,8 @@ const Row = ({
         </>
       )}
       {/* Outro valor writes its own figure: the bank's lines would contradict what is typed */}
-      {lines.length > 0 && !(adjusting && draft?.type === "card" && item.adjust) && (
-        <Impact lines={lines} />
-      )}
-      {adjusting && draft?.type === "card" && item.adjust ? (
+      {lines.length > 0 && !typing && <Impact lines={lines} />}
+      {typing && draft?.type === "card" && item.adjust ? (
         <OtherValue
           adjust={item.adjust}
           draft={draft}
@@ -1057,32 +1068,34 @@ const Row = ({
         </p>
       )}
       {/* Detalhes to check, Ignorar to leave: both quiet, under the answer */}
-      <div className="q-foot">
-        {hasDetails && (
+      {!typing && (
+        <div className="q-foot">
+          {hasDetails && (
+            <button
+              type="button"
+              className="q-toggle"
+              aria-expanded={open}
+              aria-controls={`${id}-d`}
+              onClick={() => setOpen(!open)}
+            >
+              <IconChevron />
+              {detailsLabel(details.bank.length, [
+                ...new Set(details.cells.flatMap((c) => (c.date ? [c.date] : []))),
+              ])}
+            </button>
+          )}
           <button
             type="button"
-            className="q-toggle"
-            aria-expanded={open}
-            aria-controls={`${id}-d`}
-            onClick={() => setOpen(!open)}
+            className="text-link q-ignore"
+            disabled={busy}
+            aria-describedby={`${id}-name`}
+            onClick={() => answer.mutate({ ignore: true })}
           >
-            <IconChevron />
-            {detailsLabel(details.bank.length, [
-              ...new Set(details.cells.flatMap((c) => (c.date ? [c.date] : []))),
-            ])}
+            Ignorar
           </button>
-        )}
-        <button
-          type="button"
-          className="text-link q-ignore"
-          disabled={busy}
-          aria-describedby={`${id}-name`}
-          onClick={() => answer.mutate({ ignore: true })}
-        >
-          Ignorar
-        </button>
-      </div>
-      {hasDetails && open && <Details id={`${id}-d`} of={details} />}
+        </div>
+      )}
+      {hasDetails && open && !typing && <Details id={`${id}-d`} of={details} />}
     </li>
   );
 };
@@ -1370,6 +1383,10 @@ export const ParaLancar = ({
             {/* biome-ignore lint/a11y/noStaticElementInteractions: Escape and ↑ ↓ for the list inside */}
             <span
               className="q-jump"
+              // Tab out of the list closes it, as a tap outside does.
+              onBlur={(e) => {
+                if (jumping && !e.currentTarget.contains(e.relatedTarget)) setJumping(false);
+              }}
               onKeyDown={(e) => {
                 if (!jumping) return;
                 const buttons = [
@@ -1384,6 +1401,9 @@ export const ParaLancar = ({
                   e.preventDefault();
                   const to = now + (e.key === "ArrowDown" ? 1 : -1);
                   buttons[Math.min(Math.max(to, 0), buttons.length - 1)]?.focus();
+                } else if ((e.key === "Home" || e.key === "End") && now >= 0) {
+                  e.preventDefault();
+                  buttons[e.key === "Home" ? 0 : buttons.length - 1]?.focus();
                 } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
                   // ← and → page the deck; inside the list they do nothing.
                   e.preventDefault();
@@ -1415,6 +1435,8 @@ export const ParaLancar = ({
                           jump.current?.focus();
                         }}
                       >
+                        {/* The number "5 de 6" gave it, so the list and the count agree */}
+                        <span className="num">{numbered.indexOf(i.key) + 1}</span>
                         <span className="name">{bankText(i.title)}</span>
                         {i.amount !== null && <span className="amount">{money(i.amount)}</span>}
                       </button>
@@ -1499,7 +1521,7 @@ const Launched = ({ items }: { items: readonly LaunchedView[] }) => {
       showToast({
         entryId: null,
         text: undone
-          ? `Desfeito: ${bankText(l.title)}`
+          ? `Desfeito: ${bankText(l.title)}, ${money(l.amount)}`
           : "A planilha mudou depois. Desfaça direto na planilha.",
       });
       queryClient.invalidateQueries({ queryKey: ["projection"] });
@@ -1522,7 +1544,7 @@ const Launched = ({ items }: { items: readonly LaunchedView[] }) => {
               <span className="q-done-where">{l.where}</span>
             </span>
             {l.changed ? (
-              <span className="q-done-changed">Mudou na planilha</span>
+              <span className="q-done-changed">Mudou na planilha · desfaça lá</span>
             ) : (
               <button
                 type="button"

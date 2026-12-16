@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.assertTextContains
@@ -183,14 +184,17 @@ class QueueSemanticsTest {
         compose.onNodeWithText("Outro valor").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("O banco informou R\$\u00a02.000,00.", substring = true).assertExists()
+        // While typing, nothing else on the card argues with the value: no receipt, no Ignorar.
+        compose.onNodeWithText("Ignorar").assertDoesNotExist()
         compose.onNodeWithText("Cancelar").performClick()
         compose.waitForIdle()
         compose.onNode(isFocused()).assertTextContains("Outro valor", substring = true)
         compose.onNodeWithText("Outro valor").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Valor da fatura no app do banco").performTextInput("1950,00")
-        // The button says the figure it read, so a typo shows before it goes in.
-        compose.onNodeWithText("Lançar R\$\u00a01.950,00").performClick()
+        // The button says the figure it read, so a typo shows before it goes in; Done is Lançar.
+        compose.onNodeWithText("Lançar R\$\u00a01.950,00").assertExists()
+        compose.onNodeWithText("Valor da fatura no app do banco").performImeAction()
         compose.waitForIdle()
         check(sent == listOf("2026-11-12" to 195000L)) { sent.toString() }
         check(toast == "Lançado: Fatura Cartão Verde, R\$\u00a01.950,00") { toast }
@@ -205,6 +209,6 @@ class QueueSemanticsTest {
         compose.onNodeWithText("Sorveteria · R\$\u00a023,50").assertExists()
         compose.onNodeWithContentDescription("Desfazer Sorveteria").assert(role(Role.Button))
         // Changed in the sheet since: nothing to undo here.
-        compose.onNodeWithText("Mudou na planilha").assertExists()
+        compose.onNodeWithText("Mudou na planilha · desfaça lá").assertExists()
     }
 }

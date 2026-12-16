@@ -968,6 +968,9 @@ test("Outro valor launches the bill as the bank's app shows it, and the payback 
   await expect(queue).toContainText(
     "O banco informou R$ 2.000,00. O reembolso segue o valor que você escrever.",
   );
+  // While typing, nothing else on the card argues with the value: no receipt, no Ignorar.
+  await expect(queue.getByRole("button", { name: "Ignorar" })).toHaveCount(0);
+  await expect(queue).not.toContainText("toque em Outro valor");
   await queue.screenshot({ path: "test-results/outro-valor.png", animations: "disabled" });
   // Cancelar gives the focus back to the button that opened it.
   await queue.getByRole("button", { name: "Cancelar" }).click();
@@ -998,15 +1001,26 @@ test("5 de 6 opens the list of items, to go straight to one", async ({ page }) =
   await expect(count).toHaveAttribute("aria-expanded", "true");
   const list = queue.locator("#q-jump-list");
   await expect(list.getByRole("button")).toHaveCount(6);
-  await expect(list).toContainText("Fatura Cartão AzulR$ 3.259,11");
+  // Each row with the number "5 de 6" gives it, its name and amount.
+  await expect(list).toContainText("4Fatura Cartão AzulR$ 3.259,11");
   // The item in front has the focus; ↓ walks the list, Esc closes it back on the count.
   await expect(list.getByRole("button").first()).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(list.getByRole("button").nth(1)).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(list.getByRole("button").last()).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(list.getByRole("button").first()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
   await queue.screenshot({ path: "test-results/ir-direto.png", animations: "disabled" });
   await page.keyboard.press("Escape");
   await expect(list).toBeHidden();
   await expect(count).toBeFocused();
+  // Tab out of the list closes it too.
+  await count.click();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(list).toBeHidden();
   await count.click();
   await list.getByRole("button", { name: /Fatura Cartão Verde/ }).click();
   await expect(queue).toContainText("5 de 6");

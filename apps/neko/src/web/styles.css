@@ -3769,7 +3769,14 @@ details.mia-chart-table th[scope="row"] {
   background: color-mix(in oklch, var(--accent) 12%, transparent);
   font-weight: 600;
 }
+.q-jump-list .num {
+  flex: none;
+  min-width: 1.25em;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
 .q-jump-list .name {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3835,8 +3842,9 @@ details.mia-chart-table th[scope="row"] {
   }
 }
 /* While writing, the item dims and locks; the button saying "Lançando…" stays readable */
-.q-item.busy > :not(.q-actions),
-.q-item.busy .q-actions > :not([aria-busy="true"]) {
+.q-item.busy > :not(.q-actions, form.entry),
+.q-item.busy .q-actions > :not([aria-busy="true"]),
+.q-item.busy form.entry > :not(.q-actions) {
   opacity: 0.6;
   transition: opacity 120ms ease-out;
 }

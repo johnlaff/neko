@@ -22,6 +22,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.long
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -119,6 +120,9 @@ class CopyContractTest {
         f.cases("bankSaid").forEach { (bill, want) -> assertEquals(want.s, Format.bankSaid(bill.jsonPrimitive.long)) }
         f.cases("paybackFollows").forEach { (ahead, want) -> assertEquals(want.s, Format.paybackFollows(ahead.jsonPrimitive.long)) }
         f.cases("launchedCount").forEach { (n, want) -> assertEquals(want.s, Format.launchedCount(n.jsonPrimitive.int)) }
+        f.cases("toCents").forEach { (typed, want) ->
+            assertEquals(typed.toString(), want.jsonPrimitive.longOrNull, Format.toCents(typed.jsonPrimitive.content))
+        }
         f.cases("jumpLabel").forEach { (at, total, want) ->
             assertEquals(want.s, Format.jumpLabel(at.jsonPrimitive.int, total.jsonPrimitive.int))
         }

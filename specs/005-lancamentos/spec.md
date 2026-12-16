@@ -138,6 +138,10 @@ com valores diferentes, valor negativo.
      como ignorada (`adjustKey`: a chave do cartão com `:ajuste:<id>`, ligada ao lançamento), para
      a fatura não voltar à fila até o banco mudar de novo; essa chave não aparece em "N
      ignorados" e sai com o Desfazer. Repetir o mesmo envio devolve o resultado guardado.
+     Com o campo aberto, o recibo da fatura, as linhas da planilha, "Ver o dia" e Ignorar saem da
+     tela, para nada contradizer o valor digitado; o botão diz o valor lido ("Lançar R$ 1.950,00",
+     na mesma fileira do Cancelar) e o Concluído do teclado lança. O valor aceita "1.950,00",
+     "1950" e "42.50" (um ponto com um ou dois dígitos no fim é decimal, `toCents`).
    - Embaixo, sem movimento do banco, o toque que abre as células inteiras da planilha diz "Ver o
      dia na planilha" (ou "Ver os 2 dias na planilha"); as datas curtas vêm como "12 nov". O aviso
      de Desfazer diz o que foi feito e quanto ("Lançado: Fatura Cartão Azul, R$ 3.259,11",
@@ -202,14 +206,15 @@ com valores diferentes, valor negativo.
      resposta para tocar (Lançar desligado, celular em modo toque, fila no fim, ou o Lançar e o
      Outro valor de uma fatura que não bate, que nunca pegam o foco sozinhos para um Enter não
      gravar um total sem conferir).
-   - Tocar em "5 de 6" abre a lista do que falta (nome e valor, o item da frente marcado) para ir
-     direto a um; Esc ou um toque fora fecha e devolve o foco à contagem. Pular continua sendo →.
+   - Tocar em "5 de 6" abre a lista do que falta (o número de cada um, nome e valor, o item da
+     frente marcado) para ir direto a um; ↑ ↓ Home End andam nela, Esc ou um toque fora fecha e
+     devolve o foco à contagem, e o foco saindo dela também fecha. Pular continua sendo →.
    - **Lançados hoje:** com Lançar ligado, "N lançados hoje" (atrás de um toque, antes de "N
      ignorados") lista o que o Neko gravou hoje (`entry_op` das últimas 36 horas, só o dia de hoje
      em São Paulo, sem os Fechar o dia), o mais novo primeiro: nome e valor, e o dia e a coluna
      ("4 out · Diário"). Desfazer funciona depois do aviso de 10 s enquanto a célula ainda guarda o
-     que o Neko escreveu (`launchedView`); se ela mudou, a linha diz "Mudou na planilha" e não
-     oferece Desfazer.
+     que o Neko escreveu (`launchedView`), e o aviso diz o que voltou ("Desfeito: Sorveteria,
+     R$ 23,50"); se ela mudou, a linha diz "Mudou na planilha · desfaça lá" e não oferece Desfazer.
    - Aba Economia: guardar soma e resgatar subtrai na célula Economia do mês, do jeito do método
      (`=500+500-300`), no mesmo envio da linha em `Reserva:` (`withEconomia`). Ou as duas gravam,
      ou nenhuma. O gravador acha o mês pelo bloco do ano na linha 4 (`ano | Entradas | Economia`)

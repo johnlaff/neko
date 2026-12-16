@@ -180,7 +180,12 @@ object Format {
 
     /** What was typed in a money field, `1.234,56`, as cents; null when empty or not a value. */
     fun toCents(s: String): Long? {
-        val t = s.trim().replace(".", "").replace(",", ".")
+        val raw = s.trim()
+        // "42,50" and "2.000" as written here; with no comma, a final ".5" or ".50" is the cents
+        // ("42.50" from a keypad with only a dot), never a thousands mark (web/format.ts toCents).
+        val t = if (',' !in raw && Regex("""\.\d{1,2}$""").containsMatchIn(raw))
+            raw.replace(Regex("""\.(?=.*\.)"""), "")
+        else raw.replace(".", "").replace(",", ".")
         if (t.isEmpty()) return null
         val n = t.toBigDecimalOrNull() ?: return null
         if (n.signum() < 0) return null

@@ -548,7 +548,7 @@ fun EntryForm(
             singleLine = true,
             prefix = { Text("R$ ", color = l.faint) },
             placeholder = { Text("0,00", color = l.faint) },
-            textStyle = MaterialTheme.typography.headlineSmall,
+            textStyle = AMOUNT_FIELD,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
             colors = colors,
             modifier = Modifier.fillMaxWidth(),
@@ -762,6 +762,9 @@ private fun Segments(labels: List<String>, picked: Int, enabled: Boolean, onPick
 /** An answer read with its item's name, as the site's aria-describedby: "Lançar, Fatura Cartão Azul". */
 private fun Modifier.named(label: String, name: String) = semantics { contentDescription = "$label, $name" }
 
+/** The amount being typed, as the site's .affix.big input: Geist Medium, tabular figures. */
+private val AMOUNT_FIELD = androidx.compose.ui.text.TextStyle(fontFamily = Geist, fontWeight = FontWeight.Medium, fontSize = 24.sp, lineHeight = 30.sp, fontFeatureSettings = "tnum")
+
 /**
  * Outro valor (web OtherValue, specs/005-lancamentos): the bill's value as the bank's app shows it,
  * typed in when the bank's purchases don't explain the change. The Worker builds what it writes;
@@ -773,6 +776,8 @@ private fun OtherValue(
     adjust: dev.johnlaff.neko.data.QueueAdjust,
     draft: JsonObject,
     key: String,
+    /** The item's name, read with each answer ("Lançar R$ 1.950,00, Fatura Cartão Azul"). */
+    name: String,
     onClose: () -> Unit,
     /** While it writes, the item's other answers (Ignorar, the choice) wait (web onPending). */
     onBusy: (Boolean) -> Unit,
@@ -791,10 +796,21 @@ private fun OtherValue(
     val field = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
     val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.accent, unfocusedBorderColor = l.borderInput)
+    fun submit() {
+        val value = amount ?: return
+        if (busy) return
+        busy = true
+        error = null
+        scope.launch {
+            runCatching { launcher.launch(draft, key, adjust.due to value) }
+                .onSuccess { id -> onLaunched(id, value) }
+                .onFailure { error = reasonOf(it); busy = false }
+        }
+    }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
             value = typed,
-            onValueChange = { typed = it },
+            onValueChange = { if (!busy) typed = it },
             label = { Text("Valor da fatura no app do banco") },
             singleLine = true,
             prefix = { Text("R$ ", color = l.faint) },
@@ -802,32 +818,30 @@ private fun OtherValue(
             supportingText = {
                 Text(Format.bankSaid(adjust.bank) + "." + if (payback) " ${Format.paybackFollows(adjust.ahead)}" else "", color = l.muted)
             },
-            textStyle = MaterialTheme.typography.headlineSmall,
+            textStyle = AMOUNT_FIELD,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+            // Done on the keyboard is Lançar, as Enter is on the site (the button says the value).
+            keyboardActions = KeyboardActions(onDone = { submit() }),
             colors = colors,
             modifier = Modifier.fillMaxWidth().focusRequester(field),
         )
         error?.let { Failed(it) }
         if (typed.isNotBlank() && amount == null)
             Text("Escreva o valor como 42,50", color = l.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The same row as the item's own answers: Lançar two thirds, Cancelar the rest (web .q-actions).
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // The figure as read, so "1950.00" can't go in as R$ 195.000,00 unseen (web).
             val go = when {
                 busy -> "Lançando…"
                 amount != null -> "Lançar ${money(amount)}"
                 else -> "Lançar"
             }
-            Small(go, filled = true, enabled = amount != null && !busy, spinning = busy) {
-                val value = amount ?: return@Small
-                busy = true
-                error = null
-                scope.launch {
-                    runCatching { launcher.launch(draft, key, adjust.due to value) }
-                        .onSuccess { id -> onLaunched(id, value) }
-                        .onFailure { error = reasonOf(it); busy = false }
-                }
-            }
-            Small("Cancelar", filled = false, enabled = !busy, onClick = onClose)
+            Small(
+                go, filled = true, enabled = amount != null || busy, spinning = busy,
+                modifier = Modifier.weight(2f).heightIn(min = 48.dp).named(go, name), answer = true,
+            ) { submit() }
+            val wide = if (LocalDensity.current.fontScale >= 1.3f) Modifier else Modifier.weight(1f)
+            Small("Cancelar", filled = false, enabled = !busy, modifier = wide.heightIn(min = 48.dp).named("Cancelar", name), answer = true, onClick = onClose)
         }
     }
 }
@@ -913,7 +927,10 @@ private fun QueueRow(
             Text(Format.bankText(item.title), Modifier.weight(1f), color = l.text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
             Text(if (item.kind == "cartao") "Vence ${shortDate(item.date)}" else shortDate(item.date), color = l.faint, style = MaterialTheme.typography.labelMedium)
         }
-        if (item.purchases.isNotEmpty()) Box(dim) { BillChange(item.purchases, item.date, item.key, item.adjust?.due) }
+        // Outro valor open: the form says what the bank showed; the receipt, Ignorar and the bank's
+        // lines wait under it, so nothing on screen argues with the value being typed (web typing).
+        val typing = adjusting && draft != null && launcher != null && isCard && item.adjust != null
+        if (item.purchases.isNotEmpty() && !typing) Box(dim) { BillChange(item.purchases, item.date, item.key, item.adjust?.due) }
         item.note?.takeIf { it.isNotBlank() }?.let { Text(it, dim, color = l.muted, style = MaterialTheme.typography.bodyMedium) }
         if (item.options.size > 1 && !question) Column(dim, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // Its name above the track, as "Na planilha" names the box under it (web .q-choice-head);
@@ -923,9 +940,9 @@ private fun QueueRow(
         }
         val adjust = item.adjust
         // Outro valor writes its own figure: the bank's lines would contradict what is typed (web).
-        if (lines.isNotEmpty() && !(adjusting && isCard && adjust != null)) Box(dim) { Impact(lines, "${item.key}|$choice") }
-        if (adjusting && draft != null && launcher != null && isCard && adjust != null) {
-            OtherValue(launcher, adjust, draft, item.key, { adjusting = false; refocus = true }, { busy = it }) { id, amount ->
+        if (lines.isNotEmpty() && !typing) Box(dim) { Impact(lines, "${item.key}|$choice") }
+        if (typing && draft != null && launcher != null && adjust != null) {
+            OtherValue(launcher, adjust, draft, item.key, name, { adjusting = false; refocus = true }, { busy = it }) { id, amount ->
                 onLaunched(id, amount)
                 onGone()
             }
@@ -972,7 +989,7 @@ private fun QueueRow(
         // Detalhes to check, Ignorar to leave: both quiet, under the answer (web .q-foot).
         val cells = lines.mapNotNull { it.cell }
         val hasDetails = cells.isNotEmpty() || item.bank.isNotEmpty()
-        Column(dim) {
+        if (!typing) Column(dim) {
             // Finger-sized targets that sit closer to the button above, like the site's negative margins.
             Row(Modifier.fillMaxWidth().trim(top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (hasDetails) TextAction(Format.detailsLabel(item.bank.size, cells.mapNotNull { it.date }.distinct()), { details = !details }, l.faint, open = details, style = MaterialTheme.typography.bodySmall)
@@ -1310,6 +1327,11 @@ fun ParaLancar(
                                     text = {
                                         // The name takes what the amount leaves, so two bills of one bank still read apart.
                                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            // The number "5 de 6" gave it, so the list and the count agree (web .num).
+                                            Text(
+                                                "${numbered.indexOf(it.key) + 1}", Modifier.widthIn(min = 16.dp),
+                                                color = l.faint, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false,
+                                            )
                                             Text(
                                                 Format.bankText(it.title), Modifier.weight(1f),
                                                 color = l.text, fontWeight = if (now) FontWeight.SemiBold else FontWeight.Normal,
@@ -1428,7 +1450,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.Launched(
                         Text("$title · ${money(i.amount)}", color = l.text, style = MaterialTheme.typography.bodySmall)
                         Text(i.where, color = l.faint, style = MaterialTheme.typography.labelSmall)
                     }
-                    if (i.changed) Text("Mudou na planilha", color = l.faint, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.End)
+                    if (i.changed) Text("Mudou na planilha · desfaça lá", color = l.faint, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.End)
                     else androidx.compose.material3.TextButton(
                         onClick = {
                             if (busy == null) {
@@ -1436,7 +1458,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.Launched(
                                 error = null
                                 scope.launch {
                                     runCatching { launcher.undo(i.entryId) }
-                                        .onSuccess { onNotice(if (it) "Desfeito: $title" else "A planilha mudou depois. Desfaça direto na planilha.") }
+                                        .onSuccess { onNotice(if (it) "Desfeito: $title, ${money(i.amount)}" else "A planilha mudou depois. Desfaça direto na planilha.") }
                                         .onFailure { error = reasonOf(it) }
                                     busy = null
                                 }
