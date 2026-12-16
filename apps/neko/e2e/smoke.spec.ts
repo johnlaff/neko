@@ -170,12 +170,16 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   await expect(queue.getByText("Uber *trip")).toBeHidden();
   await queue.getByText("Mais 3 compras").click();
   await expect(queue).toContainText("Uber *trip 3 outR$ 4,00");
+  // Open, the row leaves its sum to the purchases under it, so what shows still adds up.
+  await expect(queue.locator(".q-more > summary > .amount").first()).toBeHidden();
   await expect(queue).not.toContainText("O banco já tem compras");
   await queue.screenshot({ path: "test-results/fatura-subiu.png", animations: "disabled" });
   // Someone else's card: the bill and her payback go together unless only the bill is picked.
   // Nothing on it adds up to the rise: its newest purchases wait behind a tap.
   await next.click();
-  await expect(queue).toContainText("Nenhuma compra soma esse valor: confira no app do banco.");
+  await expect(queue).toContainText(
+    "As compras do banco não fecham esse valor: confira no app do banco.",
+  );
   await expect(queue.getByText("Livraria")).toBeHidden();
   await queue.screenshot({ path: "test-results/fatura-sem-compras.png", animations: "disabled" });
   const choice = queue.getByRole("group", { name: "O que lançar" });

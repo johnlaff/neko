@@ -306,7 +306,9 @@ const BillGroup = ({ g, own }: { g: PurchasesView; own: boolean }) => {
       ) : (
         g.lines.length > 0 && (
           <>
-            <p className="q-delta-sub">Nenhuma compra soma esse valor: confira no app do banco.</p>
+            <p className="q-delta-sub">
+              As compras do banco não fecham esse valor: confira no app do banco.
+            </p>
             <details className="formula q-more">
               <summary>
                 <span>

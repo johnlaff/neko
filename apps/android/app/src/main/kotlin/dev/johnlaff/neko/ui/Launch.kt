@@ -230,7 +230,7 @@ private fun purchaseWhen(p: BankLine): String = listOfNotNull(
 private fun Purchase(p: BankLine) {
     val l = LocalLedger.current
     // Rows at the text's own height, 10dp apart as on the site (web .q-bill .bank-lines).
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 21.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         // One line a purchase: the name, its day beside it in a quieter tone (web .q-buys).
         val name = bankLineName(p)
         val day = purchaseWhen(p)
@@ -252,7 +252,7 @@ private fun Purchase(p: BankLine) {
 @Composable
 private fun Adjust(text: String, amount: Long) {
     val l = LocalLedger.current
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 21.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodyMedium)
         Text(money(amount), color = l.muted, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
     }
@@ -282,6 +282,8 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
             else Text("Fatura de ${shortDate(g.due)} · ${Format.billMove(g.change)} $moved", color = l.muted, style = MaterialTheme.typography.labelMedium)
             val made = if (g.exact && g.lines.size > 1) Format.purchasesText(g.buys, g.refunds, g.from, g.to) else ""
             if (own && made.isNotEmpty()) Text(made, color = l.muted, style = MaterialTheme.typography.bodySmall)
+            if (!g.exact && g.lines.isNotEmpty())
+                Text("As compras do banco não fecham esse valor: confira no app do banco.", color = l.muted, style = MaterialTheme.typography.bodySmall)
         }
         if (g.exact) {
             g.lines.take(g.shown).forEach { Purchase(it) }
@@ -290,7 +292,7 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
                 // The rest in one row that still counts in the sum: its words open it, its amount adds
                 // up. A row as tall as the others; Compose stretches its touch area to 48dp.
                 Row(
-                    Modifier.fillMaxWidth()
+                    Modifier.fillMaxWidth().heightIn(min = 21.dp)
                         .clickable(role = Role.Button) { open = !open }
                         .semantics { stateDescription = if (open) "Aberto" else "Fechado" },
                     verticalAlignment = Alignment.CenterVertically,
@@ -299,7 +301,8 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
                     Text(Format.morePurchases(hidden.size, g.shown), color = l.muted, style = MaterialTheme.typography.bodyMedium)
                     Disclosure(open, l.muted)
                     Spacer(Modifier.weight(1f))
-                    Text(money(g.more), color = l.text, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                    // Open, it leaves its sum to the purchases under it, so what shows still adds up.
+                    Text(money(g.more), Modifier.graphicsLayer { alpha = if (open) 0f else 1f }.then(if (open) Modifier.clearAndSetSemantics {} else Modifier), color = l.text, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                 }
                 Reveal(open) {
                     Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp)) {
@@ -315,8 +318,8 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
             if (g.repeated != 0L) Adjust("Parcelas das compras acima", g.repeated)
             if (g.rounding != 0L) Adjust("Arredondamento do banco", g.rounding)
         } else if (g.lines.isNotEmpty()) {
-            Text("Nenhuma compra soma esse valor: confira no app do banco.", color = l.muted, style = MaterialTheme.typography.bodySmall)
-            TextAction(Format.latestPurchases(g.lines.size), { open = !open }, open = open)
+            // A finger-sized target that sits as close as the site's (its negative margins).
+            Box(Modifier.trim(top = 12.dp, bottom = 12.dp)) { TextAction(Format.latestPurchases(g.lines.size), { open = !open }, open = open) }
             Reveal(open) { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { g.lines.forEach { Purchase(it) } } }
         }
     }
@@ -937,11 +940,15 @@ private fun Modifier.bleed(by: androidx.compose.ui.unit.Dp) = layout { m, c ->
     layout(c.maxWidth, p.height) { p.place(-extra / 2, 0) }
 }
 
-/** The site's negative vertical margin: takes less room than it draws, its target stays whole. */
-private fun Modifier.trim(top: androidx.compose.ui.unit.Dp, bottom: androidx.compose.ui.unit.Dp) = layout { m, c ->
+/** The site's negative margins: takes less room than it draws, its target stays whole. */
+private fun Modifier.trim(
+    top: androidx.compose.ui.unit.Dp = 0.dp,
+    bottom: androidx.compose.ui.unit.Dp = 0.dp,
+    end: androidx.compose.ui.unit.Dp = 0.dp,
+) = layout { m, c ->
     val t = top.roundToPx()
     val p = m.measure(c.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
-    layout(p.width, (p.height - t - bottom.roundToPx()).coerceAtLeast(0)) { p.place(0, -t) }
+    layout((p.width - end.roundToPx()).coerceAtLeast(0), (p.height - t - bottom.roundToPx()).coerceAtLeast(0)) { p.place(0, -t) }
 }
 
 /**
@@ -996,7 +1003,9 @@ fun ParaLancar(
         }
         Panel {
             PanelHead("Para lançar") {
-                if (total > 1 && left.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+                // The arrows' 48dp targets reach past the title's line and the panel's edge, as the
+                // site's .q-nav margins do, so the › lines up with the column and the head keeps its height.
+                if (total > 1 && left.isNotEmpty()) Row(Modifier.trim(top = 12.dp, bottom = 12.dp, end = 15.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { go(index - 1) }, enabled = index > 0) {
                         Icon(PrevIcon, contentDescription = "Anterior", tint = l.muted.copy(alpha = if (index > 0) 1f else 0.35f), modifier = Modifier.size(18.dp))
                     }

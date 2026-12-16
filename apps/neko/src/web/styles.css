@@ -4349,6 +4349,10 @@ details.bank-lines summary {
 .q-more[open] > summary svg {
   rotate: -90deg;
 }
+/* Open, the folded row leaves its sum to the purchases under it, so what shows still adds up */
+.q-more[open] > summary > .amount {
+  visibility: hidden;
+}
 .q-more > ul {
   margin: 12px 0 2px;
   padding-left: 12px;
