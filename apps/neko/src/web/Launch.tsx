@@ -946,7 +946,10 @@ const Row = ({
           </fieldset>
         </>
       )}
-      {lines.length > 0 && <Impact lines={lines} />}
+      {/* Outro valor writes its own figure: the bank's lines would contradict what is typed */}
+      {lines.length > 0 && !(adjusting && draft?.type === "card" && item.adjust) && (
+        <Impact lines={lines} />
+      )}
       {adjusting && draft?.type === "card" && item.adjust ? (
         <OtherValue
           adjust={item.adjust}

@@ -921,8 +921,9 @@ private fun QueueRow(
             Text("O que lançar", color = l.muted, style = untrimmed(MaterialTheme.typography.labelMedium, 12, 18f))
             Segments(item.options.map { it.label }, choice, enabled = !busy, onPick = onChoice)
         }
-        if (lines.isNotEmpty()) Box(dim) { Impact(lines, "${item.key}|$choice") }
         val adjust = item.adjust
+        // Outro valor writes its own figure: the bank's lines would contradict what is typed (web).
+        if (lines.isNotEmpty() && !(adjusting && isCard && adjust != null)) Box(dim) { Impact(lines, "${item.key}|$choice") }
         if (adjusting && draft != null && launcher != null && isCard && adjust != null) {
             OtherValue(launcher, adjust, draft, item.key, { adjusting = false; refocus = true }, { busy = it }) { id, amount ->
                 onLaunched(id, amount)
