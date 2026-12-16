@@ -379,8 +379,18 @@ private fun Impact(lines: List<QueueLine>, key: String) {
 }
 
 @Composable
-internal fun Small(text: String, filled: Boolean, enabled: Boolean = true, modifier: Modifier = Modifier, spinning: Boolean = false, onClick: () -> Unit) {
+internal fun Small(
+    text: String,
+    filled: Boolean,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    spinning: Boolean = false,
+    /** A whole answer under a queue item (web .q-actions), in the site's 15px instead of .small's 14. */
+    answer: Boolean = false,
+    onClick: () -> Unit,
+) {
     val l = LocalLedger.current
+    val label = if (answer) MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp) else MaterialTheme.typography.labelLarge
     val shape = RoundedCornerShape(10.dp)
     // Room above and below, and centred, when large text wraps a label (as the site's small buttons).
     val padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp)
@@ -395,13 +405,13 @@ internal fun Small(text: String, filled: Boolean, enabled: Boolean = true, modif
         ),
     ) {
         if (spinning) CircularProgressIndicator(Modifier.padding(end = 8.dp).size(14.dp), color = l.bg, strokeWidth = 2.dp)
-        Text(text, color = l.bg, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        Text(text, color = l.bg, fontWeight = FontWeight.SemiBold, style = label, textAlign = TextAlign.Center)
     }
     else OutlinedButton(
         onClick, modifier.heightIn(min = 44.dp), enabled = enabled, shape = shape, contentPadding = padding,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = l.text),
         border = BorderStroke(1.dp, if (enabled) l.borderInput else l.borderInput.copy(alpha = 0.5f)),
-    ) { Text(text, color = if (enabled) l.text else l.text.copy(alpha = 0.5f), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center) }
+    ) { Text(text, color = if (enabled) l.text else l.text.copy(alpha = 0.5f), fontWeight = FontWeight.SemiBold, style = label, textAlign = TextAlign.Center) }
 }
 
 @Composable
@@ -766,7 +776,7 @@ private fun QueueRow(item: QueueItem, v: TodayView, launcher: Launcher?, onLaunc
                 if (question) {
                     item.options.forEach { o ->
                         o.answer?.let { use ->
-                            Small(o.label, filled = false, enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                            Small(o.label, filled = false, enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp), answer = true) {
                                 run { it.account(item.key.removePrefix("conta:"), use) }
                             }
                         }
@@ -775,7 +785,7 @@ private fun QueueRow(item: QueueItem, v: TodayView, launcher: Launcher?, onLaunc
                     Small(
                         if (launching) "Lançando…" else "Lançar", filled = true,
                         enabled = canWrite && draft != null && (!busy || launching), spinning = launching,
-                        modifier = Modifier.weight(2f).heightIn(min = 48.dp),
+                        modifier = Modifier.weight(2f).heightIn(min = 48.dp), answer = true,
                     ) {
                         if (busy) return@Small
                         val d = draft ?: return@Small
@@ -783,7 +793,7 @@ private fun QueueRow(item: QueueItem, v: TodayView, launcher: Launcher?, onLaunc
                         run { onLaunched(it.launch(d, item.key)) }
                     }
                     if (item.adjustable && !isCard)
-                        Small("Ajustar", filled = false, enabled = canWrite && !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { adjusting = true }
+                        Small("Ajustar", filled = false, enabled = canWrite && !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp), answer = true) { adjusting = true }
                 }
             }
         }
@@ -862,7 +872,7 @@ private fun Saldo(s: SaldoView, v: TodayView, launcher: Launcher?, onLaunched: (
         val draft = s.draft
         if (draft != null && launcher != null && v.writing) {
             if (fixing) EntryForm(launcher, v.today, { fixing = false }, onLaunched, draft = draft)
-            else Small("Lançar a diferença", filled = false, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { fixing = true }
+            else Small("Lançar a diferença", filled = false, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), answer = true) { fixing = true }
         }
     }
 }

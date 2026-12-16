@@ -1018,6 +1018,10 @@ export const ParaLancar = ({
   const [at, setAt] = useState(0);
   const [back, setBack] = useState(false);
   const deck = useRef<HTMLElement>(null);
+  // A finger's sideways swipe pages the deck, as on Android (64px, mostly sideways). The tap a
+  // swipe can end in is dropped, so a swipe across Lançar never writes.
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
   const drawn = queue !== undefined;
   // The evening notification opens "/#para-lancar": the deck comes into view once it is drawn and
   // its title takes the focus. The hash stays: the router's own scroll would undo a cleaned address.
@@ -1051,6 +1055,29 @@ export const ParaLancar = ({
       className="panel q-deck"
       aria-labelledby="h-queue"
       data-under={Math.min(Math.max(items.length - 1 - index, 0), 2)}
+      onPointerDown={(e) => {
+        swiped.current = false;
+        swipe.current = e.pointerType === "touch" ? { x: e.clientX, y: e.clientY } : null;
+      }}
+      onPointerCancel={() => {
+        swipe.current = null;
+      }}
+      onPointerUp={(e) => {
+        const from = swipe.current;
+        swipe.current = null;
+        if (!from) return;
+        const dx = e.clientX - from.x;
+        if (Math.abs(dx) < 64 || Math.abs(dx) < 2 * Math.abs(e.clientY - from.y)) return;
+        swiped.current = true;
+        const to = dx < 0 ? index + 1 : index - 1;
+        if (to >= 0 && to < items.length) go(to);
+      }}
+      onClickCapture={(e) => {
+        if (!swiped.current) return;
+        swiped.current = false;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
       // ← and → go through the items while the focus is on the card, but not inside a field.
       onKeyDown={(e) => {
         if (e.defaultPrevented || e.target instanceof HTMLInputElement) return;

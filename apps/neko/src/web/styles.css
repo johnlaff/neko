@@ -3624,9 +3624,10 @@ details.mia-chart-table th[scope="row"] {
 }
 
 /* Para lançar: a deck, one item at a time. The card in front is the panel itself; the edges of
-   the ones waiting peek out under it, and the bar under the title fills as items are answered. */
+   the ones waiting peek out under it. A finger swipes it sideways; the page still scrolls. */
 .panel.q-deck {
   position: relative;
+  touch-action: pan-y pinch-zoom;
   margin-bottom: 12px;
   /* Where the evening notification lands: a little air above it. */
   scroll-margin-top: 16px;

@@ -153,6 +153,18 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   await queue.getByRole("button", { name: "Detalhes" }).click();
   await expect(queue).toContainText("Total do Diário em 03/10R$ 56,38 → R$ 98,88");
   await expect(queue.getByText("1 ignorado")).toBeVisible();
+  // A finger swipes the deck sideways, as on Android; a mouse drag or a short move does nothing.
+  const swipe = async (from: number, to: number, pointerType = "touch") => {
+    await queue.dispatchEvent("pointerdown", { pointerType, clientX: from, clientY: 300 });
+    await queue.dispatchEvent("pointerup", { pointerType, clientX: to, clientY: 310 });
+  };
+  await swipe(300, 200);
+  await expect(queue).toContainText("2 de 6");
+  await swipe(200, 300, "mouse");
+  await swipe(200, 240);
+  await expect(queue).toContainText("2 de 6");
+  await swipe(200, 300);
+  await expect(queue).toContainText("1 de 6");
   const next = queue.getByRole("button", { name: "Próximo" });
   for (let i = 0; i < 3; i++) await next.click();
   // How much the bill goes up on top, then what Lançar writes, as in every item.
