@@ -11732,7 +11732,8 @@
                 "before": 53726,
                 "after": 200000,
                 "diff": 146274,
-                "cell": null
+                "cell": null,
+                "note": "igual à fatura"
               }
             ]
           },
@@ -11787,7 +11788,7 @@
               }
             ],
             "shown": 0,
-            "more": 200000,
+            "more": 0,
             "buys": 1,
             "refunds": 0,
             "from": "2026-10-02",

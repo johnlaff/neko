@@ -74,6 +74,44 @@ describe("queue lines", () => {
   });
 });
 
+describe("payback lines", () => {
+  it("say the payback follows the bill, or the bill less what already came back", async () => {
+    const { cell, item, ledger } = await import("../../../packages/engine/test/builders.ts");
+    const days = ledger("2026-11-01", 30, 0, {
+      "2026-11-12": {
+        saida: cell(36219, [item(36219, "Visa Lia")]),
+        entrada: cell(53726, [item(53726, "Visa Lia")]),
+      },
+    });
+    const lia = { name: "Visa Lia", closingDay: 29, dueDay: 12, closingEstimated: false };
+    const due = localDate("2026-11-12");
+    const back = (amount: number) =>
+      draftLines(
+        {
+          type: "card",
+          card: "Visa Lia",
+          bills: [{ due, was: cents(36219), amount: cents(200000) }],
+          also: [
+            {
+              line: {
+                date: due,
+                column: "entrada",
+                section: null,
+                description: "Visa Lia",
+                amount: cents(53726),
+              },
+              amount: cents(amount),
+            },
+          ],
+        },
+        days,
+        [lia],
+      ).find((l) => l.label.includes("Entrada"));
+    expect(back(200000)).toMatchObject({ before: 53726, after: 200000, note: "igual à fatura" });
+    expect(back(150000)?.note).toBe("fatura menos o que já voltou");
+  });
+});
+
 describe("allLaunched", () => {
   const saldo = (diff: number, waiting: SaldoWaiting[] = []) => ({
     date: localDate("2026-10-14"),

@@ -175,9 +175,7 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   // Someone else's card: the bill and her payback go together unless only the bill is picked.
   // Nothing on it adds up to the rise: its newest purchases wait behind a tap.
   await next.click();
-  await expect(queue).toContainText(
-    "Nenhuma compra do banco soma esse valor: confira a fatura no app do banco.",
-  );
+  await expect(queue).toContainText("Nenhuma compra soma esse valor: confira no app do banco.");
   await expect(queue.getByText("Livraria")).toBeHidden();
   await queue.screenshot({ path: "test-results/fatura-sem-compras.png", animations: "disabled" });
   const choice = queue.getByRole("group", { name: "O que lançar" });
@@ -185,7 +183,9 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
     "aria-pressed",
     "true",
   );
+  // Her payback follows the whole bill, and says so.
   await expect(queue).toContainText("12/11 · Entrada · Cartão Verde");
+  await expect(queue).toContainText("Era R$ 537,26 · igual à fatura");
   await choice.getByRole("button", { name: "Só a fatura" }).click();
   await expect(queue).not.toContainText("12/11 · Entrada · Cartão Verde");
   // A question about an account comes last, naming the account.

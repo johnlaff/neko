@@ -167,7 +167,7 @@ const Change = ({ line, allNew }: { line: QueueLine; allNew: boolean }) => {
         ? allNew
           ? null
           : "Linha nova"
-        : `Era ${money(line.before)}`;
+        : `Era ${money(line.before)}${line.note ? ` · ${line.note}` : ""}`;
   return (
     <li className="q-change">
       <span className="q-where">{bankText(line.label)}</span>
@@ -306,9 +306,7 @@ const BillGroup = ({ g, own }: { g: PurchasesView; own: boolean }) => {
       ) : (
         g.lines.length > 0 && (
           <>
-            <p className="q-delta-sub">
-              Nenhuma compra do banco soma esse valor: confira a fatura no app do banco.
-            </p>
+            <p className="q-delta-sub">Nenhuma compra soma esse valor: confira no app do banco.</p>
             <details className="formula q-more">
               <summary>
                 <span>
@@ -986,8 +984,8 @@ const useCheckDay = (due: boolean, reading: BankView) => {
 const PARA_LANCAR_ID = "para-lancar";
 
 /**
- * Para lançar on Hoje: a deck, one item at a time. The bar under the title fills as items are
- * answered, and the edges under the card say more are waiting.
+ * Para lançar on Hoje: a deck, one item at a time. "4 de 6" between the arrows says where in the
+ * whole queue, and the edges under the card say more are waiting.
  */
 export const ParaLancar = ({
   bank,

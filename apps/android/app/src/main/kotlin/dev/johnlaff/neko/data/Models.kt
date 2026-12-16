@@ -110,6 +110,8 @@ data class QueueLine(
     val change: String = "edit",
     /** How much an edited line goes up or down; null for new lines and the Economia. */
     val diff: Long? = null,
+    /** Why a card's payback moves, beside what it was: "igual à fatura". */
+    val note: String? = null,
 )
 
 /** The whole cell around a changed line, when it holds more than that line. */

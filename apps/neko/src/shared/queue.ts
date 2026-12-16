@@ -47,6 +47,8 @@ export interface QueueLine {
   /** How much an edited line goes up or down; null for new lines and the Economia. */
   readonly diff: Cents | null;
   readonly cell: { readonly label: string; readonly before: Cents; readonly after: Cents } | null;
+  /** Why a card's payback moves, beside what it was: "igual à fatura". */
+  readonly note?: string;
 }
 
 export interface QueueItemView {
@@ -233,6 +235,11 @@ export const draftLines = (
           }
         : null;
     shown.add(key);
+    // A card's Entrada is the payback, which follows the whole bill less what already came back.
+    const bill =
+      draft.type === "card" && p.column === "entrada"
+        ? draft.bills.find((b) => b.due === p.date)
+        : undefined;
     return {
       label: `${dayMonth(p.date)} · ${COLUMN[p.column]} · ${p.description}`,
       change: before === null ? "new" : "edit",
@@ -240,6 +247,9 @@ export const draftLines = (
       after: p.amount,
       diff: before === null ? null : cents(p.amount - before),
       cell: whole,
+      ...(bill
+        ? { note: p.amount === bill.amount ? "igual à fatura" : "fatura menos o que já voltou" }
+        : {}),
     };
   });
 };

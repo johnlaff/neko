@@ -33,6 +33,8 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.res.painterResource
@@ -194,7 +196,7 @@ private fun Change(line: QueueLine, allNew: Boolean) {
     val was = when {
         line.change == "economia" -> "Na aba Economia"
         before == null -> if (allNew) null else "Linha nova"
-        else -> "Era ${money(before)}"
+        else -> "Era ${money(before)}" + (line.note?.let { " · $it" } ?: "")
     }
     val diff = line.diff?.takeIf { it != 0L }?.let(sign)
     // With large text the value goes under the place instead of squeezing it (web @container).
@@ -206,7 +208,7 @@ private fun Change(line: QueueLine, allNew: Boolean) {
         }
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(where, Modifier.weight(1f), color = l.text, style = MaterialTheme.typography.bodyMedium)
             Text(value, color = l.text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
@@ -227,8 +229,8 @@ private fun purchaseWhen(p: BankLine): String = listOfNotNull(
 @Composable
 private fun Purchase(p: BankLine) {
     val l = LocalLedger.current
-    // Rows of one height, so the folded row (48dp to tap) keeps the list's rhythm (web .q-bill).
-    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Rows at the text's own height, 10dp apart as on the site (web .q-bill .bank-lines).
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         // One line a purchase: the name, its day beside it in a quieter tone (web .q-buys).
         val name = bankLineName(p)
         val day = purchaseWhen(p)
@@ -250,7 +252,7 @@ private fun Purchase(p: BankLine) {
 @Composable
 private fun Adjust(text: String, amount: Long) {
     val l = LocalLedger.current
-    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodyMedium)
         Text(money(amount), color = l.muted, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
     }
@@ -267,50 +269,55 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
     val l = LocalLedger.current
     var open by rememberSaveable("$key|${g.due}") { mutableStateOf(false) }
     val moved = money(kotlin.math.abs(g.change))
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (own) Text(
-            androidx.compose.ui.text.buildAnnotatedString {
-                append("${Format.billMove(g.change)} ")
-                withStyle(androidx.compose.ui.text.SpanStyle(color = l.text, fontWeight = FontWeight.SemiBold)) { append(moved) }
-            },
-            color = l.muted, style = MaterialTheme.typography.titleLarge,
-        )
-        else Text("Fatura de ${shortDate(g.due)} · ${Format.billMove(g.change)} $moved", color = l.muted, style = MaterialTheme.typography.labelMedium)
-        if (g.exact) {
-            val made = if (g.lines.size > 1) Format.purchasesText(g.buys, g.refunds, g.from, g.to) else ""
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // The change and, close under it, how many purchases make it (web .q-delta, .q-delta-sub).
+        Column(Modifier.padding(bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (own) Text(
+                androidx.compose.ui.text.buildAnnotatedString {
+                    append("${Format.billMove(g.change)} ")
+                    withStyle(androidx.compose.ui.text.SpanStyle(color = l.text, fontWeight = FontWeight.SemiBold)) { append(moved) }
+                },
+                color = l.muted, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 25.sp),
+            )
+            else Text("Fatura de ${shortDate(g.due)} · ${Format.billMove(g.change)} $moved", color = l.muted, style = MaterialTheme.typography.labelMedium)
+            val made = if (g.exact && g.lines.size > 1) Format.purchasesText(g.buys, g.refunds, g.from, g.to) else ""
             if (own && made.isNotEmpty()) Text(made, color = l.muted, style = MaterialTheme.typography.bodySmall)
-            Column(Modifier.fillMaxWidth()) {
-                g.lines.take(g.shown).forEach { Purchase(it) }
-                val hidden = g.lines.drop(g.shown)
-                if (hidden.isNotEmpty()) {
-                    // The rest in one row that still counts in the sum: its words open it, its amount adds up.
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                            .clickable(role = Role.Button) { open = !open }
-                            .semantics { stateDescription = if (open) "Aberto" else "Fechado" },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(Format.morePurchases(hidden.size, g.shown), color = l.muted, style = MaterialTheme.typography.bodyMedium)
-                        Disclosure(open, l.muted)
-                        Spacer(Modifier.weight(1f))
-                        Text(money(g.more), color = l.text, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-                    }
-                    Reveal(open) {
+        }
+        if (g.exact) {
+            g.lines.take(g.shown).forEach { Purchase(it) }
+            val hidden = g.lines.drop(g.shown)
+            if (hidden.isNotEmpty()) Column {
+                // The rest in one row that still counts in the sum: its words open it, its amount adds
+                // up. A row as tall as the others; Compose stretches its touch area to 48dp.
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clickable(role = Role.Button) { open = !open }
+                        .semantics { stateDescription = if (open) "Aberto" else "Fechado" },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(Format.morePurchases(hidden.size, g.shown), color = l.muted, style = MaterialTheme.typography.bodyMedium)
+                    Disclosure(open, l.muted)
+                    Spacer(Modifier.weight(1f))
+                    Text(money(g.more), color = l.text, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                }
+                Reveal(open) {
+                    Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp)) {
                         Column(
-                            Modifier.fillMaxWidth().padding(bottom = 4.dp)
+                            Modifier.fillMaxWidth()
                                 .drawBehind { drawRect(l.border, size = androidx.compose.ui.geometry.Size(2.dp.toPx(), size.height)) }
                                 .padding(start = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) { hidden.forEach { Purchase(it) } }
                     }
                 }
-                if (g.repeated != 0L) Adjust("Parcelas das compras acima", g.repeated)
-                if (g.rounding != 0L) Adjust("Arredondamento do banco", g.rounding)
             }
+            if (g.repeated != 0L) Adjust("Parcelas das compras acima", g.repeated)
+            if (g.rounding != 0L) Adjust("Arredondamento do banco", g.rounding)
         } else if (g.lines.isNotEmpty()) {
-            Text("Nenhuma compra do banco soma esse valor: confira a fatura no app do banco.", color = l.muted, style = MaterialTheme.typography.bodySmall)
+            Text("Nenhuma compra soma esse valor: confira no app do banco.", color = l.muted, style = MaterialTheme.typography.bodySmall)
             TextAction(Format.latestPurchases(g.lines.size), { open = !open }, open = open)
-            Reveal(open) { Column { g.lines.forEach { Purchase(it) } } }
+            Reveal(open) { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { g.lines.forEach { Purchase(it) } } }
         }
     }
 }
@@ -328,7 +335,7 @@ private fun Impact(lines: List<QueueLine>, key: String) {
     val l = LocalLedger.current
     var all by rememberSaveable(key) { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().background(l.text.copy(alpha = 0.08f), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().background(l.pill, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val allNew = lines.all { it.before == null && it.change != "economia" }
@@ -645,20 +652,21 @@ private fun Mark(item: QueueItem) {
     }
 }
 
-/** A choice between whole launches: one track, the picked one lit (web fieldset.q-choice). */
+/** A choice between whole launches: one track, the picked one raised, never the Lançar fill (web fieldset.q-choice). */
 @Composable
 private fun Segments(labels: List<String>, picked: Int, enabled: Boolean, onPick: (Int) -> Unit) {
     val l = LocalLedger.current
     Row(
-        Modifier.fillMaxWidth().background(l.text.copy(alpha = 0.08f), RoundedCornerShape(12.dp)).padding(3.dp).selectableGroup(),
+        Modifier.fillMaxWidth().background(l.pill, RoundedCornerShape(12.dp)).padding(3.dp).selectableGroup(),
     ) {
         labels.forEachIndexed { i, label ->
             val on = i == picked
-            val bg by animateColorAsState(if (on) l.text else Color.Transparent, tween(160), label = "segment")
+            val bg by animateColorAsState(if (on) l.segOn else Color.Transparent, tween(160), label = "segment")
             Box(
                 Modifier
                     .weight(1f)
                     .heightIn(min = 40.dp)
+                    .shadow(if (on) 1.dp else 0.dp, RoundedCornerShape(9.dp))
                     .background(bg, RoundedCornerShape(9.dp))
                     .selectable(on, enabled = enabled, role = Role.RadioButton) { onPick(i) }
                     .padding(horizontal = 8.dp),
@@ -666,7 +674,7 @@ private fun Segments(labels: List<String>, picked: Int, enabled: Boolean, onPick
             ) {
                 Text(
                     label,
-                    color = if (on) l.bg else l.muted,
+                    color = if (on) l.text else l.muted,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                     style = MaterialTheme.typography.labelLarge,
                     textAlign = TextAlign.Center,
@@ -760,7 +768,8 @@ private fun QueueRow(item: QueueItem, v: TodayView, launcher: Launcher?, onLaunc
         val cells = lines.mapNotNull { it.cell }
         val hasDetails = cells.isNotEmpty() || item.bank.isNotEmpty()
         Column(dim) {
-            Row(Modifier.fillMaxWidth().padding(top = 0.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Finger-sized targets that sit closer to the button above, like the site's negative margins.
+            Row(Modifier.fillMaxWidth().trim(top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (hasDetails) TextAction("Detalhes", { details = !details }, l.faint, open = details, style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.weight(1f))
                 if (launcher != null) TextAction("Ignorar", {
@@ -928,9 +937,16 @@ private fun Modifier.bleed(by: androidx.compose.ui.unit.Dp) = layout { m, c ->
     layout(c.maxWidth, p.height) { p.place(-extra / 2, 0) }
 }
 
+/** The site's negative vertical margin: takes less room than it draws, its target stays whole. */
+private fun Modifier.trim(top: androidx.compose.ui.unit.Dp, bottom: androidx.compose.ui.unit.Dp) = layout { m, c ->
+    val t = top.roundToPx()
+    val p = m.measure(c.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
+    layout(p.width, (p.height - t - bottom.roundToPx()).coerceAtLeast(0)) { p.place(0, -t) }
+}
+
 /**
- * Para lançar on Hoje: a deck, one item at a time (web ParaLancar). The bar under the title fills
- * as items are answered, and the edges under the card say more are waiting.
+ * Para lançar on Hoje: a deck, one item at a time (web ParaLancar). "4 de 6" between the arrows
+ * says where in the whole queue, and the edges under the card say more are waiting.
  */
 @Composable
 fun ParaLancar(
@@ -1046,7 +1062,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.Ignored(items: List<I
     val scope = rememberCoroutineScope()
     var open by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    TextAction(if (items.size == 1) "1 ignorado" else "${items.size} ignorados", { open = !open }, l.faint, open = open, style = MaterialTheme.typography.bodySmall)
+    Box(Modifier.trim(top = 14.dp, bottom = 12.dp)) {
+        TextAction(if (items.size == 1) "1 ignorado" else "${items.size} ignorados", { open = !open }, l.faint, open = open, style = MaterialTheme.typography.bodySmall)
+    }
     Reveal(open) {
         Column {
             items.forEach { i ->

@@ -23,6 +23,8 @@
   --neg: #f08f78;
   --skeleton: #1d1b19;
   --pill-active: color-mix(in oklch, var(--text) 13%, transparent);
+  /* The picked segment of a choice: a step above its track, never the Lançar fill */
+  --seg-on: color-mix(in srgb, var(--text) 24%, var(--surface));
   /* Mia's charts: up to three series, always in this order (checked for color blindness). */
   --series-1: #3f9e6a;
   --series-2: #7b8ae6;
@@ -51,6 +53,7 @@
     --neg: #b0412b;
     --skeleton: #e9e6e0;
     --pill-active: color-mix(in oklch, var(--text) 9%, transparent);
+    --seg-on: var(--surface);
     --series-1: #2e8b57;
     --series-2: #4a63c9;
     --series-3: #c4571c;
@@ -3763,7 +3766,8 @@ details.mia-chart-table th[scope="row"] {
   font-size: 0.875rem;
   color: var(--muted);
 }
-/* A choice between whole launches: one track, the picked one lit, so it reads as "this or that" */
+/* A choice between whole launches: one track, the picked one raised, so it reads as "this or that"
+   and never as a second Lançar */
 fieldset.q-choice {
   display: flex;
   margin: 0;
@@ -3797,9 +3801,10 @@ fieldset.q-choice > button:hover {
   color: var(--text);
 }
 fieldset.q-choice > button[aria-pressed="true"] {
-  background: var(--text);
-  color: var(--bg);
+  background: var(--seg-on);
+  color: var(--text);
   font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.16);
 }
 /* What Lançar writes, as the sheet will read it: where, then before → after */
 .q-impact {
