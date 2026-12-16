@@ -101,8 +101,8 @@ object Format {
     /** What a queue item's Detalhes holds, the sheet's cells named by their distinct days (web/format.ts detailsLabel). */
     fun detailsLabel(bank: Int, days: List<String>): String = when {
         bank > 0 || days.isEmpty() -> "Detalhes"
-        days.size == 1 -> "Dia ${days[0].substring(8, 10)}/${days[0].substring(5, 7)} na planilha"
-        else -> "${days.size} dias na planilha"
+        days.size == 1 -> "Dia inteiro na planilha"
+        else -> "${days.size} dias inteiros na planilha"
     }
 
     private val smallWords = setOf("a", "as", "o", "os", "e", "de", "da", "das", "do", "dos", "em", "na", "no", "para")

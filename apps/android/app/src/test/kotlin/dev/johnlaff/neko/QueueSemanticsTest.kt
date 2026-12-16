@@ -50,7 +50,7 @@ class QueueSemanticsTest {
         compose.setContent { NekoTheme { ParaLancar(view.copy(queue = queue), Fakes.launcher) {} } }
         compose.onNodeWithText("O que lançar").assertExists()
         compose.onNodeWithText("Ignorar").assert(role(Role.Button))
-        compose.onNodeWithText("Dia 12/11 na planilha").assert(role(Role.Button))
+        compose.onNodeWithText("Dia inteiro na planilha").assert(role(Role.Button))
         compose.onNodeWithText("Só a fatura").assert(role(Role.RadioButton)).performClick()
         compose.onNodeWithContentDescription("Próximo").performClick()
         compose.waitForIdle()

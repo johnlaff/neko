@@ -122,11 +122,12 @@ com valores diferentes, valor negativo.
      recibo: três à vista, o resto numa linha "Mais 14 compras" com a soma, e os centavos que o
      banco arredonda nas parcelas (até R$ 0,10) numa linha "Arredondamento do banco". Assim as
      linhas à vista sempre somam a diferença, mesmo com a lista fechada. Se nenhuma compra soma a
-     diferença, o item diz que o banco mostra essa diferença na fatura mas as compras não somam
-     esse valor, manda conferir no app do banco e deixa as compras recentes ("3 compras recentes, até 4 out") atrás
-     de um toque, para ninguém tentar somá-las. Embaixo, sem movimento do banco, o toque que abre as
-     células inteiras da planilha diz o dia como a coluna Data ("Dia 12/11 na planilha", ou "2 dias
-     na planilha"), porque um item de cartão tem várias datas.
+     diferença, o item diz que as compras do banco não somam essa diferença, manda conferir no app
+     do banco antes de lançar, o botão vira "Lançar o total do banco" e as compras recentes ("3
+     compras recentes, até 4 out") ficam atrás de um toque, para ninguém tentar somá-las. Embaixo,
+     sem movimento do banco, o toque que abre as células inteiras da planilha diz "Dia inteiro na
+     planilha" (ou "2 dias inteiros na planilha"). O aviso de Desfazer diz o que foi feito
+     ("Lançado: Fatura Cartão Azul", "Ignorado: Pix Feira do Bairro").
    - Reembolso pago aos poucos: um Pix antes do vencimento, de quem já pagou o cartão de volta (ou
      de nome parecido com o do cartão), vem como "Reembolso adiantado": Entrada com o nome do
      cartão no dia do Pix, e o reembolso planejado da fatura seguinte baixa o mesmo tanto. A
@@ -179,8 +180,9 @@ com valores diferentes, valor negativo.
    (`placeDraft`), mostra a prévia e grava (`/api/entries`, um por vez, trava no D1), com Desfazer
    e o interruptor em Ajustes. Lançar à mão no botão Lançar da tela Hoje. O aviso da noite (na hora
    escolhida em Ajustes, 21h por padrão) abre o Neko em Para lançar.
-   - Um item por vez ("5 de 6"): o que foi respondido nesta visita continua na conta, mesmo quando
-     Hoje lê de novo sem ele, e só volta se uma leitura o trouxer de novo (Desfazer). Respondido, o
+   - Um item por vez ("5 de 6"): cada item guarda o número com que apareceu, e o que foi
+     respondido nesta visita continua na conta, mesmo quando Hoje lê de novo sem ele; só volta com
+     Desfazer, que o traz de volta mesmo se a leitura seguinte for igual à anterior. Respondido, o
      foco vai para a primeira resposta do próximo item, ou para o título Para lançar quando não há
      resposta para tocar (Lançar desligado, celular em modo toque, ou fila no fim).
    - Aba Economia: guardar soma e resgatar subtrai na célula Economia do mês, do jeito do método

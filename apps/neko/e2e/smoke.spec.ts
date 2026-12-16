@@ -190,8 +190,9 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   // Nothing on it adds up to the rise: its newest purchases wait behind a tap.
   await next.click();
   await expect(queue).toContainText(
-    "O banco mostra essa diferença na fatura, mas as compras não somam esse valor. Confira no app do banco.",
+    "As compras do banco não somam essa diferença. Confira no app do banco antes de lançar.",
   );
+  await expect(queue.getByRole("button", { name: "Lançar o total do banco" })).toBeVisible();
   await expect(queue.getByText("Livraria")).toBeHidden();
   await queue.screenshot({ path: "test-results/fatura-sem-compras.png", animations: "disabled" });
   const choice = queue.getByRole("group", { name: "O que lançar" });
@@ -240,15 +241,22 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   const read = page.waitForResponse("**/api/projection");
   await queue.getByRole("button", { name: "Lançar" }).click();
   await read;
-  await expect(page.getByRole("status").filter({ hasText: "Lançado na planilha" })).toBeVisible();
+  // The toast says what Desfazer would undo.
+  await expect(
+    page.getByRole("status").filter({ hasText: "Lançado: Fatura Cartão Verde" }),
+  ).toBeVisible();
   // The next one takes its place and its first answer the focus, and the count keeps its place
   // in the whole queue.
   await expect(queue.getByRole("button", { name: "Guarda", exact: true })).toBeFocused();
   await expect(queue).toContainText("6 de 6");
   // Ignorar takes an item away with Desfazer, like a launch.
   await queue.getByRole("button", { name: "Ignorar" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Ignorado" })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Ignorado: Conta Banco Verde" }),
+  ).toBeVisible();
+  // The bill before keeps its number: answering the ones after it never renumbers it.
   await expect(queue).toContainText("Fatura Cartão Azul");
+  await expect(queue).toContainText("4 de 6");
   // Desfazer brings it back, even when the next read is the very one it was ignored on.
   await page.getByRole("button", { name: "Desfazer" }).click();
   await expect(queue.getByRole("button", { name: "Guarda", exact: true })).toBeVisible();

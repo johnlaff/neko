@@ -3775,14 +3775,15 @@ details.mia-chart-table th[scope="row"] {
 }
 /* A choice between whole launches: one track, the picked one raised, so it reads as "this or that"
    and never as a second Lançar */
+/* A light outline, not a fill: the grey of "Na planilha" below stays the only box on the card */
 fieldset.q-choice {
   display: flex;
   gap: 0;
   margin: 0;
-  padding: 3px;
-  border: 0;
+  padding: 2px;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--pill-active);
+  background: transparent;
 }
 /* Its name above the track, as "Na planilha" names the box under it */
 .q-choice-head {
@@ -3984,6 +3985,21 @@ button.small:not(.ghost) {
   min-height: 36px;
   padding: 6px 14px;
   font-size: 0.875rem;
+}
+/* Detalhes opens by height like the disclosures above and Android's Reveal, where it can */
+@media (prefers-reduced-motion: no-preference) {
+  .q-foot + .q-bank {
+    overflow: clip;
+    transition:
+      block-size 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      opacity 200ms ease-out;
+  }
+  @starting-style {
+    .q-foot + .q-bank {
+      block-size: 0;
+      opacity: 0;
+    }
+  }
 }
 .q-bank {
   list-style: none;

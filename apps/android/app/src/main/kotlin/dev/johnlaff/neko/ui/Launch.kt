@@ -310,7 +310,7 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
             val made = if (g.exact && g.lines.size > 1) Format.purchasesText(g.buys, g.refunds, g.from, g.to) else ""
             if (own && made.isNotEmpty()) Text(made, color = l.muted, style = untrimmed(MaterialTheme.typography.bodySmall, 13, 19.5f))
             if (!g.exact && g.lines.isNotEmpty())
-                Text("O banco mostra essa diferença na fatura, mas as compras não somam esse valor. Confira no app do banco.", color = l.muted, style = untrimmed(MaterialTheme.typography.bodySmall, 13, 19.5f))
+                Text("As compras do banco não somam essa diferença. Confira no app do banco antes de lançar.", color = l.muted, style = untrimmed(MaterialTheme.typography.bodySmall, 13, 19.5f))
         }
         if (g.exact) {
             g.lines.take(g.shown).forEach { Purchase(it) }
@@ -702,7 +702,8 @@ private fun Mark(item: QueueItem) {
 private fun Segments(labels: List<String>, picked: Int, enabled: Boolean, onPick: (Int) -> Unit) {
     val l = LocalLedger.current
     Row(
-        Modifier.fillMaxWidth().background(l.pill, RoundedCornerShape(12.dp)).padding(3.dp).selectableGroup(),
+        // A light outline, not a fill: the grey "Na planilha" box below stays the only box (web .q-choice).
+        Modifier.fillMaxWidth().border(1.dp, l.border, RoundedCornerShape(12.dp)).padding(2.dp).selectableGroup(),
     ) {
         labels.forEachIndexed { i, label ->
             val on = i == picked
@@ -730,6 +731,9 @@ private fun Segments(labels: List<String>, picked: Int, enabled: Boolean, onPick
         }
     }
 }
+
+/** An answer read with its item's name, as the site's aria-describedby: "Lançar, Fatura Cartão Azul". */
+private fun Modifier.named(label: String, name: String) = semantics { contentDescription = "$label, $name" }
 
 @Composable
 private fun QueueRow(
@@ -763,6 +767,9 @@ private fun QueueRow(
     val question = item.options.all { it.draft == null }
     val canWrite = v.writing && launcher != null
     val isCard = draft?.get("type")?.jsonPrimitive?.content == "card"
+    // A bill whose purchases don't add up to the change: Lançar says it writes the bank's total (web unsure).
+    val unsure = item.purchases.any { !it.exact && it.lines.isNotEmpty() }
+    val name = Format.bankText(item.title)
     LaunchedEffect(item.key, focusFirst) {
         if (focusFirst) {
             // A phone in touch mode keeps buttons out of focus: then the title takes it as well.
@@ -813,16 +820,17 @@ private fun QueueRow(
                 if (question) {
                     item.options.forEachIndexed { i, o ->
                         o.answer?.let { use ->
-                            Small(o.label, filled = false, enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp).then(if (i == 0) Modifier.focusRequester(first) else Modifier), answer = true) {
+                            Small(o.label, filled = false, enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp).named(o.label, name).then(if (i == 0) Modifier.focusRequester(first) else Modifier), answer = true) {
                                 run { it.account(item.key.removePrefix("conta:"), use) }
                             }
                         }
                     }
                 } else {
+                    val go = if (launching) "Lançando…" else if (unsure) "Lançar o total do banco" else "Lançar"
                     Small(
-                        if (launching) "Lançando…" else "Lançar", filled = true,
+                        go, filled = true,
                         enabled = canWrite && draft != null && (!busy || launching), spinning = launching,
-                        modifier = Modifier.weight(2f).heightIn(min = 48.dp).focusRequester(first), answer = true,
+                        modifier = Modifier.weight(2f).heightIn(min = 48.dp).named(go, name).focusRequester(first), answer = true,
                     ) {
                         if (busy) return@Small
                         val d = draft ?: return@Small
@@ -830,7 +838,7 @@ private fun QueueRow(
                         run { onLaunched(it.launch(d, item.key)) }
                     }
                     if (item.adjustable && !isCard)
-                        Small("Ajustar", filled = false, enabled = canWrite && !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp), answer = true) { adjusting = true }
+                        Small("Ajustar", filled = false, enabled = canWrite && !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp).named("Ajustar", name), answer = true) { adjusting = true }
                 }
             }
         }
@@ -1030,6 +1038,8 @@ fun ParaLancar(
     /** Scroll Hoje to this panel once (the widget's "N para lançar"), then say so with `onBrought`. */
     bring: Boolean = false,
     onBrought: () -> Unit = {},
+    /** The undo bar's words for what was just done: "Lançado: Fatura Cartão Azul" (web toast text). */
+    onToast: (String) -> Unit = {},
     onLaunched: (String) -> Unit,
 ) {
     val l = LocalLedger.current
@@ -1053,6 +1063,14 @@ fun ParaLancar(
     var answered by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var readOf by remember { mutableStateOf(emptyMap<String, Any>()) }
     val gone = answered.filter { k -> readOf[k] === read || items.none { it.key == k } }.toSet()
+    // Each item keeps the number it first showed up with, so skipping one and answering the next
+    // never renumbers it; one that arrives later takes its place after the item before it (web seen).
+    val seen = remember { mutableListOf<String>() }
+    items.forEachIndexed { n, it ->
+        if (it.key !in seen) seen.add(if (n == 0) 0 else seen.indexOf(items[n - 1].key) + 1, it.key)
+    }
+    // After a turn of the phone only the answered keys are left: they came before the rest.
+    answered.filter { it !in seen }.reversed().forEach { seen.add(0, it) }
     var focusNext by remember { mutableStateOf(false) }
     val left = items.filter { it.key !in gone }
     // The title takes the focus only when parked there, like the site's h2 with tabIndex -1: with
@@ -1077,7 +1095,8 @@ fun ParaLancar(
     var back by remember { mutableStateOf(false) }
     val index = at.coerceIn(0, (left.size - 1).coerceAtLeast(0))
     val item = left.getOrNull(index)
-    val total = left.size + gone.size
+    val numbered = seen.filter { k -> k in gone || left.any { it.key == k } }
+    val total = numbered.size
     val under = (left.size - 1 - index).coerceIn(0, 2)
     fun go(to: Int) {
         back = to < index
@@ -1127,9 +1146,14 @@ fun ParaLancar(
                     IconButton(onClick = { if (!first) go(index - 1) }, Modifier.semantics { if (first) disabled() }) {
                         Icon(PrevIcon, contentDescription = "Anterior", tint = l.muted.copy(alpha = if (first) 0.35f else 1f), modifier = Modifier.size(18.dp))
                     }
+                    val count = "${item?.let { numbered.indexOf(it.key) + 1 } ?: total} de $total"
                     Text(
-                        "${gone.size + index + 1} de $total",
-                        Modifier.widthIn(min = 44.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                        count,
+                        // Read with the item's name, as the site's hidden ", Fatura Cartão Verde".
+                        Modifier.widthIn(min = 44.dp).semantics {
+                            liveRegion = LiveRegionMode.Polite
+                            item?.let { contentDescription = "$count, ${Format.bankText(it.title)}" }
+                        },
                         color = l.muted, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
                     )
                     IconButton(onClick = { if (!last) go(index + 1) }, Modifier.semantics { if (last) disabled() }) {
@@ -1138,7 +1162,7 @@ fun ParaLancar(
                 }
             }
             if (item == null) {
-                if (saldo != null) Saldo(saldo, v, launcher, onLaunched)
+                if (saldo != null) Saldo(saldo, v, launcher) { onToast("Lançado na planilha"); onLaunched(it) }
             } else AnimatedContent(
                 // A swipe sideways goes to the next or the previous item, like the arrows.
                 modifier = Modifier.pointerInput(index, left.size) {
@@ -1162,8 +1186,11 @@ fun ParaLancar(
                 },
                 label = "deck",
             ) { shown ->
+                val name = Format.bankText(shown.title)
                 QueueRow(
-                    shown, v, launcher, onLaunched, choices[shown.key] ?: 0, { choices = choices + (shown.key to it) },
+                    shown, v, launcher,
+                    { id -> onToast(if (id.startsWith(IGNORED)) "Ignorado: $name" else "Lançado: $name"); onLaunched(id) },
+                    choices[shown.key] ?: 0, { choices = choices + (shown.key to it) },
                     // Only the item coming in: the one leaving still has its Lançar enabled.
                     focusFirst = focusNext && shown.key == item.key, onFocused = { focusNext = false }, onNoAnswer = ::park,
                 ) {
@@ -1262,7 +1289,7 @@ fun UndoBar(
                     busy = true
                     scope.launch {
                         text = runCatching { launcher.undo(undoing) }.fold(
-                            { if (it) "Desfeito" else "A planilha mudou depois. Desfaça por lá" },
+                            { if (it) "Desfeito" else "A planilha mudou depois. Desfaça direto na planilha." },
                             ::reasonOf,
                         )
                         id = null

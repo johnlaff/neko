@@ -142,7 +142,7 @@ fun HojeScreen(
         // What asks for a tap comes right after Lançar, as on the site: the sheet's points (none when
         // all is well), then what the bank found. What to know follows.
         if (v.issues.isNotEmpty() || hidPoints != null) item { Conference(v, review, hidPoints) { hidPoints = it } }
-        if (v.queue != null) item { ParaLancar(v, launcher, bringQueue, onQueueShown) { undoText = if (it.startsWith(IGNORED)) "Ignorado" else "Lançado na planilha"; undo = it } }
+        if (v.queue != null) item { ParaLancar(v, launcher, bringQueue, onQueueShown, onToast = { undoText = it }) { undo = it } }
         // On payday, what to save comes next: pay yourself first. The Worker sends it on its day only.
         v.saving?.let { s -> item { SaveCard(s, v.savingStep) { onMonth(s.date.take(7)) } } }
         // A wide window's second column, as on the site: what to know. Hoje keeps three fixed panels

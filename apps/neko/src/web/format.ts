@@ -122,16 +122,16 @@ export const latestPurchases = (n: number, to: string | null) => {
 };
 
 /**
- * What a queue item's Detalhes holds: the bank's movements, or only the sheet's whole cells, named
- * by the day as the sheet's Data column writes it ("Dia 12/11 na planilha"), since a card item
- * carries several dates. `days` are the cells' distinct days.
+ * What a queue item's Detalhes holds: the bank's movements, or only the sheet's whole cells, each a
+ * whole day ("Dia inteiro na planilha"), which the line Lançar writes is a part of. `days` are the
+ * cells' distinct days.
  */
 export const detailsLabel = (bank: number, days: readonly string[]) =>
   bank > 0 || days.length === 0
     ? "Detalhes"
     : days.length === 1
-      ? `Dia ${days[0]?.slice(8, 10)}/${days[0]?.slice(5, 7)} na planilha`
-      : `${days.length} dias na planilha`;
+      ? "Dia inteiro na planilha"
+      : `${days.length} dias inteiros na planilha`;
 
 export { bankText };
 

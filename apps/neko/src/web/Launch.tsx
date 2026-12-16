@@ -80,7 +80,7 @@ const message = reasonOf;
 const useLaunch = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ draft, key }: { draft: Draft; key?: string }) => {
+    mutationFn: async ({ draft, key }: { draft: Draft; key?: string; name?: string }) => {
       const result = await once(`launch:${JSON.stringify(draft)}`, (id) =>
         api.launch({ id, draft, ...(key ? { key } : {}) }),
       );
@@ -92,8 +92,13 @@ const useLaunch = () => {
         );
       return result;
     },
-    onSuccess: (r, { key }) => {
-      showToast({ entryId: r.entryId, text: "Lançado na planilha", ...(key ? { key } : {}) });
+    // The toast names what was written, so Desfazer says what it undoes.
+    onSuccess: (r, { key, name }) => {
+      showToast({
+        entryId: r.entryId,
+        text: name ? `Lançado: ${name}` : "Lançado na planilha",
+        ...(key ? { key } : {}),
+      });
       queryClient.invalidateQueries({ queryKey: ["projection"] });
     },
   });
@@ -118,7 +123,7 @@ export const LaunchToast = () => {
       const back = undone ? (t.ignored ?? t.key) : undefined;
       showToast({
         entryId: null,
-        text: undone ? "Desfeito" : "A planilha mudou depois. Desfaça por lá",
+        text: undone ? "Desfeito" : "A planilha mudou depois. Desfaça direto na planilha.",
         ...(back ? { back } : {}),
       });
       queryClient.invalidateQueries({ queryKey: ["projection"] });
@@ -317,8 +322,7 @@ const BillGroup = ({ g, own }: { g: PurchasesView; own: boolean }) => {
         g.lines.length > 0 && (
           <>
             <p className="q-delta-sub">
-              O banco mostra essa diferença na fatura, mas as compras não somam esse valor. Confira
-              no app do banco.
+              As compras do banco não somam essa diferença. Confira no app do banco antes de lançar.
             </p>
             <details className="formula q-more">
               <summary>
@@ -740,7 +744,8 @@ const Row = ({
       return "ignore" in a;
     },
     onSuccess: (ignored) => {
-      if (ignored) showToast({ entryId: null, text: "Ignorado", ignored: item.key });
+      if (ignored)
+        showToast({ entryId: null, text: `Ignorado: ${bankText(item.title)}`, ignored: item.key });
       leave();
       queryClient.invalidateQueries({ queryKey: ["projection"] });
     },
@@ -748,6 +753,9 @@ const Row = ({
   const option = item.options[choice] ?? item.options[0];
   const draft = option?.draft ?? null;
   const question = item.options.every((o) => o.draft === null);
+  // A bill whose purchases don't add up to the change: Lançar says it writes the bank's total.
+  const unsure = item.purchases.some((g) => !g.exact && g.lines.length > 0);
+  const name = bankText(item.title);
   const busy = launch.isPending || answer.isPending || leaving;
   const error = launch.error ?? answer.error;
   const lines = option?.lines ?? [];
@@ -761,7 +769,9 @@ const Row = ({
     >
       <div className="q-head">
         <Mark item={item} />
-        <span className="name">{bankText(item.title)}</span>
+        <span className="name" id={`${id}-name`}>
+          {name}
+        </span>
         <span className="meta">
           {item.kind === "cartao" ? `Vence ${shortDate(item.date)}` : shortDate(item.date)}
         </span>
@@ -816,6 +826,7 @@ const Row = ({
                     type="button"
                     className="ghost"
                     disabled={busy}
+                    aria-describedby={`${id}-name`}
                     onClick={() => o.answer && answer.mutate({ use: o.answer })}
                   >
                     {o.label}
@@ -830,19 +841,22 @@ const Row = ({
                 disabled={!writing || !draft || (busy && !launch.isPending)}
                 aria-disabled={launch.isPending || undefined}
                 aria-busy={launch.isPending || undefined}
+                aria-describedby={`${id}-name`}
                 onClick={() =>
-                  !busy && draft && launch.mutate({ draft, key: item.key }, { onSuccess: leave })
+                  !busy &&
+                  draft &&
+                  launch.mutate({ draft, key: item.key, name }, { onSuccess: leave })
                 }
               >
                 {launch.isPending && <span className="q-spinner" aria-hidden="true" />}
-                {launch.isPending ? "Lançando…" : "Lançar"}
+                {launch.isPending ? "Lançando…" : unsure ? "Lançar o total do banco" : "Lançar"}
               </button>
               {item.adjustable && draft?.type !== "card" && (
                 <button
                   type="button"
                   className="ghost"
                   disabled={!writing || busy}
-                  title="Ajustar valor, dia ou nome"
+                  aria-describedby={`${id}-name`}
                   onClick={() => setAdjusting(true)}
                 >
                   Ajustar
@@ -1050,6 +1064,15 @@ export const ParaLancar = ({
   // swipe can end in is dropped, so a swipe across Lançar never writes.
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
+  // Each item keeps the number it first showed up with, so skipping one and answering the next
+  // never renumbers it. One that arrives later takes its place after the item before it.
+  const seen = useRef<string[]>([]);
+  (queue ?? []).forEach((i, n) => {
+    const order = seen.current;
+    if (order.includes(i.key)) return;
+    const prev = queue?.[n - 1];
+    order.splice(prev ? order.indexOf(prev.key) + 1 : 0, 0, i.key);
+  });
   const drawn = queue !== undefined;
   // The evening notification opens "/#para-lancar": the deck comes into view once it is drawn and
   // its title takes the focus. The hash stays: the router's own scroll would undo a cleaned address.
@@ -1072,7 +1095,8 @@ export const ParaLancar = ({
   if (queue.length === 0 && !bank.saldo && stalled.length === 0) return null;
   const index = Math.min(at, Math.max(items.length - 1, 0));
   const item = items[index];
-  const total = items.length + gone.size;
+  const numbered = seen.current.filter((k) => gone.has(k) || items.some((i) => i.key === k));
+  const total = numbered.length;
   const go = (to: number) => {
     setBack(to < index);
     setAt(to);
@@ -1141,7 +1165,8 @@ export const ParaLancar = ({
               <IconChevronLeft />
             </button>
             <span className="q-count" aria-live="polite">
-              {gone.size + index + 1} de {total}
+              {item ? numbered.indexOf(item.key) + 1 : total} de {total}
+              {item && <span className="sr-only">, {bankText(item.title)}</span>}
             </span>
             <button
               type="button"
