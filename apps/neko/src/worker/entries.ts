@@ -17,6 +17,7 @@ import {
 import { Hono } from "hono";
 import { z } from "zod";
 import type { QueueItemView } from "../shared/queue.ts";
+import { retryD1 } from "./d1.ts";
 import type { AppEnv, Env } from "./env.ts";
 import { accessToken, WRITE_SCOPES } from "./google.ts";
 import { getProjection } from "./pipeline.ts";
@@ -113,12 +114,18 @@ export const DraftSchema = z.discriminatedUnion("type", [
 ]);
 
 const Preview = z.object({ draft: DraftSchema });
+/**
+ * A queue key's longest: a card item names each bill it moves, and a purchase in 12 parcels moves
+ * 12 bills (`card:<name>:<due>=<was>><amount>,…`).
+ */
+const KEY_MAX = 2000;
+
 const Commit = z.object({
   id: z.string().uuid(),
   draft: DraftSchema,
   /** From a preview the owner saw; without it, the write checks each line's value as it goes. */
   fingerprints: z.array(z.string().max(64)).max(60).optional(),
-  key: z.string().max(300).optional(),
+  key: z.string().max(KEY_MAX).optional(),
   /** Outro valor on a card bill (`QueueItemView.adjust`): the value typed for the bill due `due`. */
   adjust: z.object({ due: Day, amount: Money }).optional(),
 });
@@ -157,6 +164,8 @@ export const adjustedLaunch = (
   if (!item?.adjust || item.adjust.due !== adjust.due || draft?.type !== "card" || !bill)
     throw new WriteError("a fatura mudou no banco agora há pouco; confira e lance de novo");
   const amount = cents(adjust.amount);
+  if (amount === bill.was)
+    throw new WriteError("a planilha já tem esse valor; se o banco está errado, toque em Ignorar");
   return {
     draft: adjustCardDraft(draft, adjust.due, amount, item.adjust.ahead),
     quiet: adjustKey(draft.card, adjust.due, amount, bill.amount, entryId),
@@ -296,19 +305,21 @@ entries.post("/", async (c) => {
   };
   const remember = async (key: string) => {
     const at = new Date().toISOString();
-    await env.DB.batch([
-      env.DB.prepare(
-        "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES (?, 'launched', ?, ?) ON CONFLICT(key) DO UPDATE SET state = 'launched', entry_id = excluded.entry_id",
-      ).bind(key, body.id, at),
-      // Desfazer takes it away with the launch (by entry_id), and the bill asks again.
-      ...(quiet
-        ? [
-            env.DB.prepare(
-              "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES (?, 'ignored', ?, ?) ON CONFLICT(key) DO NOTHING",
-            ).bind(quiet, body.id, at),
-          ]
-        : []),
-    ]);
+    await retryD1(() =>
+      env.DB.batch([
+        env.DB.prepare(
+          "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES (?, 'launched', ?, ?) ON CONFLICT(key) DO UPDATE SET state = 'launched', entry_id = excluded.entry_id",
+        ).bind(key, body.id, at),
+        // Desfazer takes it away with the launch (by entry_id), and the bill asks again.
+        ...(quiet
+          ? [
+              env.DB.prepare(
+                "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES (?, 'ignored', ?, ?) ON CONFLICT(key) DO NOTHING",
+              ).bind(quiet, body.id, at),
+            ]
+          : []),
+      ]),
+    );
     // A Pix launched as savings: the next one from the same origin is proposed as savings.
     const item = data.bank?.queue?.find((i) => i.key === key);
     if (item?.kind === "diario" && draft.type === "new" && draft.kind === "reserva") {
@@ -403,7 +414,7 @@ entries.post("/:id/undo", async (c) => {
 export const queue = new Hono<AppEnv>();
 
 queue.post("/ignore", async (c) => {
-  const { key } = z.object({ key: z.string().min(1).max(300) }).parse(await c.req.json());
+  const { key } = z.object({ key: z.string().min(1).max(KEY_MAX) }).parse(await c.req.json());
   await c.env.DB.prepare(
     "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES (?, 'ignored', NULL, ?) ON CONFLICT(key) DO NOTHING",
   )
@@ -414,7 +425,7 @@ queue.post("/ignore", async (c) => {
 
 /** Desfazer after Ignorar: the item comes back. Only an ignored key; a launched one undoes by its entry. */
 queue.post("/unignore", async (c) => {
-  const { key } = z.object({ key: z.string().min(1).max(300) }).parse(await c.req.json());
+  const { key } = z.object({ key: z.string().min(1).max(KEY_MAX) }).parse(await c.req.json());
   await c.env.DB.prepare("DELETE FROM queue_decision WHERE key = ? AND state = 'ignored'")
     .bind(key)
     .run();

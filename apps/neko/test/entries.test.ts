@@ -179,5 +179,9 @@ describe("Outro valor on a card bill", () => {
       expect(() => adjustedLaunch([item], key, sent, { due: at, amount: 1 }, "e")).toThrow(
         WriteError,
       );
+    // The sheet already holds the value typed: nothing to write, Ignorar says the bank is wrong.
+    expect(() => adjustedLaunch([item], item.key, bill, { due, amount: 100000 }, "e")).toThrow(
+      "toque em Ignorar",
+    );
   });
 });

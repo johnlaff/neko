@@ -381,8 +381,8 @@ const amountOf = (item: QueueItem, ledger: Ledger, cards: readonly CardConfig[])
 const adjustOf = (item: QueueItem, ledger: Ledger): Pick<QueueItemView, "adjust"> => {
   const draft = item.options[0]?.draft;
   if (draft?.type !== "card") return {};
-  const unsure = (item.purchases ?? []).find((g) => !g.exact && g.lines.length > 0);
-  if (unsure?.closed) return {};
+  // The first open bill the bank's purchases don't explain: a closed one's total is final.
+  const unsure = (item.purchases ?? []).find((g) => !g.exact && g.lines.length > 0 && !g.closed);
   const bill = unsure && draft.bills.find((b) => b.due === unsure.due);
   if (!bill) return {};
   return {
@@ -531,7 +531,8 @@ export const launchedView = (
       const lines = parts
         .filter((o) => o.target !== "economia")
         .toSorted((a, b) => a.part - b.part);
-      const [first] = lines;
+      // The line it wrote, not one it took away (a move empties the old day first).
+      const first = lines.find((o) => o.amount !== 0) ?? lines[0];
       if (!first) return [];
       const more = lines.length - 1;
       return [
@@ -540,9 +541,10 @@ export const launchedView = (
           title: first.description,
           amount: first.amount,
           where: `${dayMonth(first.date)} · ${COLUMN[first.column]}${more > 0 ? ` e mais ${more} ${more === 1 ? "linha" : "linhas"}` : ""}`,
+          // A day the sheet no longer has counts as changed: Desfazer would find nothing to restore.
           changed: lines.some((o) => {
             const row = ledger.find((r) => r.date === o.date);
-            return row !== undefined && row[o.column].amount !== o.afterTotal;
+            return row === undefined || row[o.column].amount !== o.afterTotal;
           }),
         },
       ];

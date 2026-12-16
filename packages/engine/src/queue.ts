@@ -345,7 +345,10 @@ export const placeDraft = (draft: CellDraft, cards: readonly CardConfig[]): Plac
             amount: b.amount,
           }),
         ),
-      ...(draft.also ?? []).map((a) => lineChange(a.line, a.amount)),
+      // A payback already at its value stays as it is (Outro valor may land on it).
+      ...(draft.also ?? [])
+        .filter((a) => a.amount !== a.line.amount)
+        .map((a) => lineChange(a.line, a.amount)),
     ]);
   if (draft.type === "parte")
     return withEconomia(
@@ -994,10 +997,11 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
     if (!first) continue;
     const draft: Draft = { type: "card", card, bills };
     // The payback follows the whole bill, not just the change: Lia pays back what her card spent.
+    // One already right rides along unchanged, so Outro valor still moves it with the bill.
     const also = bills.flatMap((b) => {
       const one = payback(card, b.due);
       const left = rest(card, b.due, b.amount);
-      return one && one.amount !== left
+      return one
         ? [
             {
               line: {
@@ -1013,6 +1017,7 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
         : [];
     });
     const billChanges = bills.some((b) => b.amount !== b.was);
+    const paybackChanges = also.some((a) => a.amount !== a.line.amount);
     // A parcel reads once: the same purchase on a later bill is the same news.
     const shown = new Set<string>();
     const purchases = bills.flatMap((b, i): BillPurchases[] => {
@@ -1052,14 +1057,13 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
       bank: [],
       ...(purchases.length > 0 ? { purchases } : {}),
       // Someone else's card is paid back: that is what Lançar does, "Só a fatura" is the choice.
-      options: !billChanges
-        ? [{ label: "", draft: { ...draft, also } }]
-        : also.length > 0
-          ? [
+      options:
+        !billChanges || !paybackChanges
+          ? [{ label: "", draft: also.length > 0 ? { ...draft, also } : draft }]
+          : [
               { label: "Fatura e reembolso", draft: { ...draft, also } },
               { label: "Só a fatura", draft },
-            ]
-          : [{ label: "", draft }],
+            ],
     });
   }
   // Someone else's part of a purchase on the owner's cards, planned on each bill's due day from

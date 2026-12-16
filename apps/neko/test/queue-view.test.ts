@@ -217,6 +217,61 @@ describe("a card bill the purchases don't explain", () => {
     });
     expect(bill(true)?.adjust).toBeUndefined();
   });
+
+  it("skips a closed bill for the next open one the purchases don't explain", () => {
+    const closedDue = localDate("2026-10-12");
+    const due = localDate("2026-11-12");
+    const group = (d: typeof due, closed: boolean) => ({
+      due: d,
+      exact: false,
+      bill: cents(150000),
+      change: cents(50000),
+      total: cents(1000),
+      repeated: cents(0),
+      rounding: cents(0),
+      closed,
+      lines: [
+        {
+          description: "Compra",
+          amount: cents(1000),
+          date: localDate("2026-10-02"),
+          installment: null,
+          installments: null,
+          card: "Visa",
+          billMonth: "2026-10",
+          bank: "b",
+          bankReadOn: null,
+        },
+      ],
+    });
+    const [view] = queueView(
+      [
+        {
+          key: "card:visa:2026-10-12=100000>150000,2026-11-12=100000>150000",
+          kind: "cartao",
+          date: closedDue,
+          bank: [],
+          options: [
+            {
+              label: "",
+              draft: {
+                type: "card",
+                card: "Visa",
+                bills: [
+                  { due: closedDue, was: cents(100000), amount: cents(150000) },
+                  { due, was: cents(100000), amount: cents(150000) },
+                ],
+              },
+            },
+          ],
+          purchases: [group(closedDue, true), group(due, false)],
+        },
+      ],
+      [],
+      [],
+    );
+    expect(view?.adjust).toEqual({ due, bank: 150000, ahead: 0 });
+  });
 });
 
 describe("Lançados hoje", () => {
@@ -298,5 +353,31 @@ describe("Lançados hoje", () => {
         changed: true,
       },
     ]);
+  });
+
+  it("names a moved line by where it went, and a day the sheet lost as changed", async () => {
+    const { cell, item, ledger } = await import("../../../packages/engine/test/builders.ts");
+    const days = ledger("2026-11-01", 30, 0, {
+      "2026-11-14": { saida: cell(32000, [item(32000, "Aluguel")]) },
+    });
+    const moved = [
+      // The move empties the planned day first, then writes the bank's day.
+      op({
+        date: localDate("2026-11-15"),
+        amount: cents(0),
+        description: "Aluguel",
+        afterTotal: cents(0),
+      }),
+      op({ part: 1, date: localDate("2026-11-14"), description: "Aluguel" }),
+    ];
+    expect(launchedView(moved, days, localDate("2026-11-12"))).toEqual([
+      expect.objectContaining({
+        amount: 32000,
+        where: "14\u00a0nov · Saída e mais 1 linha",
+        changed: false,
+      }),
+    ]);
+    const lost = [op({ date: localDate("2027-03-01") })];
+    expect(launchedView(lost, days, localDate("2026-11-12"))[0]?.changed).toBe(true);
   });
 });

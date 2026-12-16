@@ -1232,6 +1232,32 @@ describe("Para lançar: someone paying a card back bit by bit", () => {
       bills: [{ due: "2026-11-12", was: 200000, amount: 205000 }],
     });
   });
+
+  it("with the payback already at the bank's figure, Lançar leaves it and Outro valor moves it", () => {
+    // The owner typed her payback (210.000 less the 60.000 that came ahead) before the bill.
+    const right = plan({
+      "2026-10-18": { entrada: cell(60000, [item(60000, "Banco Lia", null)]) },
+      "2026-11-12": {
+        saida: cell(200000, [item(200000, "Banco Lia")]),
+        entrada: cell(150000, [item(150000, "Banco Lia", null)]),
+      },
+    });
+    const [grew] = queue({ ledger: right, lines: [cardLine(210000)] });
+    // Nothing to choose about the payback: one answer, and it rides along unchanged.
+    expect(grew?.options).toHaveLength(1);
+    const draft = grew?.options[0]?.draft;
+    if (draft?.type !== "card") throw new Error("no card draft");
+    expect(draft.also).toEqual([expect.objectContaining({ amount: 150000 })]);
+    expect(placeDraft(draft, [])).toEqual([
+      expect.objectContaining({ target: "card", amount: 210000 }),
+    ]);
+    const due = localDate("2026-11-12");
+    const typed = adjustCardDraft(draft, due, cents(205000), paidAhead(right, "Banco Lia", due));
+    expect(placeDraft(typed, [])).toEqual([
+      expect.objectContaining({ target: "card", amount: 205000 }),
+      expect.objectContaining({ target: "line", column: "entrada", amount: 145000 }),
+    ]);
+  });
 });
 
 describe("Para lançar: a card bill set to another value than the bank's", () => {
