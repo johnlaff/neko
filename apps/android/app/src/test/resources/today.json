@@ -180,7 +180,8 @@
               "cell": {
                 "label": "Total do Diário em 03/10",
                 "before": 5638,
-                "after": 9888
+                "after": 9888,
+                "date": "2026-10-03"
               }
             }
           ]
@@ -271,7 +272,7 @@
       "purchases": []
     },
     {
-      "key": "card:cartao azul:2026-11-12=283807>292270",
+      "key": "card:cartao azul:2026-11-12=283807>325911",
       "kind": "cartao",
       "date": "2026-11-12",
       "title": "Fatura Cartão Azul",
@@ -285,7 +286,7 @@
               {
                 "due": "2026-11-12",
                 "was": 283807,
-                "amount": 292270
+                "amount": 325911
               }
             ]
           },
@@ -294,12 +295,13 @@
               "label": "12/11 · Saída · Cartão Azul",
               "change": "edit",
               "before": 283807,
-              "after": 292270,
-              "diff": 8463,
+              "after": 325911,
+              "diff": 42104,
               "cell": {
                 "label": "Total da Saída em 12/11",
                 "before": 320026,
-                "after": 328489
+                "after": 362130,
+                "date": "2026-11-12"
               }
             }
           ]
@@ -313,8 +315,26 @@
         {
           "due": "2026-11-12",
           "exact": true,
-          "total": 8463,
+          "bill": 325911,
+          "total": 42108,
+          "change": 42104,
+          "repeated": 0,
+          "rounding": -4,
           "lines": [
+            {
+              "description": "POSTO DA AVENIDA",
+              "amount": 21000,
+              "date": "2026-10-03",
+              "installment": null,
+              "installments": null
+            },
+            {
+              "description": "MERCADO BOM PRECO",
+              "amount": 12645,
+              "date": "2026-10-02",
+              "installment": null,
+              "installments": null
+            },
             {
               "description": "PADARIA DO ZE",
               "amount": 5290,
@@ -343,7 +363,13 @@
               "installment": null,
               "installments": null
             }
-          ]
+          ],
+          "shown": 3,
+          "more": 3173,
+          "buys": 6,
+          "refunds": 0,
+          "from": "2026-10-02",
+          "to": "2026-10-04"
         }
       ]
     },
@@ -388,7 +414,8 @@
               "cell": {
                 "label": "Total da Saída em 12/11",
                 "before": 320026,
-                "after": 483807
+                "after": 483807,
+                "date": "2026-11-12"
               }
             },
             {
@@ -397,7 +424,8 @@
               "before": 53726,
               "after": 200000,
               "diff": 146274,
-              "cell": null
+              "cell": null,
+              "note": "Reembolso igual à fatura"
             }
           ]
         },
@@ -424,7 +452,8 @@
               "cell": {
                 "label": "Total da Saída em 12/11",
                 "before": 320026,
-                "after": 483807
+                "after": 483807,
+                "date": "2026-11-12"
               }
             }
           ]
@@ -438,7 +467,11 @@
         {
           "due": "2026-11-12",
           "exact": false,
+          "bill": 200000,
           "total": 200000,
+          "change": 163781,
+          "repeated": 0,
+          "rounding": 0,
           "lines": [
             {
               "description": "LIVRARIA",
@@ -447,7 +480,13 @@
               "installment": null,
               "installments": null
             }
-          ]
+          ],
+          "shown": 0,
+          "more": 0,
+          "buys": 1,
+          "refunds": 0,
+          "from": "2026-10-02",
+          "to": "2026-10-02"
         }
       ]
     },

@@ -153,13 +153,22 @@ export interface QueueItem {
 /**
  * Why a bill changes, as the bank shows it: the lines that add up to the change (`exact`), newest
  * first, or, when none do, the newest on the bill. A parcel already shown on an earlier bill of
- * the same item is left out, so a new purchase in ten parcels reads once.
+ * the same item is left out, so a new purchase in ten parcels reads once. When `exact`, the lines,
+ * the parcels left out and the bank's rounding add up to the change, to the cent.
  */
 export interface BillPurchases {
   readonly due: LocalDate;
   readonly exact: boolean;
-  /** What the lines add up to: the bill's change when `exact`. */
+  /** The bill's new value, as the bank shows it: what to check in the bank's app. */
+  readonly bill: Cents;
+  /** How much the bill goes up (or down, below zero): its new value less the sheet's. */
+  readonly change: Cents;
+  /** What the lines add up to. */
   readonly total: Cents;
+  /** When `exact`: the parcels behind the change already shown on an earlier bill of the item. */
+  readonly repeated: Cents;
+  /** When `exact`: what the bank's parcel rounding took off or put on (`PARCEL_ROUNDING` at most). */
+  readonly rounding: Cents;
   readonly lines: readonly BankCardLine[];
 }
 
@@ -951,7 +960,7 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
     const billChanges = bills.some((b) => b.amount !== b.was);
     // A parcel reads once: the same purchase on a later bill is the same news.
     const shown = new Set<string>();
-    const purchases = bills.flatMap((b): BillPurchases[] => {
+    const purchases = bills.flatMap((b, i): BillPurchases[] => {
       const gap = sub(b.amount, b.was);
       const all = onBill.get(`${card}|${b.due}`) ?? [];
       const behind = linesBehind(all, gap);
@@ -963,7 +972,21 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
         return true;
       });
       const total = add(ZERO, ...lines.map((l) => l.amount));
-      return lines.length > 0 ? [{ due: b.due, exact: behind !== null, total, lines }] : [];
+      const found = add(ZERO, ...(behind ?? []).map((l) => l.amount));
+      // The item's own bill says how it moved even when no line explains it.
+      if (lines.length === 0 && (i > 0 || gap === 0)) return [];
+      return [
+        {
+          due: b.due,
+          exact: behind !== null,
+          bill: b.amount,
+          change: gap,
+          total,
+          repeated: behind ? sub(found, total) : ZERO,
+          rounding: behind ? sub(gap, found) : ZERO,
+          lines,
+        },
+      ];
     });
     push({
       // A payback left behind after "Só a fatura" is a new item, not the bill already decided.

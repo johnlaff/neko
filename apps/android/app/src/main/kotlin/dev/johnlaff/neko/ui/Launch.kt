@@ -16,6 +16,8 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -32,6 +34,8 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.res.painterResource
@@ -79,12 +83,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -190,31 +205,47 @@ private fun Change(line: QueueLine, allNew: Boolean) {
     val value = if (line.change == "economia") sign(line.after) else money(line.after)
     // When every line is new the box's head says so once; each line then needs no "Linha nova" (as on the site).
     val was = when {
-        line.change == "economia" -> "na aba Economia"
+        line.change == "economia" -> "Na aba Economia"
         before == null -> if (allNew) null else "Linha nova"
-        else -> "era ${money(before)}"
+        else -> "Era ${money(before)}"
     }
     val diff = line.diff?.takeIf { it != 0L }?.let(sign)
+    // The site's lines: 14px on 21, 13px on 19.5, a pixel apart, the leading kept.
+    val row = untrimmed(MaterialTheme.typography.bodyMedium, 14, 21f)
+    val sub = untrimmed(MaterialTheme.typography.bodySmall, 13, 19.5f)
     // With large text the value goes under the place instead of squeezing it (web @container).
     if (LocalDensity.current.fontScale >= 1.5f) {
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(where, color = l.text, style = MaterialTheme.typography.bodyMedium)
-            Text(value, color = l.text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-            if (was != null || diff != null) Text(listOfNotNull(was, diff).joinToString(" · "), color = l.muted, style = MaterialTheme.typography.bodySmall)
+            Text(where, color = l.text, style = row)
+            Text(value, color = l.text, fontWeight = FontWeight.SemiBold, style = row)
+            if (was != null || diff != null) Text(listOfNotNull(was, diff).joinToString(" · "), color = l.muted, style = sub)
+            line.note?.let { Text(it, color = l.muted, style = sub) }
         }
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(where, Modifier.weight(1f), color = l.text, style = MaterialTheme.typography.bodyMedium)
-            Text(value, color = l.text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+            Text(where, Modifier.weight(1f), color = l.text, style = row)
+            Text(value, color = l.text, fontWeight = FontWeight.SemiBold, style = row, maxLines = 1)
         }
         if (was != null || diff != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(was.orEmpty(), Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodySmall)
-            diff?.let { Text(it, color = l.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
+            Text(was.orEmpty(), Modifier.weight(1f), color = l.muted, style = sub)
+            diff?.let { Text(it, color = l.muted, style = sub, maxLines = 1) }
         }
+        // Why the line moves, on a line of its own across the row (web .q-note).
+        line.note?.let { Text(it, color = l.muted, style = sub) }
     }
 }
+
+/** A size on a line height with its leading kept, as the site draws it (Compose trims it by default). */
+private fun untrimmed(style: androidx.compose.ui.text.TextStyle, size: Int, line: Float) = style.copy(
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+        androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+        androidx.compose.ui.text.style.LineHeightStyle.Trim.None,
+    ),
+)
 
 /** `15 out · 1/3`: when, and which parcel when it is one (web purchaseWhen). */
 private fun purchaseWhen(p: BankLine): String = listOfNotNull(
@@ -225,7 +256,8 @@ private fun purchaseWhen(p: BankLine): String = listOfNotNull(
 @Composable
 private fun Purchase(p: BankLine) {
     val l = LocalLedger.current
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Rows at the text's own height, 10dp apart as on the site (web .q-bill .bank-lines).
+    Row(Modifier.fillMaxWidth().heightIn(min = 21.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         // One line a purchase: the name, its day beside it in a quieter tone (web .q-buys).
         val name = bankLineName(p)
         val day = purchaseWhen(p)
@@ -243,43 +275,108 @@ private fun Purchase(p: BankLine) {
     }
 }
 
+/** `5 out ·` held together, so a wrapped line never starts with the dot or splits the day (web lead). */
+private fun lead(day: String): String = "${shortDate(day)} ·".replace(' ', '\u00a0')
+
+/** A row of the receipt that is no purchase: the bank's rounding, a parcel already shown. */
+@Composable
+private fun Adjust(text: String, amount: Long) {
+    val l = LocalLedger.current
+    Row(Modifier.fillMaxWidth().heightIn(min = 21.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodyMedium)
+        Text(money(amount), color = l.muted, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+    }
+}
+
 /**
- * Why a bill goes up, as the bank lists it: the purchases that add up to the change, newest
- * first, like a bank app's bill. Past the first three, behind a tap (web Purchases).
+ * How one bill moves and why, like a receipt (web BillGroup, specs/005-lancamentos): the change on
+ * top, then the purchases behind it, the biggest first. The rows in sight always add up to the
+ * change: the rest folds into one row with its sum, and the bank's rounding has a row of its own.
+ * When nothing adds up, the newest purchases wait behind a tap, so nobody tries to add them.
  */
 @Composable
-private fun Purchases(groups: List<BillPurchases>, key: String) {
+private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
     val l = LocalLedger.current
-    var all by rememberSaveable(key) { mutableStateOf(false) }
-    fun head(g: BillPurchases) = when {
-        !g.exact -> "Últimas no banco"
-        groups.size == 1 -> "Compras novas · ${money(g.total)}"
-        else -> "Compras novas · ${money(g.total)} na fatura de ${shortDate(g.due)}"
-    }
-    // The first three purchases in sight, the rest of each bill behind one tap.
-    var left = 3
-    val split = groups.map { g ->
-        val shown = g.lines.take(left)
-        left -= shown.size
-        Triple(g, shown, g.lines.drop(shown.size))
-    }
-    val hidden = split.sumOf { it.third.size }
-    val block: @Composable (BillPurchases, List<BankLine>, Boolean) -> Unit = { g, rows, titled ->
-        if (rows.isNotEmpty()) {
-            if (titled) Text(head(g), color = l.muted, style = MaterialTheme.typography.labelMedium)
-            rows.forEach { Purchase(it) }
-        }
-    }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        split.forEach { (g, shown, _) -> block(g, shown, true) }
-        if (hidden > 0) {
-            TextAction(if (hidden == 1) "Mais 1 compra" else "Mais $hidden compras", { all = !all }, open = all)
-            Reveal(all) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    split.forEach { (g, shown, rest) -> block(g, rest, shown.isEmpty()) }
-                }
+    var open by rememberSaveable("$key|${g.due}") { mutableStateOf(false) }
+    val moved = money(kotlin.math.abs(g.change))
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // The change and, close under it, how many purchases make it (web .q-delta, .q-delta-sub).
+        Column(Modifier.padding(bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (own) Text(
+                androidx.compose.ui.text.buildAnnotatedString {
+                    append("${Format.billMove(g.change)} ")
+                    withStyle(androidx.compose.ui.text.SpanStyle(color = l.text, fontWeight = FontWeight.SemiBold)) { append(moved) }
+                },
+                color = l.muted, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Normal),
+            )
+            else Text("Fatura de ${lead(g.due)} ${Format.billMove(g.change)} $moved", color = l.muted, style = MaterialTheme.typography.labelMedium)
+            val made = if (g.exact && g.lines.size > 1) Format.purchasesText(g.buys, g.refunds, g.from, g.to) else ""
+            if (own && made.isNotEmpty()) Text(made, color = l.muted, style = untrimmed(MaterialTheme.typography.bodySmall, 13, 19.5f))
+            // The one line of the receipt that asks for a look first: the triangle in the warning tone
+            // (web .q-warn), the words at full strength.
+            if (!g.exact && g.lines.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val style = untrimmed(MaterialTheme.typography.bodySmall, 13, 19.5f)
+                val size = with(LocalDensity.current) { 14.6.sp.toDp() }
+                Icon(AlertIcon, contentDescription = null, tint = l.warn, modifier = Modifier.padding(top = with(LocalDensity.current) { 1.3.sp.toDp() }).size(size))
+                // The figure to check in bold, as the headline's (web strong()).
+                val text = Format.unmatchedText(g.due, g.bill)
+                val figure = money(g.bill)
+                val at = text.indexOf(figure)
+                Text(
+                    androidx.compose.ui.text.buildAnnotatedString {
+                        append(text)
+                        if (at >= 0) addStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold), at, at + figure.length)
+                    },
+                    Modifier.weight(1f), color = l.text, style = style,
+                )
             }
         }
+        if (g.exact) {
+            g.lines.take(g.shown).forEach { Purchase(it) }
+            val hidden = g.lines.drop(g.shown)
+            if (hidden.isNotEmpty()) Column {
+                // The rest in one row that still counts in the sum: its words open it, its amount adds
+                // up. A row as tall as the others; Compose stretches its touch area to 48dp.
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 21.dp)
+                        .clickable(role = Role.Button) { open = !open }
+                        .semantics { stateDescription = if (open) "Aberto" else "Fechado" },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(Format.morePurchases(hidden.size, g.shown), color = l.muted, style = MaterialTheme.typography.bodyMedium)
+                    Disclosure(open, l.muted)
+                    Spacer(Modifier.weight(1f))
+                    // Open, it leaves its sum to the purchases under it, so what shows still adds up.
+                    Text(money(g.more), Modifier.graphicsLayer { alpha = if (open) 0f else 1f }.then(if (open) Modifier.clearAndSetSemantics {} else Modifier), color = l.text, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                }
+                Reveal(open) {
+                    Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp)) {
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .drawBehind { drawRect(l.border, size = androidx.compose.ui.geometry.Size(2.dp.toPx(), size.height)) }
+                                // The site's 2px rule and 12px after it.
+                                .padding(start = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) { hidden.forEach { Purchase(it) } }
+                    }
+                }
+            }
+            if (g.repeated != 0L) Adjust("Parcelas das compras acima", g.repeated)
+            if (g.rounding != 0L) Adjust("Arredondamento do banco", g.rounding)
+        } else if (g.lines.isNotEmpty()) {
+            // A finger-sized target that sits as close as the site's (its negative margins).
+            // Regular weight, like Mais N compras and the site's summary.
+            Box(Modifier.trim(top = 14.dp, bottom = 14.dp)) { TextAction(Format.latestPurchases(g.lines.size, g.to), { open = !open }, open = open, style = MaterialTheme.typography.bodyMedium) }
+            Reveal(open) { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { g.lines.forEach { Purchase(it) } } }
+        }
+    }
+}
+
+@Composable
+private fun BillChange(groups: List<BillPurchases>, due: String, key: String) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        groups.forEach { BillGroup(it, own = it.due == due, key = key) }
     }
 }
 
@@ -289,17 +386,19 @@ private fun Impact(lines: List<QueueLine>, key: String) {
     val l = LocalLedger.current
     var all by rememberSaveable(key) { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().background(l.text.copy(alpha = 0.08f), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().background(l.pill, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val allNew = lines.all { it.before == null && it.change != "economia" }
+        // The site's .q-impact-head: 12px on an 18px line, 6 above the first line.
         Text(
             when {
                 !allNew -> "Na planilha"
                 lines.size == 1 -> "Linha nova na planilha"
                 else -> "${lines.size} linhas novas na planilha"
             },
-            color = l.faint, style = MaterialTheme.typography.labelMedium,
+            Modifier.trim(bottom = 2.dp),
+            color = l.muted, style = untrimmed(MaterialTheme.typography.labelMedium, 12, 18f),
         )
         lines.take(3).forEach { Change(it, allNew) }
         val rest = lines.drop(3)
@@ -311,8 +410,18 @@ private fun Impact(lines: List<QueueLine>, key: String) {
 }
 
 @Composable
-internal fun Small(text: String, filled: Boolean, enabled: Boolean = true, modifier: Modifier = Modifier, spinning: Boolean = false, onClick: () -> Unit) {
+internal fun Small(
+    text: String,
+    filled: Boolean,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    spinning: Boolean = false,
+    /** A whole answer under a queue item (web .q-actions), in the site's 15px instead of .small's 14. */
+    answer: Boolean = false,
+    onClick: () -> Unit,
+) {
     val l = LocalLedger.current
+    val label = if (answer) MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp) else MaterialTheme.typography.labelLarge
     val shape = RoundedCornerShape(10.dp)
     // Room above and below, and centred, when large text wraps a label (as the site's small buttons).
     val padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp)
@@ -327,13 +436,13 @@ internal fun Small(text: String, filled: Boolean, enabled: Boolean = true, modif
         ),
     ) {
         if (spinning) CircularProgressIndicator(Modifier.padding(end = 8.dp).size(14.dp), color = l.bg, strokeWidth = 2.dp)
-        Text(text, color = l.bg, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        Text(text, color = l.bg, fontWeight = FontWeight.SemiBold, style = label, textAlign = TextAlign.Center)
     }
     else OutlinedButton(
         onClick, modifier.heightIn(min = 44.dp), enabled = enabled, shape = shape, contentPadding = padding,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = l.text),
         border = BorderStroke(1.dp, if (enabled) l.borderInput else l.borderInput.copy(alpha = 0.5f)),
-    ) { Text(text, color = if (enabled) l.text else l.text.copy(alpha = 0.5f), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center) }
+    ) { Text(text, color = if (enabled) l.text else l.text.copy(alpha = 0.5f), fontWeight = FontWeight.SemiBold, style = label, textAlign = TextAlign.Center) }
 }
 
 @Composable
@@ -342,7 +451,8 @@ internal fun Failed(text: String) {
         text,
         color = LocalLedger.current.neg,
         style = MaterialTheme.typography.bodyMedium,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        // Said at once, as the site's role="alert".
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
     )
 }
 
@@ -606,28 +716,32 @@ private fun Mark(item: QueueItem) {
     }
 }
 
-/** A choice between whole launches: one track, the picked one lit (web fieldset.q-choice). */
+/** A choice between whole launches: one track, the picked one raised, never the Lançar fill (web fieldset.q-choice). */
 @Composable
 private fun Segments(labels: List<String>, picked: Int, enabled: Boolean, onPick: (Int) -> Unit) {
     val l = LocalLedger.current
     Row(
-        Modifier.fillMaxWidth().background(l.text.copy(alpha = 0.08f), RoundedCornerShape(12.dp)).padding(3.dp).selectableGroup(),
+        // A light outline, not a fill: the grey "Na planilha" box below stays the only box (web .q-choice).
+        Modifier.fillMaxWidth().border(1.dp, l.border, RoundedCornerShape(12.dp)).padding(2.dp).selectableGroup(),
     ) {
         labels.forEachIndexed { i, label ->
             val on = i == picked
-            val bg by animateColorAsState(if (on) l.text else Color.Transparent, tween(160), label = "segment")
+            val bg by animateColorAsState(if (on) l.segOn else Color.Transparent, tween(160), label = "segment")
+            val edge by animateColorAsState(if (on) l.segEdge else Color.Transparent, tween(160), label = "segment edge")
             Box(
                 Modifier
                     .weight(1f)
                     .heightIn(min = 40.dp)
+                    .shadow(if (on) 1.dp else 0.dp, RoundedCornerShape(9.dp))
                     .background(bg, RoundedCornerShape(9.dp))
+                    .border(1.dp, edge, RoundedCornerShape(9.dp))
                     .selectable(on, enabled = enabled, role = Role.RadioButton) { onPick(i) }
                     .padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     label,
-                    color = if (on) l.bg else l.muted,
+                    color = if (on) l.text else l.muted,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                     style = MaterialTheme.typography.labelLarge,
                     textAlign = TextAlign.Center,
@@ -637,11 +751,30 @@ private fun Segments(labels: List<String>, picked: Int, enabled: Boolean, onPick
     }
 }
 
+/** An answer read with its item's name, as the site's aria-describedby: "Lançar, Fatura Cartão Azul". */
+private fun Modifier.named(label: String, name: String) = semantics { contentDescription = "$label, $name" }
+
 @Composable
-private fun QueueRow(item: QueueItem, v: TodayView, launcher: Launcher?, onLaunched: (String) -> Unit, onGone: () -> Unit) {
+private fun QueueRow(
+    item: QueueItem,
+    v: TodayView,
+    launcher: Launcher?,
+    onLaunched: (String) -> Unit,
+    /** The picked option, kept by the deck so paging away and back never resets it (web Row). */
+    choice: Int,
+    onChoice: (Int) -> Unit,
+    /**
+     * Set after the item before it was answered: the first answer takes the focus, or, when it
+     * can't be tapped (writing off), `onNoAnswer` parks it on the deck's title (web onGone).
+     */
+    focusFirst: Boolean,
+    onFocused: () -> Unit,
+    onNoAnswer: () -> Unit,
+    onGone: () -> Unit,
+) {
+    val first = remember { FocusRequester() }
     val l = LocalLedger.current
     val scope = rememberCoroutineScope()
-    var choice by rememberSaveable(item.key) { mutableStateOf(0) }
     var adjusting by rememberSaveable(item.key) { mutableStateOf(false) }
     var details by rememberSaveable(item.key) { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -653,6 +786,19 @@ private fun QueueRow(item: QueueItem, v: TodayView, launcher: Launcher?, onLaunc
     val question = item.options.all { it.draft == null }
     val canWrite = v.writing && launcher != null
     val isCard = draft?.get("type")?.jsonPrimitive?.content == "card"
+    // A bill whose purchases don't add up to the change: Lançar says it writes the bank's total (web unsure).
+    val unsure = item.purchases.any { !it.exact && it.lines.isNotEmpty() }
+    val name = Format.bankText(item.title)
+    LaunchedEffect(item.key, focusFirst) {
+        if (focusFirst) {
+            // A phone in touch mode keeps buttons out of focus: then the title takes it as well, and
+            // so it does before a bank total to check, so a run of Enter never writes it (web data-check).
+            val took = (question || (canWrite && draft != null && !unsure)) &&
+                runCatching { first.requestFocus(FocusDirection.Enter) }.getOrDefault(false)
+            if (!took) onNoAnswer()
+            onFocused()
+        }
+    }
 
     // Done: the item slides off the deck (ParaLancar animates it) while Hoje reads again behind it.
     fun run(block: suspend (Launcher) -> Unit) {
@@ -675,12 +821,15 @@ private fun QueueRow(item: QueueItem, v: TodayView, launcher: Launcher?, onLaunc
         Row(Modifier.fillMaxWidth().then(dim), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Mark(item)
             Text(Format.bankText(item.title), Modifier.weight(1f), color = l.text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
-            Text(shortDate(item.date), color = l.faint, style = MaterialTheme.typography.labelMedium)
+            Text(if (item.kind == "cartao") "Vence ${shortDate(item.date)}" else shortDate(item.date), color = l.faint, style = MaterialTheme.typography.labelMedium)
         }
+        if (item.purchases.isNotEmpty()) Box(dim) { BillChange(item.purchases, item.date, item.key) }
         item.note?.takeIf { it.isNotBlank() }?.let { Text(it, dim, color = l.muted, style = MaterialTheme.typography.bodyMedium) }
-        if (item.purchases.isNotEmpty()) Box(dim) { Purchases(item.purchases, item.key) }
-        if (item.options.size > 1 && !question) Box(dim.semantics { contentDescription = "O que lançar" }) {
-            Segments(item.options.map { it.label }, choice, enabled = !busy) { choice = it }
+        if (item.options.size > 1 && !question) Column(dim, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Its name above the track, as "Na planilha" names the box under it (web .q-choice-head);
+            // read aloud before the options, as the site's legend.
+            Text("O que lançar", color = l.muted, style = untrimmed(MaterialTheme.typography.labelMedium, 12, 18f))
+            Segments(item.options.map { it.label }, choice, enabled = !busy, onPick = onChoice)
         }
         if (lines.isNotEmpty()) Box(dim) { Impact(lines, "${item.key}|$choice") }
         if (adjusting && draft != null && launcher != null && !isCard) {
@@ -689,26 +838,29 @@ private fun QueueRow(item: QueueItem, v: TodayView, launcher: Launcher?, onLaunc
             // Lançar fills the row; Ajustar stays beside it, and a question's two answers share it.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (question) {
-                    item.options.forEach { o ->
+                    item.options.forEachIndexed { i, o ->
                         o.answer?.let { use ->
-                            Small(o.label, filled = false, enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                            Small(o.label, filled = false, enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp).named(o.label, name).then(if (i == 0) Modifier.focusRequester(first) else Modifier), answer = true) {
                                 run { it.account(item.key.removePrefix("conta:"), use) }
                             }
                         }
                     }
                 } else {
+                    val go = if (launching) "Lançando…" else if (unsure) "Lançar o total do banco" else "Lançar"
                     Small(
-                        if (launching) "Lançando…" else "Lançar", filled = true,
+                        go, filled = true,
                         enabled = canWrite && draft != null && (!busy || launching), spinning = launching,
-                        modifier = Modifier.weight(2f).heightIn(min = 48.dp),
+                        modifier = Modifier.weight(2f).heightIn(min = 48.dp).named(go, name).focusRequester(first), answer = true,
                     ) {
                         if (busy) return@Small
                         val d = draft ?: return@Small
                         launching = true
                         run { onLaunched(it.launch(d, item.key)) }
                     }
+                    // A third of the row; with large text, as wide as its word, so it never breaks.
+                    val wide = if (LocalDensity.current.fontScale >= 1.3f) Modifier else Modifier.weight(1f)
                     if (item.adjustable && !isCard)
-                        Small("Ajustar", filled = false, enabled = canWrite && !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { adjusting = true }
+                        Small("Ajustar", filled = false, enabled = canWrite && !busy, modifier = wide.heightIn(min = 48.dp).named("Ajustar", name), answer = true) { adjusting = true }
                 }
             }
         }
@@ -717,15 +869,16 @@ private fun QueueRow(item: QueueItem, v: TodayView, launcher: Launcher?, onLaunc
         val cells = lines.mapNotNull { it.cell }
         val hasDetails = cells.isNotEmpty() || item.bank.isNotEmpty()
         Column(dim) {
-            Row(Modifier.fillMaxWidth().padding(top = 0.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (hasDetails) TextAction("Detalhes", { details = !details }, l.faint, open = details, style = MaterialTheme.typography.bodySmall)
+            // Finger-sized targets that sit closer to the button above, like the site's negative margins.
+            Row(Modifier.fillMaxWidth().trim(top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (hasDetails) TextAction(Format.detailsLabel(item.bank.size, cells.mapNotNull { it.date }.distinct()), { details = !details }, l.faint, open = details, style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.weight(1f))
                 if (launcher != null) TextAction("Ignorar", {
                     if (!busy) run {
                         it.ignore(item.key)
                         onLaunched("$IGNORED${item.key}")
                     }
-                }, l.faint, style = MaterialTheme.typography.bodySmall)
+                }, l.muted, enabled = !busy, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), modifier = Modifier.named("Ignorar", name))
             }
             if (hasDetails) Reveal(details) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -737,7 +890,7 @@ private fun QueueRow(item: QueueItem, v: TodayView, launcher: Launcher?, onLaunc
                     }
                     item.bank.forEach { m ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("${shortDate(m.date)} · ${Format.bankText(m.description)}", Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodySmall)
+                            Text("${lead(m.date)} ${Format.bankText(m.description)}", Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodySmall)
                             Text(
                                 Format.signed(m.amount, if (m.amount > 0) '+' else '−'),
                                 color = if (m.amount > 0) l.pos else l.muted,
@@ -786,7 +939,7 @@ private fun Saldo(s: SaldoView, v: TodayView, launcher: Launcher?, onLaunched: (
         val draft = s.draft
         if (draft != null && launcher != null && v.writing) {
             if (fixing) EntryForm(launcher, v.today, { fixing = false }, onLaunched, draft = draft)
-            else Small("Lançar a diferença", filled = false, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { fixing = true }
+            else Small("Lançar a diferença", filled = false, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), answer = true) { fixing = true }
         }
     }
 }
@@ -822,7 +975,7 @@ private fun Refresh(syncedAt: String?, launcher: Launcher?) {
                 openFailed -> "Não consegui abrir o Meu Pluggy. Tente mais tarde."
                 needsSignIn -> "Para atualizar os bancos na hora, entre no Meu Pluggy."
                 answer == Banks.Failed -> "Algum banco não respondeu. Tente mais tarde."
-                syncedAt != null -> "Bancos atualizados ${readAtText(syncedAt)}"
+                syncedAt != null -> "Bancos atualizados ${readAtText(syncedAt).replace(' ', '\u00a0')}"
                 else -> "Bancos ainda não lidos"
             },
             Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, color = l.faint, style = MaterialTheme.typography.bodySmall,
@@ -843,7 +996,7 @@ private fun Refresh(syncedAt: String?, launcher: Launcher?) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text("Entrar", color = l.muted, style = MaterialTheme.typography.bodySmall)
+            Text("Entrar", color = l.muted, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodySmall)
             Icon(ExternalIcon, contentDescription = null, tint = l.muted, modifier = Modifier.size(14.dp))
         }
         else Row(
@@ -862,7 +1015,7 @@ private fun Refresh(syncedAt: String?, launcher: Launcher?) {
         ) {
             if (reading) Turning { Icon(RefreshIcon, contentDescription = null, tint = l.muted, modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = it() }) }
             else Icon(RefreshIcon, contentDescription = null, tint = l.muted, modifier = Modifier.size(14.dp))
-            Text("Atualizar", color = l.muted, style = MaterialTheme.typography.bodySmall)
+            Text("Atualizar", color = l.muted, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -885,9 +1038,20 @@ private fun Modifier.bleed(by: androidx.compose.ui.unit.Dp) = layout { m, c ->
     layout(c.maxWidth, p.height) { p.place(-extra / 2, 0) }
 }
 
+/** The site's negative margins: takes less room than it draws, its target stays whole. */
+private fun Modifier.trim(
+    top: androidx.compose.ui.unit.Dp = 0.dp,
+    bottom: androidx.compose.ui.unit.Dp = 0.dp,
+    end: androidx.compose.ui.unit.Dp = 0.dp,
+) = layout { m, c ->
+    val t = top.roundToPx()
+    val p = m.measure(c.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
+    layout((p.width - end.roundToPx()).coerceAtLeast(0), (p.height - t - bottom.roundToPx()).coerceAtLeast(0)) { p.place(0, -t) }
+}
+
 /**
- * Para lançar on Hoje: a deck, one item at a time (web ParaLancar). The bar under the title fills
- * as items are answered, and the edges under the card say more are waiting.
+ * Para lançar on Hoje: a deck, one item at a time (web ParaLancar). "4 de 6" between the arrows
+ * says where in the whole queue, and the edges under the card say more are waiting.
  */
 @Composable
 fun ParaLancar(
@@ -896,10 +1060,14 @@ fun ParaLancar(
     /** Scroll Hoje to this panel once (the widget's "N para lançar"), then say so with `onBrought`. */
     bring: Boolean = false,
     onBrought: () -> Unit = {},
+    /** The undo bar's words for what was just done: "Lançado: Fatura Cartão Azul" (web toast text). */
+    onToast: (String) -> Unit = {},
     onLaunched: (String) -> Unit,
 ) {
     val l = LocalLedger.current
     val items = v.queue ?: return
+    // Each item's picked option ("Só a fatura"), so a peek at the next item never undoes it (web choices).
+    var choices by rememberSaveable { mutableStateOf(emptyMap<String, Int>()) }
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(bring) {
         if (bring) {
@@ -908,15 +1076,49 @@ fun ParaLancar(
         }
     }
     val saldo = v.saldo
-    // Gone until the next read of Hoje, which leaves out what was done and brings back what was undone.
-    var gone by remember(items) { mutableStateOf(emptySet<String>()) }
+    // What this visit answered, each with the read of Hoje it was answered on (web answered). It
+    // stays out of that read; a later read leaves it out by itself, or lists it again after Desfazer
+    // and it is back. Answered items count as done, so "5 de 6" never moves when Hoje is read again.
+    // The keys outlive a turn of the phone; the reads don't, so after one only what the new read
+    // leaves out still counts.
+    val read = remember(items) { Any() }
+    var answered by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var readOf by remember { mutableStateOf(emptyMap<String, Any>()) }
+    val gone = answered.filter { k -> readOf[k] === read || items.none { it.key == k } }.toSet()
+    // Each item keeps the number it first showed up with, so skipping one and answering the next
+    // never renumbers it; one that arrives later takes its place after the item before it (web seen).
+    val seen = remember { mutableListOf<String>() }
+    items.forEachIndexed { n, it ->
+        if (it.key !in seen) seen.add(if (n == 0) 0 else seen.indexOf(items[n - 1].key) + 1, it.key)
+    }
+    // After a turn of the phone only the answered keys are left: they came before the rest.
+    answered.filter { it !in seen }.reversed().forEach { seen.add(0, it) }
+    var focusNext by remember { mutableStateOf(false) }
     val left = items.filter { it.key !in gone }
+    // The title takes the focus only when parked there, like the site's h2 with tabIndex -1: with
+    // no answer to move to, it waits on the deck instead of dropping out of it.
+    val head = remember { FocusRequester() }
+    var parked by remember { mutableStateOf(false) }
+    var headFocused by remember { mutableStateOf(false) }
+    // A ring as the site's :focus-visible, only for a keyboard: a finger or TalkBack shows its own.
+    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    fun park() {
+        parked = true
+        runCatching { head.requestFocus() }
+    }
+    LaunchedEffect(left.isEmpty(), focusNext) {
+        if (focusNext && left.isEmpty()) {
+            park()
+            focusNext = false
+        }
+    }
     if (items.isEmpty() && saldo == null && v.stalled.isEmpty()) return
     var at by rememberSaveable { mutableStateOf(0) }
     var back by remember { mutableStateOf(false) }
     val index = at.coerceIn(0, (left.size - 1).coerceAtLeast(0))
     val item = left.getOrNull(index)
-    val total = left.size + gone.size
+    val numbered = seen.filter { k -> k in gone || left.any { it.key == k } }
+    val total = numbered.size
     val under = (left.size - 1 - index).coerceIn(0, 2)
     fun go(to: Int) {
         back = to < index
@@ -936,36 +1138,53 @@ fun ParaLancar(
             )
         }
         Panel {
-            PanelHead("Para lançar") {
-                if (total > 1 && left.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { go(index - 1) }, enabled = index > 0) {
-                        Icon(PrevIcon, contentDescription = "Anterior", tint = l.muted.copy(alpha = if (index > 0) 1f else 0.35f), modifier = Modifier.size(18.dp))
+            PanelHead(
+                "Para lançar",
+                titleModifier = Modifier
+                    .drawBehind {
+                        if (headFocused && keyboard) {
+                            val out = 3.dp.toPx()
+                            drawRoundRect(
+                                l.accent, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out),
+                                CornerRadius(10.dp.toPx()), style = Stroke(2.dp.toPx()),
+                            )
+                        }
                     }
+                    .focusProperties { canFocus = parked }
+                    .focusRequester(head)
+                    .onFocusChanged {
+                        headFocused = it.isFocused
+                        if (!it.isFocused) parked = false
+                    }
+                    .focusable(),
+            ) {
+                // The arrows' 48dp targets reach past the title's line and the panel's edge, as the
+                // site's .q-nav margins do, so the › lines up with the column and the head keeps its height.
+                if (total > 1 && left.isNotEmpty()) Row(Modifier.trim(top = 12.dp, bottom = 12.dp, end = 21.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // At the ends an arrow stays focusable, faded and read as disabled (web aria-disabled),
+                    // so a keyboard's focus never drops out of the deck there.
+                    val first = index == 0
+                    val last = index >= left.size - 1
+                    IconButton(onClick = { if (!first) go(index - 1) }, Modifier.semantics { if (first) disabled() }) {
+                        Icon(PrevIcon, contentDescription = "Anterior", tint = l.muted.copy(alpha = if (first) 0.35f else 1f), modifier = Modifier.size(18.dp))
+                    }
+                    val count = "${item?.let { numbered.indexOf(it.key) + 1 } ?: total} de $total"
                     Text(
-                        "${gone.size + index + 1} de $total",
-                        Modifier.widthIn(min = 44.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                        count,
+                        // Read with the item's name, as the site's hidden ", Fatura Cartão Verde".
+                        Modifier.widthIn(min = 44.dp).semantics {
+                            liveRegion = LiveRegionMode.Polite
+                            item?.let { contentDescription = "$count, ${Format.bankText(it.title)}" }
+                        },
                         color = l.muted, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
                     )
-                    IconButton(onClick = { go(index + 1) }, enabled = index < left.size - 1) {
-                        Icon(NextIcon, contentDescription = "Próximo", tint = l.muted.copy(alpha = if (index < left.size - 1) 1f else 0.35f), modifier = Modifier.size(18.dp))
+                    IconButton(onClick = { if (!last) go(index + 1) }, Modifier.semantics { if (last) disabled() }) {
+                        Icon(NextIcon, contentDescription = "Próximo", tint = l.muted.copy(alpha = if (last) 0.35f else 1f), modifier = Modifier.size(18.dp))
                     }
-                }
-            }
-            if (total > 1) Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                repeat(total) { i ->
-                    val color by animateColorAsState(
-                        when {
-                            i < gone.size -> l.accent
-                            item != null && i == gone.size + index -> l.muted
-                            else -> l.border
-                        },
-                        tween(300), label = "segment",
-                    )
-                    Box(Modifier.weight(1f).height(3.dp).background(color, RoundedCornerShape(2.dp)))
                 }
             }
             if (item == null) {
-                if (saldo != null) Saldo(saldo, v, launcher, onLaunched)
+                if (saldo != null) Saldo(saldo, v, launcher) { onToast("Lançado na planilha"); onLaunched(it) }
             } else AnimatedContent(
                 // A swipe sideways goes to the next or the previous item, like the arrows.
                 modifier = Modifier.pointerInput(index, left.size) {
@@ -989,9 +1208,19 @@ fun ParaLancar(
                 },
                 label = "deck",
             ) { shown ->
-                QueueRow(shown, v, launcher, onLaunched) {
+                val name = Format.bankText(shown.title)
+                QueueRow(
+                    shown, v, launcher,
+                    { id -> onToast(if (id.startsWith(IGNORED)) "Ignorado: $name" else "Lançado: $name"); onLaunched(id) },
+                    choices[shown.key] ?: 0, { choices = choices + (shown.key to it) },
+                    // Only the item coming in: the one leaving still has its Lançar enabled.
+                    focusFirst = focusNext && shown.key == item.key, onFocused = { focusNext = false }, onNoAnswer = ::park,
+                ) {
                     back = false
-                    gone = gone + shown.key
+                    answered = answered + shown.key
+                    readOf = readOf + (shown.key to read)
+                    // The next item's first answer takes the focus, so a run of items goes tap by tap.
+                    focusNext = true
                 }
             }
             if (!v.writing && left.isNotEmpty())
@@ -1016,19 +1245,23 @@ private fun androidx.compose.foundation.layout.ColumnScope.Ignored(items: List<I
     val scope = rememberCoroutineScope()
     var open by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    TextAction(if (items.size == 1) "1 ignorado" else "${items.size} ignorados", { open = !open }, l.faint, open = open, style = MaterialTheme.typography.bodySmall)
+    var error by remember { mutableStateOf<String?>(null) }
+    Box(Modifier.trim(top = 14.dp, bottom = 12.dp)) {
+        TextAction(if (items.size == 1) "1 ignorado" else "${items.size} ignorados", { open = !open }, l.faint, open = open, style = MaterialTheme.typography.bodySmall)
+    }
     Reveal(open) {
         Column {
             items.forEach { i ->
                 val title = Format.bankText(i.title)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${shortDate(i.date)} · $title", Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodySmall)
+                    Text("${lead(i.date)} $title", Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodySmall)
                     androidx.compose.material3.TextButton(
                         onClick = {
                             if (!busy) {
                                 busy = true
+                                error = null
                                 scope.launch {
-                                    runCatching { launcher.undo("$IGNORED${i.key}") }
+                                    runCatching { launcher.undo("$IGNORED${i.key}") }.onFailure { error = reasonOf(it) }
                                     busy = false
                                 }
                             }
@@ -1038,11 +1271,16 @@ private fun androidx.compose.foundation.layout.ColumnScope.Ignored(items: List<I
                     ) { Text("Trazer de volta", color = l.accent, style = MaterialTheme.typography.labelLarge) }
                 }
             }
+            // As on the site: a failed return says why, under the list.
+            error?.let { Failed(it) }
         }
     }
 }
 
-/** Desfazer, over the dock, for a few seconds after each launch. */
+/**
+ * Desfazer, over the dock, for a few seconds after each launch. Each step of `ask` presses it, as
+ * the Z key does on the screen around it (web aria-keyshortcuts="Z").
+ */
 @Composable
 fun UndoBar(
     entryId: String?,
@@ -1050,6 +1288,7 @@ fun UndoBar(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
     done: String = "Lançado na planilha",
+    ask: Int = 0,
 ) {
     val l = LocalLedger.current
     val scope = rememberCoroutineScope()
@@ -1063,6 +1302,22 @@ fun UndoBar(
         delay(a11y?.calculateRecommendedTimeoutMillis(UNDO_MS, containsIcons = false, containsText = true, containsControls = true) ?: UNDO_MS)
         onDone()
     }
+    fun undoNow() {
+        val undoing = id
+        if (busy || undoing == null || undoing == NOTICE || launcher == null) return
+        busy = true
+        scope.launch {
+            text = runCatching { launcher.undo(undoing) }.fold(
+                { if (it) "Desfeito" else "A planilha mudou depois. Desfaça direto na planilha." },
+                ::reasonOf,
+            )
+            id = null
+            busy = false
+        }
+    }
+    // A key pressed before this launch is not an answer to it.
+    val asked = remember(entryId) { ask }
+    LaunchedEffect(ask) { if (ask > asked) undoNow() }
     val shown = text ?: return
     Row(
         modifier
@@ -1075,19 +1330,7 @@ fun UndoBar(
         Text(shown, Modifier.weight(1f), color = l.bg, style = MaterialTheme.typography.bodyMedium)
         val undoing = id
         if (undoing != null && undoing != NOTICE && launcher != null) {
-            TextAction(if (busy) "Desfazendo…" else "Desfazer", {
-                if (!busy) {
-                    busy = true
-                    scope.launch {
-                        text = runCatching { launcher.undo(undoing) }.fold(
-                            { if (it) "Desfeito" else "A planilha mudou depois. Desfaça por lá" },
-                            ::reasonOf,
-                        )
-                        id = null
-                        busy = false
-                    }
-                }
-            }, l.bg)
+            TextAction(if (busy) "Desfazendo…" else "Desfazer", ::undoNow, l.bg)
         }
     }
 }

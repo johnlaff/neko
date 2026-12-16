@@ -1,6 +1,7 @@
 import type { Cents, Draft, EntryKind, LocalDate, MiaEntry } from "@neko/engine";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import {
   allLaunched,
   type PurchasesView,
@@ -14,14 +15,21 @@ import { CategoryIcon } from "./CategoryIcon.tsx";
 import {
   bankLineName,
   bankText,
+  billMove,
+  detailsLabel,
+  latestPurchases,
   money,
+  morePurchases,
+  purchasesText,
   readAtLabel,
   shortDate,
   stalledText,
   toCents,
+  unmatchedText,
   waitingText,
 } from "./format.ts";
 import {
+  IconAlert,
   IconCard,
   IconCheck,
   IconChevron,
@@ -42,11 +50,16 @@ import {
 /** How long Desfazer stays on screen after a launch. */
 const UNDO_MS = 10_000;
 
-/** `ignored` brings back an item Ignorar took away; `entryId` undoes a launch. */
+/**
+ * `ignored` brings back an item Ignorar took away; `entryId` undoes a launch of the queue item
+ * `key`. `back` names the item Desfazer just brought back, so the deck shows it again.
+ */
 type Toast = {
   readonly entryId: string | null;
   readonly text: string;
   readonly ignored?: string;
+  readonly key?: string;
+  readonly back?: string;
 } | null;
 let toast: Toast = null;
 const listeners = new Set<() => void>();
@@ -69,7 +82,7 @@ const message = reasonOf;
 const useLaunch = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ draft, key }: { draft: Draft; key?: string }) => {
+    mutationFn: async ({ draft, key }: { draft: Draft; key?: string; name?: string }) => {
       const result = await once(`launch:${JSON.stringify(draft)}`, (id) =>
         api.launch({ id, draft, ...(key ? { key } : {}) }),
       );
@@ -81,8 +94,13 @@ const useLaunch = () => {
         );
       return result;
     },
-    onSuccess: (r) => {
-      showToast({ entryId: r.entryId, text: "Lançado na planilha" });
+    // The toast names what was written, so Desfazer says what it undoes.
+    onSuccess: (r, { key, name }) => {
+      showToast({
+        entryId: r.entryId,
+        text: name ? `Lançado: ${name}` : "Lançado na planilha",
+        ...(key ? { key } : {}),
+      });
       queryClient.invalidateQueries({ queryKey: ["projection"] });
     },
   });
@@ -103,10 +121,12 @@ export const LaunchToast = () => {
         ? (await once(`undo:${entryId}`, () => api.undoEntry(entryId))).state === "undone"
         : false;
     },
-    onSuccess: (undone) => {
+    onSuccess: (undone, t) => {
+      const back = undone ? (t.ignored ?? t.key) : undefined;
       showToast({
         entryId: null,
-        text: undone ? "Desfeito" : "A planilha mudou depois. Desfaça por lá",
+        text: undone ? "Desfeito" : "A planilha mudou depois. Desfaça direto na planilha.",
+        ...(back ? { back } : {}),
       });
       queryClient.invalidateQueries({ queryKey: ["projection"] });
     },
@@ -139,6 +159,9 @@ export const LaunchToast = () => {
           type="button"
           className="ghost small"
           disabled={undo.isPending}
+          // Z reaches it from anywhere on the page, as in a mail app, before the toast goes.
+          aria-keyshortcuts="Z"
+          title="Desfazer (Z)"
           onClick={() => undo.mutate(t)}
         >
           {undo.isPending ? "Desfazendo…" : "Desfazer"}
@@ -158,12 +181,12 @@ const Change = ({ line, allNew }: { line: QueueLine; allNew: boolean }) => {
   // When every line is new the box's head says so once; each line then needs no "Linha nova".
   const was =
     line.change === "economia"
-      ? "na aba Economia"
+      ? "Na aba Economia"
       : line.before === null
         ? allNew
           ? null
           : "Linha nova"
-        : `era ${money(line.before)}`;
+        : `Era ${money(line.before)}`;
   return (
     <li className="q-change">
       <span className="q-where">{bankText(line.label)}</span>
@@ -172,6 +195,7 @@ const Change = ({ line, allNew }: { line: QueueLine; allNew: boolean }) => {
       </strong>
       {was && <span className="q-was">{was}</span>}
       {line.diff !== null && line.diff !== 0 && <span className="q-diff">{signed(line.diff)}</span>}
+      {line.note && <span className="q-why">{line.note}</span>}
     </li>
   );
 };
@@ -218,6 +242,23 @@ const Impact = ({ lines }: { lines: readonly QueueLine[] }) => {
 
 type Purchase = PurchasesView["lines"][number];
 
+/** `text` with `part` in bold: the figure a sentence asks to check stands out as the headline's. */
+const strong = (text: string, part: string) => {
+  const at = text.indexOf(part);
+  return at < 0 ? (
+    text
+  ) : (
+    <>
+      {text.slice(0, at)}
+      <strong>{part}</strong>
+      {text.slice(at + part.length)}
+    </>
+  );
+};
+
+/** `5 out ·` held together, so a wrapped line never starts with the dot or splits the day. */
+const lead = (day: string) => `${shortDate(day)} ·`.replaceAll(" ", "\u00a0");
+
 /** `15 out · 1/3`: when, and which parcel when it is one. */
 const purchaseWhen = (l: Purchase) =>
   [
@@ -236,52 +277,99 @@ const Purchase = ({ line }: { line: Purchase }) => (
   </li>
 );
 
+const Purchases = ({ rows }: { rows: readonly Purchase[] }) => (
+  <ul>
+    {rows.map((l, i) => (
+      // biome-ignore lint/suspicious/noArrayIndexKey: the bank can list two equal purchases.
+      <Purchase key={`${l.description}|${l.date}|${i}`} line={l} />
+    ))}
+  </ul>
+);
+
 /**
- * Why a bill goes up, as the bank lists it: the purchases that add up to the change, newest
- * first, like a bank app's bill. Past the first three, behind a tap.
+ * How one bill moves and why, like a receipt (specs/005-lancamentos): the change on top, then the
+ * purchases behind it, the biggest first. The rows in sight always add up to the change: the rest
+ * folds into one row with its sum, and the bank's rounding has a row of its own. When nothing adds
+ * up, the newest purchases wait behind a tap, so nobody tries to add them.
  */
-const Purchases = ({ groups }: { groups: readonly PurchasesView[] }) => {
-  const head = (g: PurchasesView) =>
-    !g.exact
-      ? "Últimas no banco"
-      : groups.length === 1
-        ? `Compras novas · ${money(g.total)}`
-        : `Compras novas · ${money(g.total)} na fatura de ${shortDate(g.due)}`;
-  // The first three purchases in sight, the rest of each bill behind one tap.
-  let left = 3;
-  const split = groups.map((g) => {
-    const shown = g.lines.slice(0, left);
-    left -= shown.length;
-    return { g, shown, hidden: g.lines.slice(shown.length) };
-  });
-  const hidden = split.reduce((n, s) => n + s.hidden.length, 0);
-  const block = (g: PurchasesView, rows: readonly Purchase[], titled: boolean) =>
-    rows.length > 0 && (
-      <Fragment key={g.due}>
-        {titled && <p className="q-buys-head">{head(g)}</p>}
-        <ul>
-          {rows.map((l, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the bank can list two equal purchases.
-            <Purchase key={`${l.description}|${l.date}|${i}`} line={l} />
-          ))}
-        </ul>
-      </Fragment>
-    );
+const BillGroup = ({ g, own }: { g: PurchasesView; own: boolean }) => {
+  const hidden = g.lines.slice(g.shown);
+  const moved = `${billMove(g.change)} ${money(Math.abs(g.change))}`;
+  const made = g.lines.length > 1 ? purchasesText(g) : "";
   return (
-    <div className="q-buys bank-lines">
-      {split.map(({ g, shown }) => block(g, shown, true))}
-      {hidden > 0 && (
-        <details className="formula">
-          <summary>
-            <IconChevron />
-            Mais {hidden === 1 ? "1 compra" : `${hidden} compras`}
-          </summary>
-          {split.map(({ g, shown, hidden: rows }) => block(g, rows, shown.length === 0))}
-        </details>
+    <div className="q-bill bank-lines">
+      {own ? (
+        <p className="q-delta">
+          {billMove(g.change)} <strong>{money(Math.abs(g.change))}</strong>
+        </p>
+      ) : (
+        <p className="q-buys-head">
+          Fatura de {lead(g.due)} {moved}
+        </p>
+      )}
+      {g.exact ? (
+        <>
+          {own && made && <p className="q-delta-sub">{made}</p>}
+          {g.shown > 0 && <Purchases rows={g.lines.slice(0, g.shown)} />}
+          {hidden.length > 0 && (
+            <details className="formula q-more">
+              <summary>
+                <span>
+                  {morePurchases(hidden.length, g.shown)}
+                  <IconChevron />
+                </span>
+                <span className="amount">{money(g.more)}</span>
+              </summary>
+              <Purchases rows={hidden} />
+            </details>
+          )}
+          {(g.repeated !== 0 || g.rounding !== 0) && (
+            <ul className="q-adjust">
+              {g.repeated !== 0 && (
+                <li>
+                  <span className="text">Parcelas das compras acima</span>
+                  <span className="amount">{money(g.repeated)}</span>
+                </li>
+              )}
+              {g.rounding !== 0 && (
+                <li>
+                  <span className="text">Arredondamento do banco</span>
+                  <span className="amount">{money(g.rounding)}</span>
+                </li>
+              )}
+            </ul>
+          )}
+        </>
+      ) : (
+        g.lines.length > 0 && (
+          <>
+            <p className="q-warn">
+              <IconAlert />
+              <span>{strong(unmatchedText(g.due, g.bill), money(g.bill))}</span>
+            </p>
+            <details className="formula q-more">
+              <summary>
+                <span>
+                  {latestPurchases(g.lines.length, g.to)}
+                  <IconChevron />
+                </span>
+              </summary>
+              <Purchases rows={g.lines} />
+            </details>
+          </>
+        )
       )}
     </div>
   );
 };
+
+const BillChange = ({ groups, due }: { groups: readonly PurchasesView[]; due: LocalDate }) => (
+  <div className="q-bills">
+    {groups.map((g) => (
+      <BillGroup key={g.due} g={g} own={g.due === due} />
+    ))}
+  </div>
+);
 
 /** The day's whole cell and what the bank showed, for whoever wants to check; none, nothing to open. */
 const detailsOf = (item: QueueItemView, lines: readonly QueueLine[]) => ({
@@ -302,7 +390,7 @@ const Details = ({ id, of }: { id: string; of: ReturnType<typeof detailsOf> }) =
     {of.bank.map((m) => (
       <li key={`${m.date}|${m.amount}|${m.description}`}>
         <span>
-          {shortDate(m.date)} · {bankText(m.description)}
+          {lead(m.date)} {bankText(m.description)}
         </span>
         <span className={m.amount > 0 ? "pos" : undefined}>
           {m.amount > 0 ? "+" : "−"}
@@ -648,15 +736,19 @@ const Row = ({
   item,
   writing,
   today,
+  choice,
+  onChoice,
   onGone,
 }: {
   item: QueueItemView;
   writing: boolean;
   today: LocalDate;
+  /** The picked option, kept by the deck so paging away and back never resets it. */
+  choice: number;
+  onChoice: (choice: number) => void;
   onGone: (key: string) => void;
 }) => {
   const id = useId();
-  const [choice, setChoice] = useState(0);
   const [adjusting, setAdjusting] = useState(false);
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -675,7 +767,8 @@ const Row = ({
       return "ignore" in a;
     },
     onSuccess: (ignored) => {
-      if (ignored) showToast({ entryId: null, text: "Ignorado", ignored: item.key });
+      if (ignored)
+        showToast({ entryId: null, text: `Ignorado: ${bankText(item.title)}`, ignored: item.key });
       leave();
       queryClient.invalidateQueries({ queryKey: ["projection"] });
     },
@@ -683,6 +776,9 @@ const Row = ({
   const option = item.options[choice] ?? item.options[0];
   const draft = option?.draft ?? null;
   const question = item.options.every((o) => o.draft === null);
+  // A bill whose purchases don't add up to the change: Lançar says it writes the bank's total.
+  const unsure = item.purchases.some((g) => !g.exact && g.lines.length > 0);
+  const name = bankText(item.title);
   const busy = launch.isPending || answer.isPending || leaving;
   const error = launch.error ?? answer.error;
   const lines = option?.lines ?? [];
@@ -696,26 +792,38 @@ const Row = ({
     >
       <div className="q-head">
         <Mark item={item} />
-        <span className="name">{bankText(item.title)}</span>
-        <span className="meta">{shortDate(item.date)}</span>
+        <span className="name" id={`${id}-name`}>
+          {name}
+        </span>
+        <span className="meta">
+          {item.kind === "cartao" ? `Vence ${shortDate(item.date)}` : shortDate(item.date)}
+        </span>
       </div>
+      {item.purchases.length > 0 && <BillChange groups={item.purchases} due={item.date} />}
       {item.note && <p className="q-note">{item.note}</p>}
-      {item.purchases.length > 0 && <Purchases groups={item.purchases} />}
       {item.options.length > 1 && !question && (
-        <fieldset className="q-choice">
-          <legend className="sr-only">O que lançar</legend>
-          {item.options.map((o, i) => (
-            <button
-              key={o.label}
-              type="button"
-              aria-pressed={choice === i}
-              disabled={busy}
-              onClick={() => setChoice(i)}
-            >
-              {o.label}
-            </button>
-          ))}
-        </fieldset>
+        <>
+          {/* Read aloud once, from the legend */}
+          <p className="q-choice-head" aria-hidden="true">
+            O que lançar
+          </p>
+          {/* One pick of a few, native radios as Android's radio group: ← and → move the pick. */}
+          <fieldset className="q-choice">
+            <legend className="sr-only">O que lançar</legend>
+            {item.options.map((o, i) => (
+              <label key={o.label}>
+                <input
+                  type="radio"
+                  name={`${id}-choice`}
+                  checked={choice === i}
+                  disabled={busy}
+                  onChange={() => onChoice(i)}
+                />
+                {o.label}
+              </label>
+            ))}
+          </fieldset>
+        </>
       )}
       {lines.length > 0 && <Impact lines={lines} />}
       {adjusting &&
@@ -741,6 +849,7 @@ const Row = ({
                     type="button"
                     className="ghost"
                     disabled={busy}
+                    aria-describedby={`${id}-name`}
                     onClick={() => o.answer && answer.mutate({ use: o.answer })}
                   >
                     {o.label}
@@ -752,22 +861,27 @@ const Row = ({
               <button
                 type="button"
                 className="q-go"
+                // A total to check first never takes the focus by itself (see onGone).
+                data-check={unsure || undefined}
                 disabled={!writing || !draft || (busy && !launch.isPending)}
                 aria-disabled={launch.isPending || undefined}
                 aria-busy={launch.isPending || undefined}
+                aria-describedby={`${id}-name`}
                 onClick={() =>
-                  !busy && draft && launch.mutate({ draft, key: item.key }, { onSuccess: leave })
+                  !busy &&
+                  draft &&
+                  launch.mutate({ draft, key: item.key, name }, { onSuccess: leave })
                 }
               >
                 {launch.isPending && <span className="q-spinner" aria-hidden="true" />}
-                {launch.isPending ? "Lançando…" : "Lançar"}
+                {launch.isPending ? "Lançando…" : unsure ? "Lançar o total do banco" : "Lançar"}
               </button>
               {item.adjustable && draft?.type !== "card" && (
                 <button
                   type="button"
                   className="ghost"
                   disabled={!writing || busy}
-                  title="Ajustar valor, dia ou nome"
+                  aria-describedby={`${id}-name`}
                   onClick={() => setAdjusting(true)}
                 >
                   Ajustar
@@ -793,13 +907,16 @@ const Row = ({
             onClick={() => setOpen(!open)}
           >
             <IconChevron />
-            Detalhes
+            {detailsLabel(details.bank.length, [
+              ...new Set(details.cells.flatMap((c) => (c.date ? [c.date] : []))),
+            ])}
           </button>
         )}
         <button
           type="button"
           className="text-link q-ignore"
           disabled={busy}
+          aria-describedby={`${id}-name`}
           onClick={() => answer.mutate({ ignore: true })}
         >
           Ignorar
@@ -883,7 +1000,7 @@ const Refresh = ({ syncedAt }: { syncedAt: string | null }) => {
       : refresh.isError || refresh.data?.ok === false
         ? "Algum banco não respondeu. Tente mais tarde."
         : syncedAt
-          ? `Bancos atualizados ${readAtLabel(syncedAt)}`
+          ? `Bancos atualizados ${readAtLabel(syncedAt).replaceAll(" ", "\u00a0")}`
           : "Bancos ainda não lidos";
   return (
     <p className="q-sync">
@@ -928,8 +1045,8 @@ const useCheckDay = (due: boolean, reading: BankView) => {
 const PARA_LANCAR_ID = "para-lancar";
 
 /**
- * Para lançar on Hoje: a deck, one item at a time. The bar under the title fills as items are
- * answered, and the edges under the card say more are waiting.
+ * Para lançar on Hoje: a deck, one item at a time. "4 de 6" between the arrows says where in the
+ * whole queue, and the edges under the card say more are waiting.
  */
 export const ParaLancar = ({
   bank,
@@ -945,16 +1062,43 @@ export const ParaLancar = ({
 }) => {
   const queue = bank.queue;
   useCheckDay(allLaunched(queue, bank.saldo) && !counted, bank);
-  // Hidden until the next read of the queue, which leaves out what was launched and brings back
-  // what was undone.
-  const [hidden, setHidden] = useState<{ of: unknown; keys: ReadonlySet<string> }>({
-    of: queue,
-    keys: new Set(),
-  });
-  const gone = hidden.of === queue ? hidden.keys : new Set<string>();
+  // What this visit answered, each with the read of the queue it was answered on. It stays out
+  // of that read; a later read leaves it out by itself, or lists it again after Desfazer and it is
+  // back. Answered items count as done, so "5 de 6" never moves when Hoje is read again.
+  const [answered, setAnswered] = useState<ReadonlyMap<string, unknown>>(new Map());
+  // Desfazer brings an item back even when the next read is the very one it was answered on.
+  const undone = useToast()?.back;
+  useEffect(() => {
+    if (undone)
+      setAnswered((a) => {
+        if (!a.has(undone)) return a;
+        const left = new Map(a);
+        left.delete(undone);
+        return left;
+      });
+  }, [undone]);
+  const listed = new Set((queue ?? []).map((i) => i.key));
+  const gone = new Set(
+    [...answered].filter(([k, of]) => of === queue || !listed.has(k)).map(([k]) => k),
+  );
   const [at, setAt] = useState(0);
   const [back, setBack] = useState(false);
+  // Each item's picked option ("Só a fatura"), so a peek at the next item never undoes it.
+  const [choices, setChoices] = useState<Readonly<Record<string, number>>>({});
   const deck = useRef<HTMLElement>(null);
+  // A finger's sideways swipe pages the deck, as on Android (64px, mostly sideways). The tap a
+  // swipe can end in is dropped, so a swipe across Lançar never writes.
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  // Each item keeps the number it first showed up with, so skipping one and answering the next
+  // never renumbers it. One that arrives later takes its place after the item before it.
+  const seen = useRef<string[]>([]);
+  (queue ?? []).forEach((i, n) => {
+    const order = seen.current;
+    if (order.includes(i.key)) return;
+    const prev = queue?.[n - 1];
+    order.splice(prev ? order.indexOf(prev.key) + 1 : 0, 0, i.key);
+  });
   const drawn = queue !== undefined;
   // The evening notification opens "/#para-lancar": the deck comes into view once it is drawn and
   // its title takes the focus. The hash stays: the router's own scroll would undo a cleaned address.
@@ -973,10 +1117,12 @@ export const ParaLancar = ({
   if (!queue) return null;
   const items = queue.filter((i) => !gone.has(i.key));
   const stalled = bank.stalled ?? [];
-  if (items.length === 0 && !bank.saldo && stalled.length === 0) return null;
+  // Only a read with nothing in it hides the deck: the last item going keeps it, and the focus.
+  if (queue.length === 0 && !bank.saldo && stalled.length === 0) return null;
   const index = Math.min(at, Math.max(items.length - 1, 0));
   const item = items[index];
-  const total = items.length + gone.size;
+  const numbered = seen.current.filter((k) => gone.has(k) || items.some((i) => i.key === k));
+  const total = numbered.length;
   const go = (to: number) => {
     setBack(to < index);
     setAt(to);
@@ -988,13 +1134,42 @@ export const ParaLancar = ({
       className="panel q-deck"
       aria-labelledby="h-queue"
       data-under={Math.min(Math.max(items.length - 1 - index, 0), 2)}
+      onPointerDown={(e) => {
+        swiped.current = false;
+        swipe.current = e.pointerType === "touch" ? { x: e.clientX, y: e.clientY } : null;
+      }}
+      onPointerCancel={() => {
+        swipe.current = null;
+      }}
+      onPointerUp={(e) => {
+        const from = swipe.current;
+        swipe.current = null;
+        if (!from) return;
+        const dx = e.clientX - from.x;
+        if (Math.abs(dx) < 64 || Math.abs(dx) < 2 * Math.abs(e.clientY - from.y)) return;
+        swiped.current = true;
+        const to = dx < 0 ? index + 1 : index - 1;
+        if (to >= 0 && to < items.length) go(to);
+      }}
+      onClickCapture={(e) => {
+        if (!swiped.current) return;
+        swiped.current = false;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
       // ← and → go through the items while the focus is on the card, but not inside a field.
       onKeyDown={(e) => {
         if (e.defaultPrevented || e.target instanceof HTMLInputElement) return;
         const to = e.key === "ArrowLeft" ? index - 1 : e.key === "ArrowRight" ? index + 1 : -1;
         if (to < 0 || to >= items.length) return;
         e.preventDefault();
+        // From inside the item, which is redrawn, the focus goes to the deck's title, not the page.
+        const inside = e.target instanceof Element && e.target.closest(".queue") !== null;
         go(to);
+        if (inside)
+          requestAnimationFrame(() =>
+            deck.current?.querySelector<HTMLElement>("#h-queue")?.focus(),
+          );
       }}
     >
       <div className="panel-head">
@@ -1009,13 +1184,15 @@ export const ParaLancar = ({
               aria-label="Anterior"
               aria-keyshortcuts="ArrowLeft"
               title="Anterior (←)"
-              disabled={index === 0}
-              onClick={() => go(index - 1)}
+              // aria-disabled, not disabled: at the first item the focus stays on the arrow.
+              aria-disabled={index === 0 || undefined}
+              onClick={() => index > 0 && go(index - 1)}
             >
               <IconChevronLeft />
             </button>
             <span className="q-count" aria-live="polite">
-              {gone.size + index + 1} de {total}
+              {item ? numbered.indexOf(item.key) + 1 : total} de {total}
+              {item && <span className="sr-only">, {bankText(item.title)}</span>}
             </span>
             <button
               type="button"
@@ -1023,26 +1200,14 @@ export const ParaLancar = ({
               aria-label="Próximo"
               aria-keyshortcuts="ArrowRight"
               title="Próximo (→)"
-              disabled={index >= items.length - 1}
-              onClick={() => go(index + 1)}
+              aria-disabled={index >= items.length - 1 || undefined}
+              onClick={() => index < items.length - 1 && go(index + 1)}
             >
               <IconChevron />
             </button>
           </span>
         )}
       </div>
-      {total > 1 && (
-        <div className="q-progress" aria-hidden="true">
-          {Array.from({ length: total }, (_, i) => i).map((i) => (
-            <span
-              key={i}
-              className={
-                i < gone.size ? "done" : i === gone.size + index && item ? "here" : undefined
-              }
-            />
-          ))}
-        </div>
-      )}
       {item ? (
         <ul className={`queue${back ? " back" : ""}`}>
           <Row
@@ -1050,15 +1215,22 @@ export const ParaLancar = ({
             item={item}
             writing={writing}
             today={today}
+            choice={choices[item.key] ?? 0}
+            onChoice={(c) => setChoices({ ...choices, [item.key]: c })}
             onGone={(k) => {
-              setBack(false);
-              setHidden({ of: queue, keys: new Set(gone).add(k) });
-              // The next item's Lançar takes the focus, so a run of items goes tap by tap.
-              requestAnimationFrame(() =>
-                deck.current
-                  ?.querySelector<HTMLButtonElement>(".q-actions button:not(:disabled)")
-                  ?.focus(),
+              // Drawn at once, so the next item is there to take the focus.
+              flushSync(() => {
+                setBack(false);
+                setAnswered((a) => new Map(a).set(k, queue));
+              });
+              // The next item's Lançar takes the focus, so a run of items goes tap by tap. With no
+              // answer to take (writing off, the last item gone, or a bank total to check before
+              // it is written), the deck's title does: a run of Enter never writes an unchecked total.
+              const at = deck.current;
+              const next = at?.querySelector<HTMLButtonElement>(
+                ".queue .q-actions button:not(:disabled):not([data-check])",
               );
+              (next ?? at?.querySelector<HTMLElement>("#h-queue"))?.focus();
             }}
           />
         </ul>
@@ -1096,7 +1268,7 @@ const Ignored = ({ items }: { items: readonly IgnoredItem[] }) => {
         {items.map((i) => (
           <li key={i.key}>
             <span>
-              {shortDate(i.date)} · {bankText(i.title)}
+              {lead(i.date)} {bankText(i.title)}
             </span>
             <button
               type="button"

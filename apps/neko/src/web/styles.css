@@ -23,6 +23,10 @@
   --neg: #f08f78;
   --skeleton: #1d1b19;
   --pill-active: color-mix(in oklch, var(--text) 13%, transparent);
+  /* The picked segment of a choice: a step above its track, never the Lançar fill */
+  --seg-on: color-mix(in srgb, var(--text) 24%, var(--surface));
+  /* The chosen segment's edge, 3:1 against the track, so the choice shows beyond its weight */
+  --seg-edge: color-mix(in srgb, var(--text) 50%, var(--surface));
   /* Mia's charts: up to three series, always in this order (checked for color blindness). */
   --series-1: #3f9e6a;
   --series-2: #7b8ae6;
@@ -51,6 +55,8 @@
     --neg: #b0412b;
     --skeleton: #e9e6e0;
     --pill-active: color-mix(in oklch, var(--text) 9%, transparent);
+    --seg-on: var(--surface);
+    --seg-edge: color-mix(in srgb, var(--text) 60%, var(--surface));
     --series-1: #2e8b57;
     --series-2: #4a63c9;
     --series-3: #c4571c;
@@ -3618,9 +3624,10 @@ details.mia-chart-table th[scope="row"] {
 }
 
 /* Para lançar: a deck, one item at a time. The card in front is the panel itself; the edges of
-   the ones waiting peek out under it, and the bar under the title fills as items are answered. */
+   the ones waiting peek out under it. A finger swipes it sideways; the page still scrolls. */
 .panel.q-deck {
   position: relative;
+  touch-action: pan-y pinch-zoom;
   margin-bottom: 12px;
   /* Where the evening notification lands: a little air above it. */
   scroll-margin-top: 16px;
@@ -3655,19 +3662,22 @@ details.mia-chart-table th[scope="row"] {
 .q-deck:not([data-under="2"])::after {
   translate: 0 -8px;
 }
+/* The targets reach past the head's line and the column's edge, so the › ends where the amounts do */
 .q-nav {
   display: flex;
   align-items: center;
-  margin: -12px -12px -12px 0;
+  margin: -12px -19px -12px 0;
 }
 .q-nav > button.icon {
   color: var(--muted);
 }
-.q-nav > button.icon:disabled {
+/* At the ends the arrow stays focusable (aria-disabled), only faded and without its hover */
+.q-nav > button.icon[aria-disabled="true"] {
   opacity: 0.35;
   background: transparent;
+  cursor: default;
 }
-.q-nav svg {
+.q-nav > button.icon svg {
   width: 18px;
   height: 18px;
 }
@@ -3677,24 +3687,6 @@ details.mia-chart-table th[scope="row"] {
   font-size: 0.8125rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-}
-.q-progress {
-  display: flex;
-  gap: 3px;
-  margin-top: -6px;
-}
-.q-progress > span {
-  flex: 1;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--border);
-  transition: background-color 300ms ease-out;
-}
-.q-progress > span.done {
-  background: var(--accent);
-}
-.q-progress > span.here {
-  background: var(--muted);
 }
 .queue {
   list-style: none;
@@ -3781,22 +3773,35 @@ details.mia-chart-table th[scope="row"] {
   font-size: 0.875rem;
   color: var(--muted);
 }
-/* A choice between whole launches: one track, the picked one lit, so it reads as "this or that" */
+/* A choice between whole launches: one track, the picked one raised, so it reads as "this or that"
+   and never as a second Lançar */
+/* A light outline, not a fill: the grey of "Na planilha" below stays the only box on the card */
 fieldset.q-choice {
   display: flex;
+  gap: 0;
   margin: 0;
-  padding: 3px;
-  border: 0;
+  padding: 2px;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--pill-active);
+  background: transparent;
 }
-fieldset.q-choice > button {
+/* Its name above the track, as "Na planilha" names the box under it */
+.q-choice-head {
+  margin: 0 0 -6px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+fieldset.q-choice > label {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
   min-height: 40px;
   padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   border-radius: 9px;
-  background: transparent;
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: 500;
@@ -3804,14 +3809,33 @@ fieldset.q-choice > button {
     background-color 160ms ease-out,
     color 160ms ease-out;
 }
-fieldset.q-choice > button:hover {
-  background: transparent;
+/* The radio fills its segment, unseen: the whole segment is the target */
+fieldset.q-choice > label > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+fieldset.q-choice > label > input:disabled {
+  cursor: default;
+}
+fieldset.q-choice > label:hover {
   color: var(--text);
 }
-fieldset.q-choice > button[aria-pressed="true"] {
-  background: var(--text);
-  color: var(--bg);
+fieldset.q-choice > label:has(> input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+fieldset.q-choice > label:has(> input:checked) {
+  background: var(--seg-on);
+  color: var(--text);
   font-weight: 600;
+  box-shadow:
+    inset 0 0 0 1px var(--seg-edge),
+    0 1px 2px rgb(0 0 0 / 0.16);
 }
 /* What Lançar writes, as the sheet will read it: where, then before → after */
 .q-impact {
@@ -3872,6 +3896,12 @@ fieldset.q-choice > button[aria-pressed="true"] {
   justify-self: end;
   white-space: nowrap;
 }
+/* Why the line moves, on a line of its own across the row */
+.q-why {
+  grid-column: 1 / -1;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
 .q-impact details.formula > ul {
   margin-top: 8px;
 }
@@ -3896,7 +3926,8 @@ fieldset.q-choice > button[aria-pressed="true"] {
 }
 .q-actions > button {
   flex: 1 1 0;
-  min-width: 0;
+  /* Enlarged text breaks between words, never inside "Ajustar" */
+  min-width: min-content;
 }
 .q-actions > button.q-go {
   flex-grow: 2;
@@ -3938,12 +3969,14 @@ button.q-toggle[aria-expanded="true"] > svg {
 .q-foot > button.q-ignore {
   margin-left: auto;
   min-height: 44px;
-  padding: 0 4px;
-  color: var(--faint);
+  /* Its words end on the edge the amounts use; the target grows to the left */
+  padding: 0 0 0 8px;
+  /* An action, in Atualizar's tone; the toggle beside it stays faint */
+  color: var(--muted);
   font-size: 0.8125rem;
 }
 .q-foot > button.q-ignore:hover {
-  color: var(--muted);
+  color: var(--text);
 }
 /* Room under the card while Desfazer floats over it */
 main:has(.toast) .q-deck {
@@ -3953,6 +3986,21 @@ button.small:not(.ghost) {
   min-height: 36px;
   padding: 6px 14px;
   font-size: 0.875rem;
+}
+/* Detalhes opens by height like the disclosures above and Android's Reveal, where it can */
+@media (prefers-reduced-motion: no-preference) {
+  .q-foot + .q-bank {
+    overflow: clip;
+    transition:
+      block-size 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      opacity 200ms ease-out;
+  }
+  @starting-style {
+    .q-foot + .q-bank {
+      block-size: 0;
+      opacity: 0;
+    }
+  }
 }
 .q-bank {
   list-style: none;
@@ -4135,7 +4183,7 @@ form.entry {
 }
 /* Para lançar's ignored items, behind a tap at its foot: each one comes back with a tap. */
 .q-ignored {
-  margin: -6px 0 0;
+  margin: -2px 0 8px;
 }
 .q-ignored .q-bank > li {
   align-items: center;
@@ -4293,42 +4341,100 @@ details.bank-lines summary {
 .figure-stack > .text-link {
   margin: -10px 0;
 }
-/* Why a bill goes up: the bank's purchases, plain ledger rows above what the sheet gets */
-.q-buys {
+/* How a bill moves and why, like a receipt: the change on top, the purchases under it, the rows in
+   sight always adding up to it, plain ledger rows above what the sheet gets */
+.q-bills {
   display: grid;
+  gap: 16px;
+}
+.q-bill {
+  display: grid;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.q-delta {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  color: var(--muted);
+}
+.q-delta > strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.q-delta-sub {
+  margin: -6px 0 2px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+/* A change nothing explains: the one line in the receipt that asks for a look first. */
+.q-warn {
+  display: flex;
   gap: 8px;
+  align-items: flex-start;
+  margin: -6px 0 2px;
+  font-size: 0.8125rem;
+  color: var(--text);
+}
+.q-warn strong {
+  font-weight: 600;
+}
+.q-warn > svg {
+  flex: none;
+  width: 1.125em;
+  height: 1.125em;
+  margin-top: 0.1em;
+  color: var(--warn);
 }
 /* One line a purchase: the name, its day beside it, the amount at the edge */
-.q-buys .text {
+.q-bill .text {
   display: block;
 }
-.q-buys .text > small {
+.q-bill .text > small {
   margin-left: 4px;
   font-size: 0.8125rem;
   white-space: nowrap;
 }
-.q-buys ul {
-  gap: 8px;
+.q-bill .amount {
+  white-space: nowrap;
+}
+.q-bill .amount.pos {
+  color: var(--pos);
 }
 .q-buys-head {
   margin: 0;
-  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   color: var(--muted);
 }
-.q-buys ul + .q-buys-head {
-  margin-top: 4px;
+/* The rest of the purchases, folded into one row that still counts in the sum */
+.q-bill details.q-more summary {
+  justify-content: space-between;
+  gap: 12px;
+  margin: -12px 0;
+  color: var(--text);
+  font-size: 0.875rem;
 }
-.q-buys .amount {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.q-more summary > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
 }
-.q-buys .amount.pos {
-  color: var(--pos);
+.q-more[open] > summary svg {
+  rotate: -90deg;
 }
-/* Opened, the rest follows the summary as the rows above follow each other */
-.q-buys details.formula > ul + .q-buys-head {
-  margin-top: 10px;
+/* Open, the folded row leaves its sum to the purchases under it, so what shows still adds up */
+.q-more[open] > summary > .amount {
+  visibility: hidden;
+}
+.q-more > ul {
+  margin: 12px 0 2px;
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+}
+/* What no purchase explains: the bank's rounding, a parcel already shown */
+.q-adjust > li {
+  color: var(--muted);
 }
 
 /* Faturas: the bank's bill PDF, an optional read under the cards. */

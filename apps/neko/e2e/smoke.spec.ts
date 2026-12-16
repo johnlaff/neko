@@ -153,42 +153,119 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   await queue.getByRole("button", { name: "Detalhes" }).click();
   await expect(queue).toContainText("Total do Diário em 03/10R$ 56,38 → R$ 98,88");
   await expect(queue.getByText("1 ignorado")).toBeVisible();
+  // A finger swipes the deck sideways, as on Android; a mouse drag or a short move does nothing.
+  const swipe = async (from: number, to: number, pointerType = "touch") => {
+    await queue.dispatchEvent("pointerdown", { pointerType, clientX: from, clientY: 300 });
+    await queue.dispatchEvent("pointerup", { pointerType, clientX: to, clientY: 310 });
+  };
+  await swipe(300, 200);
+  await expect(queue).toContainText("2 de 6");
+  await swipe(200, 300, "mouse");
+  await swipe(200, 240);
+  await expect(queue).toContainText("2 de 6");
+  await swipe(200, 300);
+  await expect(queue).toContainText("1 de 6");
   const next = queue.getByRole("button", { name: "Próximo" });
   for (let i = 0; i < 3; i++) await next.click();
+  // How much the bill goes up on top, then what Lançar writes, as in every item.
+  await expect(queue).toContainText("Vence 12 nov");
+  await expect(queue).toContainText("Subiu R$ 421,04");
   await expect(queue).toContainText(
-    "12/11 · Saída · Cartão AzulR$ 2.922,70era R$ 2.838,07+R$ 84,63",
+    "12/11 · Saída · Cartão AzulR$ 3.259,11Era R$ 2.838,07+R$ 421,04",
   );
-  // Why the bill goes up: the purchase the sheet lacks, in place of a sentence.
-  await expect(queue).toContainText("Compras novas · R$ 84,63Padaria do Ze 4 outR$ 52,90");
-  await queue.getByText("Mais 1 compra").click();
+  // Why: the purchases the sheet lacks, the biggest first, every row in sight adding up to the
+  // rise, the rest folded into one row and the bank's 4 cents of rounding in one of its own.
+  await expect(queue).toContainText("6 compras de 2 a 4 out");
+  await expect(queue).toContainText("Posto da Avenida 3 outR$ 210,00");
+  await expect(queue).toContainText("Mais 3 comprasR$ 31,73");
+  await expect(queue).toContainText("Arredondamento do banco−R$ 0,04");
+  await expect(queue.getByText("Uber *trip")).toBeHidden();
+  await queue.getByText("Mais 3 compras").click();
   await expect(queue).toContainText("Uber *trip 3 outR$ 4,00");
+  // Open, the row leaves its sum to the purchases under it, so what shows still adds up.
+  await expect(queue.locator(".q-more > summary > .amount").first()).toBeHidden();
   await expect(queue).not.toContainText("O banco já tem compras");
+  await queue.screenshot({ path: "test-results/fatura-subiu.png", animations: "disabled" });
   // Someone else's card: the bill and her payback go together unless only the bill is picked.
+  // Nothing on it adds up to the rise: its newest purchases wait behind a tap.
   await next.click();
-  const choice = queue.getByRole("group", { name: "O que lançar" });
-  await expect(choice.getByRole("button", { name: "Fatura e reembolso" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
+  await expect(queue).toContainText(
+    "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de 12 nov é R$ 2.000,00. Se não for, toque em Ignorar.",
   );
+  await expect(queue.getByRole("button", { name: "Lançar o total do banco" })).toBeVisible();
+  await expect(queue.getByText("Livraria")).toBeHidden();
+  await queue.screenshot({ path: "test-results/fatura-sem-compras.png", animations: "disabled" });
+  const choice = queue.getByRole("group", { name: "O que lançar" });
+  await expect(choice.getByRole("radio", { name: "Fatura e reembolso" })).toBeChecked();
+  // Her payback follows the whole bill, and says so.
   await expect(queue).toContainText("12/11 · Entrada · Cartão Verde");
-  await choice.getByRole("button", { name: "Só a fatura" }).click();
+  await expect(queue).toContainText("Era R$ 537,26+R$ 1.462,74Reembolso igual à fatura");
+  // ← and → move the pick inside the choice, not the deck.
+  await choice.getByRole("radio", { name: "Fatura e reembolso" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(choice.getByRole("radio", { name: "Só a fatura" })).toBeChecked();
+  await expect(choice.getByRole("radio", { name: "Só a fatura" })).toBeFocused();
+  await expect(queue).toContainText("5 de 6");
   await expect(queue).not.toContainText("12/11 · Entrada · Cartão Verde");
+  // From a button inside the item, → pages and the focus lands on the deck's title.
+  await queue.getByRole("button", { name: "Ignorar" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(queue).toContainText("6 de 6");
+  await expect(queue.getByRole("heading", { name: "Para lançar" })).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(queue).toContainText("5 de 6");
   // A question about an account comes last, naming the account.
+  await next.click();
+  await expect(queue).toContainText("6 de 6");
+  // At the end the arrow keeps the focus, only faded, so ← still pages from it.
+  await expect(next).toBeFocused();
+  await expect(next).toHaveAttribute("aria-disabled", "true");
+  // The choice holds after a peek at the next item.
+  await queue.getByRole("button", { name: "Anterior" }).click();
+  await expect(choice.getByRole("radio", { name: "Só a fatura" })).toBeChecked();
+  await expect(queue).not.toContainText("12/11 · Entrada · Cartão Verde");
   await next.click();
   await expect(queue).toContainText("6 de 6");
   await expect(queue.getByRole("listitem").last()).toContainText("Conta Banco Verde");
   await expect(queue.getByRole("button", { name: "Guarda", exact: true })).toBeVisible();
   await queue.screenshot({ path: "test-results/para-lancar.png" });
   await queue.getByRole("button", { name: "Anterior" }).click();
+  // Hoje is read again after the launch, now without the launched item.
+  const after = JSON.parse(projection);
+  after.bank.queue = after.bank.queue.filter(
+    (i: { title: string }) => i.title !== "Fatura Cartão Verde",
+  );
+  await page.route("**/api/projection", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify(after) }),
+  );
+  const read = page.waitForResponse("**/api/projection");
   await queue.getByRole("button", { name: "Lançar" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Lançado na planilha" })).toBeVisible();
-  // The next one takes its place, and the count keeps its place in the whole queue.
-  await expect(queue.getByRole("button", { name: "Guarda", exact: true })).toBeVisible();
+  await read;
+  // The toast says what Desfazer would undo.
+  await expect(
+    page.getByRole("status").filter({ hasText: "Lançado: Fatura Cartão Verde" }),
+  ).toBeVisible();
+  // The next one takes its place and its first answer the focus, and the count keeps its place
+  // in the whole queue.
+  await expect(queue.getByRole("button", { name: "Guarda", exact: true })).toBeFocused();
   await expect(queue).toContainText("6 de 6");
   // Ignorar takes an item away with Desfazer, like a launch.
   await queue.getByRole("button", { name: "Ignorar" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Ignorado" })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Ignorado: Conta Banco Verde" }),
+  ).toBeVisible();
+  // The bill before keeps its number: answering the ones after it never renumbers it.
   await expect(queue).toContainText("Fatura Cartão Azul");
+  await expect(queue).toContainText("4 de 6");
+  // Desfazer brings it back, even when the next read is the very one it was ignored on. Z presses
+  // it from wherever the keyboard is, so it is never out of reach in its few seconds.
+  await expect(page.getByRole("button", { name: "Desfazer" })).toHaveAttribute(
+    "aria-keyshortcuts",
+    "Z",
+  );
+  await page.keyboard.press("z");
+  await expect(queue.getByRole("button", { name: "Guarda", exact: true })).toBeVisible();
+  await expect(queue).toContainText("6 de 6");
   await page.getByRole("link", { name: "Faturas", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Por mês" })).toBeVisible();
   // A bar of the card's own chart opens that month, with the card's page still open.
@@ -222,7 +299,7 @@ test("the Diário previsto paces the month, closes the day and asks for its revi
   await queue.getByRole("button", { name: "Próximo" }).click();
   await queue.getByRole("button", { name: "Próximo" }).click();
   await expect(queue).toContainText("Fechar o dia");
-  await expect(queue).toContainText("04/10 · DiárioR$ 0,00era R$ 95,00−R$ 95,00");
+  await expect(queue).toContainText("04/10 · DiárioR$ 0,00Era R$ 95,00−R$ 95,00");
   const review = page.getByRole("region", { name: "Diário previsto" });
   await expect(review).toContainText(
     "Hora de ver se o valor ainda serve. Usar grava o novo valor nos dias que vêm, até dezembro de 2026.",
@@ -834,6 +911,38 @@ test("Lançar com a Mia fills the form from one sentence, and only Lançar write
   await form.screenshot({ path: "test-results/lancar-com-a-mia.png" });
   await form.getByRole("button", { name: "Lançar" }).click();
   await expect(page.getByRole("button", { name: "Desfazer" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("with no answer to take next, the focus waits on the deck's title", async ({ page }) => {
+  const data = JSON.parse(projection);
+  data.bank.queue = data.bank.queue.slice(0, 2);
+  data.writing = false;
+  const errors = await open(page, "/", JSON.stringify(data));
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  const title = queue.getByRole("heading", { name: "Para lançar" });
+  // Writing off: the next item's Lançar can't take the focus.
+  await expect(queue.getByRole("button", { name: "Lançar" })).toBeDisabled();
+  await queue.getByRole("button", { name: "Ignorar" }).click();
+  await expect(queue).toContainText("2 de 2");
+  await expect(title).toBeFocused();
+  // The last item gone: the Saldo takes its place, the focus stays on the title.
+  await queue.getByRole("button", { name: "Ignorar" }).click();
+  await expect(queue).toContainText("Faltam");
+  await expect(title).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("a bank total to check never takes the focus by itself", async ({ page }) => {
+  const data = JSON.parse(projection);
+  // Cartão Azul adds up; Cartão Verde's purchases don't, so its total waits for a look first.
+  data.bank.queue = data.bank.queue.slice(3, 5);
+  const errors = await open(page, "/", JSON.stringify(data));
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  await queue.getByRole("button", { name: "Ignorar" }).click();
+  await expect(queue).toContainText("2 de 2");
+  await expect(queue.getByRole("button", { name: "Lançar o total do banco" })).toBeEnabled();
+  await expect(queue.getByRole("heading", { name: "Para lançar" })).toBeFocused();
   expect(errors).toEqual([]);
 });
 

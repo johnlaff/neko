@@ -318,6 +318,128 @@
         "DL *",
         "DL *"
       ]
+    ],
+    "billMove": [
+      [
+        42104,
+        "Subiu"
+      ],
+      [
+        -2000,
+        "Caiu"
+      ]
+    ],
+    "purchases": [
+      [
+        17,
+        0,
+        "2026-12-11",
+        "2026-12-14",
+        "17 compras de 11 a 14 dez"
+      ],
+      [
+        2,
+        1,
+        "2026-10-03",
+        "2026-10-03",
+        "2 compras e 1 estorno em 3 out"
+      ],
+      [
+        3,
+        0,
+        "2026-11-28",
+        "2026-12-02",
+        "3 compras de 28 nov a 2 dez"
+      ],
+      [
+        0,
+        1,
+        "2026-10-05",
+        "2026-10-05",
+        "1 estorno em 5 out"
+      ],
+      [
+        1,
+        0,
+        null,
+        null,
+        "1 compra"
+      ]
+    ],
+    "latestPurchases": [
+      [
+        1,
+        "2026-10-02",
+        "1 compra recente, em 2 out"
+      ],
+      [
+        3,
+        "2026-10-04",
+        "3 compras recentes, até 4 out"
+      ],
+      [
+        2,
+        null,
+        "2 compras recentes"
+      ]
+    ],
+    "detailsLabel": [
+      [
+        0,
+        [
+          "2026-11-12"
+        ],
+        "Dia inteiro na planilha"
+      ],
+      [
+        0,
+        [
+          "2026-11-12",
+          "2026-12-12"
+        ],
+        "2 dias inteiros na planilha"
+      ],
+      [
+        1,
+        [
+          "2026-11-12"
+        ],
+        "Detalhes"
+      ],
+      [
+        2,
+        [],
+        "Detalhes"
+      ]
+    ],
+    "unmatchedText": [
+      [
+        "2027-01-12",
+        331254,
+        "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de 12 jan é R$ 3.312,54. Se não for, toque em Ignorar."
+      ],
+      [
+        "2026-11-12",
+        200000,
+        "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de 12 nov é R$ 2.000,00. Se não for, toque em Ignorar."
+      ]
+    ],
+    "morePurchases": [
+      [
+        14,
+        3,
+        "Mais 14 compras"
+      ],
+      [
+        1,
+        3,
+        "Mais 1 compra"
+      ],
+      [
+        3,
+        0,
+        "3 compras"
+      ]
     ]
   },
   "labels": {

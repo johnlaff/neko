@@ -100,6 +100,25 @@ class CopyContractTest {
         f.cases("closesIn").forEach { (n, want) -> assertEquals(want.s, Format.closesIn(n.jsonPrimitive.int)) }
         f.cases("bankText").forEach { (t, want) -> assertEquals(want.s, Format.bankText(t.s)) }
         f.cases("merchantName").forEach { (t, want) -> assertEquals(want.s, Format.merchantName(t.s)) }
+        f.cases("billMove").forEach { (c, want) -> assertEquals(want.s, Format.billMove(c.jsonPrimitive.long)) }
+        f.cases("purchases").forEach { (buys, refunds, from, to, want) ->
+            assertEquals(
+                want.s,
+                Format.purchasesText(buys.jsonPrimitive.int, refunds.jsonPrimitive.int, from.jsonPrimitive.contentOrNull, to.jsonPrimitive.contentOrNull),
+            )
+        }
+        f.cases("latestPurchases").forEach { (n, to, want) ->
+            assertEquals(want.s, Format.latestPurchases(n.jsonPrimitive.int, to.jsonPrimitive.contentOrNull))
+        }
+        f.cases("detailsLabel").forEach { (bank, days, want) ->
+            assertEquals(want.s, Format.detailsLabel(bank.jsonPrimitive.int, days.jsonArray.map { it.jsonPrimitive.content }))
+        }
+        f.cases("unmatchedText").forEach { (due, bill, want) ->
+            assertEquals(want.s, Format.unmatchedText(due.jsonPrimitive.content, bill.jsonPrimitive.long))
+        }
+        f.cases("morePurchases").forEach { (hidden, shown, want) ->
+            assertEquals(want.s, Format.morePurchases(hidden.jsonPrimitive.int, shown.jsonPrimitive.int))
+        }
     }
 
     @Test fun labels() {

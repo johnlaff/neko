@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -75,6 +76,8 @@ fun PanelHead(
     title: String,
     /** A card's name: when it names a known bank, its mark sits before the title. */
     card: String? = null,
+    /** On the title itself, such as a FocusRequester that parks the focus there (web h2 tabIndex -1). */
+    titleModifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {},
 ) {
     val bank = card?.let(::institutionOf)
@@ -86,7 +89,8 @@ fun PanelHead(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // At least 24 tall, as the site's .panel-head, so a head keeps its place with or without a control.
+        Row(Modifier.padding(end = 8.dp).heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
             if (bank != null) {
                 androidx.compose.foundation.layout.Box(
                     Modifier.size(28.dp).background(Color(bank.bg), androidx.compose.foundation.shape.CircleShape),
@@ -96,7 +100,8 @@ fun PanelHead(
                 }
                 Spacer(Modifier.width(10.dp))
             }
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            // The site's h2: 0.9375rem, weight 600.
+            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), modifier = titleModifier.semantics { heading() })
         }
         trailing()
     }

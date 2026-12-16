@@ -1,6 +1,8 @@
 package dev.johnlaff.neko
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.dp
 import dev.johnlaff.neko.data.AjustesView
 import dev.johnlaff.neko.data.BuyGroup
 import dev.johnlaff.neko.data.InvoicesView
@@ -76,7 +78,21 @@ class StressScreensTest {
     private fun path(name: String) = "screenshots/stress/$name.png"
 
     @Test fun hoje() = compose.shot(path("hoje"), night = true, Device.SmallLargeText, Tab.Hoje) {
-        HojeScreen(ScreenState(today), {}, {}, onSimular = {})
+        HojeScreen(ScreenState(today), {}, {}, onSimular = {}, launcher = Fakes.launcher)
+    }
+
+    // Para lançar with every action in view: a bill that went up, then someone else's card with
+    // its choice, on a small phone with large text.
+    @Test fun filaFatura() = compose.shot(path("fila-fatura"), night = true, Device.SmallLargeText) {
+        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) {
+            dev.johnlaff.neko.ui.ParaLancar(today.copy(queue = today.queue.orEmpty().sortedByDescending { it.kind == "cartao" && it.options.size == 1 }), Fakes.launcher) {}
+        }
+    }
+
+    @Test fun filaEscolha() = compose.shot(path("fila-escolha"), night = false, Device.SmallLargeText) {
+        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) {
+            dev.johnlaff.neko.ui.ParaLancar(today.copy(queue = today.queue.orEmpty().sortedByDescending { it.options.size > 1 }), Fakes.launcher) {}
+        }
     }
 
     @Test fun hojeHugeText() = compose.shot(path("hoje-200"), night = false, Device.HugeText, Tab.Hoje) {

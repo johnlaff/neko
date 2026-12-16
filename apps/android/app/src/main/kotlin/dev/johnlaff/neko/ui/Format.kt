@@ -65,6 +65,50 @@ object Format {
         return "$list ainda não ${if (waiting.size > 1) "aparecem" else "aparece"} no banco."
     }
 
+    /** A bill's change on Para lançar, before its amount: "Subiu", "Caiu" (web/format.ts billMove). */
+    fun billMove(change: Long): String = if (change < 0) "Caiu" else "Subiu"
+
+    private fun count(n: Int, one: String, many: String) = "$n ${if (n == 1) one else many}"
+
+    /**
+     * What a bill's change is made of: "17 compras de 11 a 14 dez", "2 compras e 1 estorno em 3
+     * out". Word for word with the site (web/format.ts purchasesText).
+     */
+    fun purchasesText(buys: Int, refunds: Int, from: String?, to: String?): String {
+        val what = listOfNotNull(
+            if (buys > 0) count(buys, "compra", "compras") else null,
+            if (refunds > 0) count(refunds, "estorno", "estornos") else null,
+        ).joinToString(" e ")
+        if (from == null || to == null || what.isEmpty()) return what
+        val span = when {
+            from == to -> "em ${shortDate(to)}"
+            from.take(7) == to.take(7) -> "de ${from.substring(8, 10).toInt()} a ${shortDate(to)}"
+            else -> "de ${shortDate(from)} a ${shortDate(to)}"
+        }
+        return "$what $span"
+    }
+
+    /** The row that opens the rest of a bill's purchases (web/format.ts morePurchases). */
+    fun morePurchases(hidden: Int, shown: Int): String =
+        if (shown > 0) "Mais ${count(hidden, "compra", "compras")}" else count(hidden, "compra", "compras")
+
+    /** What opens the newest purchases when none add up, with the newest day (web/format.ts latestPurchases). */
+    fun latestPurchases(n: Int, to: String?): String {
+        val head = count(n, "compra recente", "compras recentes")
+        return if (to == null) head else "$head, ${if (n == 1) "em" else "até"} ${shortDate(to)}"
+    }
+
+    /** When the bank's purchases explain none of a bill's change: the figure to check, and what if it is not (web/format.ts unmatchedText). */
+    fun unmatchedText(due: String, bill: Long): String =
+        "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de ${shortDate(due)} é ${money(bill)}. Se não for, toque em Ignorar."
+
+    /** What a queue item's Detalhes holds, the sheet's cells named by their distinct days (web/format.ts detailsLabel). */
+    fun detailsLabel(bank: Int, days: List<String>): String = when {
+        bank > 0 || days.isEmpty() -> "Detalhes"
+        days.size == 1 -> "Dia inteiro na planilha"
+        else -> "${days.size} dias inteiros na planilha"
+    }
+
     private val smallWords = setOf("a", "as", "o", "os", "e", "de", "da", "das", "do", "dos", "em", "na", "no", "para")
 
     /**
