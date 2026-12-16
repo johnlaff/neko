@@ -178,7 +178,7 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   // Nothing on it adds up to the rise: its newest purchases wait behind a tap.
   await next.click();
   await expect(queue).toContainText(
-    "Esse valor é o da fatura, mas as compras não fecham com ele. Confira no app do banco.",
+    "O banco mostra essa diferença na fatura, mas as compras não somam esse valor. Confira no app do banco.",
   );
   await expect(queue.getByText("Livraria")).toBeHidden();
   await queue.screenshot({ path: "test-results/fatura-sem-compras.png", animations: "disabled" });

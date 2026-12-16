@@ -122,8 +122,8 @@ com valores diferentes, valor negativo.
      recibo: três à vista, o resto numa linha "Mais 14 compras" com a soma, e os centavos que o
      banco arredonda nas parcelas (até R$ 0,10) numa linha "Arredondamento do banco". Assim as
      linhas à vista sempre somam a diferença, mesmo com a lista fechada. Se nenhuma compra soma a
-     diferença, o item diz que o valor é o da fatura e que as compras não fecham com ele, manda
-     conferir no app do banco e deixa as compras recentes ("3 compras recentes: até 4 out") atrás
+     diferença, o item diz que o banco mostra essa diferença na fatura mas as compras não somam
+     esse valor, manda conferir no app do banco e deixa as compras recentes ("3 compras recentes: até 4 out") atrás
      de um toque, para ninguém tentar somá-las. Embaixo, sem movimento do banco, o toque que abre as
      células inteiras da planilha diz o dia como a coluna Data ("Dia 12/11 na planilha", ou "2 dias
      na planilha"), porque um item de cartão tem várias datas.

@@ -199,29 +199,42 @@ private fun Change(line: QueueLine, allNew: Boolean) {
         else -> "Era ${money(before)}"
     }
     val diff = line.diff?.takeIf { it != 0L }?.let(sign)
+    // The site's lines: 14px on 21, 13px on 19.5, a pixel apart, the leading kept.
+    val row = untrimmed(MaterialTheme.typography.bodyMedium, 14, 21f)
+    val sub = untrimmed(MaterialTheme.typography.bodySmall, 13, 19.5f)
     // With large text the value goes under the place instead of squeezing it (web @container).
     if (LocalDensity.current.fontScale >= 1.5f) {
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(where, color = l.text, style = MaterialTheme.typography.bodyMedium)
-            Text(value, color = l.text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-            if (was != null || diff != null) Text(listOfNotNull(was, diff).joinToString(" · "), color = l.muted, style = MaterialTheme.typography.bodySmall)
-            line.note?.let { Text(it, color = l.muted, style = MaterialTheme.typography.bodySmall) }
+            Text(where, color = l.text, style = row)
+            Text(value, color = l.text, fontWeight = FontWeight.SemiBold, style = row)
+            if (was != null || diff != null) Text(listOfNotNull(was, diff).joinToString(" · "), color = l.muted, style = sub)
+            line.note?.let { Text(it, color = l.muted, style = sub) }
         }
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(where, Modifier.weight(1f), color = l.text, style = MaterialTheme.typography.bodyMedium)
-            Text(value, color = l.text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+            Text(where, Modifier.weight(1f), color = l.text, style = row)
+            Text(value, color = l.text, fontWeight = FontWeight.SemiBold, style = row, maxLines = 1)
         }
         if (was != null || diff != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(was.orEmpty(), Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodySmall)
-            diff?.let { Text(it, color = l.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
+            Text(was.orEmpty(), Modifier.weight(1f), color = l.muted, style = sub)
+            diff?.let { Text(it, color = l.muted, style = sub, maxLines = 1) }
         }
         // Why the line moves, on a line of its own across the row (web .q-note).
-        line.note?.let { Text(it, color = l.muted, style = MaterialTheme.typography.bodySmall) }
+        line.note?.let { Text(it, color = l.muted, style = sub) }
     }
 }
+
+/** A size on a line height with its leading kept, as the site draws it (Compose trims it by default). */
+private fun untrimmed(style: androidx.compose.ui.text.TextStyle, size: Int, line: Float) = style.copy(
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+        androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+        androidx.compose.ui.text.style.LineHeightStyle.Trim.None,
+    ),
+)
 
 /** `15 out · 1/3`: when, and which parcel when it is one (web purchaseWhen). */
 private fun purchaseWhen(p: BankLine): String = listOfNotNull(
@@ -286,7 +299,7 @@ private fun BillGroup(g: BillPurchases, own: Boolean, key: String) {
             val made = if (g.exact && g.lines.size > 1) Format.purchasesText(g.buys, g.refunds, g.from, g.to) else ""
             if (own && made.isNotEmpty()) Text(made, color = l.muted, style = MaterialTheme.typography.bodySmall)
             if (!g.exact && g.lines.isNotEmpty())
-                Text("Esse valor é o da fatura, mas as compras não fecham com ele. Confira no app do banco.", color = l.muted, style = MaterialTheme.typography.bodySmall)
+                Text("O banco mostra essa diferença na fatura, mas as compras não somam esse valor. Confira no app do banco.", color = l.muted, style = MaterialTheme.typography.bodySmall)
         }
         if (g.exact) {
             g.lines.take(g.shown).forEach { Purchase(it) }
@@ -346,13 +359,15 @@ private fun Impact(lines: List<QueueLine>, key: String) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val allNew = lines.all { it.before == null && it.change != "economia" }
+        // The site's .q-impact-head: 12px on an 18px line, 6 above the first line.
         Text(
             when {
                 !allNew -> "Na planilha"
                 lines.size == 1 -> "Linha nova na planilha"
                 else -> "${lines.size} linhas novas na planilha"
             },
-            color = l.muted, style = MaterialTheme.typography.labelMedium,
+            Modifier.trim(bottom = 2.dp),
+            color = l.muted, style = untrimmed(MaterialTheme.typography.labelMedium, 12, 18f),
         )
         lines.take(3).forEach { Change(it, allNew) }
         val rest = lines.drop(3)
@@ -786,7 +801,7 @@ private fun QueueRow(item: QueueItem, v: TodayView, launcher: Launcher?, onLaunc
                         it.ignore(item.key)
                         onLaunched("$IGNORED${item.key}")
                     }
-                }, l.faint, style = MaterialTheme.typography.bodySmall)
+                }, l.faint, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium))
             }
             if (hasDetails) Reveal(details) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1011,7 +1026,7 @@ fun ParaLancar(
             PanelHead("Para lançar") {
                 // The arrows' 48dp targets reach past the title's line and the panel's edge, as the
                 // site's .q-nav margins do, so the › lines up with the column and the head keeps its height.
-                if (total > 1 && left.isNotEmpty()) Row(Modifier.trim(top = 12.dp, bottom = 12.dp, end = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (total > 1 && left.isNotEmpty()) Row(Modifier.trim(top = 12.dp, bottom = 12.dp, end = 21.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { go(index - 1) }, enabled = index > 0) {
                         Icon(PrevIcon, contentDescription = "Anterior", tint = l.muted.copy(alpha = if (index > 0) 1f else 0.35f), modifier = Modifier.size(18.dp))
                     }

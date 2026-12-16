@@ -3661,10 +3661,11 @@ details.mia-chart-table th[scope="row"] {
 .q-deck:not([data-under="2"])::after {
   translate: 0 -8px;
 }
+/* The targets reach past the head's line and the column's edge, so the › ends where the amounts do */
 .q-nav {
   display: flex;
   align-items: center;
-  margin: -12px -12px -12px 0;
+  margin: -12px -19px -12px 0;
 }
 .q-nav > button.icon {
   color: var(--muted);
@@ -3673,7 +3674,7 @@ details.mia-chart-table th[scope="row"] {
   opacity: 0.35;
   background: transparent;
 }
-.q-nav svg {
+.q-nav > button.icon svg {
   width: 18px;
   height: 18px;
 }
@@ -3773,6 +3774,7 @@ details.mia-chart-table th[scope="row"] {
    and never as a second Lançar */
 fieldset.q-choice {
   display: flex;
+  gap: 0;
   margin: 0;
   padding: 3px;
   border: 0;

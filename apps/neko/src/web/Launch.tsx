@@ -309,7 +309,8 @@ const BillGroup = ({ g, own }: { g: PurchasesView; own: boolean }) => {
         g.lines.length > 0 && (
           <>
             <p className="q-delta-sub">
-              Esse valor é o da fatura, mas as compras não fecham com ele. Confira no app do banco.
+              O banco mostra essa diferença na fatura, mas as compras não somam esse valor. Confira
+              no app do banco.
             </p>
             <details className="formula q-more">
               <summary>
