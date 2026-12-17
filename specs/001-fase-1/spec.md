@@ -48,6 +48,18 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   dias à frente são previsão, com o traço tracejado no tom cheio (a legenda diz "Previsão").
   Nenhuma marca é esmaecida: todas ficam em 3:1 ou mais (WCAG 1.4.11), e em cores forçadas o
   traço, o anel e o dia lido voltam nas cores do sistema.
+- Movimento só como resposta: nada conta, cresce ou entra em cascata ao abrir uma tela (nem a
+  primeira aba, nem os gráficos e sugestões de uma conversa da Mia já lida); o número, a régua e o
+  resto já chegam no valor. O que o dono causa se move com quatro medidas, iguais no site
+  (`--t-*` e `--ease-*` em `styles.css`) e no Android (`Motion.kt`): um valor que muda (lançar,
+  desfazer, ou dado novo chegando com a tela aberta) anda em 250 ms; o que abre ou chega (folha,
+  próximo item para lançar, troca de aba) entra em 280 ms desacelerando; o que sai vai em 200 ms
+  acelerando; a resposta do Simular se redesenha em 360 ms. A folha tem saída. "Reduzir movimento"
+  mostra só o estado final. Abertura: a página já nasce na cor do tema; enquanto o código do site
+  chega, a marca aparece depois de 200 ms, a linha se desenha e os olhos acendem, uma vez; o
+  primeiro quadro do app a substitui, então ela nunca segura a abertura. Se o código não chegar em
+  8 s, uma linha oferece "Recarregar" (o app instalado não tem botão de recarregar). No Android é a
+  tela de abertura do sistema com a mesma marca animada (menos de 1 s).
 - Reembolso: linha de cartão com `#reembolso` ou com Entrada de mesmo valor em até 15 dias não
   conta como gasto seu; cartões marcados como "de outra pessoa" também ficam fora do ritmo.
 - Saúde: data vazia, nota que não soma com a célula, saldo que não bate, linha de nota ilegível e

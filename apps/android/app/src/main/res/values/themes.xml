@@ -6,11 +6,12 @@
         <item name="android:colorAccent">@color/accent</item>
     </style>
 
-    <!-- The system splash, held while the session is checked: the app icon on the page color. -->
-    <style name="Theme.Neko.Starting" parent="Theme.SplashScreen.IconBackground">
+    <!-- The system splash, held while the session is checked: the brand mark on the page colour, as
+         the site's boot screen. Android 9-11 show it still (drawable/splash_mark_still.xml);
+         Android 12+ draw it (values-v31/themes.xml). -->
+    <style name="Theme.Neko.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/bg</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <item name="windowSplashScreenIconBackgroundColor">@color/icon_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_mark_still</item>
         <item name="postSplashScreenTheme">@style/Theme.Neko</item>
     </style>
 </resources>

@@ -394,7 +394,6 @@ internal fun Alert(
     val shape = RoundedCornerShape(12.dp)
     Row(
         Modifier.fillMaxWidth()
-            .appear()
             .semantics(mergeDescendants = true) {}
             // Calm rows: only the dot carries the status color.
             .background(l.surface, shape)
@@ -427,7 +426,6 @@ internal fun MiaLine(nota: MiaNote, onOpen: () -> Unit, onGone: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Row(
         Modifier.fillMaxWidth()
-            .appear()
             .background(l.surface, shape)
             .border(1.dp, l.border, shape)
             .clip(shape),

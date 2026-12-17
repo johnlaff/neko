@@ -18,7 +18,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -32,15 +31,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 
 /**
- * The site's motion (styles.css "Motion"): figures arrive once, quickly, and stay still after.
- * Android's "Remove animations" setting scales every duration here to zero, as the site's
- * prefers-reduced-motion does.
+ * The site's motion (styles.css "Motion"): a screen opens with its values in place (nothing counts,
+ * grows or cascades in); only what a tap changed moves, in [CHANGE_MS] or less. Android's "Remove
+ * animations" setting scales every duration here to zero, as the site's prefers-reduced-motion does.
  */
 object Motion {
+    /** A value you changed (a launch, an undo, fresh data) moving to its new place: --t-change. */
+    const val CHANGE_MS = 250
+    /** What you open or bring comes in (a tab, the next item to launch): --t-enter. */
+    const val ENTER_MS = 280
+    /** What you dismiss leaves, quicker than it came: --t-exit. */
+    const val EXIT_MS = 200
+    /** Material's standard curve, the site's --ease-change, cubic-bezier(0.2, 0, 0, 1). */
+    val Standard = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     /** Settling curve for bars and arcs drawing in. */
     val Settle = CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f)
-    /** Entering screens and rolling digits. */
+    /** Coming in, slowing down: the site's --ease-enter. */
     val Enter = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
+    /** Leaving, speeding up: the site's --ease-exit. */
+    val Exit = CubicBezierEasing(0.3f, 0f, 1f, 1f)
 }
 
 /**
@@ -118,8 +127,8 @@ fun Modifier.appear(duration: Int = 320, delay: Int = 0): Modifier {
  */
 fun tabChange(from: Tab, to: Tab, shift: Int): ContentTransform {
     val dir = if (to.ordinal >= from.ordinal) 1 else -1
-    val enter = fadeIn(tween(260, easing = Motion.Enter)) + slideInHorizontally(tween(260, easing = Motion.Enter)) { shift * dir }
-    val exit = fadeOut(tween(160, easing = FastOutLinearInEasing)) + slideOutHorizontally(tween(160)) { -shift * 2 / 3 * dir }
+    val enter = fadeIn(tween(Motion.ENTER_MS, easing = Motion.Enter)) + slideInHorizontally(tween(Motion.ENTER_MS, easing = Motion.Enter)) { shift * dir }
+    val exit = fadeOut(tween(Motion.EXIT_MS, easing = Motion.Exit)) + slideOutHorizontally(tween(Motion.EXIT_MS, easing = Motion.Exit)) { -shift * 2 / 3 * dir }
     return enter togetherWith exit
 }
 

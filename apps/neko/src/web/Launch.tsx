@@ -1303,6 +1303,8 @@ export const ParaLancar = ({
   );
   const [at, setAt] = useState(() => kept?.at ?? 0);
   const [back, setBack] = useState(false);
+  // Hoje opens with its item in place; only a move of yours (a page, an answer) slides the next in.
+  const [moved, setMoved] = useState(false);
   // "5 de 6" opens the list of items, to go straight to one.
   const [jumping, setJumping] = useState(false);
   // An item's Outro valor is open: no paging until it is sent or Cancelar.
@@ -1369,6 +1371,7 @@ export const ParaLancar = ({
   const numbered = seen.current.filter((k) => gone.has(k) || items.some((i) => i.key === k));
   const total = numbered.length;
   const go = (to: number) => {
+    setMoved(true);
     setBack(to < index);
     setAt(to);
   };
@@ -1524,7 +1527,7 @@ export const ParaLancar = ({
         )}
       </div>
       {item ? (
-        <ul className={`queue${back ? " back" : ""}`}>
+        <ul className={`queue${moved ? " moved" : ""}${back ? " back" : ""}`}>
           <Row
             key={item.key}
             item={item}
@@ -1540,6 +1543,7 @@ export const ParaLancar = ({
             onGone={(k) => {
               // Drawn at once, so the next item is there to take the focus.
               flushSync(() => {
+                setMoved(true);
                 setBack(false);
                 setAnswered((a) => new Map(a).set(k, queue));
               });

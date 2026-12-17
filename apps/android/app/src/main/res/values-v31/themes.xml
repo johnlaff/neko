@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: the brand mark draws itself on the page colour (drawable/splash_mark.xml), as
+         the site's boot screen. The duration only tells Android 12L how long the drawing lasts; it
+         never keeps the splash up. -->
+    <style name="Theme.Neko.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_mark</item>
+        <item name="windowSplashScreenAnimationDuration">420</item>
+        <item name="postSplashScreenTheme">@style/Theme.Neko</item>
+    </style>
+</resources>

@@ -192,11 +192,22 @@ const useSettled = (text: string, ms = 700) => {
 };
 
 /**
- * A figure that counts to its new value as the chart moves to it, and up from zero the first
- * time it shows, as Hoje's figures roll in. Red while the count is below zero.
+ * " fresh" once `key` is no longer what the screen opened with: an answer's words fade in when a
+ * change of yours brings new ones, never when the screen opens.
+ */
+const useFresh = (key: string) => {
+  const [first] = useState(key);
+  const [changed, setChanged] = useState(false);
+  if (!changed && key !== first) setChanged(true);
+  return changed || key !== first ? " fresh" : "";
+};
+
+/**
+ * A figure that opens at its value and counts to a new one as the chart moves to it. Red while the
+ * count is below zero.
  */
 const Count = ({ cents }: { cents: number }) => {
-  const { from, to, e } = useMorph(cents, String(cents), mixNumber, 0);
+  const { from, to, e } = useMorph(cents, String(cents), mixNumber);
   const shown = mixNumber(from, to, e);
   return <span className={shown < 0 ? "neg" : undefined}>{roundMoney(shown)}</span>;
 };
@@ -485,6 +496,7 @@ const Sandbox = ({
   const status = useSettled([verdict, headText].filter(Boolean).join(" "));
   const answerKind = `${r?.pace ?? ""}${red ? "-neg" : ""}`;
   const head = useGlide<HTMLDivElement>(answerKind);
+  const fresh = useFresh(answerKind);
 
   const add = (kind: Kind) => {
     const key = next.current++;
@@ -568,12 +580,12 @@ const Sandbox = ({
            * changes its numbers in place, as the figures count to theirs.
            */}
           <h2 id="sim-verdict" ref={setVerdictEl} className="sim-verdict" tabIndex={-1}>
-            <span key={answerKind} className="swap">
+            <span key={answerKind} className={`swap${fresh}`}>
               {verdict}
             </span>
           </h2>
           {headText && (
-            <p key={answerKind} className="sim-delta swap">
+            <p key={answerKind} className={`sim-delta swap${fresh}`}>
               {headText}
             </p>
           )}
@@ -595,7 +607,9 @@ const Sandbox = ({
                 <Count cents={endMonth.endSim} />
               </dd>
               {r.pace !== "planilha" && endMonth.endSim !== endMonth.endSheet && (
-                <dd className="fig-note swap">Sem simular: {roundMoney(endMonth.endSheet)}</dd>
+                <dd className={`fig-note swap${fresh}`}>
+                  Sem simular: {roundMoney(endMonth.endSheet)}
+                </dd>
               )}
             </div>
           )}
@@ -605,7 +619,7 @@ const Sandbox = ({
               {saving ? (
                 <Count key="saving" cents={saving.amount} />
               ) : (
-                <span key="nada" className="swap">
+                <span key="nada" className={`swap${fresh}`}>
                   Nada
                 </span>
               )}
@@ -800,6 +814,7 @@ const PacePicker = ({
   const id = useId();
   const { today, pace, monthly, spends, full } = r;
   const premise = useGlide<HTMLDivElement>(pace);
+  const fresh = useFresh(pace);
   const now = Number(today.slice(5, 7));
   const from = `De ${monthName((now % 12) + 1)} em diante`;
   const { teto, media } = spends;
@@ -859,7 +874,7 @@ const PacePicker = ({
         />
       )}
       <div ref={premise}>
-        <p key={line} id={`${id}-line`} className="hint swap">
+        <p key={line} id={`${id}-line`} className={`hint swap${fresh}`}>
           {line}
         </p>
       </div>

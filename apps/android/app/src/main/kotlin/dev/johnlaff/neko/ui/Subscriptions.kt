@@ -388,6 +388,8 @@ internal fun Review(subs: Subscriptions, reading: Boolean, actions: FaturasActio
         open.ifEmpty { subs.items }
     }
     var at by rememberSaveable { mutableIntStateOf(0) }
+    // The first card is simply there; only a card your decision (or Pular, Voltar) brings fades in.
+    var moved by remember { mutableStateOf(false) }
     val decided = remember { mutableStateMapOf<String, SubscriptionMark>() }
     // What did not save is not counted as decided: the end says which ones, to try again.
     val failed = remember { mutableStateMapOf<String, SubscriptionMark>() }
@@ -427,6 +429,7 @@ internal fun Review(subs: Subscriptions, reading: Boolean, actions: FaturasActio
     }
     val decide = { mark: SubscriptionMark ->
         decided[r.key] = mark
+        moved = true
         at += 1
         save(r.key, mark)
     }
@@ -446,7 +449,7 @@ internal fun Review(subs: Subscriptions, reading: Boolean, actions: FaturasActio
                 Box(Modifier.weight(1f).height(4.dp).background(color, RoundedCornerShape(2.dp)))
             }
         }
-        key(r.key) { ReviewCard(r, name, decide) }
+        key(r.key) { ReviewCard(r, name, decide, arrives = moved) }
         // In the swipe's order: left cancels, right keeps; the same weight for both.
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Small("Vou cancelar", filled = false, modifier = Modifier.weight(1f).fillMaxHeight()) { decide(SubscriptionMark.Cancel) }
@@ -467,17 +470,19 @@ internal fun Review(subs: Subscriptions, reading: Boolean, actions: FaturasActio
             modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            if (at > 0) TextAction("Voltar uma", { at -= 1 }, color = l.text)
+            if (at > 0) TextAction("Voltar uma", { moved = true; at -= 1 }, color = l.text)
             // On to the next without deciding: it stays without a decision, for another day.
-            TextAction("Pular", { at += 1 })
+            TextAction("Pular", { moved = true; at += 1 })
         }
     }
 }
 
 /** One subscription to decide: dragged sideways it tilts, and a stamp says what letting go does. */
 @Composable
-private fun ReviewCard(r: Subscription, name: String, decide: (SubscriptionMark) -> Unit) {
+private fun ReviewCard(r: Subscription, name: String, decide: (SubscriptionMark) -> Unit, arrives: Boolean) {
     val l = LocalLedger.current
+    // Fixed for this card's life, so the modifier chain never changes shape under it.
+    val arrive = remember { arrives }
     val scope = rememberCoroutineScope()
     val dx = remember { Animatable(0f) }
     val density = LocalDensity.current
@@ -487,7 +492,7 @@ private fun ReviewCard(r: Subscription, name: String, decide: (SubscriptionMark)
     Box(
         Modifier
             .fillMaxWidth()
-            .appear()
+            .then(if (arrive) Modifier.appear() else Modifier)
             .graphicsLayer {
                 translationX = dx.value
                 rotationZ = dx.value / density.density / 25f

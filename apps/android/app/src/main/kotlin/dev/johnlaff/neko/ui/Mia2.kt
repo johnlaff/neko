@@ -803,7 +803,8 @@ fun Mia2Screen(
                     if (next.isNotEmpty() && !chat.typing) key(turns.size) {
                         Row(
                             Modifier
-                                .rise()
+                                // Rises when an answer brings new ones, not when Mia opens.
+                                .rise(on = here.isNotEmpty())
                                 // As wide as the field, as on the site: only a row that goes on fades at the edge.
                                 .fillMaxWidth()
                                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -947,7 +948,7 @@ private fun Mia2TurnItem(
                                 val loose = mia2Loose(p)
                                 if (loose.isNotEmpty() && id !in moving) Box(Modifier.rise(on = fresh)) { LooseNote(loose) }
                             }
-                            is Mia2Desenho -> Box(Modifier.rise(on = fresh)) { MiaChart(p.grafico) }
+                            is Mia2Desenho -> Box(Modifier.rise(on = fresh)) { MiaChart(p.grafico, fresh = fresh) }
                             is Mia2Veredicto -> Box(Modifier.rise(on = fresh)) { Mia2Verdict(p) }
                             is Mia2Numeros -> {
                                 val id = "${t.n}:${p.id}"

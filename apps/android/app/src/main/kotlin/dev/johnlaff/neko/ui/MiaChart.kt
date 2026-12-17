@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,7 +106,7 @@ private fun short(name: String) = if (name.length > END_LABEL) "${name.take(END_
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MiaChart(g: Mia2Grafico) {
+fun MiaChart(g: Mia2Grafico, fresh: Boolean = false) {
     val l = LocalLedger.current
     val bars = g.tipo == "barras"
     val n = g.rotulos.size
@@ -129,7 +130,7 @@ fun MiaChart(g: Mia2Grafico) {
                 }
             }
         }
-        Plot(g, bars, colorOf)
+        Plot(g, bars, colorOf, fresh)
         TextAction("Ver em tabela", { table = !table }, open = table)
         if (table) Table(g)
     }
@@ -143,7 +144,7 @@ private fun Swatch(color: Color, bars: Boolean) {
 }
 
 @Composable
-private fun Plot(g: Mia2Grafico, bars: Boolean, colorOf: (Int) -> Color) {
+private fun Plot(g: Mia2Grafico, bars: Boolean, colorOf: (Int) -> Color, fresh: Boolean) {
     val l = LocalLedger.current
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(cacheSize = 48)
@@ -163,9 +164,20 @@ private fun Plot(g: Mia2Grafico, bars: Boolean, colorOf: (Int) -> Color) {
     // Names at the ends of the lines, unless two would read the same once cut (the legend says it).
     val ends = !bars && series.size > 1 && series.map { short(it.nome) }.distinct().size == series.size
     var at by remember(g) { mutableStateOf<Int?>(null) }
-    // Bars rise from the baseline and lines draw from the left, once, as the chart arrives.
-    val grow = remember(g) { Animatable(0f) }
-    LaunchedEffect(g) { grow.animateTo(1f, tween(if (bars) 420 else 600, easing = Motion.Settle)) }
+    // Bars rise from the baseline and lines draw from the left, once, in an answer asked here and
+    // now. One already read is simply there, also when it scrolls back into view (saved per row).
+    var grown by rememberSaveable(g.titulo) { mutableStateOf<Boolean>(!fresh) }
+    val grow = remember(g) { Animatable(if (grown) 1f else 0f) }
+    LaunchedEffect(g) {
+        if (!grown) {
+            // Grown even if scrolled away mid-way: back in view it is simply there.
+            try {
+                grow.animateTo(1f, tween(if (bars) 420 else 600, easing = Motion.Settle))
+            } finally {
+                grown = true
+            }
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width = constraints.maxWidth.toFloat()
         val px = { d: Float -> with(density) { d.dp.toPx() } }

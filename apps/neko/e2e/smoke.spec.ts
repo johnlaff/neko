@@ -453,6 +453,8 @@ test("Parcelas sums the owner's parcels apart from Bia's and opens a plan's whol
     sheet.getByText("Vale para as 6 parcelas · só a sua parte conta no teto."),
   ).toBeVisible();
   await page.keyboard.press("Escape");
+  // It slides out (200 ms); leaving, it is hidden from the page's roles.
+  await expect(sheet).toBeHidden();
   await page.getByRole("radio", { name: /^Bia/ }).check();
   await expect(page.getByText("Fora da sua renda e do teto")).toBeVisible();
   await expect(page.getByText("1ª em nov/26")).toBeVisible();

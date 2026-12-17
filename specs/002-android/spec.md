@@ -25,17 +25,21 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
 - Esconder valores, como no site: o olho no topo de cada tela troca todo valor em reais por
   "R$ ••••" (e tira os números dos eixos dos gráficos), também no widget. A escolha fica guardada
   neste aparelho e vale até ser desligada.
-- Integração com o Android: tela de abertura do sistema até a sessão ser conhecida; atalhos no ícone
-  (Simular, Faturas, Mês e "Lançar", que abre a linha de hoje na planilha e muda todo dia); o bloco
-  "Lançar" nas Configurações rápidas, aceso até o dia ser lançado, que abre a mesma linha; prévia
-  gerada do widget no seletor (Android 15+, com números inventados); toques hápticos do sistema no
-  dock, nos interruptores e ao puxar para atualizar.
+- Integração com o Android: tela de abertura do sistema até a sessão ser conhecida, com a marca
+  animada no Android 12+ (`drawable/splash_mark.xml`: a linha se desenha e os olhos acendem, menos
+  de 1 s, sem fundo de ícone) e parada no 9 a 11 (`splash_mark_still.xml`); `SplashTest` cobra isso;
+  atalhos no ícone (Simular, Faturas, Mês e "Lançar", que abre a linha de hoje na planilha e muda
+  todo dia); o bloco "Lançar" nas Configurações rápidas, aceso até o dia ser lançado, que abre a
+  mesma linha; prévia gerada do widget no seletor (Android 15+, com números inventados); toques
+  hápticos do sistema no dock, nos interruptores e ao puxar para atualizar.
 - Conquistas de um mês fechado viram uma imagem para compartilhar (1080×1350, com a marca e sem
   nenhum valor), no site (`web/Wins.tsx`) e no app (`share/WinCard.kt`).
-- Movimento igual ao do site (`styles.css`, "Motion"): as colunas desenham uma vez, o número
-  grande roda como odômetro, avisos aparecem, "Como é calculado" e o extrato abrem pela altura, a troca
-  de aba desliza para o lado da aba, e o carregamento é um esqueleto com brilho. "Remover animações"
-  do Android zera tudo.
+- Movimento igual ao do site (`styles.css`, "Motion"; `ui/Motion.kt`, as mesmas quatro medidas):
+  nada se move ao abrir uma tela; o que o dono causa se move: o número grande roda como odômetro e
+  a régua desliza quando o valor muda (`CHANGE_MS`), o próximo item para lançar e a aba entram
+  (`ENTER_MS`) e saem mais rápido (`EXIT_MS`), a aba desliza para o lado dela, "Como é calculado"
+  e o extrato abrem pela altura, e o carregamento é um esqueleto com
+  brilho. "Remover animações" do Android zera tudo.
 - Acessibilidade (WCAG 2.2 AA): títulos marcados como cabeçalho, figuras e linhas lidas como uma
   frase só pelo TalkBack, interruptores na linha inteira, "Salvo" anunciado, escolhas do simulador
   como grupo de opções; a régua de Hoje fica fora do TalkBack, que lê a legenda; prints a 200% de texto;
