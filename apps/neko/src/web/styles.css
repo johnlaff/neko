@@ -839,9 +839,6 @@ input.switch:checked::after {
   max-width: 26rem;
   margin: 0 auto;
 }
-.center h1 {
-  font-size: 3.5rem;
-}
 .center button {
   min-width: 14rem;
 }
@@ -1550,8 +1547,9 @@ button.text-link {
 .brand-eye {
   fill: var(--accent);
 }
+/* The screen-title size, as Android's login and lock: the mark above carries the brand. */
 .login-name {
-  font: 500 3rem / 1 var(--serif);
+  font: 400 1.875rem / 1.15 var(--serif);
   letter-spacing: -0.01em;
 }
 .login .footnote {
@@ -4550,7 +4548,7 @@ details.bank-lines summary {
 .statement label:has(input:focus-visible) {
   outline: 2px solid var(--text);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 8px;
 }
 .statement label:has(input[aria-disabled="true"]) {
   color: var(--muted, inherit);
@@ -5480,6 +5478,10 @@ fieldset.chip-radios.owner-modes {
   gap: 0 8px;
   margin: -8px 0;
 }
+.subs-again {
+  margin: 0;
+  font-weight: 500;
+}
 .subs-foot {
   display: grid;
   gap: 4px;
@@ -5535,7 +5537,9 @@ fieldset.chip-radios.owner-modes {
   align-items: baseline;
   gap: 4px 10px;
 }
-.sub-figure > .big-money .int {
+/* A secondary panel's figure stays under the screen's answer (Assinaturas, Parcelas). */
+.sub-figure > .big-money .int,
+.parcel-figure > .big-money .int {
   font-size: 2.5rem;
 }
 .sub-detail > .hint {
@@ -5643,7 +5647,7 @@ button.setting.sub-split > svg {
 }
 .review-card > h3 {
   margin: 4px 0 0;
-  font: 400 1.5rem / 1.2 var(--serif);
+  font: 400 1.375rem / 1.2 var(--serif);
   color: var(--text);
 }
 .review-card > p {
@@ -5724,7 +5728,7 @@ button.setting.sub-split > svg {
   margin: -8px 0;
 }
 .review-done > h2 {
-  font: 400 1.5rem / 1.2 var(--serif);
+  font: 400 1.375rem / 1.2 var(--serif);
 }
 .review-done > h2:focus {
   outline: none;
@@ -5858,7 +5862,7 @@ fieldset.chip-radios.person-when {
   gap: 12px;
 }
 .parcels-head > h2 {
-  font: 400 1.5rem / 1.2 var(--serif);
+  font: 400 1.375rem / 1.2 var(--serif);
   letter-spacing: -0.01em;
 }
 .parcels-head > h2:focus {

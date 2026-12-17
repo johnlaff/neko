@@ -52,11 +52,6 @@ typography:
     fontSize: 22px
     fontWeight: 400
     lineHeight: 1.2
-  name:
-    fontFamily: Faustina
-    fontSize: 24px
-    fontWeight: 400
-    lineHeight: 1.2
   money-int:
     fontFamily: Geist
     fontSize: 52px
@@ -252,7 +247,8 @@ borrow a status colour.
   chip.
 - **Attention (amber):** ahead of the pace, something to check. Mia's amber lives only in her eyes,
   never in a title, so it is never read as a warning.
-- **Negative (coral):** below zero, past the ceiling.
+- **Negative (coral):** below zero, past the ceiling, money charged that should not have been (a
+  subscription charged after you marked it to cancel, said first in its panel).
 - **Series 1-3:** Mia's charts, at most three series, always in this order (checked for colour
   blindness).
 - Muted and faint are for secondary text; both pass 4.5:1 on the page and on panels in both themes
@@ -266,21 +262,22 @@ borrow a status colour.
 
 Faustina (serif) only for the screen title, for answers (the sentence that answers a screen's or a
 panel's question: Simular's, Mia's verdict, Para lançar's "Faltam R$ … na planilha") and for the
-name of the one thing a sheet or a review card is about. Geist for everything that is scanned: one
-serif title per screen, so the month switcher in Mês is a Geist `heading`. Sizes come from the ramp above: `body` 15 for reading, `body-small` 14 for rows
-and actions, `secondary` 13, `label` 12 at the smallest (never 11). Above the ramp only what stands
-alone: the `name` 24 of what a sheet or review card is about, `money-medium` 24 for an amount being
-typed or kept and for cents beside the large figure, the large figure itself (`money-int`, smaller
-on a secondary panel), the login name 48 and Mia's opening answer line 19 (a long answer read in
-the serif). Tabular figures everywhere, so amounts line up and never jiggle; the serif keeps
-proportional figures inside sentences.
+name of the one thing a sheet or a review card is about, both at the `answer` size. Geist for
+everything that is scanned: one serif title per screen, so the month switcher in Mês is a Geist
+`heading`. Sizes come from the ramp above: `body` 15 for reading, `body-small` 14 for rows and
+actions, `secondary` 13, `label` 12 at the smallest (never 11). Above the ramp only what stands
+alone: `money-medium` 24 for an amount being typed or kept and for cents beside the large figure,
+the large figure itself (`money-int`, smaller on a secondary panel) and Mia's opening answer line 19
+(a long answer read in the serif). A page reached from a screen (Mia, Simular) has a bar title at
+the `answer` size, under the screen titles. Tabular figures everywhere, so amounts line up and never
+jiggle; the serif keeps proportional figures inside sentences.
 
 Money (`BigMoney`) is a small `R$`, a large integer and small cents. Cents show on every value that
-decides something (what fits, what was spent, what to launch); axes, summaries, goals ("Faltam
-R$ 1.746") and Simular, which is an estimate, round to whole reais, but never lose the sign: a
-minus, or a word beside the figure that says it ("Saldo desceu", "Faltam"), never both. The large figure is capped
-by the screen width so large system text cannot push it off the edge; every screen is checked at
-200% text.
+decides something (what fits, what was spent, what to launch); axes, summaries, goals ("Faltam R$
+1.746") and Simular, which is an estimate, round to whole reais, but never lose the sign: a minus,
+or a word beside the figure that says it ("Saldo desceu", "Faltam"), never both. The large figure is
+capped by the screen width so large system text cannot push it off the edge; every screen is checked
+at 200% text.
 
 ## Layout
 
@@ -300,7 +297,8 @@ a card.
 ## Shapes
 
 Panels round 12, buttons round 10, pills only for chips, the dock and segmented choices. Inner boxes
-inside a panel, icon buttons and focus rings round 8; bars, ticks and swatches round 1 to 4. A
+inside a panel, icon buttons and focus rings round 8; bars, ticks, swatches and keycaps round 1
+to 4. A
 sheet rounds its top corners 20 (its free edge on a desk), the web dock 16, and Mia's question
 bubble and her field on a desk 18 (the bubble with a 4 px corner toward you). One filled button per block of decisions (usually
 "Lançar"); the rest are outlined or text actions, underlined like links ("Entendi" too).

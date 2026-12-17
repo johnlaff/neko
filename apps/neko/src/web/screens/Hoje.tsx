@@ -546,7 +546,6 @@ export const Hoje = () => (
               conference: issues.length > 0 && <Conference issues={issues} sheet={sheet} />,
               save: save && <SaveCard save={save} step={saveStep(save, p.reserve)} />,
               streak: showsStreak(habit) && <Streak habit={habit} />,
-              previsto: <PrevistoReview previsto={previsto} writing={writing ?? false} />,
               // Over the plan, the red figure already says the bill is high: no second card.
               insights: (
                 <Insights
@@ -584,18 +583,20 @@ export const Hoje = () => (
                   )}
                 </section>
               ),
+              // Every three months: after what is due this week, the order of real use.
+              previsto: <PrevistoReview previsto={previsto} writing={writing ?? false} />,
             }}
             // Wide screens: each column takes the next panels in the phone's order, so the eye and
             // the keyboard go down one column and then the next. Today's number and what to do now,
             // then what to know.
             two={[
               ["nota", "dial", "queue", "quick", "conference", "save"],
-              ["streak", "previsto", "insights", "next"],
+              ["streak", "insights", "next", "previsto"],
             ]}
             three={[
               ["nota", "dial"],
               ["queue", "quick", "conference", "save", "streak"],
-              ["previsto", "insights", "next"],
+              ["insights", "next", "previsto"],
             ]}
           />
           <LaunchToast />

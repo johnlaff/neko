@@ -167,12 +167,13 @@ fun HojeScreen(
         // (the dial, Para lançar, the next 7 days); the rest shows only on the day it matters.
         column()
         v.habit?.takeIf { it.milestone != null || it.record != null || it.atRisk || it.mended }?.let { h -> item("streak") { Streak(h) } }
-        if (v.previsto?.review != null && v.previsto.on) item("previsto") { PrevistoReview(v.previsto, v.writing, launcher, { undoText = KEPT_TEXT; undo = NOTICE }, onAjustes) { undoText = "Diário previsto: ${money(v.previsto?.review?.real ?: 0L)} por dia"; undo = it } }
         // Over the plan, the red figure already says the bill is high: no second card (as on the site).
         val over = v.canSpend?.pace == "over"
         val insights = v.insights.filter { !(over && it.kind == "bill-above-average") }
         if (insights.isNotEmpty()) item("insights") { Insights(insights, onAjustes, { onScreen("faturas") }, onMonth) }
         item("next") { Upcoming(v) }
+        // Every three months: after what is due this week, the order of real use (as on the site).
+        if (v.previsto?.review != null && v.previsto.on) item("previsto") { PrevistoReview(v.previsto, v.writing, launcher, { undoText = KEPT_TEXT; undo = NOTICE }, onAjustes) { undoText = "Diário previsto: ${money(v.previsto?.review?.real ?: 0L)} por dia"; undo = it } }
     }
     UndoBar(
         undo, launcher, { undo = null },

@@ -92,7 +92,7 @@ internal fun ParcelsPanel(side: ParcelSide, month: String, onOpen: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                BigMoney(here.amount)
+                BigMoney(here.amount, secondary = true)
                 here.ofIncome?.let { Chip("$it% da renda", ChipTone.Plain) }
             }
         }
