@@ -417,7 +417,7 @@ internal fun Alert(
 
 /**
  * Mia's line on top of Hoje (the site's MiaLine): her mark, a small title in her amber and her
- * sentence in at most two lines. The row asks her (or opens Faturas without her); the cross beside
+ * sentence in at most three lines. The row asks her (or opens Faturas without her); the cross beside
  * it sets the line aside.
  * A row like the Avisos, never a second hero.
  */
@@ -447,9 +447,9 @@ internal fun MiaLine(nota: MiaNote, onOpen: () -> Unit, onGone: () -> Unit) {
         ) {
             MiaMark(28.dp, Modifier.padding(top = 3.dp))
             Spacer(Modifier.width(12.dp))
-            // Her title, then at most two lines of what she found (a watch note says the store and
-            // the amount in its first words), as on the site; with large text, all of it. The whole
-            // note is a tap away, in Mia, and TalkBack reads it whole.
+            // Her title, then at most three lines of what she found: the store and the amount come
+            // first, and the step to take still fits. As on the site; with large text, all of it. The
+            // whole note is a tap away, in Mia, and TalkBack reads it whole.
             val large = LocalDensity.current.fontScale >= 1.3f
             Column(Modifier.weight(1f)) {
                 Text(nota.titulo, color = l.mia, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
@@ -457,7 +457,7 @@ internal fun MiaLine(nota: MiaNote, onOpen: () -> Unit, onGone: () -> Unit) {
                     Format.maskMoney(nota.texto),
                     style = MaterialTheme.typography.bodyLarge,
                     // When the tap only opens Faturas (Mia off), nothing would show the rest: all of it.
-                    maxLines = if (large || nota.abre == "faturas") Int.MAX_VALUE else 2,
+                    maxLines = if (large || nota.abre == "faturas") Int.MAX_VALUE else 3,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

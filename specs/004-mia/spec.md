@@ -138,7 +138,7 @@ compra negada e reembolso que não veio. Assinatura nova ou mais cara continua e
 
 ### A linha da Mia em Hoje (`shared/note.ts`, `worker/note.ts`)
 
-No topo de Hoje, a marca da Mia, um título curto e, embaixo, a frase em até duas linhas (cortada com
+No topo de Hoje, a marca da Mia, um título curto e, embaixo, a frase em até três linhas, onde o passo a dar ainda cabe (cortada com
 reticências quando não cabe; sem corte com texto grande ou quando o toque só abre Faturas, com a Mia
 desligada; a frase inteira está a um toque, e o leitor de tela lê tudo): a cobrança repetida
 mais nova primeiro, depois a assinatura fora do padrão, o estorno e, por fim, a rotina dela enquanto

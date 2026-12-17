@@ -47,7 +47,7 @@ export const MiaLine = ({ nota, onGone }: { nota: MiaNote; onGone: () => void })
         <BrandMark width={28} className="mia-mark" />
         <span className="mia-line-text">
           <span className="mia-line-title">{nota.titulo}</span>
-          {/* Two lines, the rest a tap away in Mia; when the tap only opens Faturas (Mia off),
+          {/* Three lines, the rest a tap away in Mia; when the tap only opens Faturas (Mia off),
           nothing would show the rest, so all of it stays. */}
           <span className={`mia-line-says${nota.abre === "faturas" ? "" : " clamp"}`}>
             {maskMoney(nota.texto)}

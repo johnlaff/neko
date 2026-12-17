@@ -6043,12 +6043,12 @@ fieldset.chip-radios.person-when {
   color: var(--text);
   border: 1px solid var(--border-input);
 }
-/* Mia's line on Hoje: her title, then at most two lines of what she found (a watch note says the
-   store and the amount in its first words); the whole note is a tap away, in Mia. */
+/* Mia's line on Hoje: her title, then at most three lines of what she found (the store and the
+   amount first, and the step to take still fits); the whole note is a tap away, in Mia. */
 .mia-line-says.clamp {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   overflow: hidden;
 }
