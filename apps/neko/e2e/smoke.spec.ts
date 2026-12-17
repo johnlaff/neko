@@ -74,6 +74,10 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   // Her payback follows the whole bill, and says so.
   await expect(queue).toContainText("12 nov · Entrada · Cartão Verde");
   await expect(queue).toContainText("Era R$ 537,26+R$ 1.462,74Reembolso igual ao total da fatura");
+  // What each pick writes, one tap away.
+  await queue.getByText("Como é calculado").click();
+  await expect(queue).toContainText("O reembolso fica em Para lançar, para quando você decidir.");
+  await queue.getByText("Como é calculado").click();
   // ← and → move the pick inside the choice, not the deck.
   await choice.getByRole("radio", { name: "Fatura e reembolso" }).focus();
   await page.keyboard.press("ArrowRight");
@@ -523,7 +527,7 @@ test("Hoje shows one warning at a time and leaves the months ahead to Mês", asy
   const save = page.getByRole("region", { name: "Dia de guardar" });
   await expect(save).toContainText("Na conta, dá para guardar R$ 11.200,00 hoje");
   // What saving it all does to the reserve: R$ 16.800 kept plus R$ 11.200 passes 3 months of cost.
-  await expect(save).toContainText("Com isso, a reserva chega a 3 meses de custo de vida");
+  await expect(save).toContainText("Com isso, a reserva cobre 3 meses de custo de vida");
   await expect(page.getByRole("list", { name: "Avisos" }).getByText(/guardar/)).toHaveCount(0);
   // Mês warns of it on today's month, and the warning opens the month it is about.
   await page.getByRole("link", { name: "Mês" }).first().click();
@@ -692,7 +696,9 @@ test("past the month's ceiling, Hoje shows only the excess and where the money w
   // Over, only the part past the ceiling is coloured, and the mark stands on the ceiling.
   await expect(page.locator(".ruler-over")).toHaveCount(1);
   await expect(page.locator(".ruler-ahead")).toHaveCount(0);
-  await expect(page.locator(".ruler-legend")).toHaveText("Gasto R$ 2.900,00Teto R$ 2.500,00");
+  await expect(page.locator(".ruler-legend")).toHaveText(
+    "Gasto R$ 2.900,00Teto R$ 2.500,00Passou R$ 400,00",
+  );
   // One next step, no daily goal: the bills, where the purchases that took it past are.
   await page.getByRole("link", { name: "Ver as faturas" }).click();
   await expect(page).toHaveURL(/\/faturas$/);

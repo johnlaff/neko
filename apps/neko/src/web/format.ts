@@ -78,6 +78,21 @@ export const stalledText = (stalled: readonly { label: string; since: string }[]
 };
 
 /**
+ * The same banks, short, at the foot of Para lançar in place of "Bancos lidos …" (whose time is
+ * the oldest bank's, so the stalled one's), in the panel's words: "Banco Azul sem atualizar desde
+ * 28 set", "Inter e Itaú sem atualizar". The Android app (Format.stalledShort) says it the same way.
+ */
+export const stalledShort = (stalled: readonly { label: string; since: string }[]) => {
+  if (stalled.length === 0) return "";
+  if (stalled.length === 1) {
+    const [b] = stalled;
+    return `${b?.label} sem atualizar desde ${shortDate(b?.since ?? "")}`;
+  }
+  const names = stalled.map((b) => b.label);
+  return `${names.slice(0, -1).join(", ")} e ${names.at(-1)} sem atualizar`;
+};
+
+/**
  * Under the Saldo, the planned lines the bank does not show yet: "Aulas Inglês (R$ 199,00, 29 out)
  * ainda não aparece no banco." Not paid yet, or paid and not listed yet: either way, nothing to
  * launch. The Android app (Format.waitingText) says it the same way.

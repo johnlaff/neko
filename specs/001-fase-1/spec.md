@@ -43,9 +43,10 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   uma dica própria explica o coral. Depois do número vêm Para lançar e Lançar à mão (cheio quando
   não há nada para lançar nem diferença de saldo, discreto quando há); Simular fica no Mês.
 - Mês mostra o termômetro do método como calendário: cada dia com a faixa do saldo num traço sob
-  o número. Uma marca por dia, como no seletor de data do Material: o dia que o topo lê fica
-  cheio (quando é hoje, o topo diz "Hoje"), só hoje tem anel quando outro dia está aberto, e os
-  dias à frente são previsão, com o traço tracejado no tom cheio (a legenda diz "Previsão da
+  o número. Uma marca por dia, como no seletor de data do Material: os dias são números soltos,
+  sem quadrado, o dia que o topo lê fica cheio (quando é hoje, o topo diz "Hoje"), só hoje tem
+  anel quando outro dia está aberto, e os dias à frente são previsão, com o número em tom secundário e o
+  traço tracejado no tom cheio (a legenda diz "Previsão da
   planilha", o mesmo nome dos meses à frente no gráfico do ano).
   Nenhuma marca é esmaecida: todas ficam em 3:1 ou mais (WCAG 1.4.11), e em cores forçadas o
   traço, o anel e o dia lido voltam nas cores do sistema.
@@ -69,7 +70,8 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
 - Guardado do mês = soma das linhas da nota de Saída sob um cabeçalho que começa com `Invest`
   (`Investimento:`, `INVESTIMENTOS`). Taxa de economia = guardado ÷ entradas, em % inteiro (sem
   entradas, não há taxa), mostrada no Mês ao lado da meta de 20% a 30% das entradas. Custo de vida
-  = saídas + diário − guardado. Diário médio = diário até hoje ÷ dias passados + faturas do dono no
+  = saídas + diário − guardado. Diário médio (na tela, "Gasto médio por dia", com o nome do método
+  embaixo) = diário até hoje ÷ dias passados + faturas do dono no
   mês ÷ dias do mês, só no mês atual e nos que passaram. Nada é previsto: meses futuros só mostram
   o que já está na planilha.
 - Sequência (`habit.ts`): um dia conta quando a planilha mudou nele, ou quando o dono conferiu Para

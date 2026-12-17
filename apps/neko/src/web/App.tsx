@@ -19,8 +19,8 @@ import {
   IconEye,
   IconEyeOff,
   IconMonth,
-  IconRefresh,
   IconSettings,
+  IconSheetRefresh,
   IconToday,
 } from "./icons.tsx";
 import { MiaHead, MiaScreen, type MiaTopic } from "./Mia.tsx";
@@ -162,7 +162,7 @@ const Masthead = () => {
         aria-keyshortcuts="R"
         title="Ler a planilha de novo (R)"
       >
-        <IconRefresh />
+        <IconSheetRefresh />
         <span className="icon-label">Ler a planilha</span>
       </button>
     </header>

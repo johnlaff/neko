@@ -133,7 +133,9 @@ export const Thermo = ({
         <h2>Saldo dia a dia</h2>
         {shown ? (
           <span className="meta" aria-live="polite">
+            {/* A day ahead is the sheet's forecast, and the head says so, not only the dashes. */}
             {shown.day === todayDay ? "Hoje" : `${shown.day} ${mon}`} ·{" "}
+            {shown.future && "previsto "}
             <strong className={`band-text ${shown.band}`}>{money(shown.balance)}</strong>
           </span>
         ) : (

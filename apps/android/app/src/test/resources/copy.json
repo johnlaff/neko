@@ -73,8 +73,8 @@
       "saved": "Guardado",
       "toSave": "A guardar",
       "goal": "Meta de 20% a 30% das entradas",
-      "daily": "Diário médio",
-      "dailyCaption": "Diário e faturas do mês, por dia",
+      "daily": "Gasto médio por dia",
+      "dailyCaption": "O Diário médio do método: Diário e faturas do mês",
       "cost": "Custo de vida",
       "costNote": "Custo de vida é o que saiu sem contar o que foi guardado. A reserva de emergência do método cobre de 6 a 12 meses desse custo."
     }
@@ -264,6 +264,47 @@
           }
         ],
         "Sem atualizar: Bradesco desde 9 nov, Inter desde 12 nov e Itaú desde 12 nov. O que mudou depois ainda não aparece aqui."
+      ]
+    ],
+    "stalledShort": [
+      [
+        [
+          {
+            "label": "Inter",
+            "since": "2026-11-12"
+          }
+        ],
+        "Inter sem atualizar desde 12 nov"
+      ],
+      [
+        [
+          {
+            "label": "Inter",
+            "since": "2026-11-12"
+          },
+          {
+            "label": "Itaú",
+            "since": "2026-11-12"
+          }
+        ],
+        "Inter e Itaú sem atualizar"
+      ],
+      [
+        [
+          {
+            "label": "Bradesco",
+            "since": "2026-11-09"
+          },
+          {
+            "label": "Inter",
+            "since": "2026-11-12"
+          },
+          {
+            "label": "Itaú",
+            "since": "2026-11-12"
+          }
+        ],
+        "Bradesco, Inter e Itaú sem atualizar"
       ]
     ],
     "closesIn": [
@@ -982,7 +1023,7 @@
           "index": 2,
           "missing": 0
         },
-        "Com isso, a reserva chega a 1 mês de custo de vida"
+        "Com isso, a reserva cobre 1 mês de custo de vida"
       ],
       [
         {
@@ -993,7 +1034,7 @@
           "index": 4,
           "missing": 0
         },
-        "Com isso, a reserva chega a 6 meses, o mínimo do método"
+        "Com isso, a reserva cobre 6 meses, o mínimo do método"
       ]
     ],
     "cost": [

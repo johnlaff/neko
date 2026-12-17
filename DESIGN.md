@@ -248,7 +248,9 @@ borrow a status colour.
 - **Attention (amber):** ahead of the pace, something to check. Mia's amber lives only in her eyes,
   never in a title, so it is never read as a warning.
 - **Negative (coral):** below zero, past the ceiling, money charged that should not have been (a
-  subscription charged after you marked it to cancel, said first in its panel).
+  subscription charged after you marked it to cancel, said first in its panel). Outside money, only
+  the second tap of something hard to get back (Sair, Desligar, Sair e apagar) is coral; the action
+  that asks for it ("Sair deste aparelho") stays ink.
 - **Series 1-3:** Mia's charts, at most three series, always in this order; any two stay at least
   CIE ΔE 19 apart under protan, deutan and tritan simulation, and each is named (at the end of its
   line, or in the legend).
@@ -257,7 +259,11 @@ borrow a status colour.
   more; nothing important is told by a pale fill.
 - Nothing essential depends on colour alone or on motion alone: a forecast is told by shape (an
   outline in bars, a dashed stroke in the calendar), a band by its label too, and forced colours
-  (Windows high contrast) bring every mark back in system colours.
+  (Windows high contrast) bring every mark back in system colours: fills in CanvasText, what is
+  past a mark (amber or coral) striped, the chosen chip, day, segment, current tab and the item in
+  front in Highlight, a filled button filled in ButtonText (so Lançar never reads like the outlined
+  Outro valor beside it), every other button and every chip with a ButtonText or CanvasText
+  border. The visual diff draws Hoje, Faturas, Mês and a bill's choice in Para lançar this way.
 
 ## Typography
 
@@ -268,7 +274,8 @@ everything that is scanned: one serif title per screen, so the month switcher in
 `heading`. Sizes come from the ramp above: `body` 15 for reading, `body-small` 14 for rows and
 actions, `secondary` 13, `label` 12 at the smallest (never 11). Above the ramp only what stands
 alone: `money-medium` 24 for an amount being typed or kept and for cents beside the large figure,
-the large figure itself (`money-int`, smaller on a secondary panel) and Mia's opening answer line 19
+the large figure itself (`money-int`: 52, 64 on a desk from 48rem, smaller on a secondary panel;
+its tracking sits on the digits, so it reads the same on every screen) and Mia's opening answer line 19
 (a long answer read in the serif). A page reached from a screen (Mia, Simular) has a bar title at
 the `answer` size, under the screen titles. Tabular figures everywhere, so amounts line up and never
 jiggle; the serif keeps proportional figures inside sentences.
@@ -297,9 +304,12 @@ over a dimmed backdrop. Never a card inside a card.
 
 ## Shapes
 
-Panels round 12, buttons round 10, pills only for chips, segmented choices and the year chart's
-bars. Inner boxes inside a panel, icon buttons and focus rings round 8; bars, ticks, swatches and
-keycaps round 1 to 4. A sheet rounds its top corners 20 (its free edge on a desk), the web dock 16,
+Panels round 12, buttons round 10, pills only for chips, chip rows used as segmented choices and the
+year chart's bars. Inner boxes inside a panel, icon buttons and focus rings round 8; bars, ticks,
+swatches and keycaps round 1 to 4. A part set flush inside a rounded box takes the box's radius
+minus the inset, so the corners stay concentric: Para lançar's choice inside a decision is a track
+round 12 with segments round 9 (12 − 1 border − 2 padding), and Mia's line on Hoje opens from a
+button round 11 inside its panel. A sheet rounds its top corners 20 (its free edge on a desk), the web dock 16,
 and Mia's question bubble and her field on a desk 18 (the bubble with a 4 px corner toward you). One
 filled button per block of decisions (usually "Lançar"); the rest are outlined or text actions,
 underlined like links ("Entendi" too).
@@ -357,8 +367,9 @@ scolds and never invents a daily target. "≈" marks an estimated date.
 The 14 rules (December 2026). A change that breaks one updates this file in the same PR, with why.
 
 1. **Warm Ledger.** Warm paper or warm near-black; follows the system theme, dark by default.
-2. **Shapes.** Hairline panels round 12, buttons round 10, pills only for chips, segmented choices
-   and the year chart's bars. One filled button per block of decisions.
+2. **Shapes.** Hairline panels round 12, buttons round 10, pills only for chips (chip rows used as
+   segmented choices too) and the year chart's bars; a part flush inside a box stays concentric.
+   One filled button per block of decisions.
 3. **Type.** Faustina only for the screen title, the answers and the name a sheet is about; Geist
    for the rest, from the ramp (12 px at the smallest); tabular figures.
 4. **Money.** Small `R$` and cents. Cents on values that decide something; axes and summaries may

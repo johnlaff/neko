@@ -28,6 +28,7 @@ import {
   purchasesText,
   readAtLabel,
   shortDate,
+  stalledShort,
   stalledText,
   toCents,
   undoneText,
@@ -187,6 +188,12 @@ export const LaunchToast = () => {
     </div>
   );
 };
+
+/** Under a bill's "O que lançar": what each pick writes (Android BILL_CHOICE_HOW). */
+const BILL_CHOICE_HOW = [
+  "Fatura e reembolso: a fatura vai para Saída e o reembolso para Entrada, os dois no dia do vencimento. O reembolso é o total da fatura, menos o que já voltou antes desse dia.",
+  "Só a fatura: só a Saída muda. O reembolso fica em Para lançar, para quando você decidir.",
+] as const;
 
 const signed = (c: number) => `${c < 0 ? "−" : "+"}${money(Math.abs(c))}`;
 
@@ -984,6 +991,18 @@ const Row = ({
               </label>
             ))}
           </fieldset>
+          {/* What each pick writes, one tap away, as every figure's "Como é calculado". */}
+          {item.kind === "cartao" && (
+            <details className="formula q-choice-how">
+              <summary>
+                <IconChevron />
+                Como é calculado
+              </summary>
+              {BILL_CHOICE_HOW.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+            </details>
+          )}
         </>
       )}
       {/* Outro valor writes its own figure: the bank's lines would contradict what is typed */}
@@ -1210,7 +1229,13 @@ const Saldo = ({
  * minute) and the screen shows the news. With no session there, the owner signs in from the
  * Android app, whose WebView can hand Neko the session; a browser tab cannot.
  */
-const Refresh = ({ syncedAt }: { syncedAt: string | null }) => {
+const Refresh = ({
+  syncedAt,
+  stalled,
+}: {
+  syncedAt: string | null;
+  stalled: NonNullable<BankView["stalled"]>;
+}) => {
   const queryClient = useQueryClient();
   const refresh = useMutation({
     mutationFn: api.refreshBanks,
@@ -1223,9 +1248,12 @@ const Refresh = ({ syncedAt }: { syncedAt: string | null }) => {
       ? "Para atualizar os bancos na hora, entre no Meu Pluggy pelo app no celular: Atualizar e depois Entrar."
       : refresh.isError || refresh.data?.ok === false
         ? "Algum banco não respondeu ao Meu Pluggy. O que foi lido antes continua aqui; tente mais tarde."
-        : syncedAt
-          ? `Bancos lidos ${readAtLabel(syncedAt).replaceAll(" ", "\u00a0")}`
-          : "Bancos ainda não lidos";
+        : // The read time is the oldest bank's: with a stalled one, that bank's own, so name it instead.
+          stalled.length > 0
+          ? stalledShort(stalled)
+          : syncedAt
+            ? `Bancos lidos ${readAtLabel(syncedAt).replaceAll(" ", "\u00a0")}`
+            : "Bancos ainda não lidos";
   return (
     <p className="q-sync">
       <span aria-live="polite">{text}</span>
@@ -1592,7 +1620,8 @@ export const ParaLancar = ({
         <p className="hint">{stalledText(stalled)}</p>
       )}
       <div className="q-tail">
-        <Refresh syncedAt={bank.syncedAt} />
+        {/* Said above in this panel, the stall leaves the foot to the read time it explains. */}
+        <Refresh syncedAt={bank.syncedAt} stalled={stallSaid ? stalled : []} />
         <History launched={writing ? (bank.launched ?? []) : []} ignored={bank.ignored ?? []} />
       </div>
     </section>

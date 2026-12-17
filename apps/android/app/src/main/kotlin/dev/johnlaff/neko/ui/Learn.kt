@@ -88,8 +88,8 @@ object Learn {
 
     /** "20% a 30%" never breaks across lines. */
     const val SAVE_GOAL = "Meta de 20%\u00A0a\u00A030% das entradas"
-    const val DAILY = "Diário médio"
-    const val DAILY_CAPTION = "Diário e faturas do mês, por dia"
+    const val DAILY = "Gasto médio por dia"
+    const val DAILY_CAPTION = "O Diário médio do método: Diário e faturas do mês"
     const val COST = "Custo de vida"
     const val COST_NOTE =
         "Custo de vida é o que saiu sem contar o que foi guardado. A reserva de emergência do método cobre de 6 a 12 meses desse custo."
@@ -160,8 +160,8 @@ object Learn {
         return when {
             s.missing > 0 -> "Com isso, faltam ${upToReal(s.missing)} para ${stepGoal(s.step)}"
             m == null -> "Com isso, a reserva chega a ${Format.roundMoney(s.step.amount)}"
-            m == 6 -> "Com isso, a reserva chega a 6 meses, o mínimo do método"
-            else -> "Com isso, a reserva chega a ${months(m)}"
+            m == 6 -> "Com isso, a reserva cobre 6 meses, o mínimo do método"
+            else -> "Com isso, a reserva cobre ${months(m)}"
         }
     }
 

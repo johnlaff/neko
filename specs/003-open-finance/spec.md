@@ -97,7 +97,8 @@ de saldo, fatura e projeção continuam vindo só da planilha.
   atraso, adiantada ou antes de o cartão mudar o dia de vencimento; no empate, a fatura mais
   antiga); fatura por vencer só no dia, porque é lá que uma linha nova é escrita. Cada cartão do
   banco é ligado ao nome dele na planilha em Ajustes, inclusive o adicional, que vem no mesmo
-  cartão com outro número.
+  cartão com outro número. Um número sem ligação própria conta como o cartão do banco, e Ajustes
+  diz qual ("Conta como Cartão Azul"; "Não ligar" quando o cartão também não está ligado).
 - **Parcelas futuras (engine):** a soma por cartão e por fatura usa `installmentNumber`,
   `totalInstallments` e `billForecastDate`. O Open Finance não liga as parcelas de uma mesma compra,
   então a compra é reconhecida por descrição, valor da parcela e total de parcelas. O

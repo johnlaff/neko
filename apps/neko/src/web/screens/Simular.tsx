@@ -614,7 +614,10 @@ const Sandbox = ({
             </div>
           )}
           <div className="end">
-            <dt>Dá para guardar</dt>
+            {/* "Hoje" goes in the label: alone under the figure it read as a date with no name. */}
+            <dt>
+              {saving && saving.date === p.today ? "Dá para guardar hoje" : "Dá para guardar"}
+            </dt>
             <dd>
               {saving ? (
                 <Count key="saving" cents={saving.amount} />
@@ -624,17 +627,17 @@ const Sandbox = ({
                 </span>
               )}
             </dd>
-            <dd className="fig-note">
-              {saving
-                ? saving.date === p.today
-                  ? "Hoje"
-                  : `Em ${dayOf(saving.date, p.today)}`
-                : best
-                  ? `As faturas usam ${r.pace === "teto" ? "o teto" : "a média"}`
-                  : red
-                    ? "O saldo fica negativo"
-                    : "Sobra pouco no menor saldo"}
-            </dd>
+            {!(saving && saving.date === p.today) && (
+              <dd className="fig-note">
+                {saving
+                  ? `Em ${dayOf(saving.date, p.today)}`
+                  : best
+                    ? `As faturas usam ${r.pace === "teto" ? "o teto" : "a média"}`
+                    : red
+                      ? "O saldo fica negativo"
+                      : "Sobra pouco no menor saldo"}
+              </dd>
+            )}
           </div>
         </dl>
         <Reveal

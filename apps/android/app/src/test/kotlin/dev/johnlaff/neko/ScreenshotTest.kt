@@ -202,7 +202,7 @@ class ScreenshotTest {
     }
 
     /** Scrolled down to the what-ifs: the answer stays in one line under the bar. */
-    @Test fun simularPeekDark() = shot("simular-peek-dark", night = true, scrollTo = "Todo dia 20, 2 meses seguidos.") {
+    @Test fun simularPeekDark() = shot("simular-peek-dark", night = true, scrollTo = "Todo dia 20, 3 meses seguidos.") {
         SimularScreen(Fakes.askScenarios, {}, start = Fakes.scenario, startRows = Fakes.scenarioRows)
     }
 
@@ -325,10 +325,14 @@ class ScreenshotTest {
         }
     }
 
-    // Someone else's card: the bill and her payback together, or only the bill.
-    @Test fun filaEscolhaDark() = shot("fila-escolha-dark", night = true) {
-        androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
-            dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = view.queue.orEmpty().sortedByDescending { it.options.size > 1 }), Fakes.launcher) {}
+    // Someone else's card: the bill and her payback together, or only the bill, and what each
+    // writes, opened (fila-nao-bate-dark is the same item closed).
+    @Test fun filaEscolhaDark() {
+        org.robolectric.RuntimeEnvironment.setQualifiers("+h1400dp")
+        shot("fila-escolha-dark", night = true, tap = "Como é calculado") {
+            androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
+                dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = view.queue.orEmpty().sortedByDescending { it.options.size > 1 }), Fakes.launcher) {}
+            }
         }
     }
 

@@ -54,7 +54,13 @@ import dev.johnlaff.neko.R
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun Sheet(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun Sheet(
+    title: String,
+    onClose: () -> Unit,
+    /** The title is the name of the one thing the sheet is about: the serif (DESIGN.md). */
+    named: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val l = LocalLedger.current
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -68,7 +74,11 @@ internal fun Sheet(title: String, onClose: () -> Unit, content: @Composable Colu
                 .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            Text(
+                title,
+                style = if (named) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
             content()
         }
     }

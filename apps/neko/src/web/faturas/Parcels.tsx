@@ -495,6 +495,7 @@ export const Parcels = ({
       <Sheet
         open={picked !== null}
         title={picked ? planName(picked) : "Parcelas"}
+        named
         onClose={() => setPicked(null)}
       >
         {picked && (

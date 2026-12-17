@@ -622,12 +622,15 @@ private fun Answer(v: ScenarioView, failed: Boolean, single: String?, onAjustes:
                     )
                 }
                 val s = v.saving
+                // "Hoje" goes in the label: alone under the figure it read as a date with no name.
+                val today = s != null && s.date == v.today
                 Figure(
-                    "Dá para guardar",
+                    if (today) "Dá para guardar hoje" else "Dá para guardar",
                     s?.amount,
-                    listOf(
+                    listOfNotNull(
                         when {
-                            s != null -> if (s.date == v.today) "Hoje" else "Em ${dayOf(s.date, v.today)}"
+                            today -> null
+                            s != null -> "Em ${dayOf(s.date, v.today)}"
                             v.full.isNotEmpty() -> "As faturas usam ${if (v.pace == "teto") "o teto" else "a média"}"
                             v.firstNegative != null -> "O saldo fica negativo"
                             else -> "Sobra pouco no menor saldo"
@@ -892,16 +895,16 @@ private fun ChangeRow(
                 modifier = Modifier.weight(1.2f).widthIn(min = 140.dp).focusRequester(field).semantics { contentDescription = "$title: valor" },
             )
             if (!compra) {
-                OutlinedTextField(
-                    value = row.date,
-                    onValueChange = { onChange(row.copy(date = it), true) },
-                    label = { Text("Dia") },
-                    singleLine = true,
+                // Picked, not typed: the picker only offers days the sheet still has.
+                DayField(
+                    iso,
+                    v.today,
+                    from = v.today,
+                    to = v.end,
                     isError = outOfRange,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                     colors = colors,
                     modifier = Modifier.weight(1f).widthIn(min = 130.dp),
-                )
+                ) { onChange(row.copy(date = typedDate(it)), false) }
             }
         }
         val counts = if (compra) PARCELS else REPEATS

@@ -1,5 +1,6 @@
 package dev.johnlaff.neko.ui
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -255,12 +256,20 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
             )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Ruler(cs.accumulated, cs.budget, if (cards) null else cs.paceExpected)
+            val ahead = !over && !cards && cs.paceGap < 0
             RulerLegend(
                 "Gasto ${money(cs.accumulated)}",
-                // The amber stretch has its own words: never only a colour (as on the site).
-                if (!over && !cards && cs.paceGap < 0) "Acima ${money(-cs.paceGap)}" else null,
-                if (over || cards) "${if (cards) "Teto" else if (month) "Previsto do mês" else "Plano do ciclo"} ${money(cs.budget)}"
+                // A swatch names only the stretch it paints: with amber or coral on the ruler, the
+                // ink is not all of Gasto, so Gasto is said in words alone (as on the site).
+                swatch = !over && !ahead,
+                tick = if (over || cards) "${if (cards) "Teto" else if (month) "Previsto do mês" else "Plano do ciclo"} ${money(cs.budget)}"
                 else "${if (month) "Previsto até ontem" else "Ritmo de hoje"} ${money(cs.paceExpected)}",
+                // The amber or coral stretch has its own words: never only a colour.
+                past = when {
+                    ahead -> "Acima ${money(-cs.paceGap)}" to l.warn
+                    over -> "Passou ${money(cs.overBy)}" to l.neg
+                    else -> null
+                },
             )
             // What the month's ceiling adds up, so the figure is never a mystery.
             if (cards)
@@ -287,13 +296,14 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
 }
 
 /**
- * The ruler's legend, as the site's: what was spent, with an ink square, and the tick's value
- * (the pace, or the ceiling where there is no pace or once over), with a small tick; apart when
- * they fit, one under the other when they don't.
+ * The ruler's legend, as the site's: what was spent (with an ink square when the ink is all of
+ * it), the tick's value (the pace, or the ceiling where there is no pace or once over) with a small
+ * tick, and what is past the tick (amber Acima, coral Passou) with its own square; apart when they
+ * fit, one under the other when they don't.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun RulerLegend(spent: String, ahead: String?, tick: String) {
+private fun RulerLegend(spent: String, swatch: Boolean, tick: String, past: Pair<String, Color>?) {
     val l = LocalLedger.current
     val style = MaterialTheme.typography.bodySmall
     // In sp, so the marks grow with the text, as the site's em.
@@ -305,8 +315,10 @@ private fun RulerLegend(spent: String, ahead: String?, tick: String) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(Modifier.padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(square).background(l.text, RoundedCornerShape(2.dp)))
-            Spacer(Modifier.width(6.dp))
+            if (swatch) {
+                Box(Modifier.size(square).background(l.text, RoundedCornerShape(2.dp)))
+                Spacer(Modifier.width(6.dp))
+            }
             Text(spent, color = l.muted, style = style)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -314,12 +326,12 @@ private fun RulerLegend(spent: String, ahead: String?, tick: String) {
             Spacer(Modifier.width(6.dp))
             Text(tick, color = l.muted, style = style)
         }
-        // Last, as on the ruler: ink, the tick, then the amber past it.
-        if (ahead != null)
+        // Last, as on the ruler: ink, the tick, then the amber or coral past it.
+        if (past != null)
             Row(Modifier.padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(square).background(l.warn, RoundedCornerShape(2.dp)))
+                Box(Modifier.size(square).background(past.second, RoundedCornerShape(2.dp)))
                 Spacer(Modifier.width(6.dp))
-                Text(ahead, color = l.muted, style = style)
+                Text(past.first, color = l.muted, style = style)
             }
     }
 }

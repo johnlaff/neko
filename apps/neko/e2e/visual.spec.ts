@@ -72,7 +72,29 @@ const SCREENS: Screen[] = [
     data: (d) => {
       d.cardsKnown[0].closingEstimated = false;
     },
-    reach: (page) => page.getByRole("button", { name: "Lançar", exact: true }).first().click(),
+    reach: (page) => page.getByRole("button", { name: "Lançar à mão", exact: true }).click(),
+  },
+  {
+    // Someone else's card: the bill and her payback, or only the bill, and what each writes.
+    name: "hoje-escolha-da-fatura",
+    path: "/",
+    reach: async (page) => {
+      const queue = page.getByRole("region", { name: "Para lançar" });
+      for (let i = 0; i < 4; i++) await queue.getByRole("button", { name: "Próximo" }).click();
+      // The base drawn before this PR has no help under the choice: draw it as it was.
+      const how = queue.getByText("Como é calculado");
+      if ((await how.count()) > 0) await how.click();
+    },
+  },
+  {
+    // The same pick in Windows high contrast: the chosen segment in the selection colour.
+    name: "hoje-escolha-da-fatura-cores-forcadas",
+    path: "/",
+    reach: async (page) => {
+      await page.emulateMedia({ forcedColors: "active" });
+      const queue = page.getByRole("region", { name: "Para lançar" });
+      for (let i = 0; i < 4; i++) await queue.getByRole("button", { name: "Próximo" }).click();
+    },
   },
   { name: "faturas", path: "/faturas" },
   { name: "faturas-cartao", path: "/faturas?m=2026-11&cartao=Cartão Azul" },
@@ -90,6 +112,27 @@ const SCREENS: Screen[] = [
     // Windows high contrast: the marks in the system's colours.
     name: "mes-cores-forcadas",
     path: "/mes",
+    reach: (page) => page.emulateMedia({ forcedColors: "active" }),
+  },
+  {
+    name: "hoje-cores-forcadas",
+    path: "/",
+    reach: (page) => page.emulateMedia({ forcedColors: "active" }),
+  },
+  {
+    name: "hoje-passou-do-teto-cores-forcadas",
+    path: "/",
+    data: ceiling(290_000),
+    reach: (page) => page.emulateMedia({ forcedColors: "active" }),
+  },
+  {
+    name: "faturas-cores-forcadas",
+    path: "/faturas",
+    reach: (page) => page.emulateMedia({ forcedColors: "active" }),
+  },
+  {
+    name: "faturas-parcelas-cores-forcadas",
+    path: "/faturas?parcelas=true",
     reach: (page) => page.emulateMedia({ forcedColors: "active" }),
   },
   { name: "simular", path: "/simular" },

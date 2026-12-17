@@ -53,6 +53,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -481,6 +482,8 @@ fun ListRow(
     open: Boolean? = null,
     /** A line that opens a page or a sheet of its own: a chevron pointing on, after the value. */
     next: Boolean = false,
+    /** The name's style: a sheet's item takes the serif at the answer size (headlineSmall). */
+    nameStyle: androidx.compose.ui.text.TextStyle = androidx.compose.ui.text.TextStyle.Default,
 ) {
     val l = LocalLedger.current
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
@@ -517,9 +520,9 @@ fun ListRow(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = LocalTextStyle.current.merge(nameStyle))
                     chips()
-                } else Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                } else Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), style = LocalTextStyle.current.merge(nameStyle))
                 Spacer(Modifier.width(12.dp))
                 Text(value, color = valueColor, textAlign = TextAlign.End)
                 if (open != null) {
@@ -702,25 +705,35 @@ fun TextAction(
         // A trailing "›" is drawn, never read aloud (the site hides it the same way).
         val arrow = text.endsWith(" ›")
         // A quiet underline under each line says it is a link, as on the site; a disclosure has its chevron.
-        val rule = LocalLedger.current.borderInput
-        var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
-        Text(
-            text.removeSuffix(" ›"),
-            color = color,
-            style = style,
-            onTextLayout = { layout = it },
-            modifier = if (open != null) Modifier else Modifier.drawBehind {
-                val t = layout ?: return@drawBehind
-                for (i in 0 until t.lineCount) {
-                    val y = t.getLineBaseline(i) + 3.dp.toPx()
-                    drawLine(rule, Offset(t.getLineLeft(i), y), Offset(t.getLineRight(i), y), 1.dp.toPx())
-                }
-            },
-        )
+        if (open != null) Text(text.removeSuffix(" ›"), color = color, style = style)
+        else RuledText(text.removeSuffix(" ›"), color, style)
         if (arrow) Text("›", Modifier.clearAndSetSemantics {}, color = color, style = style)
         // A disclosure points down when closed and turns up as it opens, as on the site.
         if (open != null) Disclosure(open, color)
     }
+}
+
+/**
+ * The words of a text action with its quiet underline, one rule under each line, as the site's
+ * text links: for actions whose row is drawn by hand (Atualizar, Entrar, Desligar, Sair, Adicionar).
+ */
+@Composable
+fun RuledText(text: String, color: Color, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier) {
+    val rule = LocalLedger.current.borderInput
+    var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+    Text(
+        text,
+        color = color,
+        style = style,
+        onTextLayout = { layout = it },
+        modifier = modifier.drawBehind {
+            val t = layout ?: return@drawBehind
+            for (i in 0 until t.lineCount) {
+                val y = t.getLineBaseline(i) + 3.dp.toPx()
+                drawLine(rule, Offset(t.getLineLeft(i), y), Offset(t.getLineRight(i), y), 1.dp.toPx())
+            }
+        },
+    )
 }
 
 /** A disclosure's chevron: points down when closed and turns up as it opens, as on the site. */

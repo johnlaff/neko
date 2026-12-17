@@ -94,8 +94,8 @@ export const TOTALS = {
   toSave: "A guardar",
   // "20% a 30%" never breaks across lines.
   goal: "Meta de 20%\u00a0a\u00a030% das entradas",
-  daily: "Diário médio",
-  dailyCaption: "Diário e faturas do mês, por dia",
+  daily: "Gasto médio por dia",
+  dailyCaption: "O Diário médio do método: Diário e faturas do mês",
   cost: "Custo de vida",
   costNote:
     "Custo de vida é o que saiu sem contar o que foi guardado. A reserva de emergência do método cobre de 6 a 12 meses desse custo.",
@@ -178,8 +178,8 @@ export const stepsRule = (s: ReserveSteps) => {
 export const saveStepText = (s: SavingStep) => {
   if (s.missing > 0) return `Com isso, faltam ${upToReal(s.missing)} para ${stepGoal(s.step)}`;
   if (s.step.months === null) return `Com isso, a reserva chega a ${roundMoney(s.step.amount)}`;
-  if (s.step.months === 6) return "Com isso, a reserva chega a 6 meses, o mínimo do método";
-  return `Com isso, a reserva chega a ${months(s.step.months)}`;
+  if (s.step.months === 6) return "Com isso, a reserva cobre 6 meses, o mínimo do método";
+  return `Com isso, a reserva cobre ${months(s.step.months)}`;
 };
 
 export const costLabel = (months: number) =>

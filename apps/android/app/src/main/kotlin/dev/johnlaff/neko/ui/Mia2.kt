@@ -698,6 +698,32 @@ fun Mia2Screen(
                 }
             }
             HorizontalDivider(color = l.border)
+            val composing = on && !resting && !full
+            // Desfazer after Nova conversa: at the bottom, over the field, where the site's launch
+            // toasts and Material's snackbars sit; in the conversation's place only with no field.
+            val clearedToast: @Composable () -> Unit = {
+                val cleared = chat.cleared
+                if (cleared != null) Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(l.text, RoundedCornerShape(12.dp))
+                        .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        when {
+                            turns.isEmpty() -> "Conversa apagada"
+                            cleared.second.firstOrNull()?.rotina != null -> "Resumo da Mia fechado"
+                            else -> "Conversa anterior apagada"
+                        },
+                        Modifier.weight(1f),
+                        color = l.bg,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    TextAction("Desfazer", { chat.undoClear() }, l.bg)
+                }
+            }
             LazyColumn(
                 Modifier.weight(1f).fillMaxWidth(),
                 state = list,
@@ -710,29 +736,7 @@ fun Mia2Screen(
                 if (on && lead == 1 && paused != null) item(key = "lead") {
                     Text("A Mia descansa até ${shortDate(paused)}. Os números seguem nas telas.", color = l.muted)
                 }
-                val cleared = chat.cleared
-                if (cleared != null) item(key = "cleared") {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(l.text, RoundedCornerShape(12.dp))
-                            .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            when {
-                                turns.isEmpty() -> "Conversa apagada"
-                                cleared.second.firstOrNull()?.rotina != null -> "Resumo da Mia fechado"
-                                else -> "Conversa anterior apagada"
-                            },
-                            Modifier.weight(1f),
-                            color = l.bg,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        TextAction("Desfazer", { chat.undoClear() }, l.bg)
-                    }
-                }
+                if (!composing && chat.cleared != null) item(key = "cleared") { clearedToast() }
                 if (on && turns.isEmpty() && chat.pending == null) item(key = "empty") {
                     Column(Modifier.padding(top = 56.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(miaTitle(topic), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
@@ -780,9 +784,10 @@ fun Mia2Screen(
                     )
                 }
             }
-            if (on && !resting && !full) {
+            if (composing) {
                 HorizontalDivider(color = l.border)
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    clearedToast()
                     if (chat.held && chat.pending != null) {
                         Text(
                             "Sua pergunta vai quando ela terminar.",
