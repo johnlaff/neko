@@ -4,18 +4,25 @@
   rises into two ears (the month's peaks), holds a plateau and ends higher on the right (the
   month closes with money left over). Slit pupils make it a cat, not an "M". The line runs past
   both edges, the month before and the next, so any launcher mask only shortens it. Everything
-  else sits inside the 66dp safe circle. Same drawing as web/BrandMark.tsx.
+  else, the low elbow included (32 dp from the centre with its stroke), sits inside the 66 dp
+  safe circle: the group is drawn at 0.92, its stroke widened so it still reads 6 dp. Same
+  drawing as web/BrandMark.tsx.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:translateY="-3">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.92"
+        android:scaleY="0.92"
+        android:translateY="-3">
         <path
             android:pathData="M-10,78 L30,78 L35,37 L48,50 L58,50 L71,37 L76,66 L118,66"
             android:strokeColor="#F3F2EF"
-            android:strokeWidth="6"
+            android:strokeWidth="6.5"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
         <path

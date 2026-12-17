@@ -38,32 +38,32 @@
   ],
   "screenshots": [
     {
-      "src": "/screenshots/wide-hoje.webp",
+      "src": "/screenshots/wide-hoje.png",
       "sizes": "1280x800",
-      "type": "image/webp",
+      "type": "image/png",
       "form_factor": "wide",
       "label": "Hoje no computador"
     },
     {
-      "src": "/screenshots/phone-1-hoje.webp",
-      "sizes": "540x960",
-      "type": "image/webp",
+      "src": "/screenshots/phone-1-hoje.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
       "form_factor": "narrow",
       "label": "Quanto ainda cabe no mês"
     },
     {
-      "src": "/screenshots/phone-2-faturas.webp",
-      "sizes": "540x960",
-      "type": "image/webp",
+      "src": "/screenshots/phone-2-faturas.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
       "form_factor": "narrow",
-      "label": "As faturas antes de chegarem"
+      "label": "Cada fatura antes de chegar"
     },
     {
-      "src": "/screenshots/phone-3-mes.webp",
-      "sizes": "540x960",
-      "type": "image/webp",
+      "src": "/screenshots/phone-3-mes.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
       "form_factor": "narrow",
-      "label": "O mês inteiro, dia a dia"
+      "label": "O saldo no fim de cada mês"
     }
   ]
 }

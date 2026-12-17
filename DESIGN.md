@@ -371,7 +371,9 @@ The 14 rules (December 2026). A change that breaks one updates this file in the 
    person, no method catchphrases, no "Toque" on the web. Past the ceiling: the size and one step,
    never blame.
 8. **Brand.** Mark E2.7, the balance line that becomes a cat; Mia is the same mark with amber eyes,
-   always with her name. No mascots; the icon stays inside the safe zone.
+   always with her name. No mascots. On the launcher tile the line may run past the edges, but the
+   cat stays inside the 66 dp safe circle; every one-colour use (themed icon, status bar, web badge)
+   is the contained mark.
 9. **No forecasts of Neko's own.** Only what the method allows; Simular saves nothing. Actual,
    forecast by the sheet and simulated always look different; "≈" where a date is estimated.
 10. **Web and Android 1:1.** The same information, behaviour and words, with each platform's
