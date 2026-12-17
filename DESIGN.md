@@ -283,25 +283,25 @@ at 200% text.
 
 One column up to `column-max` on a phone, with a `gutter` of 16 px; the dock floats at the bottom
 (web) or is the bottom bar (Android). Wide screens get columns (three on a desk, rail on the left),
-never a stretched phone. Each screen answers one question: the answer and the start of the most
-used action fit in the first screen of a phone, in the order of real use. Detail sits behind one
-tap ("Como é calculado", "Ver todas").
+never a stretched phone. Each screen answers one question: the answer and the start of the most used
+action fit in the first screen of a phone, in the order of real use. Detail sits behind one tap
+("Como é calculado", "Ver todas").
 
 ## Elevation & Depth
 
 Flat. Panels are `surface` on the `page` with a hairline `border`; depth comes from tone, not from
 shadows. Only what floats over the content (the web dock, Mia's field on a desk, the "5 de 6" list,
-sheets) carries one soft shadow; a panel never does. Sheets (bottom on a phone, side on a desk) sit over a dimmed backdrop. Never a card inside
-a card.
+sheets) carries one soft shadow; a panel never does. Sheets (bottom on a phone, side on a desk) sit
+over a dimmed backdrop. Never a card inside a card.
 
 ## Shapes
 
 Panels round 12, buttons round 10, pills only for chips, the dock and segmented choices. Inner boxes
-inside a panel, icon buttons and focus rings round 8; bars, ticks, swatches and keycaps round 1
-to 4. A
-sheet rounds its top corners 20 (its free edge on a desk), the web dock 16, and Mia's question
-bubble and her field on a desk 18 (the bubble with a 4 px corner toward you). One filled button per block of decisions (usually
-"Lançar"); the rest are outlined or text actions, underlined like links ("Entendi" too).
+inside a panel, icon buttons and focus rings round 8; bars, ticks, swatches and keycaps round 1 to
+4. A sheet rounds its top corners 20 (its free edge on a desk), the web dock 16, and Mia's question
+bubble and her field on a desk 18 (the bubble with a 4 px corner toward you). One filled button per
+block of decisions (usually "Lançar"); the rest are outlined or text actions, underlined like links
+("Entendi" too).
 
 ## Motion & Micro-interaction
 
@@ -324,13 +324,13 @@ Plain Brazilian Portuguese, short, no AI voice. Nothing starts with a lowercase 
 speaks in the first person and never quotes the method's catchphrases; Mia speaks as herself. No
 "Toque" on the web: you choose an action ("escolhe Lançar"), words that fit both platforms. No
 English where Portuguese has the word ("chave de acesso", not passkey). A caption that continues the
-figure's sentence ("Ainda cabem R$ 2.212,80 de R$ 3.800,00 de teto") keeps its lowercase start. A month alone, as a label or
-an axis, starts with a capital ("Nov"); inside a sentence it stays lowercase ("em 5 nov"). A source's
-time reads the same everywhere: "Planilha lida 5 out, 08:00", "Bancos lidos …". A hint names a place
-or a shape, never only a colour. Numbers, charts and chips before sentences; never a wall of text.
-A first-time hint closes with "Entendi" and does not come back. Past the ceiling the app shows how much and
-offers one step ("Ver as faturas"); it never scolds and never invents a daily target. "≈" marks an
-estimated date.
+figure's sentence ("Ainda cabem R$ 2.212,80 de R$ 3.800,00 de teto") keeps its lowercase start. A
+month alone, as a label or an axis, starts with a capital ("Nov"); inside a sentence it stays
+lowercase ("em 5 nov"). A source's time reads the same everywhere: "Planilha lida 5 out, 08:00",
+"Bancos lidos …". A hint names a place or a shape, never only a colour. Numbers, charts and chips
+before sentences; never a wall of text. A first-time hint closes with "Entendi" and does not come
+back. Past the ceiling the app shows how much and offers one step ("Ver as faturas"); it never
+scolds and never invents a daily target. "≈" marks an estimated date.
 
 ## Components
 
@@ -343,9 +343,9 @@ estimated date.
   the bank's purchases don't add up to a bill, or a bank has not been read for days, no button is
   filled: the total to check sits outlined beside Outro valor.
 - **Chips and choices:** a chip that picks (filters, Simular's premise) is filled in ink when
-  chosen; a segmented choice inside a decision (what to launch) raises the chosen part a
-  step above its outlined track (`surface-2` in light, a lighter grey in dark) with an ink edge,
-  so it never reads as a second filled button.
+  chosen; a segmented choice inside a decision (what to launch) raises the chosen part a step above
+  its outlined track (`surface-2` in light, a lighter grey in dark) with an ink edge, so it never
+  reads as a second filled button.
 - **Sheet:** one per task, enters from its edge, leaves quicker, keeps its content while leaving.
 - **Mia's line (Hoje):** her mark, "Mia ·" and her title in ink, at most three lines.
 
@@ -364,8 +364,9 @@ The 14 rules (December 2026). A change that breaks one updates this file in the 
    and the current place are ink. Nothing essential depends on colour or motion alone.
 6. **One question per screen.** The answer and the start of the most used action fit in the first
    screen, in the order of real use. First-time hints close with "Entendi"; never a card in a card.
-7. **Words.** No lowercase start (a caption continuing the figure excepted), plain pt-BR, no first person, no method catchphrases, no "Toque"
-   on the web. Past the ceiling: the size and one step, never blame.
+7. **Words.** No lowercase start (a caption continuing the figure excepted), plain pt-BR, no first
+   person, no method catchphrases, no "Toque" on the web. Past the ceiling: the size and one step,
+   never blame.
 8. **Brand.** Mark E2.7, the balance line that becomes a cat; Mia is the same mark with amber eyes,
    always with her name. No mascots; the icon stays inside the safe zone.
 9. **No forecasts of Neko's own.** Only what the method allows; Simular saves nothing. Actual,
