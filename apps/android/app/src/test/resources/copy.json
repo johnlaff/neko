@@ -282,15 +282,15 @@
     "closesInEstimated": [
       [
         1,
-        "Fecha ≈ hoje"
+        "Deve fechar hoje"
       ],
       [
         2,
-        "Fecha ≈ amanhã"
+        "Deve fechar amanhã"
       ],
       [
         4,
-        "Fecha em ≈ 3 dias"
+        "Deve fechar em 3 dias"
       ]
     ],
     "roundMoney": [
@@ -307,16 +307,28 @@
         "−R$ 0,30"
       ],
       [
-        49,
-        "R$ 0,49"
+        50,
+        "R$ 0,50"
       ],
       [
-        -49,
-        "−R$ 0,49"
+        -50,
+        "−R$ 0,50"
       ],
       [
-        150,
-        "R$ 2"
+        99,
+        "R$ 0,99"
+      ],
+      [
+        -99,
+        "−R$ 0,99"
+      ],
+      [
+        100,
+        "R$ 1"
+      ],
+      [
+        -150,
+        "−R$ 1"
       ],
       [
         12345,
@@ -327,6 +339,20 @@
         "−R$ 12.346"
       ]
     ],
+    "hideMoneyIn": [
+      [
+        "Cinema Estrela cobrou R$ 64,00 duas vezes, em 3 e 4 out.",
+        "Cinema Estrela cobrou R$ •••• duas vezes, em 3 e 4 out."
+      ],
+      [
+        "Saíram −R$ 1.234,56 e entraram R$ 5.",
+        "Saíram R$ •••• e entraram R$ ••••."
+      ],
+      [
+        "Nada aqui tem valor.",
+        "Nada aqui tem valor."
+      ]
+    ],
     "readDay": [
       [
         "2026-10-05T01:00:00Z",
@@ -335,6 +361,14 @@
       [
         "2026-10-05T15:00:00.000Z",
         "5 out"
+      ],
+      [
+        "2026-10-05",
+        "5 out"
+      ],
+      [
+        "não é data",
+        ""
       ]
     ],
     "bankText": [

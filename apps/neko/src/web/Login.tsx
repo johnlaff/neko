@@ -69,7 +69,9 @@ const GoogleButton = ({
           locale: "pt-BR",
         });
       })
-      .catch(() => onError("O login do Google não carregou."));
+      .catch(() =>
+        onError("O login do Google não carregou. Confira a internet e recarregue a página."),
+      );
   }, [clientId, queryClient, onError]);
   return <div ref={button} />;
 };

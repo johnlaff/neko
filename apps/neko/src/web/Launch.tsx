@@ -47,6 +47,7 @@ import {
   IconRepeat,
   IconToday,
 } from "./icons.tsx";
+import { toggleValues, valuesHidden } from "./privacy.ts";
 
 /**
  * Para lançar and Lançar à mão (specs/005-lancamentos, Fase 2). The screen sends drafts the
@@ -919,6 +920,8 @@ const Row = ({
   const question = item.options.every((o) => o.draft === null);
   // A bill whose purchases don't add up to the change: Lançar says the bank's figure it writes.
   const unsureBill = item.purchases.find((g) => !g.exact && g.lines.length > 0);
+  // A total to check is never launched blind: with values hidden, the button shows them first.
+  const blind = unsureBill !== undefined && valuesHidden();
   const unsure = unsureBill !== undefined;
   const name = bankText(item.title);
   // The toast says what and how much: "Lançado: Fatura Cartão Azul, R$ 3.259,11".
@@ -1037,22 +1040,26 @@ const Row = ({
                 aria-busy={launch.isPending || undefined}
                 aria-describedby={`${id}-name`}
                 onClick={() =>
-                  !busy &&
-                  draft &&
-                  launch.mutate(
-                    { draft, key: item.key, name: said(item.amount) },
-                    { onSuccess: leave },
-                  )
+                  blind
+                    ? toggleValues()
+                    : !busy &&
+                      draft &&
+                      launch.mutate(
+                        { draft, key: item.key, name: said(item.amount) },
+                        { onSuccess: leave },
+                      )
                 }
               >
                 {launch.isPending && <span className="q-spinner" aria-hidden="true" />}
                 {launch.isPending
                   ? "Lançando…"
-                  : !unsureBill
-                    ? "Lançar"
-                    : draft?.type === "card" && draft.bills.length === 1
-                      ? `Lançar ${money(unsureBill.bill)}`
-                      : "Lançar o total do banco"}
+                  : blind
+                    ? "Mostrar valores para conferir"
+                    : !unsureBill
+                      ? "Lançar"
+                      : draft?.type === "card" && draft.bills.length === 1
+                        ? `Lançar ${money(unsureBill.bill)}`
+                        : "Lançar o total do banco"}
               </button>
               {item.adjust && draft?.type === "card" && (
                 <button

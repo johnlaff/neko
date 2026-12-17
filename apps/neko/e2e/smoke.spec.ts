@@ -833,13 +833,14 @@ test("Simular opens apart from Hoje, moves only copies of the balances and forge
   await page.screenshot({ path: "test-results/simular.png", fullPage: true });
   // Voltar with what-ifs typed asks first: staying keeps them, Sair forgets them.
   await page.getByRole("button", { name: "Voltar" }).click();
-  const leave = page.getByRole("dialog", { name: "Sair e apagar as mudanças?" });
+  const leave = page.getByRole("alertdialog", { name: "Sair e apagar as mudanças?" });
   await expect(leave).toContainText("Ao sair, as 2 mudanças somem.");
   await leave.getByRole("button", { name: "Continuar aqui" }).click();
   await expect(leave).toBeHidden();
   await expect(page.getByRole("textbox", { name: /Saída/ })).toBeVisible();
   await page.getByRole("button", { name: "Voltar" }).click();
-  await leave.getByRole("button", { name: "Sair" }).click();
+  await expect(leave.getByRole("button", { name: "Continuar aqui" })).toBeFocused();
+  await leave.getByRole("button", { name: "Sair e apagar" }).click();
   // Leaving forgets it: back on Hoje, and a new visit starts clean.
   await expect(page.getByRole("heading", { level: 1, name: "Hoje" })).toBeVisible();
   await page.getByRole("link", { name: "Simular" }).click();
@@ -884,7 +885,7 @@ test("Simular leaves on a second Esc without asking again, since the bar already
   await expect(page.getByText("Esc de novo sai e apaga as mudanças.")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { level: 1, name: "Hoje" })).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

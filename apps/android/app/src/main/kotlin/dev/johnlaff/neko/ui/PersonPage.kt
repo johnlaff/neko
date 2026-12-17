@@ -70,20 +70,20 @@ internal fun itemWhen(i: OwedItem): String? {
 
 /**
  * What the owner sends the person, word for word with the site: each line of the month with its
- * value, and the total.
+ * value, and the total. Plain amounts even while the screen hides them: he chose to send it.
  */
 internal fun messageOf(o: Owed, month: String): String = (
     listOf("Oi, ${o.person}! Sua parte nas faturas de ${monthWord(month)}:") +
-        listOfNotNull(o.card?.let { "• ${it.card}: ${money(it.amount)} (vence ${slashDate(it.due)})" }) +
+        listOfNotNull(o.card?.let { "• ${it.card}: ${Format.plainMoney(it.amount)} (vence ${slashDate(it.due)})" }) +
         o.items.map { i ->
             val what = when {
                 i.installment != null && (i.installments ?: 1) > 1 -> " (parcela ${i.installment} de ${i.installments})"
-                i.part < i.amount -> " (sua parte de ${money(i.amount)})"
+                i.part < i.amount -> " (sua parte de ${Format.plainMoney(i.amount)})"
                 else -> ""
             }
-            "• ${bankLineName(itemLine(i))}$what: ${money(i.part)}"
+            "• ${bankLineName(itemLine(i))}$what: ${Format.plainMoney(i.part)}"
         } +
-        "Total: ${money(o.total)}"
+        "Total: ${Format.plainMoney(o.total)}"
     ).joinToString("\n")
 
 /**

@@ -4,7 +4,13 @@ import { valuesHidden } from "./privacy.ts";
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 /** Shown in place of every amount while values are hidden. */
-export const HIDDEN_MONEY = "R$ ••••";
+export const HIDDEN_MONEY = "R$\u00a0••••";
+/** Any amount written into a sentence by the Worker or Mia: `R$ 64,00`, `−R$ 1.234,56`, `R$ 5`. */
+const MONEY_IN_TEXT = /(?:[−-]\s?)?R\$\s?[−-]?\s?[\d.,]*\d/g;
+/** A sentence with its amounts hidden, so text that comes ready (Mia's line) hides like the rest. */
+export const hideMoneyIn = (text: string) => text.replace(MONEY_IN_TEXT, () => HIDDEN_MONEY);
+/** The sentence as it is, or with its amounts hidden while values are hidden. */
+export const maskMoney = (text: string) => (valuesHidden() ? hideMoneyIn(text) : text);
 
 /**
  * Typographic minus (−) instead of a hyphen, matching the explicit signs in lists. While values
@@ -28,10 +34,9 @@ const brlWhole = new Intl.NumberFormat("pt-BR", {
  */
 export const roundMoney = (cents: number) => {
   if (valuesHidden()) return HIDDEN_MONEY;
-  const whole = Math.round(cents / 100) || 0;
-  // Under a real either way, whole reais would read R$ 0 and lose the sign: the cents stay.
-  if (whole === 0 && cents !== 0) return money(cents);
-  return brlWhole.format(whole).replace("-", "−");
+  // Under a real either way, whole reais would read R$ 0 or R$ 1 and lose what it is: the cents stay.
+  if (cents !== 0 && Math.abs(cents) < 100) return money(cents);
+  return brlWhole.format(Math.round(cents / 100) || 0).replace("-", "−");
 };
 
 const MONTHS = [
@@ -165,13 +170,14 @@ export { bankText };
 
 /** The usual card's closing, from `closesInDays`, which counts today: 1 is today, 2 tomorrow. */
 export const closesIn = (closesInDays: number, estimated = false) => {
-  // An estimated closing day carries "≈", as every estimated day in the app does.
-  const about = estimated ? "≈ " : "";
+  // An estimated closing day says so in words ("Deve fechar"): a "≈" reads well before a date, not
+  // before "hoje".
+  const verb = estimated ? "Deve fechar" : "Fecha";
   return closesInDays <= 1
-    ? `Fecha ${about}hoje`
+    ? `${verb} hoje`
     : closesInDays === 2
-      ? `Fecha ${about}amanhã`
-      : `Fecha em ${about}${days(closesInDays - 1)}`;
+      ? `${verb} amanhã`
+      : `${verb} em ${days(closesInDays - 1)}`;
 };
 
 export { sheetCellUrl } from "../shared/sheet.ts";
@@ -223,8 +229,15 @@ const SP_TIME = new Intl.DateTimeFormat("pt-BR", {
   hour: "2-digit",
   minute: "2-digit",
 });
-/** The day of a moment, in São Paulo: `2026-10-05T01:00:00Z` is still `4 out` there. */
-export const readDayLabel = (iso: string) => shortDate(SP_DAY.format(new Date(iso)));
+/**
+ * The day of a moment, in São Paulo: `2026-10-05T01:00:00Z` is still `4 out` there. A civil date
+ * stays the day it says, and an unreadable one reads as nothing rather than breaking the screen.
+ */
+export const readDayLabel = (iso: string) => {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return shortDate(iso);
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : shortDate(SP_DAY.format(d));
+};
 /** When the sheet was read, in the same date style as the rest of the app: `4 out, 21:11`. */
 export const readAtLabel = (iso: string) => {
   const d = new Date(iso);

@@ -432,7 +432,7 @@ internal fun MiaLine(nota: MiaNote, onOpen: () -> Unit, onGone: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(nota.titulo, color = l.mia, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                Text(nota.texto, style = MaterialTheme.typography.bodyLarge)
+                Text(Format.maskMoney(nota.texto), style = MaterialTheme.typography.bodyLarge)
             }
         }
         Box(

@@ -283,10 +283,14 @@ private fun Skeleton() {
     }
 }
 
-/** `2026-10-05T01:00:00Z` → `4 out`: the day of a moment in São Paulo, like the site. */
+/**
+ * `2026-10-05T01:00:00Z` → `4 out`: the day of a moment in São Paulo, like the site. A civil date
+ * stays the day it says, and an unreadable one reads as nothing rather than breaking the screen.
+ */
 fun readDayText(iso: String): String = runCatching {
-    shortDate(java.time.Instant.parse(iso).atZone(java.time.ZoneId.of("America/Sao_Paulo")).toLocalDate().toString())
-}.getOrDefault(shortDate(iso.take(10)))
+    if (Regex("\\d{4}-\\d{2}-\\d{2}").matches(iso)) shortDate(iso)
+    else shortDate(java.time.Instant.parse(iso).atZone(java.time.ZoneId.of("America/Sao_Paulo")).toLocalDate().toString())
+}.getOrDefault("")
 
 /** `2026-10-05T11:00:00Z` → `5 out, 08:00`, in São Paulo time like the site. */
 fun readAtText(iso: String): String = runCatching {
@@ -301,7 +305,7 @@ private fun ErrorPanel(state: ScreenState<*>, onRetry: () -> Unit) {
         val structure = state.error == ReadError.SheetStructure
         QuietMark(64.dp)
         Text(
-            if (structure) "A planilha mudou de formato" else "Não consegui ler a planilha",
+            if (structure) "A planilha mudou de formato" else "A planilha não foi lida",
             style = MaterialTheme.typography.headlineSmall,
         )
         Text(

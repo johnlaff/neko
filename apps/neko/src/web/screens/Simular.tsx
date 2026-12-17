@@ -9,7 +9,7 @@ import {
 } from "@neko/engine";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useBlocker, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
-import { useEffect, useId, useRef, useState } from "react";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type ScenarioView, scenarioView } from "../../shared/screens.ts";
 import { api, type ProjectionResponse } from "../api.ts";
@@ -132,8 +132,8 @@ const changesOf = (rows: readonly Row[], today: string, card: boolean): Asked[] 
     ];
   });
 
-/** Under a real, the amount reads R$ 0: say it does not move it, never "tira R$ 0". */
-const none = (d: number) => Math.round(d / 100) === 0;
+/** Nothing moved: say it does not move it, never "tira R$ 0". Under a real the cents show. */
+const none = (d: number) => d === 0;
 
 /**
  * "As mudanças tiram R$ 300 do menor saldo e R$ 1.800 do saldo final", with no period, so the
@@ -249,11 +249,17 @@ export const Simular = () => {
   const [peek, setPeek] = useState<HTMLDivElement | null>(null);
   // Esc inside the screen stepped out to the title: one more leaves, and the bar says so.
   const [escaped, setEscaped] = useState(false);
+  // Voltar pressed by that second Esc: the bar already asked, so the sheet does not ask again.
+  const confirmed = useRef(false);
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
     return refocusOpener;
   }, []);
-  const back = () => (canGoBack ? router.history.back() : navigate({ to: "/" }));
+  const back = () => {
+    confirmed.current = escaped;
+    if (canGoBack) router.history.back();
+    else navigate({ to: "/" });
+  };
   return (
     <>
       <header className="sim-bar">
@@ -276,14 +282,16 @@ export const Simular = () => {
       <div
         className="sim-body"
         onKeyDown={(e) => {
+          // Esc inside the leave sheet belongs to the sheet: it closes it and stays here.
           if (e.key !== "Escape" || e.defaultPrevented) return;
+          if (e.target instanceof Element && e.target.closest("dialog")) return;
           e.preventDefault();
           setEscaped(true);
           title.current?.focus();
         }}
       >
         <WithProjection loading={<SimSkeleton />}>
-          {(data) => <Settled data={data} peek={peek} escaped={escaped} />}
+          {(data) => <Settled data={data} peek={peek} escaped={escaped} confirmed={confirmed} />}
         </WithProjection>
       </div>
     </>
@@ -321,10 +329,12 @@ const Settled = ({
   data,
   peek,
   escaped,
+  confirmed,
 }: {
   data: ProjectionResponse;
   peek: HTMLElement | null;
   escaped: boolean;
+  confirmed: RefObject<boolean>;
 }) => {
   const settings = useQuery({ queryKey: ["settings"], queryFn: api.settings });
   // A retry of a failed read is pending again: the what-ifs stay on screen while it runs, and only
@@ -342,6 +352,7 @@ const Settled = ({
       }
       peek={peek}
       escaped={escaped}
+      confirmed={confirmed}
     />
   );
 };
@@ -358,6 +369,7 @@ const Sandbox = ({
   settingsFailed,
   peek,
   escaped,
+  confirmed,
 }: {
   data: ProjectionResponse;
   ceiling: Cents | null;
@@ -365,18 +377,22 @@ const Sandbox = ({
   peek: HTMLElement | null;
   /** Esc took the focus to the title: the bar warns what one more press does. */
   escaped: boolean;
+  /** Voltar came from that second Esc, which the bar already warned about. */
+  confirmed: RefObject<boolean>;
 }) => {
   const p = data.projection;
   const [chosen, setChosen] = useState<Pace | null>(null);
   const [rows, setRows] = useState<readonly Row[]>([]);
-  // Leaving with lines typed asks first, as on the phone: a stray tap on Voltar or a tab never
-  // wipes them. The second Esc already answered "Esc de novo sai e apaga as mudanças", so it leaves.
+  // Leaving with lines typed asks first, as on the phone: a stray tap on Voltar, a tab or the
+  // browser's back never wipes them. Only the second Esc leaves at once: the bar already said
+  // "Esc de novo sai e apaga as mudanças". A reload asks too, and only with lines typed.
+  // Only what was typed counts: a line added and left empty loses nothing.
   const typed = useRef(0);
-  typed.current = rows.length;
-  const warned = useRef(false);
-  warned.current = escaped;
+  typed.current = rows.filter((r) => r.typed.trim() !== "").length;
+  const stay = useRef<HTMLButtonElement>(null);
   const leaving = useBlocker({
-    shouldBlockFn: () => typed.current > 0 && !warned.current,
+    shouldBlockFn: () => typed.current > 0 && !confirmed.current,
+    enableBeforeUnload: () => typed.current > 0,
     withResolver: true,
   });
   const next = useRef(0);
@@ -587,13 +603,13 @@ const Sandbox = ({
             <dd className="fig-note">
               {saving
                 ? saving.date === p.today
-                  ? "hoje"
-                  : `em ${dayOf(saving.date, p.today)}`
+                  ? "Hoje"
+                  : `Em ${dayOf(saving.date, p.today)}`
                 : best
-                  ? `as faturas usam ${r.pace === "teto" ? "o teto" : "a média"}`
+                  ? `As faturas usam ${r.pace === "teto" ? "o teto" : "a média"}`
                   : red
-                    ? "o saldo fica negativo"
-                    : "sobra pouco no menor saldo"}
+                    ? "O saldo fica negativo"
+                    : "Sobra pouco no menor saldo"}
             </dd>
           </div>
         </dl>
@@ -602,7 +618,7 @@ const Sandbox = ({
           className="hint"
           text={
             saving
-              ? `Guardando esse valor, o menor saldo fica em ${roundMoney(saving.leftAtLowest)}.`
+              ? `Se guardar ${roundMoney(saving.amount)}, o menor saldo passa a ${roundMoney(saving.leftAtLowest)}.`
               : ""
           }
         />
@@ -693,17 +709,19 @@ const Sandbox = ({
         open={leaving.status === "blocked"}
         title="Sair e apagar as mudanças?"
         onClose={() => leaving.reset?.()}
+        alert
+        initialFocus={stay}
       >
         <p className="muted">
           Nada foi salvo. Ao sair,{" "}
-          {rows.length === 1 ? "a mudança some" : `as ${rows.length} mudanças somem`}.
+          {typed.current === 1 ? "a mudança some" : `as ${typed.current} mudanças somem`}.
         </p>
         <div className="actions">
-          <button type="button" onClick={() => leaving.reset?.()}>
+          <button ref={stay} type="button" onClick={() => leaving.reset?.()}>
             Continuar aqui
           </button>
           <button type="button" className="ghost danger" onClick={() => leaving.proceed?.()}>
-            Sair
+            Sair e apagar
           </button>
         </div>
       </Sheet>

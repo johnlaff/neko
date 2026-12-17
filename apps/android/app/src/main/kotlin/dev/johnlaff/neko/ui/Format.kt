@@ -23,6 +23,15 @@ object Format {
     /** Shown in place of every amount while values are hidden, as on the site. */
     const val HIDDEN_MONEY = "R$\u00A0••••"
 
+    /** Any amount written into a sentence by the Worker or Mia: `R$ 64,00`, `−R$ 1.234,56`, `R$ 5`. */
+    private val MONEY_IN_TEXT = Regex("""(?:[−-][\s\u00A0]?)?R\$[\s\u00A0]?[−-]?[\s\u00A0]?[\d.,]*\d""")
+
+    /** A sentence with its amounts hidden, so text that comes ready (Mia's line) hides like the rest. */
+    fun hideMoneyIn(text: String): String = MONEY_IN_TEXT.replace(text) { HIDDEN_MONEY }
+
+    /** The sentence as it is, or with its amounts hidden while values are hidden. */
+    fun maskMoney(text: String): String = if (hidden) hideMoneyIn(text) else text
+
     /**
      * The "Esconder valores" switch of this phone (security/Privacy), read while drawing: every
      * amount on screen and on the widget follows it at once. Every amount reads the same while
@@ -30,8 +39,10 @@ object Format {
      */
     var hidden by mutableStateOf(false)
 
-    fun money(cents: Long): String {
-        if (hidden) return HIDDEN_MONEY
+    fun money(cents: Long): String = if (hidden) HIDDEN_MONEY else plainMoney(cents)
+
+    /** The amount even while values are hidden: for what the owner chose to send (a message). */
+    fun plainMoney(cents: Long): String {
         val a = abs(cents)
         val reais = (a / 100).toString().reversed().chunked(3).joinToString(".").reversed()
         val sign = if (cents < 0) "−" else ""
@@ -41,9 +52,9 @@ object Format {
     /** Whole reais, for what has not happened (Simular): `R$ 12.400`, rounded as the site does. */
     fun roundMoney(cents: Long): String {
         if (hidden) return HIDDEN_MONEY
+        // Under a real either way, whole reais would read R$ 0 or R$ 1 and lose what it is: the cents stay.
+        if (cents != 0L && abs(cents) < 100) return money(cents)
         val r = Math.round(cents / 100.0)
-        // Under a real either way, whole reais would read R$ 0 and lose the sign: the cents stay.
-        if (r == 0L && cents != 0L) return money(cents)
         val reais = abs(r).toString().reversed().chunked(3).joinToString(".").reversed()
         return "${if (r < 0) "−" else ""}R$\u00A0$reais"
     }
@@ -176,11 +187,12 @@ object Format {
      */
     /** An estimated closing day carries "≈", as every estimated day in the app does. */
     fun closesIn(closesInDays: Int, estimated: Boolean = false): String {
-        val about = if (estimated) "≈ " else ""
+        // An estimated closing day says so in words, as on the site: "≈" reads well before a date only.
+        val verb = if (estimated) "Deve fechar" else "Fecha"
         return when {
-            closesInDays <= 1 -> "Fecha ${about}hoje"
-            closesInDays == 2 -> "Fecha ${about}amanhã"
-            else -> "Fecha em $about${days(closesInDays - 1)}"
+            closesInDays <= 1 -> "$verb hoje"
+            closesInDays == 2 -> "$verb amanhã"
+            else -> "$verb em ${days(closesInDays - 1)}"
         }
     }
 

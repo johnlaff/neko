@@ -10,7 +10,7 @@ const PAD = { top: 12, right: 8, bottom: 26 } as const;
 /** About one label character at 11px Geist, to size the gutter to its longest label. */
 const CHAR_PX = 6.2;
 /** Beside the dashed rule: from there on, the spending is assumed. */
-const FROM_TEXT = "previsão →";
+const FROM_TEXT = "Com o dia a dia →";
 /** "20 mil", "−5 mil", "0": an axis reads in thousands of reais, never in cents. */
 const axisMoney = (cents: number) => {
   if (valuesHidden()) return cents === 0 ? "0" : "";
@@ -81,7 +81,7 @@ const path = (xs: readonly number[], ys: readonly number[]) =>
 
 /**
  * Balance from today to the sheet's last day: the sheet as it is (quiet) and the simulation
- * (accent, red where it goes below zero, on the termômetro's red wash). A dot marks the day the
+ * (ink, red where it goes below zero, on the termômetro's red wash). A dot marks the day the
  * answer names, and a dashed rule the day the pace starts to count: left of it the sheet holds the
  * month, right of it the spending is an assumption. A crosshair reads any day by pointer or by the
  * arrow keys; the month table carries every value without it.

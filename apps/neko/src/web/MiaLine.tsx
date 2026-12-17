@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import type { MiaNote } from "../shared/types.ts";
 import { api, type ProjectionResponse, used } from "./api.ts";
 import { BrandMark } from "./BrandMark.tsx";
+import { maskMoney } from "./format.ts";
 import { IconClose } from "./icons.tsx";
 
 /**
@@ -46,7 +47,7 @@ export const MiaLine = ({ nota, onGone }: { nota: MiaNote; onGone: () => void })
         <BrandMark width={28} className="mia-mark" />
         <span className="mia-line-text">
           <span className="mia-line-title">{nota.titulo}</span>
-          <span>{nota.texto}</span>
+          <span>{maskMoney(nota.texto)}</span>
           <span className="sr-only">
             {nota.abre === "faturas" ? ", abre Faturas" : ", pergunte à Mia"}
           </span>

@@ -326,7 +326,7 @@ private fun Purchases(p: PurchasesSwitch, trust: List<PhoneTrust>) {
         "Avisos de compra",
         when {
             !p.on -> "O Neko aprende como cada banco avisa"
-            p.last != null -> "Último lido: ${p.last}$banks"
+            p.last != null -> "Último lido: ${Format.maskMoney(p.last)}$banks"
             else -> "Esperando o próximo aviso de compra$banks"
         },
         modifier = Modifier.toggleable(
@@ -491,7 +491,7 @@ private fun Lock(s: LockSwitch) {
         when {
             s.on -> "Pede a digital ao abrir e após 5 min fora"
             s.unavailable != null -> s.unavailable
-            else -> "Digital ou senha do celular para abrir"
+            else -> "Digital ou senha do aparelho para abrir"
         },
         modifier = Modifier.toggleable(
             s.on,
@@ -1120,6 +1120,8 @@ private fun HowItWorks(reviewed: Int, restore: (suspend () -> Boolean)?) {
                     }
                 }
             },
+            // Ink like Rever dicas above it, as the site's quiet setting buttons.
+            color = LocalLedger.current.text,
             enabled = !restored,
         )
     }

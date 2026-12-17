@@ -898,6 +898,9 @@ private fun QueueRow(
     // A bill whose purchases don't add up to the change: Lançar says the bank's figure it writes (web unsure).
     val unsureBill = item.purchases.firstOrNull { !it.exact && it.lines.isNotEmpty() }
     val unsure = unsureBill != null
+    // A total to check is never launched blind: with values hidden, the button shows them first.
+    val blind = unsure && Format.hidden
+    val context = LocalContext.current
     val oneBill = (draft?.get("bills") as? kotlinx.serialization.json.JsonArray)?.size == 1
     val name = Format.bankText(item.title)
     // Cancelar on Outro valor gives the focus back to the button that opened it (web).
@@ -980,6 +983,7 @@ private fun QueueRow(
                 } else {
                     val go = when {
                         launching -> "Lançando…"
+                        blind -> "Mostrar valores para conferir"
                         unsureBill == null -> "Lançar"
                         oneBill -> "Lançar ${money(unsureBill.bill)}"
                         else -> "Lançar o total do banco"
@@ -990,6 +994,10 @@ private fun QueueRow(
                         modifier = Modifier.weight(2f).heightIn(min = 48.dp).named(go, name).focusRequester(first), answer = true,
                     ) {
                         if (busy) return@Small
+                        if (blind) {
+                            dev.johnlaff.neko.security.Privacy.toggle(context)
+                            return@Small
+                        }
                         val d = draft ?: return@Small
                         launching = true
                         run { onLaunched(it.launch(d, item.key), item.amount) }
@@ -1368,7 +1376,7 @@ fun ParaLancar(
                                     modifier = Modifier
                                         .padding(horizontal = 6.dp)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .then(if (now) Modifier.background(l.accent.copy(alpha = 0.12f)) else Modifier)
+                                        .then(if (now) Modifier.background(l.pill) else Modifier)
                                         .semantics { selected = now },
                                 )
                             }

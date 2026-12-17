@@ -527,7 +527,8 @@ private fun Mia2Figure(x: Mia2Numero, count: Boolean, modifier: Modifier) {
         Text(x.rotulo, color = l.faint, style = MaterialTheme.typography.labelMedium)
         Text(
             Format.money(shown),
-            color = if (cents < 0) l.neg else l.text,
+            // Hidden, a value says nothing, not even its sign, as on the site.
+            color = if (cents < 0 && !Format.hidden) l.neg else l.text,
             style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
             modifier = Modifier.clearAndSetSemantics { contentDescription = Format.money(cents) },
         )
@@ -1070,11 +1071,15 @@ private fun Mia2Verdict(v: Mia2Veredicto) {
 @Composable
 private fun LooseNote(loose: List<String>) {
     val text = buildAnnotatedString {
-        loose.forEachIndexed { i, v ->
-            if (i > 0) append(", ")
-            withAnnotation(LOOSE, v) { append(v.replace(' ', '\u00A0')) }
+        // Hidden, the note names no value, as on the site.
+        if (Format.hidden) append(if (loose.size > 1) "Alguns valores não estão" else "Um valor não está")
+        else {
+            loose.forEachIndexed { i, v ->
+                if (i > 0) append(", ")
+                withAnnotation(LOOSE, v) { append(v.replace(' ', '\u00A0')) }
+            }
+            append(if (loose.size > 1) " não estão" else " não está")
         }
-        append(if (loose.size > 1) " não estão" else " não está")
         append(" nos números do Neko. Confira antes de usar.")
     }
     ValueText(text, MaterialTheme.typography.bodyMedium)
@@ -1226,8 +1231,8 @@ private fun inline(line: String, valores: Map<String, Mia2Valor>?, open: (String
                 money.findAll(s).forEach { m ->
                     append(s.substring(at, m.range.first))
                     val v = valores?.get(m.value)
-                    // An amount never breaks from its R$.
-                    val shown = m.value.replace(' ', '\u00A0')
+                    // An amount never breaks from its R$; hidden, it reads as every hidden amount does.
+                    val shown = if (Format.hidden) Format.HIDDEN_MONEY else m.value.replace(' ', '\u00A0')
                     when {
                         // A stopped answer's values were never checked: dotted like any loose value.
                         v == null -> if (stopped) withAnnotation(LOOSE, m.value) { append(shown) } else append(shown)
