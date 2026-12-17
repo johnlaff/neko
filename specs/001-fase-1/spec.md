@@ -32,6 +32,12 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   (padrão = diário previsto × dias do ciclo); `month`, com o Diário previsto ligado, o gasto do mês
   contra o Diário (005, Fase 3); `cards`, com o teto do mês em Ajustes, as faturas do dono do mês
   que vem mais o Pix contra o teto (006).
+- Hoje mostra a resposta primeiro (quanto ainda cabe, ou quanto passou, e os dias que faltam) e,
+  embaixo, uma régua com legenda: tinta até o gasto, âmbar onde passou do ritmo, coral depois do
+  teto, e um traço no ritmo (no previsto até ontem com o Diário; nenhum com o teto do mês, que não
+  tem ritmo igual) ou, depois de passar, no teto. A escala cresce além do teto, então o que passou
+  aparece no tamanho real. Passou do teto: só o quanto e "Ver para onde foi", que abre o Mês, sem
+  meta por dia. Depois do número vêm Para lançar e, abaixo, Lançar à mão; Simular fica no Mês.
 - Reembolso: linha de cartão com `#reembolso` ou com Entrada de mesmo valor em até 15 dias não
   conta como gasto seu; cartões marcados como "de outra pessoa" também ficam fora do ritmo.
 - Saúde: data vazia, nota que não soma com a célula, saldo que não bate, linha de nota ilegível e

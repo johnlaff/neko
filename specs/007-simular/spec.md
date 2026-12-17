@@ -7,7 +7,7 @@ um freela ou um empréstimo, vê os saldos mudarem e desfaz com Ctrl+Z. No Neko 
 tela à parte, sem tocar na planilha, e responde também como os próximos meses ficam com o gasto do
 dia a dia que a planilha ainda não tem.
 
-Critério de aceite: Simular, aberto pelo botão no Hoje (e pelo atalho no ícone do Android), mostra
+Critério de aceite: Simular, aberto pelo link ao lado do saldo no Mês (e pelo atalho no ícone do Android), mostra
 os saldos dos meses à frente sob um ritmo e com até 8 "e se", na web e no Android com os mesmos
 números, e nada do que se faz ali fica salvo.
 

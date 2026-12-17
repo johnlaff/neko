@@ -1,10 +1,10 @@
 package dev.johnlaff.neko.ui
 
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.platform.LocalDensity
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,10 +13,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -86,8 +83,6 @@ fun HojeScreen(
     state: TodayState,
     onRefresh: () -> Unit,
     onAjustes: () -> Unit,
-    /** Opens Simular, its own screen; null hides the button. */
-    onSimular: (() -> Unit)? = null,
     /** The widget's "N para lançar" was tapped: bring Para lançar into view, then `onQueueShown`. */
     bringQueue: Boolean = false,
     onQueueShown: () -> Unit = {},
@@ -99,7 +94,7 @@ fun HojeScreen(
     launcher: Launcher? = null,
     /** Opens Lançar à mão, as the "Lançar" shortcut and the prints do. */
     launchOpen: Boolean = false,
-    /** Counts a tap for Ajustes › Uso do Neko: "lancar", "simular", "calculo". */
+    /** Counts a tap for Ajustes › Uso do Neko: "lancar", "calculo", "para_onde_foi". */
     onUse: (String) -> Unit = {},
     /** Para lançar says "Tudo lançado" and today does not count yet: count it (AppModel.checkDay). */
     onDayChecked: () -> Unit = {},
@@ -130,34 +125,27 @@ fun HojeScreen(
     ScreenFrame("Hoje", state, { it.readAt }, onRefresh, miaTopic = "hoje") { v ->
         // What the daily watch found, or Mia's routine: one line, above the figure (as on the site).
         v.nota?.let { n -> item { MiaLine(n, { onNote(n) }, { onNoteGone(n.id) }) } }
-        item { Hero(v, onUse) }
-        // Writing on, Lançar opens the form here; off, it opens today's row in the sheet.
+        item { Hero(v, onUse) { onMonth(null) } }
+        // What asks for a tap comes right after the figure, as on the site: what the bank found,
+        // then launching by hand, then the sheet's points (none when all is well), then on payday
+        // what to save (pay yourself first). What to know follows.
+        if (v.queue != null) item { ParaLancar(v, launcher, bringQueue, onQueueShown, onToast = { undoText = it }) { undo = it } }
+        // One filled button per screen, the queue's Lançar: launching by hand is the quiet way in,
+        // after the queue. Writing on, it opens the form here; off, today's row in the sheet.
+        // Simular lives on Mês, beside the balance it plays with.
         val writes = v.writing && launcher != null
-        if (v.todayUrl != null || onSimular != null || writes) {
-            item {
-                // Both buttons take the taller one's height when large text wraps a label.
-                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (writes) LancarButton(Modifier.weight(1f), launching) {
-                        launching = !launching
-                        if (launching) onUse("lancar")
-                    } else v.todayUrl?.let { url -> LancarButton(url, Modifier.weight(1f)) { onUse("lancar") } }
-                    if (onSimular != null) SimulateButton(Modifier.weight(1f)) {
-                        onUse("simular")
-                        onSimular()
-                    }
-                }
+        if (writes) item {
+            LancarButton(open = launching) {
+                launching = !launching
+                if (launching) onUse("lancar")
             }
-        }
+        } else v.todayUrl?.let { url -> item { SheetButton(url) { onUse("lancar") } } }
         if (writes && launching && launcher != null) item {
             Panel {
                 EntryForm(launcher, v.today, { launching = false }, { undoText = "Lançado na planilha"; undo = it }, cards = v.entryCards)
             }
         }
-        // What asks for a tap comes right after Lançar, as on the site: the sheet's points (none when
-        // all is well), then what the bank found. What to know follows.
         if (v.issues.isNotEmpty() || hidPoints != null) item { Conference(v, review, hidPoints) { hidPoints = it } }
-        if (v.queue != null) item { ParaLancar(v, launcher, bringQueue, onQueueShown, onToast = { undoText = it }) { undo = it } }
-        // On payday, what to save comes next: pay yourself first. The Worker sends it on its day only.
         v.saving?.let { s -> item { SaveCard(s, v.savingStep) { onMonth(s.date.take(7)) } } }
         // A wide window's second column, as on the site: what to know. Hoje keeps three fixed panels
         // (the dial, Para lançar, the next 7 days); the rest shows only on the day it matters.
@@ -180,7 +168,7 @@ fun HojeScreen(
 }
 
 @Composable
-private fun Hero(v: TodayView, onUse: (String) -> Unit) {
+private fun Hero(v: TodayView, onUse: (String) -> Unit, onMonth: () -> Unit) {
     val l = LocalLedger.current
     val cs = v.canSpend
     if (cs == null) {
@@ -196,83 +184,62 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit) {
     val month = cs.mode == "month"
     // With the month's ceiling, the dial is next month's bills on all his cards and this month's Pix.
     val cards = cs.mode == "cards"
-    val inMonth = month || cards
     // Behind the Diário, the line under the figure says by how much: the chip would repeat it.
     val behind = month && !over && cs.daysBehind > 0
     var formula by remember { mutableStateOf(false) }
     Panel {
-        // Over the plan, the figure already says so in red: the chip would repeat it.
         val monthTitle = Format.monthName(v.today.substring(5, 7).toInt())
         PanelHead(if (month) "Diário de $monthTitle" else if (cards) "Teto de $monthTitle" else cs.card) {
-            when {
-                over || behind -> Unit
-                cards && cs.used == 100 -> Chip("No teto", ChipTone.Warn)
-                cards && cs.used == 75 -> Chip("75% do teto", ChipTone.Warn)
-                cards && cs.used == 50 -> Chip("Metade do teto", ChipTone.Plain)
-                cards -> Chip("Dentro do teto", ChipTone.Ok)
-                cs.pace == "on-pace" -> Chip("No ritmo", ChipTone.Ok)
-                else -> Chip("Acima do ritmo", ChipTone.Warn)
-            }
+            // The ruler shows how full it is; the chip only says whether the pace holds. With the
+            // month's ceiling there is no even pace to hold: no chip (as on the site).
+            if (!over && !cards && !behind)
+                if (cs.pace == "on-pace") Chip("No ritmo", ChipTone.Ok) else Chip("Acima do ritmo", ChipTone.Warn)
         }
-        // With large text the figure no longer fits inside the arc: it goes under it instead.
-        val stacked = LocalDensity.current.fontScale >= 1.25f
-        val gauge = @Composable {
-            Gauge(
-                value = cs.accumulated,
-                total = cs.budget,
-                mark = cs.paceExpected,
-                over = over || cs.paceGap < 0 || cs.used >= 75,
-                bad = over,
-                modifier = Modifier.fillMaxWidth(if (stacked) 0.6f else 0.86f).aspectRatio(2f),
+        // The answer first, read in a glance and as one sentence: "Ainda cabem, R$ 1.480,00, de
+        // R$ 3.500,00 de teto · faltam 12 dias". The ruler under it, its legend always there. What
+        // still fits is never split by the days left: the diário is an average, and a day above it
+        // does not lower the next ones.
+        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                if (!over) "Ainda cabem" else if (cards) "Passou do teto" else if (month) "Passou do previsto" else "Passou do plano",
+                color = l.muted,
+                style = MaterialTheme.typography.labelMedium,
+            )
+            BigMoney(if (over) cs.overBy else cs.left, if (over) l.neg else l.text)
+            Text(
+                when {
+                    over -> if (cards) "em cartões e Pix" else if (month) "neste mês" else "neste ciclo"
+                    cards -> "de ${money(cs.budget)} de teto"
+                    month -> "de ${money(cs.budget)} no mês"
+                    else -> "de ${money(cs.budget)} no ciclo"
+                } + if (cs.daysLeft > 1) " · faltam ${days(cs.daysLeft)}" else " · último dia",
+                color = l.muted,
+                style = MaterialTheme.typography.labelMedium,
             )
         }
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-            if (!stacked) gauge()
-            // Read as one sentence: "Ainda cabem, R$ 1.480,00, de R$ 3.500,00 de teto". What still fits,
-            // never split by the days left: the diário is an average, and a day above it does not lower
-            // the next ones.
-            Column(Modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
-                if (stacked) gauge()
-                Text(
-                    if (!over) "Ainda cabem" else if (cards) "Passou do teto" else if (month) "Passou do previsto" else "Passou do plano",
-                    color = l.muted,
-                    style = MaterialTheme.typography.labelMedium,
-                )
-                BigMoney(if (over) cs.overBy else cs.left, if (over) l.neg else l.text)
-                Text(
-                    when {
-                        over -> if (cards) "em cartões e Pix" else if (inMonth) "neste mês" else "neste ciclo"
-                        cards -> "de ${money(cs.budget)} de teto"
-                        month -> "de ${money(cs.budget)} no mês"
-                        else -> "de ${money(cs.budget)} no ciclo"
-                    },
-                    color = l.muted,
-                    style = MaterialTheme.typography.labelMedium,
-                )
-            }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Ruler(cs.accumulated, cs.budget, if (cards) null else cs.paceExpected)
+            RulerLegend(
+                "Gasto ${money(cs.accumulated)}",
+                when {
+                    over -> "${if (cards || (!month && cs.budgetSource != "diario")) "Teto" else "Previsto"} ${money(cs.budget)}"
+                    cards -> null
+                    else -> "${if (month) "Previsto até ontem" else "Ritmo de hoje"} ${money(cs.paceExpected)}"
+                },
+            )
         }
         // How far ahead of the Diário the month went, in days without spending.
         if (behind)
             Text(
-                "${money(-cs.paceGap)} acima do previsto até ontem. Uns ${days(cs.daysBehind)} sem gastar e você volta ao previsto.",
-                Modifier.fillMaxWidth(),
+                "${money(-cs.paceGap)} acima do previsto até ontem. Uns ${days(cs.daysBehind)} sem gastar e você volta a ele.",
                 color = l.warn,
                 style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
             )
-        // The two parts of the month's spending, so the figure is never a mystery.
-        if (cards)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                Chip("Cartões ${money(cs.bills)}", ChipTone.Plain)
-                Chip("Pix ${money(cs.pix)}", ChipTone.Plain)
-            }
-        // Under the figure, centered with it, as on the site.
-        if (cs.daysLeft > 1 && !cards)
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Chip("${if (inMonth) "Até" else "Fecha"} ${shortDate(cs.closing)} · ${days(cs.daysLeft)}", ChipTone.Plain)
-            }
         // The toggle and what it opens sit together: closed, the panel spends no gap on it.
         Column {
+            // Past it, one next step and no daily goal: a screen that scolds is the one people stop
+            // opening (the ostrich effect). Where the month went is on Mês.
+            if (over) TextAction("Ver para onde foi ›", { onUse("para_onde_foi"); onMonth() }, color = l.text)
             TextAction("Como é calculado", {
                 formula = !formula
                 if (formula) onUse("calculo")
@@ -280,6 +247,35 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit) {
             Reveal(formula) { Formula(cs, v) }
         }
         Hint("hoje", if (month) Learn.HOJE_MES else if (cards) Learn.HOJE_CARTOES else Learn.HOJE)
+    }
+}
+
+/**
+ * The ruler's legend, as the site's: what was spent, with an ink square, and the tick's value
+ * (the pace, or the ceiling once over), with a small tick; apart when they fit, one under the other
+ * when they don't.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun RulerLegend(spent: String, tick: String?) {
+    val l = LocalLedger.current
+    val style = MaterialTheme.typography.bodySmall
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(Modifier.padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(10.dp).background(l.text, RoundedCornerShape(2.dp)))
+            Spacer(Modifier.width(6.dp))
+            Text(spent, color = l.muted, style = style)
+        }
+        if (tick != null)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(2.dp).height(14.dp).background(l.text, RoundedCornerShape(1.dp)))
+                Spacer(Modifier.width(6.dp))
+                Text(tick, color = l.muted, style = style)
+            }
     }
 }
 
@@ -304,7 +300,7 @@ private fun Formula(cs: CanSpend, v: TodayView) {
             color = l.muted,
         )
         Text(
-            "O ponto no arco é o previsto até ontem: o mês está ${money(kotlin.math.abs(cs.paceGap))} " +
+            "O traço na régua é o previsto até ontem: o mês está ${money(kotlin.math.abs(cs.paceGap))} " +
                 "${if (cs.paceGap >= 0) "abaixo" else "acima"} dele.",
             color = l.muted,
         )
@@ -318,53 +314,42 @@ private fun Formula(cs: CanSpend, v: TodayView) {
         color = l.muted,
     )
     Text(
-        "O ponto no arco é o ritmo de hoje: a fatura está ${money(kotlin.math.abs(cs.paceGap))} " +
+        "O traço na régua é o ritmo de hoje: a fatura está ${money(kotlin.math.abs(cs.paceGap))} " +
             "${if (cs.paceGap >= 0) "abaixo" else "acima"} dele.",
         color = l.muted,
     )
 }
 
+/** Writing off: today's row in the sheet, in the browser. */
 @Composable
-private fun LancarButton(url: String, modifier: Modifier = Modifier, onOpen: () -> Unit) {
+private fun SheetButton(url: String, onOpen: () -> Unit) {
     val context = LocalContext.current
-    LancarButton(modifier) {
+    LancarButton("Lançar na planilha") {
         onOpen()
         context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
     }
 }
 
+/**
+ * Launching by hand, as the site's ghost button after Para lançar: the screen's one filled button
+ * is the queue's Lançar. `open` says whether the form under it is open.
+ */
 @Composable
-private fun LancarButton(modifier: Modifier = Modifier, open: Boolean? = null, onClick: () -> Unit) {
-    val l = LocalLedger.current
-    Button(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().fillMaxHeight().heightIn(min = 48.dp)
-            .then(if (open != null) Modifier.semantics { stateDescription = if (open) "Aberto" else "Fechado" } else Modifier),
-        // The one filled button on the screen, as on the site: logging is the method's daily act.
-        colors = ButtonDefaults.buttonColors(containerColor = l.text, contentColor = l.bg),
-        shape = RoundedCornerShape(10.dp),
-        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-    ) {
-        androidx.compose.material3.Icon(
-            androidx.compose.ui.res.painterResource(dev.johnlaff.neko.R.drawable.ic_add),
-            contentDescription = null,
-            modifier = Modifier.size(ButtonDefaults.IconSize),
-        )
-        androidx.compose.foundation.layout.Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-        Text("Lançar", color = l.bg, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
-private fun SimulateButton(modifier: Modifier, onClick: () -> Unit) {
+private fun LancarButton(label: String = "Lançar à mão", open: Boolean? = null, onClick: () -> Unit) {
     val l = LocalLedger.current
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().fillMaxHeight().heightIn(min = 48.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .then(if (open != null) Modifier.semantics { stateDescription = if (open) "Aberto" else "Fechado" } else Modifier),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = l.text),
-        border = androidx.compose.foundation.BorderStroke(1.dp, l.border),
+        border = androidx.compose.foundation.BorderStroke(1.dp, l.borderInput),
         shape = RoundedCornerShape(10.dp),
-    ) { Text("Simular", style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
+        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+    ) {
+        Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+    }
 }
 
 @Composable
@@ -400,8 +385,9 @@ internal fun Alert(
 }
 
 /**
- * Mia's line on top of Hoje (the site's MiaLine): her mark, a small title in her amber and one
- * sentence. The row asks her (or opens Faturas without her); the cross beside it sets the line aside.
+ * Mia's line on top of Hoje (the site's MiaLine): her mark, a small title in her amber and her
+ * sentence, on one line. The row asks her (or opens Faturas without her); the cross beside it sets
+ * the line aside.
  * A row like the Avisos, never a second hero.
  */
 @Composable
@@ -414,7 +400,7 @@ internal fun MiaLine(nota: MiaNote, onOpen: () -> Unit, onGone: () -> Unit) {
             .background(l.surface, shape)
             .border(1.dp, l.border, shape)
             .clip(shape),
-        verticalAlignment = Alignment.Top,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             Modifier.weight(1f)
@@ -426,17 +412,28 @@ internal fun MiaLine(nota: MiaNote, onOpen: () -> Unit, onGone: () -> Unit) {
                 )
                 .semantics(mergeDescendants = true) {}
                 .padding(start = 14.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.Top,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            MiaMark(28.dp, Modifier.padding(top = 3.dp))
+            MiaMark(28.dp)
             Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(nota.titulo, color = l.mia, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                Text(Format.maskMoney(nota.texto), style = MaterialTheme.typography.bodyLarge)
-            }
+            // One line, as on the site: the whole note is a tap away, in Mia (TalkBack reads it whole).
+            val title = MaterialTheme.typography.labelMedium
+            Text(
+                androidx.compose.ui.text.buildAnnotatedString {
+                    withStyle(androidx.compose.ui.text.SpanStyle(color = l.mia, fontSize = title.fontSize, fontWeight = FontWeight.SemiBold)) {
+                        append(nota.titulo)
+                    }
+                    append("  ")
+                    append(Format.maskMoney(nota.texto))
+                },
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         Box(
-            Modifier.padding(top = 4.dp, end = 4.dp)
+            Modifier.padding(end = 4.dp)
                 .size(48.dp)
                 .clip(CircleShape)
                 .clickable(onClickLabel = "dispensar", role = Role.Button, onClick = onGone),

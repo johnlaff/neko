@@ -730,7 +730,7 @@ export const ManualLaunch = ({ cards, today }: { cards: readonly string[]; today
         }}
       >
         <IconPlus />
-        Lançar
+        Lançar à mão
       </button>
       {open && <EntryForm cards={cards} today={today} onClose={() => setOpen(false)} />}
     </>

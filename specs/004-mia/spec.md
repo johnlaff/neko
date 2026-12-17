@@ -138,7 +138,8 @@ compra negada e reembolso que não veio. Assinatura nova ou mais cara continua e
 
 ### A linha da Mia em Hoje (`shared/note.ts`, `worker/note.ts`)
 
-No topo de Hoje, uma linha com a marca da Mia, um título curto e uma frase: a cobrança repetida
+No topo de Hoje, uma linha só com a marca da Mia, um título curto e uma frase (cortada com reticências
+quando não cabe; a frase inteira está a um toque, e o leitor de tela lê tudo): a cobrança repetida
 mais nova primeiro, depois a assinatura fora do padrão, o estorno e, por fim, a rotina dela enquanto
 é novidade. Uma linha por vez. A frase é montada dos números das regras (`miaNote`), então não
 custa nada e nunca erra um valor.

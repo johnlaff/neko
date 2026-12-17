@@ -1022,49 +1022,7 @@ input.switch:checked::after {
 }
 
 /* Hoje: the allowance inside a half-circle of the cycle budget */
-.dial {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  margin: 4px auto -4px;
-  width: min(100%, 20rem);
-}
-.gauge {
-  width: 100%;
-  overflow: visible;
-}
-.gauge path {
-  fill: none;
-  stroke-linecap: round;
-}
-.gauge .track {
-  stroke: var(--surface-2);
-  stroke-width: 4;
-}
 /* A thin ink arc: the status color is spent only on the pace dot and the words under it */
-.gauge .fill {
-  stroke: var(--text);
-  stroke-width: 4;
-}
-.gauge .tick {
-  fill: var(--pos);
-  stroke: var(--surface);
-  stroke-width: 3;
-}
-.gauge .tick.over {
-  fill: var(--warn);
-}
-.gauge .tick.bad {
-  fill: var(--neg);
-}
-.dial-label {
-  position: absolute;
-  inset: auto 0 0;
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  font: inherit;
-}
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -1590,14 +1548,6 @@ button.text-link {
 }
 
 /* Motion: figures arrive once, quickly, and stay still after */
-.gauge .fill {
-  animation: draw 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-.gauge .tick {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: appear 300ms ease-out 480ms both;
-}
 .columns .bar {
   transform-origin: bottom;
   animation: grow 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -1605,11 +1555,6 @@ button.text-link {
 }
 .columns .bar.below {
   transform-origin: top;
-}
-@keyframes draw {
-  from {
-    stroke-dasharray: 0 100;
-  }
 }
 @keyframes appear {
   from {
@@ -1623,8 +1568,6 @@ button.text-link {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gauge .fill,
-  .gauge .tick,
   .columns .bar,
   .skeleton i {
     animation: none;
@@ -6005,4 +5948,110 @@ fieldset.chip-radios.person-when {
   color: var(--text);
   font-size: 0.9375rem;
   font-weight: 600;
+}
+
+/* Hoje's answer: the figure first, then the month on a ruler (length reads truer than an arc's
+   angle), its legend always there. Ink is what was spent, amber where it ran ahead of the pace,
+   coral past the ceiling. */
+.hero-figure {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin: 2px 0 0;
+}
+.hero-figure .big-money {
+  font-size: clamp(2.6rem, 11vw, 3.25rem);
+}
+.ruler {
+  position: relative;
+  height: 10px;
+  margin: 6px 0 0;
+  border-radius: 3px;
+  background: var(--surface-2);
+}
+.ruler > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.ruler-fill {
+  left: 0;
+  background: var(--text);
+  border-radius: 3px 0 0 3px;
+}
+.ruler-ahead {
+  background: var(--warn);
+}
+.ruler-over {
+  background: var(--neg);
+  border-radius: 0 3px 3px 0;
+}
+.ruler-pace,
+.ruler-cap {
+  width: 2px;
+  top: -5px !important;
+  bottom: -5px !important;
+  margin-left: -1px;
+  background: var(--text);
+  border-radius: 1px;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.ruler-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ruler-legend .sw {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border-radius: 2px;
+  background: var(--text);
+}
+.ruler-legend .sw.pace,
+.ruler-legend .sw.cap {
+  width: 2px;
+  height: 14px;
+  vertical-align: -3px;
+  border-radius: 1px;
+}
+.hero.today .behind {
+  text-align: left;
+}
+.quick.one {
+  grid-template-columns: 1fr;
+}
+.quick.one button.add {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border-input);
+}
+/* Mia's line on Hoje is one line: the whole note is a tap away, in Mia. */
+.mia-line-text {
+  display: -webkit-box;
+  max-width: 100%;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+}
+.mia-line-title {
+  margin-right: 6px;
+}
+button.mia-line-open {
+  min-width: 0;
+  overflow: hidden;
+}
+.mia-line {
+  overflow: hidden;
+}
+.mia-line-text .sr-only {
+  white-space: normal;
 }

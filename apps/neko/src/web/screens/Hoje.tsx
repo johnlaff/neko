@@ -18,7 +18,7 @@ import { Board } from "../Board.tsx";
 import { BrandMark } from "../BrandMark.tsx";
 import { RowAvatar } from "../CardAvatar.tsx";
 import { CategoryIcon } from "../CategoryIcon.tsx";
-import { BigMoney, Gauge, ItemName } from "../Figures.tsx";
+import { BigMoney, ItemName, Ruler } from "../Figures.tsx";
 import {
   capitalize,
   days,
@@ -311,7 +311,6 @@ export const Hoje = () => (
       const month = cs?.mode === "month";
       // With the month's ceiling, the dial is next month's bills on all his cards and this month's Pix.
       const cards = cs?.mode === "cards";
-      const inMonth = month || cards;
       // Behind the Diário, the line under the figure says by how much: the chip would repeat it.
       const behind = month && !over && (cs?.daysBehind ?? 0) > 0;
       const monthTitle = monthName(Number(p.today.slice(5, 7)));
@@ -334,88 +333,81 @@ export const Hoje = () => (
                           ? `Teto de ${monthTitle}`
                           : cs.card}
                     </h2>
-                    {/* Over the plan, the figure already says so in red: the chip would repeat it. */}
-                    {!over && cards && (cs.used ?? 0) >= 50 ? (
-                      <span className={`chip ${cs.used === 50 ? "plain" : "warn"}`}>
-                        {cs.used === 100
-                          ? "No teto"
-                          : cs.used === 75
-                            ? "75% do teto"
-                            : "Metade do teto"}
+                    {/* The ruler shows how full it is; the chip only says whether the pace holds.
+                    With the month's ceiling there is no even pace to hold: no chip. */}
+                    {!over && !cards && !behind && (
+                      <span className={`chip ${cs.paceGap >= 0 ? "ok" : "warn"}`}>
+                        {cs.paceGap >= 0 ? "No ritmo" : "Acima do ritmo"}
+                      </span>
+                    )}
+                  </div>
+                  {/* The answer first, read in a glance; the ruler under it, its legend always
+                  there. What still fits is never split by the days left: the diário is an average,
+                  and a day above it does not lower the next ones. */}
+                  <p className="hero-figure">
+                    <span className="caption">
+                      {over
+                        ? cards
+                          ? "Passou do teto"
+                          : month
+                            ? "Passou do previsto"
+                            : "Passou do plano"
+                        : "Ainda cabem"}
+                    </span>
+                    <BigMoney cents={over ? cs.overBy : cs.left} tone={over ? "neg" : "plain"} />
+                    <span className="caption">
+                      {over
+                        ? cards
+                          ? "em cartões e Pix"
+                          : month
+                            ? "neste mês"
+                            : "neste ciclo"
+                        : cards
+                          ? `de ${money(cs.budget)} de teto`
+                          : month
+                            ? `de ${money(cs.budget)} no mês`
+                            : `de ${money(cs.budget)} no ciclo`}
+                      {cs.daysLeft > 1 ? ` · faltam ${days(cs.daysLeft)}` : " · último dia"}
+                    </span>
+                  </p>
+                  <Ruler
+                    spent={cs.accumulated}
+                    budget={cs.budget}
+                    pace={cards ? undefined : cs.paceExpected}
+                  />
+                  <p className="ruler-legend">
+                    <span>
+                      <i className="sw spent" />
+                      Gasto {money(cs.accumulated)}
+                    </span>
+                    {over ? (
+                      <span>
+                        <i className="sw cap" />
+                        {cards || (!month && cs.budgetSource !== "diario") ? "Teto" : "Previsto"}{" "}
+                        {money(cs.budget)}
                       </span>
                     ) : (
-                      !over &&
-                      !behind && (
-                        <span className={`chip ${cs.paceGap >= 0 ? "ok" : "warn"}`}>
-                          {cards
-                            ? "Dentro do teto"
-                            : cs.paceGap >= 0
-                              ? "No ritmo"
-                              : "Acima do ritmo"}
+                      !cards && (
+                        <span>
+                          <i className="sw pace" />
+                          {month ? "Previsto até ontem" : "Ritmo de hoje"} {money(cs.paceExpected)}
                         </span>
                       )
                     )}
-                  </div>
-                  <div className="dial">
-                    <Gauge
-                      value={cs.accumulated}
-                      total={cs.budget}
-                      mark={cs.paceExpected}
-                      over={over || cs.paceGap < 0 || (cs.used ?? 0) >= 75}
-                      bad={over}
-                    />
-                    {/* What still fits, never split by the days left: the diário is an average,
-                    and a day above it does not lower the next ones. */}
-                    <p className="dial-label">
-                      <span className="caption">
-                        {over
-                          ? cards
-                            ? "Passou do teto"
-                            : month
-                              ? "Passou do previsto"
-                              : "Passou do plano"
-                          : "Ainda cabem"}
-                      </span>
-                      <BigMoney
-                        cents={over ? cs.overBy : cs.left}
-                        // Ink, as in the app: the line under it carries the colour when it matters.
-                        tone={over ? "neg" : "plain"}
-                      />
-                      <span className="caption">
-                        {over
-                          ? cards
-                            ? "em cartões e Pix"
-                            : inMonth
-                              ? "neste mês"
-                              : "neste ciclo"
-                          : cards
-                            ? `de ${money(cs.budget)} de teto`
-                            : month
-                              ? `de ${money(cs.budget)} no mês`
-                              : `de ${money(cs.budget)} no ciclo`}
-                      </span>
-                    </p>
-                  </div>
-                  {/* How far ahead of the Diário the month went, in days without spending. */}
+                  </p>
                   {behind && (
                     <p className="behind">
                       {money(-cs.paceGap)} acima do previsto até ontem. Uns {days(cs.daysBehind)}{" "}
-                      sem gastar e você volta ao previsto.
+                      sem gastar e você volta a ele.
                     </p>
                   )}
-                  {/* The two parts of the month's spending, so the figure is never a mystery. */}
-                  {cards && (
-                    <div className="chips">
-                      <span className="chip plain">Cartões {money(cs.bills ?? 0)}</span>
-                      <span className="chip plain">Pix {money(cs.pix ?? 0)}</span>
-                    </div>
-                  )}
-                  {cs.daysLeft > 1 && !cards && (
-                    <div className="chips">
-                      <span className="chip plain">
-                        {inMonth ? "Até" : "Fecha"} {shortDate(cs.closing)} · {days(cs.daysLeft)}
-                      </span>
-                    </div>
+                  {/* Past it, one next step and no daily goal: a screen that scolds is the one
+                  people stop opening (the ostrich effect). */}
+                  {over && (
+                    <Link to="/mes" className="text-link" onClick={() => used("para_onde_foi")}>
+                      Ver para onde foi{"\u00a0"}
+                      <span aria-hidden="true">›</span>
+                    </Link>
                   )}
                   <details
                     className="formula"
@@ -441,7 +433,7 @@ export const Hoje = () => (
                           Pix, como o banco mostra.
                         </p>
                         <p>
-                          O ponto no arco é o previsto até ontem: o mês está{" "}
+                          O traço na régua é o previsto até ontem: o mês está{" "}
                           {money(Math.abs(cs.paceGap))} {cs.paceGap >= 0 ? "abaixo" : "acima"} dele.
                         </p>
                       </>
@@ -455,7 +447,7 @@ export const Hoje = () => (
                           menos {money(cs.accumulated)} na fatura.
                         </p>
                         <p>
-                          O ponto no arco é o ritmo de hoje: a fatura está{" "}
+                          O traço na régua é o ritmo de hoje: a fatura está{" "}
                           {money(Math.abs(cs.paceGap))} {cs.paceGap >= 0 ? "abaixo" : "acima"} dele.
                         </p>
                       </>
@@ -472,44 +464,9 @@ export const Hoje = () => (
                   <p className="muted">{CARDS_COME_FROM}</p>
                 </section>
               ),
-              quick: (
-                <div className="quick">
-                  {writing ? (
-                    <ManualLaunch
-                      cards={cardsKnown.filter((c) => !c.closingEstimated).map((c) => c.name)}
-                      today={p.today}
-                    />
-                  ) : (
-                    todayUrl && (
-                      <a
-                        className="button"
-                        href={todayUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={() => used("lancar")}
-                        aria-keyshortcuts="L"
-                        title="Lançar na planilha (L)"
-                      >
-                        <IconPlus />
-                        Lançar
-                      </a>
-                    )
-                  )}
-                  <Link
-                    to="/simular"
-                    className="button ghost"
-                    onClick={() => used("simular")}
-                    aria-keyshortcuts="S"
-                    title="Simular (S)"
-                  >
-                    Simular
-                  </Link>
-                </div>
-              ),
               // What asks for a tap comes right after Lançar: the sheet's points (none when all is
               // well), then what the bank found, then on payday what to save (pay yourself first).
               // What to know follows.
-              conference: issues.length > 0 && <Conference issues={issues} sheet={sheet} />,
               queue: bank && (
                 <ParaLancar
                   bank={bank}
@@ -518,6 +475,34 @@ export const Hoje = () => (
                   counted={habit?.editedToday === true || habit?.checkedToday === true}
                 />
               ),
+              // One filled button per view, the queue's Lançar: launching by hand is the quiet way
+              // in, after the queue, and Simular lives on Mês, beside the balance it plays with.
+              quick: (writing || todayUrl) && (
+                <div className="quick one">
+                  {writing ? (
+                    <ManualLaunch
+                      cards={cardsKnown.filter((c) => !c.closingEstimated).map((c) => c.name)}
+                      today={p.today}
+                    />
+                  ) : (
+                    todayUrl && (
+                      <a
+                        className="button ghost"
+                        href={todayUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() => used("lancar")}
+                        aria-keyshortcuts="L"
+                        title="Lançar na planilha (L)"
+                      >
+                        <IconPlus />
+                        Lançar na planilha
+                      </a>
+                    )
+                  )}
+                </div>
+              ),
+              conference: issues.length > 0 && <Conference issues={issues} sheet={sheet} />,
               save: save && <SaveCard save={save} step={saveStep(save, p.reserve)} />,
               streak: showsStreak(habit) && <Streak habit={habit} />,
               previsto: <PrevistoReview previsto={previsto} writing={writing ?? false} />,
@@ -563,12 +548,12 @@ export const Hoje = () => (
             // the keyboard go down one column and then the next. Today's number and what to do now,
             // then what to know.
             two={[
-              ["nota", "dial", "quick", "conference", "queue", "save"],
+              ["nota", "dial", "queue", "quick", "conference", "save"],
               ["streak", "previsto", "insights", "next"],
             ]}
             three={[
-              ["nota", "dial", "quick"],
-              ["conference", "queue", "save", "streak"],
+              ["nota", "dial"],
+              ["queue", "quick", "conference", "save", "streak"],
               ["previsto", "insights", "next"],
             ]}
           />

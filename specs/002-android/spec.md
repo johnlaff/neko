@@ -32,13 +32,13 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
   dock, nos interruptores e ao puxar para atualizar.
 - Conquistas de um mês fechado viram uma imagem para compartilhar (1080×1350, com a marca e sem
   nenhum valor), no site (`web/Wins.tsx`) e no app (`share/WinCard.kt`).
-- Movimento igual ao do site (`styles.css`, "Motion"): o arco e as colunas desenham uma vez, o número
+- Movimento igual ao do site (`styles.css`, "Motion"): as colunas desenham uma vez, o número
   grande roda como odômetro, avisos aparecem, "Como é calculado" e o extrato abrem pela altura, a troca
   de aba desliza para o lado da aba, e o carregamento é um esqueleto com brilho. "Remover animações"
   do Android zera tudo.
 - Acessibilidade (WCAG 2.2 AA): títulos marcados como cabeçalho, figuras e linhas lidas como uma
   frase só pelo TalkBack, interruptores na linha inteira, "Salvo" anunciado, escolhas do simulador
-  como grupo de opções; com texto grande o número vai para baixo do arco; prints a 200% de texto;
+  como grupo de opções; a régua de Hoje fica fora do TalkBack, que lê a legenda; prints a 200% de texto;
   `ContrastTest` cobra 4,5:1 de todas as cores de texto nos dois temas.
 - Desempenho: toda tela guarda a última leitura (cifrada) e abre com ela na hora, inclusive sem
   rede; Faturas e Mês são lidos em segundo plano depois do primeiro Hoje; nada de disco, Keystore ou

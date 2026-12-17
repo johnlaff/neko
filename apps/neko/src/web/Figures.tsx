@@ -59,41 +59,41 @@ export const BigMoney = ({
   );
 };
 
-const clamp = (n: number) => Math.min(1, Math.max(0, n));
-
-/** Half-circle gauge: how much of the cycle budget is on the bill, with the pace tick on it. */
-export const Gauge = ({
-  value,
-  total,
-  mark,
-  over,
-  bad = false,
+/**
+ * What was spent against the plan, on one line: length reads truer than an arc's angle. Ink up to
+ * what was spent, amber where it ran ahead of the pace, coral past the ceiling; a tick marks the pace
+ * and, once over, the ceiling. The scale grows past the ceiling, so the overflow keeps its true
+ * size instead of stopping at 100%. `pace` only where the method has an even pace (Diário, the card
+ * cycle): with the month's ceiling, parcels and subscriptions sit on the bill from the first day.
+ * The legend under it says the same in words, so the ruler is hidden from screen readers.
+ */
+export const Ruler = ({
+  spent,
+  budget,
+  pace,
 }: {
-  value: number;
-  total: number;
-  mark: number;
-  over: boolean;
-  /** Past the plan, not just ahead of pace: the dot takes the figure's red. */
-  bad?: boolean;
+  spent: number;
+  budget: number;
+  pace?: number | undefined;
 }) => {
-  const share = total <= 0 ? 0 : clamp(value / total);
-  const at = total <= 0 ? 0 : clamp(mark / total);
-  const angle = Math.PI * (1 - at);
-  const x = 100 + 88 * Math.cos(angle);
-  const y = 100 - 88 * Math.sin(angle);
+  const scale = Math.max(budget, spent, 1);
+  const at = (n: number) => `${(Math.max(0, Math.min(n, scale)) / scale) * 100}%`;
+  const inside = Math.min(spent, budget);
+  const kept = pace === undefined ? inside : Math.min(inside, pace);
   return (
-    <svg className="gauge" viewBox="0 0 200 108" aria-hidden="true">
-      <path className="track" d="M 12 100 A 88 88 0 0 1 188 100" pathLength={100} />
-      {share > 0 && (
-        <path
-          className="fill"
-          d="M 12 100 A 88 88 0 0 1 188 100"
-          pathLength={100}
-          strokeDasharray={`${share * 100} 100`}
-        />
+    <div className="ruler" aria-hidden="true">
+      <span className="ruler-fill" style={{ width: at(kept) }} />
+      {pace !== undefined && inside > pace && (
+        <span className="ruler-ahead" style={{ left: at(pace), width: at(inside - pace) }} />
       )}
-      <circle className={`tick${bad ? " bad" : over ? " over" : ""}`} cx={x} cy={y} r={6} />
-    </svg>
+      {spent > budget && (
+        <span className="ruler-over" style={{ left: at(budget), width: at(spent - budget) }} />
+      )}
+      {pace !== undefined && spent <= budget && (
+        <span className="ruler-pace" style={{ left: at(pace) }} />
+      )}
+      {spent > budget && <span className="ruler-cap" style={{ left: at(budget) }} />}
+    </div>
   );
 };
 

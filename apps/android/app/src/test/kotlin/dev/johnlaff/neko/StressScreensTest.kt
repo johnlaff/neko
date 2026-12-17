@@ -78,7 +78,7 @@ class StressScreensTest {
     private fun path(name: String) = "screenshots/stress/$name.png"
 
     @Test fun hoje() = compose.shot(path("hoje"), night = true, Device.SmallLargeText, Tab.Hoje) {
-        HojeScreen(ScreenState(today), {}, {}, onSimular = {}, launcher = Fakes.launcher)
+        HojeScreen(ScreenState(today), {}, {}, launcher = Fakes.launcher)
     }
 
     // Para lançar with every action in view: a bill that went up, then someone else's card with
@@ -103,7 +103,7 @@ class StressScreensTest {
     }
 
     @Test fun hojeHugeText() = compose.shot(path("hoje-200"), night = false, Device.HugeText, Tab.Hoje) {
-        HojeScreen(ScreenState(today), {}, {}, onSimular = {})
+        HojeScreen(ScreenState(today), {}, {})
     }
 
     @Test fun ajustesHugeText() = compose.shot(path("ajustes-200"), night = true, Device.HugeText, Tab.Ajustes) {
@@ -147,12 +147,12 @@ class StressScreensTest {
     }
 
     @Test fun mes() = compose.shot(path("mes"), night = false, Device.SmallLargeText, Tab.Mes) {
-        MesScreen(ScreenState(months), Fakes.history) {}
+        MesScreen(ScreenState(months), Fakes.history, onSimular = {}) {}
     }
 
     // A wide window: the rail level with the title and the panels in two columns, as on the site.
     @Test fun hojeTablet() = compose.shot(path("hoje-tablet"), night = true, Device.Tablet, Tab.Hoje) {
-        HojeScreen(ScreenState(today), {}, {}, onSimular = {})
+        HojeScreen(ScreenState(today), {}, {})
     }
 
     @Test fun faturasTablet() = compose.shot(path("faturas-tablet"), night = true, Device.Tablet, Tab.Faturas) {
@@ -160,7 +160,7 @@ class StressScreensTest {
     }
 
     @Test fun mesTablet() = compose.shot(path("mes-tablet"), night = false, Device.Tablet, Tab.Mes) {
-        MesScreen(ScreenState(months), Fakes.history) {}
+        MesScreen(ScreenState(months), Fakes.history, onSimular = {}) {}
     }
 
     @Test fun ajustes() = compose.shot(path("ajustes"), night = false, Device.SmallLargeText, Tab.Ajustes) {
@@ -170,7 +170,7 @@ class StressScreensTest {
     // Hoje with Mia on: her mark and name beside the title.
     @Test fun hojeMia() = compose.shot(path("hoje-mia"), night = false, Device.SmallLargeText, Tab.Hoje) {
         androidx.compose.runtime.CompositionLocalProvider(dev.johnlaff.neko.ui.LocalMia provides Fakes.miaEntry) {
-            HojeScreen(ScreenState(today), {}, {}, onSimular = {})
+            HojeScreen(ScreenState(today), {}, {})
         }
     }
 
