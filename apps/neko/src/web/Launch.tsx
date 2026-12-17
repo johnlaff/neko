@@ -1248,9 +1248,12 @@ const Refresh = ({
       ? "Para atualizar os bancos na hora, entre no Meu Pluggy pelo app no celular: Atualizar e depois Entrar."
       : refresh.isError || refresh.data?.ok === false
         ? "Algum banco não respondeu ao Meu Pluggy. O que foi lido antes continua aqui; tente mais tarde."
-        : syncedAt
-          ? `Bancos lidos ${readAtLabel(syncedAt).replaceAll(" ", "\u00a0")}${stalled.length > 0 ? ` · ${stalledShort(stalled)}` : ""}`
-          : "Bancos ainda não lidos";
+        : // The read time is the oldest bank's: with a stalled one, that bank's own, so name it instead.
+          stalled.length > 0
+          ? stalledShort(stalled)
+          : syncedAt
+            ? `Bancos lidos ${readAtLabel(syncedAt).replaceAll(" ", "\u00a0")}`
+            : "Bancos ainda não lidos";
   return (
     <p className="q-sync">
       <span aria-live="polite">{text}</span>
@@ -1617,7 +1620,8 @@ export const ParaLancar = ({
         <p className="hint">{stalledText(stalled)}</p>
       )}
       <div className="q-tail">
-        <Refresh syncedAt={bank.syncedAt} stalled={stalled} />
+        {/* Said above in this panel, the stall leaves the foot to the read time it explains. */}
+        <Refresh syncedAt={bank.syncedAt} stalled={stallSaid ? stalled : []} />
         <History launched={writing ? (bank.launched ?? []) : []} ignored={bank.ignored ?? []} />
       </div>
     </section>

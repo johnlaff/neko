@@ -27,6 +27,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
@@ -37,6 +42,8 @@ import dev.johnlaff.neko.R
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+
+private val OPEN_KEYS = setOf(Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.DirectionCenter)
 
 /*
  * The day of a line, picked rather than typed: the site's native date field opens the phone's
@@ -136,7 +143,13 @@ internal fun DayField(
         trailingIcon = { Icon(painterResource(R.drawable.tab_hoje), contentDescription = null, tint = l.muted, modifier = Modifier.size(20.dp)) },
         interactionSource = taps,
         colors = colors,
-        modifier = modifier.semantics {
+        // A keyboard opens it too: Enter, Space or the D-pad's centre, as a button would.
+        modifier = modifier.onPreviewKeyEvent {
+            if (it.type == KeyEventType.KeyUp && it.key in OPEN_KEYS) {
+                picking = true
+                true
+            } else false
+        }.semantics {
             role = Role.Button
             onClick(label = "escolher o dia") {
                 picking = true

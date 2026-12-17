@@ -72,7 +72,7 @@ const SCREENS: Screen[] = [
     data: (d) => {
       d.cardsKnown[0].closingEstimated = false;
     },
-    reach: (page) => page.getByRole("button", { name: "Lançar", exact: true }).first().click(),
+    reach: (page) => page.getByRole("button", { name: "Lançar à mão", exact: true }).click(),
   },
   {
     // Someone else's card: the bill and her payback, or only the bill, and what each writes.

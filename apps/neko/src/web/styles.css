@@ -1161,14 +1161,16 @@ fieldset.columns {
 /* Mês's totals: the label over what it counts, the figure on the right */
 .figure-line.total-line {
   align-items: center;
-  flex-wrap: nowrap;
 }
-/* A longer caption wraps under its label; the figure keeps its place in the right-hand column. */
+/* A longer caption wraps under its label, so the figure keeps the right-hand column; with large
+   text, where both can't fit, the figure goes under the label, still on the right. */
 .figure-line.total-line > span {
+  flex: 1 1 10em;
   min-width: 0;
 }
 .figure-line.total-line > strong {
   flex: none;
+  margin-left: auto;
 }
 .figure-line.total-line > span > small {
   display: block;
@@ -6236,13 +6238,12 @@ fieldset.chip-radios.person-when {
   :is(
     button:not([class]),
     .button,
-    button.ghost,
+    button.ghost:not(.tip-ok),
     button.q-go,
     button.send,
     button.add,
     button.small,
-    button.chip-button,
-    input.switch
+    button.chip-button
   ):not(:focus-visible),
   .chip-radio:not(:has(> input:focus-visible)) {
     outline: 1px solid ButtonText;
@@ -6256,22 +6257,22 @@ fieldset.chip-radios.person-when {
     forced-color-adjust: none;
   }
   button.chip-button[aria-pressed="true"],
-  .chip-radio:has(> input:checked) {
+  .chip-radio:has(> input:checked),
+  .owner-parts .chip-radio:has(> input:checked) {
     background: Highlight;
     color: HighlightText;
-    border-color: Highlight;
   }
+  /* The track draws its own edge, kept while focused (the ring goes around it). */
   input.switch {
     background: Canvas;
-    border-color: CanvasText;
-    box-shadow: none;
+    box-shadow: inset 0 0 0 1px CanvasText;
   }
   input.switch::after {
     background: CanvasText;
   }
   input.switch:checked {
     background: Highlight;
-    border-color: Highlight;
+    box-shadow: none;
   }
   input.switch:checked::after {
     background: HighlightText;
@@ -6286,11 +6287,32 @@ fieldset.chip-radios.person-when {
     forced-color-adjust: none;
     background: ButtonText;
     color: ButtonFace;
-    border-color: ButtonText;
   }
   .quick.one.quiet button.add {
-    background: ButtonFace;
-    color: ButtonText;
+    forced-color-adjust: auto;
+  }
+  /* Off, a filled button reads as off in the system's own words: GrayText, no fill. */
+  :is(
+    button:not([class]),
+    .button:not(.ghost),
+    button.q-go:not(.ghost),
+    button.send:not(.ghost),
+    button.add:not(.ghost),
+    button.small:not(.ghost)
+  ):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]),
+  main.mia-page form.mia-form > button:disabled {
+    background: Canvas;
+    color: GrayText;
+    outline: 1px solid GrayText;
+    outline-offset: -1px;
+    opacity: 1;
+  }
+  /* The jump list's rows are plain buttons but no fill: rows, with the one in front chosen. */
+  .q-jump-list button:not([aria-current="true"]) {
+    forced-color-adjust: auto;
+  }
+  .q-jump-list button[aria-current="true"] :is(.num, .amount) {
+    color: HighlightText;
   }
   /* Where you are and what is picked: the tab, the item in front, the chosen segment. */
   .dock a[aria-current="page"],
@@ -6332,9 +6354,48 @@ fieldset.chip-radios.person-when {
   .bill-filters .chip-radio:has(> input:checked) > small {
     opacity: 1;
   }
-  /* What Lançar writes keeps its box: its fill is gone here. */
-  .q-impact {
+  /* What Lançar writes keeps its box: its fill is gone here. So do the floating bar, the sheets
+     and the undo bar, drawn as shadows or fills elsewhere, and the panel rules. */
+  .q-impact,
+  .dock,
+  dialog.sheet,
+  .toast {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
+  }
+  .panel > .divider {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  /* Small marks drawn as fills: the week's days, the split's key, the offline and alert dots. */
+  .week .edited .mark,
+  .week .checked .mark,
+  .week-legend .edited .mark,
+  .split-key > span::before,
+  .masthead .read-dot,
+  .alert-dot,
+  p.sim-bare::before,
+  .mia-chart-legend > span.bar::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .split-key > span.them::before {
+    forced-color-adjust: none;
+    background: repeating-linear-gradient(135deg, CanvasText 0 2px, Canvas 2px 4px);
+    box-shadow: inset 0 0 0 1px CanvasText;
+  }
+  .week .today .mark {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+  .mia-talk.v2 .mia-status.shine {
+    color: CanvasText;
+    background: none;
+  }
+  /* A focus ring on what keeps its own colours here is drawn in the system's, not the theme's. */
+  :root :focus-visible,
+  .chip-radio:has(> input:focus-visible),
+  fieldset.q-choice > label:has(> input:focus-visible) {
+    outline-color: CanvasText;
   }
 }

@@ -159,9 +159,9 @@ object Learn {
         val m = s.step.months
         return when {
             s.missing > 0 -> "Com isso, faltam ${upToReal(s.missing)} para ${stepGoal(s.step)}"
-            m == null -> "Com isso, a reserva passa de ${Format.roundMoney(s.step.amount)}"
-            m == 6 -> "Com isso, a reserva passa de 6 meses, o mínimo do método"
-            else -> "Com isso, a reserva passa de ${months(m)}"
+            m == null -> "Com isso, a reserva chega a ${Format.roundMoney(s.step.amount)}"
+            m == 6 -> "Com isso, a reserva cobre 6 meses, o mínimo do método"
+            else -> "Com isso, a reserva cobre ${months(m)}"
         }
     }
 

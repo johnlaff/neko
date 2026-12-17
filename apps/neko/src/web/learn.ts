@@ -177,9 +177,9 @@ export const stepsRule = (s: ReserveSteps) => {
 /** Hoje's payday card: what saving it all does to the reserve. */
 export const saveStepText = (s: SavingStep) => {
   if (s.missing > 0) return `Com isso, faltam ${upToReal(s.missing)} para ${stepGoal(s.step)}`;
-  if (s.step.months === null) return `Com isso, a reserva passa de ${roundMoney(s.step.amount)}`;
-  if (s.step.months === 6) return "Com isso, a reserva passa de 6 meses, o mínimo do método";
-  return `Com isso, a reserva passa de ${months(s.step.months)}`;
+  if (s.step.months === null) return `Com isso, a reserva chega a ${roundMoney(s.step.amount)}`;
+  if (s.step.months === 6) return "Com isso, a reserva cobre 6 meses, o mínimo do método";
+  return `Com isso, a reserva cobre ${months(s.step.months)}`;
 };
 
 export const costLabel = (months: number) =>

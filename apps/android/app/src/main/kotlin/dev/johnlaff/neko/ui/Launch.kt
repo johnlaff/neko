@@ -1143,9 +1143,9 @@ private fun Refresh(syncedAt: String?, stalled: List<StalledBank>, launcher: Lau
                 openFailed -> "O Meu Pluggy não abriu. Tente mais tarde."
                 needsSignIn -> "Para atualizar os bancos na hora, entre no Meu Pluggy."
                 answer == Banks.Failed -> "Algum banco não respondeu ao Meu Pluggy. O que foi lido antes continua aqui; tente mais tarde."
-                // A stalled bank is named here too, so the line never reads as every bank read today.
-                syncedAt != null -> "Bancos lidos ${readAtText(syncedAt).replace(' ', '\u00a0')}" +
-                    if (stalled.isNotEmpty()) " · ${Format.stalledShort(stalled)}" else ""
+                // The read time is the oldest bank's: with a stalled one, that bank's own, so name it instead (web).
+                stalled.isNotEmpty() -> Format.stalledShort(stalled)
+                syncedAt != null -> "Bancos lidos ${readAtText(syncedAt).replace(' ', '\u00a0')}"
                 else -> "Bancos ainda não lidos"
             },
             Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, color = l.faint, style = MaterialTheme.typography.bodySmall,
@@ -1458,7 +1458,8 @@ fun ParaLancar(
                 Text(Format.stalledText(v.stalled), color = l.muted, style = MaterialTheme.typography.bodyMedium)
             Column {
                 Box(Modifier.bleed(16.dp).height(1.dp).background(l.border))
-                Refresh(v.bankSyncedAt, v.stalled, launcher)
+                // Said above in this panel, the stall leaves the foot to the read time it explains (web).
+                Refresh(v.bankSyncedAt, if (v.canSpend != null) v.stalled else emptyList(), launcher)
                 if (launcher != null) History(if (v.writing) v.launched else emptyList(), v.ignored, launcher) { onToast(it); onLaunched(NOTICE) }
             }
         }

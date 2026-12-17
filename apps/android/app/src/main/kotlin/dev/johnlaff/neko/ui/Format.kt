@@ -86,9 +86,9 @@ object Format {
     }
 
     /**
-     * The same banks, short, after "Bancos lidos …" at the foot of Para lançar, in the panel's words:
-     * "Banco Azul sem atualizar desde 28 set", "Inter e Itaú sem atualizar". Word for word with the
-     * site (web/format.ts stalledShort).
+     * The same banks, short, at the foot of Para lançar in place of "Bancos lidos …" (whose time is
+     * the oldest bank's, so the stalled one's), in the panel's words: "Banco Azul sem atualizar desde
+     * 28 set", "Inter e Itaú sem atualizar". Word for word with the site (web/format.ts stalledShort).
      */
     fun stalledShort(stalled: List<StalledBank>): String = when (stalled.size) {
         0 -> ""
