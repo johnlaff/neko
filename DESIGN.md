@@ -52,12 +52,23 @@ typography:
     fontSize: 22px
     fontWeight: 400
     lineHeight: 1.2
+  name:
+    fontFamily: Faustina
+    fontSize: 24px
+    fontWeight: 400
+    lineHeight: 1.2
   money-int:
     fontFamily: Geist
     fontSize: 52px
     fontWeight: 500
     lineHeight: 1
     letterSpacing: -0.04em
+    fontFeature: '"tnum" 1'
+  money-medium:
+    fontFamily: Geist
+    fontSize: 24px
+    fontWeight: 500
+    lineHeight: 1.1
     fontFeature: '"tnum" 1'
   money-small:
     fontFamily: Geist
@@ -257,12 +268,17 @@ Faustina (serif) only for the screen title, for answers (the sentence that answe
 panel's question: Simular's, Mia's verdict, Para lançar's "Faltam R$ … na planilha") and for the
 name of the one thing a sheet or a review card is about. Geist for everything that is scanned: one
 serif title per screen, so the month switcher in Mês is a Geist `heading`. Sizes come from the ramp above: `body` 15 for reading, `body-small` 14 for rows
-and actions, `secondary` 13, `label` 12 at the smallest (never 11). Tabular figures everywhere, so
-amounts line up and never jiggle; the serif keeps proportional figures inside sentences.
+and actions, `secondary` 13, `label` 12 at the smallest (never 11). Above the ramp only what stands
+alone: the `name` 24 of what a sheet or review card is about, `money-medium` 24 for an amount being
+typed or kept and for cents beside the large figure, the large figure itself (`money-int`, smaller
+on a secondary panel), the login name 48 and Mia's opening answer line 19 (a long answer read in
+the serif). Tabular figures everywhere, so amounts line up and never jiggle; the serif keeps
+proportional figures inside sentences.
 
 Money (`BigMoney`) is a small `R$`, a large integer and small cents. Cents show on every value that
 decides something (what fits, what was spent, what to launch); axes, summaries, goals ("Faltam
-R$ 1.746") and Simular, which is an estimate, round to whole reais, but never lose the sign. The large figure is capped
+R$ 1.746") and Simular, which is an estimate, round to whole reais, but never lose the sign: a
+minus, or a word beside the figure that says it ("Saldo desceu", "Faltam"), never both. The large figure is capped
 by the screen width so large system text cannot push it off the edge; every screen is checked at
 200% text.
 
@@ -286,7 +302,7 @@ a card.
 Panels round 12, buttons round 10, pills only for chips, the dock and segmented choices. Inner boxes
 inside a panel, icon buttons and focus rings round 8; bars, ticks and swatches round 1 to 4. A
 sheet rounds its top corners 20 (its free edge on a desk), the web dock 16, and Mia's question
-bubble 18 with a 4 px corner toward you. One filled button per block of decisions (usually
+bubble and her field on a desk 18 (the bubble with a 4 px corner toward you). One filled button per block of decisions (usually
 "Lançar"); the rest are outlined or text actions, underlined like links ("Entendi" too).
 
 ## Motion & Micro-interaction
@@ -309,7 +325,8 @@ Web: `--t-*` and `--ease-*` in `styles.css`; Android: `Motion.kt`.
 Plain Brazilian Portuguese, short, no AI voice. Nothing starts with a lowercase letter. Neko never
 speaks in the first person and never quotes the method's catchphrases; Mia speaks as herself. No
 "Toque" on the web: you choose an action ("escolhe Lançar"), words that fit both platforms. No
-English where Portuguese has the word ("chave de acesso", not passkey). A month alone, as a label or
+English where Portuguese has the word ("chave de acesso", not passkey). A caption that continues the
+figure's sentence ("Ainda cabem R$ 2.212,80 de R$ 3.800,00 de teto") keeps its lowercase start. A month alone, as a label or
 an axis, starts with a capital ("Nov"); inside a sentence it stays lowercase ("em 5 nov"). A source's
 time reads the same everywhere: "Planilha lida 5 out, 08:00", "Bancos lidos …". A hint names a place
 or a shape, never only a colour. Numbers, charts and chips before sentences; never a wall of text.
@@ -328,8 +345,9 @@ estimated date.
   the bank's purchases don't add up to a bill, or a bank has not been read for days, no button is
   filled: the total to check sits outlined beside Outro valor.
 - **Chips and choices:** a chip that picks (filters, Simular's premise) is filled in ink when
-  chosen; a segmented choice inside a decision (what to launch) raises the chosen part on
-  `surface-2`, so it never reads as a second filled button.
+  chosen; a segmented choice inside a decision (what to launch) raises the chosen part a
+  step above its outlined track (`surface-2` in light, a lighter grey in dark) with an ink edge,
+  so it never reads as a second filled button.
 - **Sheet:** one per task, enters from its edge, leaves quicker, keeps its content while leaving.
 - **Mia's line (Hoje):** her mark, "Mia ·" and her title in ink, at most three lines.
 
@@ -343,12 +361,12 @@ The 14 rules (December 2026). A change that breaks one updates this file in the 
 3. **Type.** Faustina only for the screen title, the answers and the name a sheet is about; Geist
    for the rest, from the ramp (12 px at the smallest); tabular figures.
 4. **Money.** Small `R$` and cents. Cents on values that decide something; axes and summaries may
-   round but never lose the sign.
+   round but never lose the sign (a minus, or a word beside it such as "desceu").
 5. **Colour informs.** Jade is good, amber is attention, coral is negative; links, selection, focus
    and the current place are ink. Nothing essential depends on colour or motion alone.
 6. **One question per screen.** The answer and the start of the most used action fit in the first
    screen, in the order of real use. First-time hints close with "Entendi"; never a card in a card.
-7. **Words.** No lowercase start, plain pt-BR, no first person, no method catchphrases, no "Toque"
+7. **Words.** No lowercase start (a caption continuing the figure excepted), plain pt-BR, no first person, no method catchphrases, no "Toque"
    on the web. Past the ceiling: the size and one step, never blame.
 8. **Brand.** Mark E2.7, the balance line that becomes a cat; Mia is the same mark with amber eyes,
    always with her name. No mascots; the icon stays inside the safe zone.

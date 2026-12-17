@@ -1137,11 +1137,14 @@ const Saldo = ({
   bank,
   writing,
   stalled,
+  stallSaid,
 }: {
   bank: BankView;
   writing: boolean;
-  /** Banks Meu Pluggy stopped reading: said before the gap's button, which then is no default. */
+  /** Banks Meu Pluggy stopped reading: the gap's button then is no default. */
   stalled: NonNullable<BankView["stalled"]>;
+  /** Hoje's figure already says which bank stopped: said once, not again here. */
+  stallSaid: boolean;
 }) => {
   const s = saldoView(bank.saldo);
   const [fixing, setFixing] = useState(false);
@@ -1179,7 +1182,7 @@ const Saldo = ({
       {s.stale.length > 0 && (
         <p className="hint">Sem atualizar hoje: {s.stale.join(", ")}. O saldo pode estar velho.</p>
       )}
-      {stalled.length > 0 && <p className="hint">{stalledText(stalled)}</p>}
+      {stalled.length > 0 && !stallSaid && <p className="hint">{stalledText(stalled)}</p>}
       {s.draft?.type === "new" &&
         (fixing ? (
           <EntryForm draft={s.draft} today={s.date} onClose={() => setFixing(false)} />
@@ -1286,12 +1289,15 @@ export const ParaLancar = ({
   writing,
   today,
   counted,
+  stallSaid = false,
 }: {
   bank: BankView;
   writing: boolean;
   today: LocalDate;
   /** Today already counts in the streak: the sheet changed or this was already checked. */
   counted: boolean;
+  /** Hoje's figure already says which bank stopped being read: the queue does not repeat it. */
+  stallSaid?: boolean;
 }) => {
   const queue = bank.queue;
   useCheckDay(allLaunched(queue, bank.saldo) && !counted, bank);
@@ -1575,13 +1581,14 @@ export const ParaLancar = ({
           />
         </ul>
       ) : (
-        <Saldo bank={bank} writing={writing} stalled={stalled} />
+        <Saldo bank={bank} writing={writing} stalled={stalled} stallSaid={stallSaid} />
       )}
       {!writing && items.length > 0 && (
         <p className="hint">Para lançar daqui, ligue Lançar pelo Neko em Ajustes.</p>
       )}
-      {/* A quiet queue is not news when a bank stopped being read: Atualizar sits right below. */}
-      {stalled.length > 0 && (item || !saldoView(bank.saldo)) && (
+      {/* A quiet queue is not news when a bank stopped being read: Atualizar sits right below.
+      Said once per screen: when Hoje's figure says it, not here again. */}
+      {stalled.length > 0 && !stallSaid && (item || !saldoView(bank.saldo)) && (
         <p className="hint">{stalledText(stalled)}</p>
       )}
       <div className="q-tail">

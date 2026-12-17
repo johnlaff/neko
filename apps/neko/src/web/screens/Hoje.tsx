@@ -415,6 +415,14 @@ export const Hoje = () => (
                         ? `${cards ? "Teto" : month ? "Previsto do mês" : "Plano do ciclo"} ${money(cs.budget)}`
                         : `${month ? "Previsto até ontem" : "Ritmo de hoje"} ${money(cs.paceExpected)}`}
                     </span>
+                    {/* The amber stretch has its own words: never only a colour.
+                    Last, as on the ruler: ink, the tick, then the amber past it. */}
+                    {!over && !cards && cs.paceGap < 0 && (
+                      <span>
+                        <i className="sw ahead" />
+                        Acima {money(-cs.paceGap)}
+                      </span>
+                    )}
                   </p>
                   {/* What the month's ceiling adds up, so the figure is never a mystery. */}
                   {cards && (
@@ -502,6 +510,7 @@ export const Hoje = () => (
                   writing={writing ?? false}
                   today={p.today}
                   counted={habit?.editedToday === true || habit?.checkedToday === true}
+                  stallSaid={cs !== null}
                 />
               ),
               // One filled button per view: with items waiting, it is the queue's Lançar and

@@ -199,12 +199,13 @@ com valores diferentes, valor negativo.
      à noite). Um débito automático de conta (luz, seguro) faz o mesmo e às vezes só sai no dia
      útil seguinte: quando débitos pendentes da última semana somam a diferença inteira, o saldo
      ainda os tem, e eles contam como saídos (bate com o banco, sem botão).
-   - Banco parado: um banco que o Meu Pluggy não lê há 2 dias ou mais aparece embaixo de Para
-     lançar ("Sem atualizar: Inter desde 12 nov"), porque a fila calma pode estar só sem notícia
-     dele (`stalledBanks`). O mesmo aviso aparece em âmbar embaixo do número de Hoje, porque "Ainda
-     cabem" conta o que os bancos mostram. Com a fila vazia, o aviso fica no Saldo, antes de "Lançar a
-     diferença", que então vem contornado e não cheio: a diferença pode ser só o banco atrasado. Sem aviso no celular: quando ele volta, o que chegar entra na fila e o
-     aviso da noite já conta.
+   - Banco parado: um banco que o Meu Pluggy não lê há 2 dias ou mais é dito uma vez na tela
+     ("Sem atualizar: Inter desde 12 nov", `stalledBanks`): em âmbar embaixo do número de Hoje,
+     porque "Ainda cabem" conta o que os bancos mostram e a fila calma pode estar só sem notícia
+     dele. Só sem esse número (nenhum cartão na planilha) o aviso desce para Para lançar, ou para o
+     Saldo com a fila vazia. Com banco parado, "Lançar a diferença" vem contornado e não cheio: a
+     diferença pode ser só o banco atrasado. Sem aviso no celular: quando ele volta, o que chegar
+     entra na fila e o aviso da noite já conta.
    - Dia conferido: com Hoje aberto e Para lançar dizendo "Tudo lançado" (fila vazia e Saldo
      batendo, ou só esperando o banco), o dia conta na sequência mesmo sem a planilha mudar
      (`POST /api/habit/check`, que confere a fila de novo; guarda o dia em `setting`

@@ -192,6 +192,8 @@ export const Banks = ({ sheetCards }: { sheetCards: readonly string[] }) => {
                 });
               }}
             >
+              {/* What the two fields are for, before them: one more bank for Neko to read. */}
+              <p className="bank-add-title">Ligar outro banco</p>
               {/* Labels stay visible above the fields, so they are still named once filled. */}
               <label>
                 <span>Banco</span>

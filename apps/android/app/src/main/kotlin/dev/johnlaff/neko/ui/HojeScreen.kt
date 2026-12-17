@@ -256,6 +256,8 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
             Ruler(cs.accumulated, cs.budget, if (cards) null else cs.paceExpected)
             RulerLegend(
                 "Gasto ${money(cs.accumulated)}",
+                // The amber stretch has its own words: never only a colour (as on the site).
+                if (!over && !cards && cs.paceGap < 0) "Acima ${money(-cs.paceGap)}" else null,
                 if (over || cards) "${if (cards) "Teto" else if (month) "Previsto do mês" else "Plano do ciclo"} ${money(cs.budget)}"
                 else "${if (month) "Previsto até ontem" else "Ritmo de hoje"} ${money(cs.paceExpected)}",
             )
@@ -287,7 +289,7 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun RulerLegend(spent: String, tick: String) {
+private fun RulerLegend(spent: String, ahead: String?, tick: String) {
     val l = LocalLedger.current
     val style = MaterialTheme.typography.bodySmall
     // In sp, so the marks grow with the text, as the site's em.
@@ -308,6 +310,13 @@ private fun RulerLegend(spent: String, tick: String) {
             Spacer(Modifier.width(6.dp))
             Text(tick, color = l.muted, style = style)
         }
+        // Last, as on the ruler: ink, the tick, then the amber past it.
+        if (ahead != null)
+            Row(Modifier.padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(square).background(l.warn, RoundedCornerShape(2.dp)))
+                Spacer(Modifier.width(6.dp))
+                Text(ahead, color = l.muted, style = style)
+            }
     }
 }
 

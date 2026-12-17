@@ -24,6 +24,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -601,6 +602,8 @@ private fun Banks(b: BanksView, sheetCards: List<String>, list: BanksList) {
             var label by rememberSaveable { mutableStateOf("") }
             var itemId by rememberSaveable { mutableStateOf("") }
             val valid = label.isNotBlank() && UUID.matches(itemId.trim())
+            // What the two fields are for, before them: one more bank for Neko to read (as on the site).
+            Text("Ligar outro banco", fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     label, { label = it.take(40) },

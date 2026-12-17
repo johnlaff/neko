@@ -20,7 +20,6 @@ import androidx.compose.foundation.focusable
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -1089,8 +1088,9 @@ private fun Saldo(s: SaldoView, v: TodayView, launcher: Launcher?, onLaunched: (
             Text(Format.waitingText(s.waiting), color = l.muted, style = MaterialTheme.typography.bodyMedium)
         if (s.stale.isNotEmpty())
             Text("Sem atualizar hoje: ${s.stale.joinToString(", ")}. O saldo pode estar velho.", color = l.muted, style = MaterialTheme.typography.bodyMedium)
-        // Banks Meu Pluggy stopped reading, said before the gap's button, as on the site.
-        if (v.stalled.isNotEmpty())
+        // Banks Meu Pluggy stopped reading, said before the gap's button, as on the site; once per
+        // screen: when Hoje's figure says it (there is a figure), not here again.
+        if (v.stalled.isNotEmpty() && v.canSpend == null)
             Text(Format.stalledText(v.stalled), color = l.muted, style = MaterialTheme.typography.bodyMedium)
         val draft = s.draft
         if (draft != null && launcher != null && v.writing) {
@@ -1440,8 +1440,9 @@ fun ParaLancar(
             if (!v.writing && left.isNotEmpty())
                 Text("Para lançar daqui, ligue Lançar pelo Neko em Ajustes.", color = l.muted, style = MaterialTheme.typography.bodyMedium)
             // A quiet queue is not news when a bank stopped being read: Atualizar sits right below.
-            // Over the Saldo the note sits in it, before its button.
-            if (v.stalled.isNotEmpty() && (item != null || saldo == null))
+            // Over the Saldo the note sits in it, before its button. Said once per screen: with Hoje's
+            // figure there, it says it.
+            if (v.stalled.isNotEmpty() && v.canSpend == null && (item != null || saldo == null))
                 Text(Format.stalledText(v.stalled), color = l.muted, style = MaterialTheme.typography.bodyMedium)
             Column {
                 Box(Modifier.bleed(16.dp).height(1.dp).background(l.border))
@@ -1483,8 +1484,11 @@ private fun androidx.compose.foundation.layout.ColumnScope.Launched(
                         // Under the day, so a long name keeps the row's width at any text size (web).
                         if (i.changed) Text("Mudou na planilha · desfaça lá", color = l.faint, style = MaterialTheme.typography.labelSmall)
                     }
-                    if (!i.changed) androidx.compose.material3.TextButton(
-                        onClick = {
+                    // Ink and underlined, as every text action (the site's text-link); its word on the
+                    // panel's right edge, as Ignorar and Atualizar above it.
+                    if (!i.changed) TextAction(
+                        if (busy == i.entryId) "Desfazendo…" else "Desfazer",
+                        {
                             if (busy == null) {
                                 busy = i.entryId
                                 error = null
@@ -1496,11 +1500,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.Launched(
                                 }
                             }
                         },
+                        color = l.text,
                         enabled = busy == null,
-                        // Its word on the panel's right edge, as Ignorar and Atualizar above it.
-                        contentPadding = PaddingValues(horizontal = 0.dp),
                         modifier = Modifier.semantics { contentDescription = "Desfazer $title" },
-                    ) { Text(if (busy == i.entryId) "Desfazendo…" else "Desfazer", color = l.muted, style = MaterialTheme.typography.labelLarge) }
+                    )
                 }
             }
             error?.let { Failed(it) }
@@ -1528,8 +1531,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.Ignored(items: List<I
                 val title = Format.bankText(i.title)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("${lead(i.date)} $title", Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodySmall)
-                    androidx.compose.material3.TextButton(
-                        onClick = {
+                    TextAction(
+                        "Trazer de volta",
+                        {
                             if (!busy) {
                                 busy = true
                                 error = null
@@ -1539,10 +1543,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.Ignored(items: List<I
                                 }
                             }
                         },
+                        color = l.text,
                         enabled = !busy,
-                        contentPadding = PaddingValues(horizontal = 0.dp),
                         modifier = Modifier.semantics { contentDescription = "Trazer de volta $title" },
-                    ) { Text("Trazer de volta", color = l.muted, style = MaterialTheme.typography.labelLarge) }
+                    )
                 }
             }
             // As on the site: a failed return says why, under the list.

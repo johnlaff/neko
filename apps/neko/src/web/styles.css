@@ -65,7 +65,7 @@
     --neg: #b0412b;
     --skeleton: #e9e6e0;
     --pill-active: color-mix(in oklch, var(--text) 9%, transparent);
-    --seg-on: var(--surface);
+    --seg-on: var(--surface-2);
     --seg-edge: color-mix(in srgb, var(--text) 60%, var(--surface));
     --series-1: #2e8b57;
     --series-2: #4a63c9;
@@ -2654,6 +2654,11 @@ a.icon.mia-head {
 .banks .setting.nested .label {
   font-weight: 400;
 }
+form.setting.bank-add > p.bank-add-title {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 500;
+}
 form.setting.bank-add > p.hint {
   flex-basis: 100%;
   margin: 0;
@@ -2763,8 +2768,9 @@ main.mia-page p.mia-routine {
   gap: 8px;
   padding-top: 12vh;
 }
+/* Geist, as every heading under the serif screen title (DESIGN rule 3). */
 main.mia-page .mia-empty > h2 {
-  font: 400 1.5rem / 1.2 var(--serif);
+  font: 500 1.125rem / 1.3 var(--sans);
 }
 main.mia-page .mia-empty > p {
   margin: 0 0 12px;
@@ -5918,7 +5924,7 @@ fieldset.chip-radios.person-when {
   font-weight: 600;
 }
 .parcel-sum .parcel-pick-top > b {
-  font-size: 1.0625rem;
+  font-size: 1rem;
 }
 .parcels-list .plan-group + .plan-group {
   margin-top: 10px;
@@ -6079,6 +6085,9 @@ fieldset.chip-radios.person-when {
   vertical-align: -0.08em;
   border-radius: 2px;
   background: var(--text);
+}
+.ruler-legend .sw.ahead {
+  background: var(--warn);
 }
 .ruler-legend .sw.tick {
   width: 2px;
