@@ -41,7 +41,9 @@ números, e nada do que se faz ali fica salvo.
   pode vir vazio (`{}`): sem ritmo vale o padrão, sem "e se" fica a planilha sob o ritmo.
 - **Tela:** a frase de cima diz só a mudança, o gráfico e os números trocam de ritmo com movimento
   (`useMorph.ts` no site), remover uma linha pode ser desfeito, e "Como é calculado" explica em frases
-  curtas. Atalhos C, E e S no site.
+  curtas. Atalhos C, E e S no site. O gráfico e a tabela "Mês a mês" chamam a linha de base de
+  "Sem simular" (a planilha como está, sem ritmo e sem mudanças), para "planilha" só nomear o ritmo;
+  a marca tracejada diz o ritmo escolhido ("Com o teto →", "Com a média →").
 - **Posso comprar?** (004) lê o mesmo cenário com e sem a compra.
 
 ## Fora do escopo
