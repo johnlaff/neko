@@ -228,7 +228,7 @@ export const OwnerForm = ({
           <p>
             {later
               ? `A parte de ${person} entra na planilha quando o Pix cair, em Para lançar.`
-              : `A parte de ${person} aparece em Para lançar como Entrada ${due && !monthly && !plan ? `em ${shortDate(due)}, quando a fatura vence` : "em cada fatura que ainda vai vencer"}, e só vai para a planilha quando você tocar em Lançar.`}
+              : `A parte de ${person} aparece em Para lançar como Entrada ${due && !monthly && !plan ? `em ${shortDate(due)}, quando a fatura vence` : "em cada fatura que ainda vai vencer"}, e só vai para a planilha quando você escolher Lançar.`}
           </p>
         </details>
       )}

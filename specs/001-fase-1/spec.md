@@ -45,7 +45,8 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
 - Mês mostra o termômetro do método como calendário: cada dia com a faixa do saldo num traço sob
   o número. Uma marca por dia, como no seletor de data do Material: o dia que o topo lê fica
   cheio (quando é hoje, o topo diz "Hoje"), só hoje tem anel quando outro dia está aberto, e os
-  dias à frente são previsão, com o traço tracejado no tom cheio (a legenda diz "Previsão").
+  dias à frente são previsão, com o traço tracejado no tom cheio (a legenda diz "Previsão da
+  planilha", o mesmo nome dos meses à frente no gráfico do ano).
   Nenhuma marca é esmaecida: todas ficam em 3:1 ou mais (WCAG 1.4.11), e em cores forçadas o
   traço, o anel e o dia lido voltam nas cores do sistema.
 - Movimento só como resposta: nada conta, cresce ou entra em cascata ao abrir uma tela (nem a

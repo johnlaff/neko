@@ -172,7 +172,12 @@ const Form = ({
           <label className="setting">
             <span className="label">
               Cartão principal
-              <span className="sub">O que aparece em Hoje</span>
+              {/* With the Diário previsto on, Hoje shows the month: the card only counts once it is off. */}
+              <span className="sub">
+                {previsto === null
+                  ? "O que aparece em Hoje"
+                  : "Vale com o Diário previsto desligado"}
+              </span>
             </span>
             <select
               value={v.usualCard}
@@ -402,7 +407,7 @@ const Writing = ({
               {save.isError
                 ? "Não salvou. Tente de novo"
                 : on
-                  ? "Grava só quando você toca em Lançar"
+                  ? "Grava só quando você escolhe Lançar"
                   : "Desligado, o Neko só mostra e não grava"}
             </span>
           </span>

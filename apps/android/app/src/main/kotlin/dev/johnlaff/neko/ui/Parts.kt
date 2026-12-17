@@ -142,7 +142,12 @@ fun Chip(text: String, tone: ChipTone, wrap: Boolean = false, onTint: Boolean = 
  * and only a new value (a launch, an undo, fresh data) rolls each digit to it, in 250 ms.
  */
 @Composable
-fun BigMoney(cents: Long, color: Color = LocalLedger.current.text) {
+fun BigMoney(
+    cents: Long,
+    color: Color = LocalLedger.current.text,
+    /** On a secondary panel (Assinaturas, Parcelas in Faturas): smaller than the screen's answer (site .sub-figure). */
+    secondary: Boolean = false,
+) {
     val text = Format.money(cents)
     // Hidden, the dots take the integer's place, so the figure keeps its size, as on the site.
     val m = Regex("""^(−?)R\$[\s\u00A0]([\d.]+|•+)(,\d{2})?$""").find(text)
@@ -154,7 +159,7 @@ fun BigMoney(cents: Long, color: Color = LocalLedger.current.text) {
     }
     // Currency and cents stay muted whatever the tone, as on the site: only the integer takes it.
     val small = base.copy(fontSize = 20.sp, color = LocalLedger.current.muted)
-    val big = base.copy(fontSize = 48.sp, fontWeight = FontWeight.Medium)
+    val big = base.copy(fontSize = if (secondary) 40.sp else 48.sp, fontWeight = FontWeight.Medium)
     val int = m.groupValues[2]
     Row(describe) {
         Text("${m.groupValues[1]}R$ ", style = small, modifier = Modifier.alignByBaseline())

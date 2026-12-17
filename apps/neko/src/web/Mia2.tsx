@@ -1242,8 +1242,8 @@ export const Mia2Screen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined })
                     <div className="mia-wait">
                       <p className="mia-status" aria-live="polite">
                         {t.end === "rede"
-                          ? "A Mia não respondeu. Confira a internet e tente de novo."
-                          : "A Mia não conseguiu terminar esta resposta. Tente de novo."}
+                          ? "A Mia não respondeu. Confira a internet."
+                          : "A Mia não conseguiu terminar esta resposta."}
                       </p>
                       {newest && !resting && (
                         <button

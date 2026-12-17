@@ -4,7 +4,7 @@
       "hoje": "A régua enche com a fatura aberta. O traço é o ritmo de hoje.",
       "hojeMes": "A régua enche com o gasto do mês. O traço é o previsto até ontem.",
       "hojeCartoes": "A régua enche com os cartões e o Pix do mês. O traço é o teto.",
-      "hojePassou": "O coral é o quanto passou do traço.",
+      "hojePassou": "A parte depois do traço é o quanto passou.",
       "faturas": "Compra no cartão entra na planilha só uma vez: na fatura, no vencimento.",
       "mes": "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista."
     },
@@ -13,7 +13,7 @@
     "ideas": [
       {
         "title": "De onde vêm os números",
-        "body": "Tudo vem da sua planilha. O Neko lê e faz as contas, e só escreve nela quando você toca em Lançar."
+        "body": "Tudo vem da sua planilha. O Neko lê e faz as contas, e só escreve nela quando você escolhe Lançar."
       },
       {
         "title": "Saída ou diário",
@@ -569,14 +569,26 @@
         "O reembolso segue o valor que você escrever, menos R$ 300,00 que já voltou."
       ]
     ],
-    "launchedCount": [
+    "historyCount": [
       [
         1,
+        0,
         "1 lançado hoje"
       ],
       [
         3,
+        0,
         "3 lançados hoje"
+      ],
+      [
+        0,
+        1,
+        "1 ignorado"
+      ],
+      [
+        2,
+        4,
+        "2 lançados hoje · 4 ignorados"
       ]
     ],
     "undoneText": [

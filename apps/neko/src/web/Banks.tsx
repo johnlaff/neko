@@ -192,11 +192,15 @@ export const Banks = ({ sheetCards }: { sheetCards: readonly string[] }) => {
                 });
               }}
             >
+              {/* What the two fields are for, before them: one more bank for Neko to read. */}
+              <p className="bank-add-title">Ligar outro banco</p>
               {/* Labels stay visible above the fields, so they are still named once filled. */}
               <label>
                 <span>Banco</span>
                 <input
                   aria-label="Nome do banco"
+                  // An example in each field: what goes where, before the first try.
+                  placeholder="Ex.: Nubank"
                   value={label}
                   maxLength={40}
                   onChange={(e) => setLabel(e.target.value)}
@@ -206,6 +210,7 @@ export const Banks = ({ sheetCards }: { sheetCards: readonly string[] }) => {
                 <span>Código</span>
                 <input
                   aria-label="Código da conexão no Meu Pluggy"
+                  placeholder="Do Meu Pluggy"
                   value={itemId}
                   spellCheck={false}
                   aria-invalid={codeBad}
@@ -229,7 +234,7 @@ export const Banks = ({ sheetCards }: { sheetCards: readonly string[] }) => {
         </p>
       )}
       <p className="footnote">
-        O banco só sugere itens em Para lançar; nada vai para a planilha sem você tocar em Lançar. O
+        O banco só sugere itens em Para lançar; nada vai para a planilha sem você escolher Lançar. O
         código da conexão fica no Meu Pluggy, na lista das suas conexões.
       </p>
     </section>

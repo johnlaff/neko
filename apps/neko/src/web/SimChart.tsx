@@ -1,6 +1,6 @@
 import type { ScenarioDay, ScenarioPoint } from "@neko/engine";
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { dayLabel, monthName, roundMoney } from "./format.ts";
+import { capitalize, dayLabel, monthName, roundMoney } from "./format.ts";
 import { valuesHidden } from "./privacy.ts";
 import { useMorph } from "./useMorph.ts";
 
@@ -257,7 +257,7 @@ export const SimChart = ({
                 : (days[marks[k - 1] ?? 0]?.date ?? "").slice(0, 4);
             return (
               <text key={d} className="month" x={X(i)} y={HEIGHT - 8}>
-                {monthName(Number(d.slice(5, 7))).slice(0, 3)}
+                {capitalize(monthName(Number(d.slice(5, 7))).slice(0, 3))}
                 {d.slice(0, 4) === was ? "" : ` ${d.slice(0, 4)}`}
               </text>
             );

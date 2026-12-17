@@ -572,14 +572,22 @@ test("the dock moves between the four tabs", async ({ page }) => {
 });
 
 test("a tip shows one at a time and stays gone once dismissed", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/mes");
   const tip = page.getByRole("complementary", { name: "Dica" });
   await expect(tip).toHaveCount(1);
   await tip.getByRole("button", { name: "Entendi" }).click();
   await expect(tip).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Hoje" })).toBeAttached();
+  await expect(page.getByRole("heading", { level: 1, name: "Mês" })).toBeAttached();
   await expect(tip).toHaveCount(0);
+});
+
+test("with items to launch, Hoje keeps its first screen for them: the ruler's tip waits", async ({
+  page,
+}) => {
+  await open(page, "/");
+  await expect(page.getByRole("heading", { name: "Para lançar" })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Dica" })).toHaveCount(0);
 });
 
 test("the month's wins become a picture to share, with no amounts", async ({ page }) => {

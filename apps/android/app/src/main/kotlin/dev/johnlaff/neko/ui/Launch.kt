@@ -20,7 +20,6 @@ import androidx.compose.foundation.focusable
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -451,7 +450,10 @@ internal fun Small(
         onClick, modifier.heightIn(min = 44.dp), enabled = enabled, shape = shape, contentPadding = padding,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = l.text),
         border = BorderStroke(1.dp, if (enabled) l.borderInput else l.borderInput.copy(alpha = 0.5f)),
-    ) { Text(text, color = if (enabled) l.text else l.text.copy(alpha = 0.5f), fontWeight = FontWeight.SemiBold, style = label, textAlign = TextAlign.Center) }
+    ) {
+        if (spinning) CircularProgressIndicator(Modifier.padding(end = 8.dp).size(14.dp), color = l.text, strokeWidth = 2.dp)
+        Text(text, color = if (enabled) l.text else l.text.copy(alpha = 0.5f), fontWeight = FontWeight.SemiBold, style = label, textAlign = TextAlign.Center)
+    }
 }
 
 @Composable
@@ -531,7 +533,7 @@ fun EntryForm(
         }
     }
 
-    val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.accent, unfocusedBorderColor = l.borderInput)
+    val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.text, unfocusedBorderColor = l.borderInput)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val fill = launcher.fill
         // A new sentence replaces every field, so nothing from the last one stays behind.
@@ -667,7 +669,7 @@ private fun SaySentence(cards: List<String>, fill: suspend (String, List<String>
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { send() }),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.accent, unfocusedBorderColor = l.borderInput),
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.text, unfocusedBorderColor = l.borderInput),
                 modifier = Modifier.weight(1f).focusRequester(sentence),
             )
             // A fixed width, so the sentence field does not jump while Mia works.
@@ -800,7 +802,7 @@ private fun OtherValue(
     LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
     // Back is Cancelar, as Esc is on the site.
     androidx.activity.compose.BackHandler(enabled = !busy, onBack = onClose)
-    val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.accent, unfocusedBorderColor = l.borderInput)
+    val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.text, unfocusedBorderColor = l.borderInput)
     val bad = typed.isNotBlank() && amount == null
     fun submit() {
         val value = amount ?: return
@@ -988,8 +990,10 @@ private fun QueueRow(
                         oneBill -> "Lançar ${money(unsureBill.bill)}"
                         else -> "Lançar o total do banco"
                     }
+                    // A total to check first is not the default answer: outlined beside Outro valor,
+                    // so neither reads as the safe tap, as on the site.
                     Small(
-                        go, filled = true,
+                        go, filled = !unsure,
                         enabled = blind || (canWrite && draft != null && (!busy || launching)), spinning = launching,
                         modifier = Modifier.weight(2f).heightIn(min = 48.dp).named(go, name).focusRequester(first), answer = true,
                     ) {
@@ -1068,11 +1072,12 @@ private fun Saldo(s: SaldoView, v: TodayView, launcher: Launcher?, onLaunched: (
                 style = MaterialTheme.typography.headlineSmall,
             )
         }
-        val shape = RoundedCornerShape(10.dp)
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).border(1.dp, l.border, shape)) {
+        // Two figures side by side, split by a hairline: no box of their own inside the panel
+        // (never a card in a card), as on the site.
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             listOf("Planilha" to s.sheet, "Banco" to s.bank).forEachIndexed { i, (label, value) ->
                 if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(l.border))
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.weight(1f).padding(start = if (i == 0) 0.dp else 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(label, color = l.muted, style = MaterialTheme.typography.labelMedium)
                     Text(money(value), color = l.text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyLarge)
                 }
@@ -1083,10 +1088,16 @@ private fun Saldo(s: SaldoView, v: TodayView, launcher: Launcher?, onLaunched: (
             Text(Format.waitingText(s.waiting), color = l.muted, style = MaterialTheme.typography.bodyMedium)
         if (s.stale.isNotEmpty())
             Text("Sem atualizar hoje: ${s.stale.joinToString(", ")}. O saldo pode estar velho.", color = l.muted, style = MaterialTheme.typography.bodyMedium)
+        // Banks Meu Pluggy stopped reading, said before the gap's button, as on the site; once per
+        // screen: when Hoje's figure says it (there is a figure), not here again.
+        if (v.stalled.isNotEmpty() && v.canSpend == null)
+            Text(Format.stalledText(v.stalled), color = l.muted, style = MaterialTheme.typography.bodyMedium)
         val draft = s.draft
         if (draft != null && launcher != null && v.writing) {
             if (fixing) EntryForm(launcher, v.today, { fixing = false }, onLaunched, draft = draft)
-            else Small("Lançar a diferença", filled = true, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), answer = true) { fixing = true }
+            // The screen's one filled button; with a bank not read for days the gap may be stale,
+            // so it is outlined, no default.
+            else Small("Lançar a diferença", filled = v.stalled.isEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), answer = true) { fixing = true }
         }
     }
 }
@@ -1121,8 +1132,8 @@ private fun Refresh(syncedAt: String?, launcher: Launcher?) {
                 signedIn == false -> "O Meu Pluggy não confirmou a entrada. Tente Entrar de novo."
                 openFailed -> "O Meu Pluggy não abriu. Tente mais tarde."
                 needsSignIn -> "Para atualizar os bancos na hora, entre no Meu Pluggy."
-                answer == Banks.Failed -> "Algum banco não respondeu. Tente mais tarde."
-                syncedAt != null -> "Bancos atualizados ${readAtText(syncedAt).replace(' ', '\u00a0')}"
+                answer == Banks.Failed -> "Algum banco não respondeu ao Meu Pluggy. O que foi lido antes continua aqui; tente mais tarde."
+                syncedAt != null -> "Bancos lidos ${readAtText(syncedAt).replace(' ', '\u00a0')}"
                 else -> "Bancos ainda não lidos"
             },
             Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, color = l.faint, style = MaterialTheme.typography.bodySmall,
@@ -1284,7 +1295,7 @@ fun ParaLancar(
                         if (headFocused && keyboard) {
                             val out = 3.dp.toPx()
                             drawRoundRect(
-                                l.accent, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out),
+                                l.text, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out),
                                 CornerRadius(10.dp.toPx()), style = Stroke(2.dp.toPx()),
                             )
                         }
@@ -1429,113 +1440,143 @@ fun ParaLancar(
             if (!v.writing && left.isNotEmpty())
                 Text("Para lançar daqui, ligue Lançar pelo Neko em Ajustes.", color = l.muted, style = MaterialTheme.typography.bodyMedium)
             // A quiet queue is not news when a bank stopped being read: Atualizar sits right below.
-            if (v.stalled.isNotEmpty())
+            // Over the Saldo the note sits in it, before its button. Said once per screen: with Hoje's
+            // figure there, it says it.
+            if (v.stalled.isNotEmpty() && v.canSpend == null && (item != null || saldo == null))
                 Text(Format.stalledText(v.stalled), color = l.muted, style = MaterialTheme.typography.bodyMedium)
             Column {
                 Box(Modifier.bleed(16.dp).height(1.dp).background(l.border))
                 Refresh(v.bankSyncedAt, launcher)
-                if (launcher != null && v.writing) Launched(v.launched, launcher) { onToast(it); onLaunched(NOTICE) }
-                if (launcher != null) Ignored(v.ignored, launcher)
+                if (launcher != null) History(if (v.writing) v.launched else emptyList(), v.ignored, launcher) { onToast(it); onLaunched(NOTICE) }
             }
         }
     }
 }
 
 /**
- * Today's launches, behind a tap (web Launched): each one undone after its toast is gone, while its
- * cells still hold what Neko wrote; otherwise the line says the sheet changed.
+ * Today's launches and what Ignorar set aside, behind one quiet line at the foot (web History):
+ * "2 lançados hoje · 1 ignorado", two histories, one tap. Atualizar stays out of it, in sight. With
+ * both inside, each list carries its name.
  */
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.Launched(
-    items: List<dev.johnlaff.neko.data.LaunchedItem>,
+private fun androidx.compose.foundation.layout.ColumnScope.History(
+    launched: List<dev.johnlaff.neko.data.LaunchedItem>,
+    ignored: List<IgnoredItem>,
     launcher: Launcher,
     onNotice: (String) -> Unit,
 ) {
-    if (items.isEmpty()) return
+    val label = Format.historyCount(launched.size, ignored.size)
+    if (label.isEmpty()) return
     val l = LocalLedger.current
-    val scope = rememberCoroutineScope()
     var open by rememberSaveable { mutableStateOf(false) }
-    var busy by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    Box(Modifier.trim(top = 14.dp, bottom = 0.dp)) {
-        TextAction(Format.launchedCount(items.size), { open = !open }, l.faint, open = open, style = MaterialTheme.typography.bodySmall)
+    val both = launched.isNotEmpty() && ignored.isNotEmpty()
+    Box(Modifier.trim(top = 14.dp, bottom = 12.dp)) {
+        TextAction(label, { open = !open }, l.faint, open = open, style = MaterialTheme.typography.bodySmall)
     }
     Reveal(open) {
         Column {
-            items.forEach { i ->
-                val title = Format.bankText(i.title)
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text("$title · ${money(i.amount)}", color = l.text, style = MaterialTheme.typography.bodySmall)
-                        Text(i.where, color = l.faint, style = MaterialTheme.typography.labelSmall)
-                        // Under the day, so a long name keeps the row's width at any text size (web).
-                        if (i.changed) Text("Mudou na planilha · desfaça lá", color = l.faint, style = MaterialTheme.typography.labelSmall)
-                    }
-                    if (!i.changed) androidx.compose.material3.TextButton(
-                        onClick = {
-                            if (busy == null) {
-                                busy = i.entryId
-                                error = null
-                                scope.launch {
-                                    runCatching { launcher.undo(i.entryId) }
-                                        .onSuccess { onNotice(if (it) "Desfeito: $title, ${money(i.amount)}" else "A planilha mudou depois. Desfaça direto na planilha.") }
-                                        .onFailure { error = reasonOf(it) }
-                                    busy = null
-                                }
-                            }
-                        },
-                        enabled = busy == null,
-                        // Its word on the panel's right edge, as Ignorar and Atualizar above it.
-                        contentPadding = PaddingValues(horizontal = 0.dp),
-                        modifier = Modifier.semantics { contentDescription = "Desfazer $title" },
-                    ) { Text(if (busy == i.entryId) "Desfazendo…" else "Desfazer", color = l.muted, style = MaterialTheme.typography.labelLarge) }
-                }
+            // A step under the line before the first list's name, as on the site.
+            if (both) Spacer(Modifier.height(8.dp))
+            if (launched.isNotEmpty()) Launched(launched, launcher, both, onNotice)
+            if (ignored.isNotEmpty()) {
+                // Room between the two lists, as the site's margin over the second name (.q-group).
+                if (both) Spacer(Modifier.height(12.dp))
+                Ignored(ignored, launcher, both)
             }
-            error?.let { Failed(it) }
-            // Room before "N ignorados", as the site's margin under the list (.q-launched).
-            Spacer(Modifier.height(10.dp))
         }
     }
 }
 
-/** What Ignorar set aside, behind a tap: any of it comes back after Desfazer is gone (as on the site). */
+/** A list's name inside History, when both lists are there (web .q-group). */
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.Ignored(items: List<IgnoredItem>, launcher: Launcher) {
-    if (items.isEmpty()) return
+private fun GroupName(text: String) =
+    Text(text, color = LocalLedger.current.faint, style = MaterialTheme.typography.labelSmall)
+
+/**
+ * Today's launches (web Launched): each one undone after its toast is gone, while its cells still
+ * hold what Neko wrote; otherwise the line says the sheet changed.
+ */
+@Composable
+private fun Launched(
+    items: List<dev.johnlaff.neko.data.LaunchedItem>,
+    launcher: Launcher,
+    titled: Boolean,
+    onNotice: (String) -> Unit,
+) {
     val l = LocalLedger.current
     val scope = rememberCoroutineScope()
-    var open by rememberSaveable { mutableStateOf(false) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    Column {
+        if (titled) GroupName("Lançados hoje")
+        items.forEach { i ->
+            val title = Format.bankText(i.title)
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("$title · ${money(i.amount)}", color = l.text, style = MaterialTheme.typography.bodySmall)
+                    Text(i.where, color = l.faint, style = MaterialTheme.typography.labelSmall)
+                    // Under the day, so a long name keeps the row's width at any text size (web).
+                    if (i.changed) Text("Mudou na planilha · desfaça lá", color = l.faint, style = MaterialTheme.typography.labelSmall)
+                }
+                // Ink and underlined, as every text action (the site's text-link); its word on the
+                // panel's right edge, as Ignorar and Atualizar above it.
+                if (!i.changed) TextAction(
+                    if (busy == i.entryId) "Desfazendo…" else "Desfazer",
+                    {
+                        if (busy == null) {
+                            busy = i.entryId
+                            error = null
+                            scope.launch {
+                                runCatching { launcher.undo(i.entryId) }
+                                    .onSuccess { onNotice(if (it) "Desfeito: $title, ${money(i.amount)}" else "A planilha mudou depois. Desfaça direto na planilha.") }
+                                    .onFailure { error = reasonOf(it) }
+                                busy = null
+                            }
+                        }
+                    },
+                    color = l.text,
+                    enabled = busy == null,
+                    modifier = Modifier.semantics { contentDescription = "Desfazer $title" },
+                )
+            }
+        }
+        error?.let { Failed(it) }
+    }
+}
+
+/** What Ignorar set aside: any of it comes back after Desfazer is gone (as on the site). */
+@Composable
+private fun Ignored(items: List<IgnoredItem>, launcher: Launcher, titled: Boolean) {
+    val l = LocalLedger.current
+    val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    Box(Modifier.trim(top = 14.dp, bottom = 12.dp)) {
-        TextAction(if (items.size == 1) "1 ignorado" else "${items.size} ignorados", { open = !open }, l.faint, open = open, style = MaterialTheme.typography.bodySmall)
-    }
-    Reveal(open) {
-        Column {
-            items.forEach { i ->
-                val title = Format.bankText(i.title)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${lead(i.date)} $title", Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodySmall)
-                    androidx.compose.material3.TextButton(
-                        onClick = {
-                            if (!busy) {
-                                busy = true
-                                error = null
-                                scope.launch {
-                                    runCatching { launcher.undo("$IGNORED${i.key}") }.onFailure { error = reasonOf(it) }
-                                    busy = false
-                                }
+    Column {
+        if (titled) GroupName("Ignorados")
+        items.forEach { i ->
+            val title = Format.bankText(i.title)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("${lead(i.date)} $title", Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodySmall)
+                TextAction(
+                    "Trazer de volta",
+                    {
+                        if (!busy) {
+                            busy = true
+                            error = null
+                            scope.launch {
+                                runCatching { launcher.undo("$IGNORED${i.key}") }.onFailure { error = reasonOf(it) }
+                                busy = false
                             }
-                        },
-                        enabled = !busy,
-                        contentPadding = PaddingValues(horizontal = 0.dp),
-                        modifier = Modifier.semantics { contentDescription = "Trazer de volta $title" },
-                    ) { Text("Trazer de volta", color = l.muted, style = MaterialTheme.typography.labelLarge) }
-                }
+                        }
+                    },
+                    color = l.text,
+                    enabled = !busy,
+                    modifier = Modifier.semantics { contentDescription = "Trazer de volta $title" },
+                )
             }
-            // As on the site: a failed return says why, under the list.
-            error?.let { Failed(it) }
         }
+        // As on the site: a failed return says why, under the list.
+        error?.let { Failed(it) }
     }
 }
 

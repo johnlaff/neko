@@ -19,9 +19,9 @@ import {
   bankText,
   billMove,
   detailsLabel,
+  historyCount,
   jumpLabel,
   latestPurchases,
-  launchedCount,
   money,
   morePurchases,
   paybackFollows,
@@ -1035,8 +1035,9 @@ const Row = ({
             <>
               <button
                 type="button"
-                className="q-go"
-                // A total to check first never takes the focus by itself (see onGone).
+                // A total to check first is not the default answer: outlined beside Outro valor,
+                // so neither reads as the safe tap. It never takes the focus by itself (see onGone).
+                className={unsure ? "q-go ghost" : "q-go"}
                 data-check={unsure || undefined}
                 disabled={!blind && (!writing || !draft || (busy && !launch.isPending))}
                 aria-disabled={launch.isPending || undefined}
@@ -1132,7 +1133,19 @@ const Row = ({
 };
 
 /** With nothing left to launch: yesterday's Saldo, the sheet's beside the bank's, and the gap. */
-const Saldo = ({ bank, writing }: { bank: BankView; writing: boolean }) => {
+const Saldo = ({
+  bank,
+  writing,
+  stalled,
+  stallSaid,
+}: {
+  bank: BankView;
+  writing: boolean;
+  /** Banks Meu Pluggy stopped reading: the gap's button then is no default. */
+  stalled: NonNullable<BankView["stalled"]>;
+  /** Hoje's figure already says which bank stopped: said once, not again here. */
+  stallSaid: boolean;
+}) => {
   const s = saldoView(bank.saldo);
   const [fixing, setFixing] = useState(false);
   if (!s) return null;
@@ -1169,14 +1182,20 @@ const Saldo = ({ bank, writing }: { bank: BankView; writing: boolean }) => {
       {s.stale.length > 0 && (
         <p className="hint">Sem atualizar hoje: {s.stale.join(", ")}. O saldo pode estar velho.</p>
       )}
+      {stalled.length > 0 && !stallSaid && <p className="hint">{stalledText(stalled)}</p>}
       {s.draft?.type === "new" &&
         (fixing ? (
           <EntryForm draft={s.draft} today={s.date} onClose={() => setFixing(false)} />
         ) : (
           writing && (
             <div className="q-actions">
-              {/* The screen's one filled button: Lançar à mão waits quiet under it. */}
-              <button type="button" className="q-go" onClick={() => setFixing(true)}>
+              {/* The screen's one filled button: Lançar à mão waits quiet under it. With a bank
+              not read for days the gap may be stale, so it is outlined, no default. */}
+              <button
+                type="button"
+                className={stalled.length > 0 ? "q-go ghost" : "q-go"}
+                onClick={() => setFixing(true)}
+              >
                 Lançar a diferença
               </button>
             </div>
@@ -1203,9 +1222,9 @@ const Refresh = ({ syncedAt }: { syncedAt: string | null }) => {
     : needsSignIn
       ? "Para atualizar os bancos na hora, entre no Meu Pluggy pelo app no celular: Atualizar e depois Entrar."
       : refresh.isError || refresh.data?.ok === false
-        ? "Algum banco não respondeu. Tente mais tarde."
+        ? "Algum banco não respondeu ao Meu Pluggy. O que foi lido antes continua aqui; tente mais tarde."
         : syncedAt
-          ? `Bancos atualizados ${readAtLabel(syncedAt).replaceAll(" ", "\u00a0")}`
+          ? `Bancos lidos ${readAtLabel(syncedAt).replaceAll(" ", "\u00a0")}`
           : "Bancos ainda não lidos";
   return (
     <p className="q-sync">
@@ -1270,12 +1289,15 @@ export const ParaLancar = ({
   writing,
   today,
   counted,
+  stallSaid = false,
 }: {
   bank: BankView;
   writing: boolean;
   today: LocalDate;
   /** Today already counts in the streak: the sheet changed or this was already checked. */
   counted: boolean;
+  /** Hoje's figure already says which bank stopped being read: the queue does not repeat it. */
+  stallSaid?: boolean;
 }) => {
   const queue = bank.queue;
   useCheckDay(allLaunched(queue, bank.saldo) && !counted, bank);
@@ -1559,27 +1581,56 @@ export const ParaLancar = ({
           />
         </ul>
       ) : (
-        <Saldo bank={bank} writing={writing} />
+        <Saldo bank={bank} writing={writing} stalled={stalled} stallSaid={stallSaid} />
       )}
       {!writing && items.length > 0 && (
         <p className="hint">Para lançar daqui, ligue Lançar pelo Neko em Ajustes.</p>
       )}
-      {/* A quiet queue is not news when a bank stopped being read: Atualizar sits right below. */}
-      {stalled.length > 0 && <p className="hint">{stalledText(stalled)}</p>}
+      {/* A quiet queue is not news when a bank stopped being read: Atualizar sits right below.
+      Said once per screen: when Hoje's figure says it, not here again. */}
+      {stalled.length > 0 && !stallSaid && (item || !saldoView(bank.saldo)) && (
+        <p className="hint">{stalledText(stalled)}</p>
+      )}
       <div className="q-tail">
         <Refresh syncedAt={bank.syncedAt} />
-        {writing && <Launched items={bank.launched ?? []} />}
-        <Ignored items={bank.ignored ?? []} />
+        <History launched={writing ? (bank.launched ?? []) : []} ignored={bank.ignored ?? []} />
       </div>
     </section>
   );
 };
 
 /**
- * Today's launches, behind a tap: each one undone after its toast is gone, while its cells still
- * hold what Neko wrote; otherwise the line says the sheet changed, and the sheet is where to undo.
+ * Today's launches and what Ignorar set aside, behind one quiet line at the foot
+ * ("2 lançados hoje · 1 ignorado"): two histories, one tap. Atualizar stays out of it, in sight.
+ * With both inside, each list carries its name.
  */
-const Launched = ({ items }: { items: readonly LaunchedView[] }) => {
+const History = ({
+  launched,
+  ignored,
+}: {
+  launched: readonly LaunchedView[];
+  ignored: readonly IgnoredItem[];
+}) => {
+  const label = historyCount(launched.length, ignored.length);
+  if (!label) return null;
+  const both = launched.length > 0 && ignored.length > 0;
+  return (
+    <details className="formula q-ignored">
+      <summary>
+        <IconChevron />
+        {label}
+      </summary>
+      <Launched items={launched} titled={both} />
+      <Ignored items={ignored} titled={both} />
+    </details>
+  );
+};
+
+/**
+ * Today's launches: each one undone after its toast is gone, while its cells still hold what Neko
+ * wrote; otherwise the line says the sheet changed, and the sheet is where to undo.
+ */
+const Launched = ({ items, titled }: { items: readonly LaunchedView[]; titled: boolean }) => {
   const queryClient = useQueryClient();
   const undo = useMutation({
     mutationFn: async (l: LaunchedView) =>
@@ -1596,11 +1647,8 @@ const Launched = ({ items }: { items: readonly LaunchedView[] }) => {
   });
   if (items.length === 0) return null;
   return (
-    <details className="formula q-ignored q-launched">
-      <summary>
-        <IconChevron />
-        {launchedCount(items.length)}
-      </summary>
+    <>
+      {titled && <p className="q-group">Lançados hoje</p>}
       <ul className="q-bank">
         {items.map((l) => (
           <li key={l.entryId}>
@@ -1629,12 +1677,12 @@ const Launched = ({ items }: { items: readonly LaunchedView[] }) => {
         ))}
       </ul>
       {undo.isError && <p className="hint error">{message(undo.error)}</p>}
-    </details>
+    </>
   );
 };
 
-/** What Ignorar set aside, behind a tap: any of it comes back after Desfazer is gone. */
-const Ignored = ({ items }: { items: readonly IgnoredItem[] }) => {
+/** What Ignorar set aside: any of it comes back after Desfazer is gone. */
+const Ignored = ({ items, titled }: { items: readonly IgnoredItem[]; titled: boolean }) => {
   const queryClient = useQueryClient();
   const back = useMutation({
     mutationFn: api.unignore,
@@ -1642,11 +1690,8 @@ const Ignored = ({ items }: { items: readonly IgnoredItem[] }) => {
   });
   if (items.length === 0) return null;
   return (
-    <details className="formula q-ignored">
-      <summary>
-        <IconChevron />
-        {items.length === 1 ? "1 ignorado" : `${items.length} ignorados`}
-      </summary>
+    <>
+      {titled && <p className="q-group">Ignorados</p>}
       <ul className="q-bank">
         {items.map((i) => (
           <li key={i.key}>
@@ -1666,6 +1711,6 @@ const Ignored = ({ items }: { items: readonly IgnoredItem[] }) => {
         ))}
       </ul>
       {back.isError && <p className="hint error">{message(back.error)}</p>}
-    </details>
+    </>
   );
 };

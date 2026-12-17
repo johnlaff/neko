@@ -44,10 +44,23 @@ export const dismissHint = (id: string) => {
 
 export const hintSeen = (id: string) => seen.has(id);
 
+/** Whether this visit opened with work waiting (items to launch): latched at the first call. */
+let busy: boolean | null = null;
+
+/**
+ * A visit that opens with something to launch keeps its first screen for that: the tips under the
+ * figure wait for a calmer visit. Latched, so clearing the queue never pops a tip in mid-visit.
+ */
+export const busyVisit = (waiting: boolean) => {
+  if (busy === null) busy = waiting;
+  return busy;
+};
+
 /** Ajustes › Rever dicas: every tip comes back, one per visit as before. */
 export const resetHints = () => {
   seen = new Set();
   current = null;
+  busy = null;
   save();
   notify();
 };

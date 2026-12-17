@@ -32,7 +32,7 @@ const Chips = ({ r }: { r: Row }) => (
     ) : r.before !== null ? (
       <span className="chip warn">Subiu</span>
     ) : r.isNew ? (
-      <span className="chip ok">Nova</span>
+      <span className="chip">Nova</span>
     ) : null}
     {r.cancel && !r.again && <span className="chip plain">A cancelar</span>}
     {r.split && <span className="chip plain">Dividida</span>}
@@ -220,6 +220,12 @@ export const Subscriptions = ({
         <h2>Assinaturas</h2>
         <span className="meta">{money(subs.total)} por mês</span>
       </div>
+      {/* Money charged that should not have been: first in the panel, above its row. */}
+      {again.map((r) => (
+        <p key={r.key} className="neg subs-again">
+          {nameOf(r)} cobrou de novo em {shortDate(r.again ?? "")}, depois de marcada para cancelar.
+        </p>
+      ))}
       <ul className="rows lead subs">
         {shown.map((r) => (
           <li key={r.key} className="bill">
@@ -282,14 +288,8 @@ export const Subscriptions = ({
           </p>
         )}
       </div>
-      {(again.length > 0 || subs.toCancel > 0 || subs.cut.total > 0) && (
+      {(subs.toCancel > 0 || subs.cut.total > 0) && (
         <div className="subs-foot">
-          {again.map((r) => (
-            <p key={r.key} className="neg">
-              {nameOf(r)} cobrou de novo em {shortDate(r.again ?? "")}, depois de marcada para
-              cancelar.
-            </p>
-          ))}
           {subs.toCancel > 0 && (
             <p className="due">
               {plural(subs.items.filter((r) => r.cancel).length, "a cancelar", "a cancelar")}:{" "}

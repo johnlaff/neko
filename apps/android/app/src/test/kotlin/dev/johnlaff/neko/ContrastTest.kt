@@ -45,7 +45,12 @@ class ContrastTest {
         // The light accent button's label and the selected simulator choice.
         if (ratio(l.bg, l.accent) < 4.5) failures += "$name bg on accent: %.2f".format(ratio(l.bg, l.accent))
         if (ratio(l.bg, l.text) < 4.5) failures += "$name bg on text"
-        // Non-text marks (WCAG 1.4.11): the gauge track and border against the panel.
+        // Non-text marks (WCAG 1.4.11): a field's outline is what tells it apart, on the panel and
+        // on the field's own fill (surface2).
+        listOf("surface" to l.surface, "surface2" to l.surface2).forEach { (g, ground) ->
+            val r = ratio(l.borderInput, ground)
+            if (r < 3.0) failures += "$name borderInput on $g: %.2f".format(r)
+        }
         // Mês calendar: every band stroke, at full tone, on the panel and on a past day's tile.
         val tile = lerp(l.surface, l.text, 0.05f)
         listOf("negative", "attention", "healthy", "surplus").forEach { band ->

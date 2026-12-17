@@ -138,7 +138,7 @@ internal fun OwnerForm(
                 singleLine = true,
                 placeholder = { Text("Nome da pessoa", color = l.faint) },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.accent, unfocusedBorderColor = l.borderInput),
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.text, unfocusedBorderColor = l.borderInput),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Nome da pessoa" },
             )
         }
@@ -176,7 +176,7 @@ internal fun OwnerForm(
                     supportingText = if (tooBig) ({ Text("A parte precisa ser menor que ${money(amount)}.") }) else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.accent, unfocusedBorderColor = l.borderInput),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.text, unfocusedBorderColor = l.borderInput),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -210,7 +210,7 @@ internal fun OwnerForm(
                     if (later) "A parte de $p entra na planilha quando o Pix cair, em Para lançar."
                     else "A parte de $p aparece em Para lançar como Entrada " +
                         (if (due != null && !monthly && !plan) "em ${shortDate(due)}, quando a fatura vence" else "em cada fatura que ainda vai vencer") +
-                        ", e só vai para a planilha quando você tocar em Lançar.",
+                        ", e só vai para a planilha quando você escolher Lançar.",
                     color = l.muted,
                     style = MaterialTheme.typography.bodySmall,
                 )

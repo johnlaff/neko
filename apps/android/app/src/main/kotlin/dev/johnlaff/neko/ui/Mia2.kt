@@ -735,7 +735,7 @@ fun Mia2Screen(
                 }
                 if (on && turns.isEmpty() && chat.pending == null) item(key = "empty") {
                     Column(Modifier.padding(top = 56.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(miaTitle(topic), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+                        Text(miaTitle(topic), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
                         Text(
                             "Ela lê o Neko, faz as contas e mostra gráficos. Não muda a planilha. Valores sublinhados levam à tela de onde vieram.",
                             color = l.muted,
@@ -839,7 +839,7 @@ fun Mia2Screen(
                                 }
                                 if (chat.pending == null) send(chat.typed) else if (chat.typed.isNotBlank()) chat.held = true
                             }),
-                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.accent, unfocusedBorderColor = l.borderInput),
+                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.text, unfocusedBorderColor = l.borderInput),
                             modifier = Modifier
                                 .weight(1f)
                                 .focusRequester(input)
@@ -987,7 +987,7 @@ private fun Mia2TurnItem(
         if (t.end == "falhou" || t.end == "rede") {
             Row(Modifier.rise(on = fresh), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    if (t.end == "rede") "A Mia não respondeu. Confira a internet e tente de novo." else "A Mia não conseguiu terminar esta resposta. Tente de novo.",
+                    if (t.end == "rede") "A Mia não respondeu. Confira a internet." else "A Mia não conseguiu terminar esta resposta.",
                     color = l.muted,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },

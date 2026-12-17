@@ -85,7 +85,7 @@ private fun SubChips(r: Subscription, wrap: Boolean = false) {
     when {
         r.again != null -> Chip("Cobrou de novo", ChipTone.Bad, wrap)
         r.before != null -> Chip("Subiu", ChipTone.Warn, wrap)
-        r.isNew -> Chip("Nova", ChipTone.Ok, wrap)
+        r.isNew -> Chip("Nova", ChipTone.Plain, wrap)
     }
     if (r.cancel && r.again == null) Chip("A cancelar", ChipTone.Plain, wrap)
     if (r.split != null) Chip("Dividida", ChipTone.Plain, wrap)
@@ -129,6 +129,15 @@ internal fun SubscriptionsPanel(
         PanelHead("Assinaturas") {
             Text("${money(subs.total)} por mês", color = l.faint, style = MaterialTheme.typography.labelMedium)
         }
+        // Money charged that should not have been: first in the panel, above its row (as on the site).
+        again.forEach { r ->
+            Text(
+                "${nameOf(r.description)} cobrou de novo em ${shortDate(r.again!!)}, depois de marcada para cancelar.",
+                color = l.neg,
+                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         shown.forEach { r ->
             key(r.key) {
                 ListRow(
@@ -160,15 +169,8 @@ internal fun SubscriptionsPanel(
                 }
                 if (unhideFailed) Failed("Não voltou para a lista. Tente de novo.")
             }
-            if (again.isNotEmpty() || subs.toCancel > 0 || subs.cut.total > 0) {
+            if (subs.toCancel > 0 || subs.cut.total > 0) {
                 HorizontalDivider(color = l.border, modifier = Modifier.padding(bottom = 8.dp))
-                again.forEach { r ->
-                    Text(
-                        "${nameOf(r.description)} cobrou de novo em ${shortDate(r.again!!)}, depois de marcada para cancelar.",
-                        color = l.neg,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
                 // A plan, not money saved yet: in ink; "Você já cortou" is the fact.
                 if (subs.toCancel > 0) Text(
                     "${subs.items.count { it.cancel }} a cancelar: ${money(subs.toCancel)} a menos por mês",
@@ -258,7 +260,7 @@ internal fun SubscriptionDetail(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             itemVerticalAlignment = Alignment.Bottom,
         ) {
-            BigMoney(r.amount)
+            BigMoney(r.amount, secondary = true)
             Text("por mês", color = l.muted, modifier = Modifier.padding(bottom = 10.dp))
             Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { SubChips(r) }
         }
@@ -534,7 +536,7 @@ private fun ReviewCard(r: Subscription, name: String, decide: (SubscriptionMark)
                 },
             )
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BigMoney(r.amount)
+                BigMoney(r.amount, secondary = true)
                 Text("por mês", color = l.muted, modifier = Modifier.padding(bottom = 10.dp))
             }
             Text("${money(r.amount * 12)} em um ano", fontWeight = FontWeight.Medium)

@@ -150,8 +150,17 @@ export const paybackFollows = (ahead: number) =>
     ? `O reembolso segue o valor que você escrever, menos ${money(ahead)} que já voltou.`
     : "O reembolso segue o valor que você escrever.";
 
-/** Under Para lançar: today's launches, still to undo. */
-export const launchedCount = (n: number) => (n === 1 ? "1 lançado hoje" : `${n} lançados hoje`);
+/**
+ * Under Para lançar, one quiet line: today's launches, still to undo, and what Ignorar set aside
+ * ("2 lançados hoje · 1 ignorado"). Empty when there is neither.
+ */
+export const historyCount = (launched: number, ignored: number) =>
+  [
+    launched === 0 ? "" : launched === 1 ? "1 lançado hoje" : `${launched} lançados hoje`,
+    ignored === 0 ? "" : ignored === 1 ? "1 ignorado" : `${ignored} ignorados`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
 /** "5 de 6", read aloud as the button it is: it opens the list of items. */
 export const jumpLabel = (at: number, total: number) => `Escolher item, ${at} de ${total}`;

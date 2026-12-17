@@ -20,8 +20,17 @@ import { BrandMark } from "../BrandMark.tsx";
 import { RowAvatar } from "../CardAvatar.tsx";
 import { CategoryIcon } from "../CategoryIcon.tsx";
 import { BigMoney, ItemName, Ruler } from "../Figures.tsx";
-import { days, money, monthName, relativeDay, sheetCellUrl, shortDate, signed } from "../format.ts";
-import { Hint } from "../Hint.tsx";
+import {
+  days,
+  money,
+  monthName,
+  relativeDay,
+  sheetCellUrl,
+  shortDate,
+  signed,
+  stalledText,
+} from "../format.ts";
+import { busyVisit, Hint } from "../Hint.tsx";
 import {
   IconCard,
   IconChevron,
@@ -311,6 +320,8 @@ export const Hoje = () => (
       // The sheet's balance off from the bank's: Lançar a diferença is the next step, so launching
       // by hand stays quiet, as while items wait.
       const gap = saldoView(bank?.saldo)?.draft != null;
+      // A visit that opens with items to launch keeps its first screen for them (latched).
+      const busy = busyVisit((bank?.queue?.length ?? 0) > 0 || gap);
       const [shown, rest] = splitDays(groupUpcomingByDay(p.upcoming));
       return (
         <>
@@ -377,6 +388,19 @@ export const Hoje = () => (
                           : ` · faltam ${days(cs.daysLeft)}`}
                     </span>
                   </p>
+                  {/* The figure counts what the banks show: with one not read for days, it says
+                  so here, in the same glance, not only under Para lançar. */}
+                  {(bank?.stalled?.length ?? 0) > 0 && (
+                    <p className="behind">{stalledText(bank?.stalled ?? [])}</p>
+                  )}
+                  {/* Behind the Diário, the verdict sits with the figure, before the ruler that
+                  shows it: read in the same glance. */}
+                  {behind && (
+                    <p className="behind">
+                      {money(-cs.paceGap)} acima do previsto até ontem. Uns {days(cs.daysBehind)}{" "}
+                      sem gastar e você volta a ele.
+                    </p>
+                  )}
                   <Ruler
                     spent={cs.accumulated}
                     budget={cs.budget}
@@ -393,6 +417,14 @@ export const Hoje = () => (
                         ? `${cards ? "Teto" : month ? "Previsto do mês" : "Plano do ciclo"} ${money(cs.budget)}`
                         : `${month ? "Previsto até ontem" : "Ritmo de hoje"} ${money(cs.paceExpected)}`}
                     </span>
+                    {/* The amber stretch has its own words: never only a colour.
+                    Last, as on the ruler: ink, the tick, then the amber past it. */}
+                    {!over && !cards && cs.paceGap < 0 && (
+                      <span>
+                        <i className="sw ahead" />
+                        Acima {money(-cs.paceGap)}
+                      </span>
+                    )}
                   </p>
                   {/* What the month's ceiling adds up, so the figure is never a mystery. */}
                   {cards && (
@@ -400,19 +432,14 @@ export const Hoje = () => (
                       Cartões {money(cs.bills ?? 0)} · Pix {money(cs.pix ?? 0)}
                     </p>
                   )}
-                  {/* The coral has its own tip: one seen on a calm day never hides it. */}
-                  {over ? (
+                  {/* The coral has its own tip: one seen on a calm day never hides it. With items
+                  to launch, the tips wait for a calmer visit, so Lançar fits the first screen. */}
+                  {busy ? null : over ? (
                     <Hint id="hojePassou">{HINTS.hojePassou}</Hint>
                   ) : (
                     <Hint id="hoje">
                       {month ? HINTS.hojeMes : cards ? HINTS.hojeCartoes : HINTS.hoje}
                     </Hint>
-                  )}
-                  {behind && (
-                    <p className="behind">
-                      {money(-cs.paceGap)} acima do previsto até ontem. Uns {days(cs.daysBehind)}{" "}
-                      sem gastar e você volta a ele.
-                    </p>
                   )}
                   {/* Past it, one next step and no daily goal: a screen that scolds is the one
                   people stop opening (the ostrich effect). The purchases that took it past are
@@ -486,6 +513,7 @@ export const Hoje = () => (
                   writing={writing ?? false}
                   today={p.today}
                   counted={habit?.editedToday === true || habit?.checkedToday === true}
+                  stallSaid={cs !== null}
                 />
               ),
               // One filled button per view: with items waiting, it is the queue's Lançar and
@@ -521,7 +549,6 @@ export const Hoje = () => (
               conference: issues.length > 0 && <Conference issues={issues} sheet={sheet} />,
               save: save && <SaveCard save={save} step={saveStep(save, p.reserve)} />,
               streak: showsStreak(habit) && <Streak habit={habit} />,
-              previsto: <PrevistoReview previsto={previsto} writing={writing ?? false} />,
               // Over the plan, the red figure already says the bill is high: no second card.
               insights: (
                 <Insights
@@ -559,18 +586,20 @@ export const Hoje = () => (
                   )}
                 </section>
               ),
+              // Every three months: after what is due this week, the order of real use.
+              previsto: <PrevistoReview previsto={previsto} writing={writing ?? false} />,
             }}
             // Wide screens: each column takes the next panels in the phone's order, so the eye and
             // the keyboard go down one column and then the next. Today's number and what to do now,
             // then what to know.
             two={[
               ["nota", "dial", "queue", "quick", "conference", "save"],
-              ["streak", "previsto", "insights", "next"],
+              ["streak", "insights", "next", "previsto"],
             ]}
             three={[
               ["nota", "dial"],
               ["queue", "quick", "conference", "save", "streak"],
-              ["previsto", "insights", "next"],
+              ["insights", "next", "previsto"],
             ]}
           />
           <LaunchToast />

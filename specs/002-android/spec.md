@@ -64,9 +64,10 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
 - `minSdk` 28 (Credential Manager com passkeys), `compileSdk`/`targetSdk` na versão estável mais nova.
 - Build do Android em workflow próprio, só quando `apps/android/` ou a API mudam.
 - Aprender sem manual: uma dica curta por tela (Hoje, Faturas, Mês) na primeira vez que ela tem
-  dados, no máximo uma por visita, que some de vez com "Entendi". Ajustes › Como funciona guarda as
-  ideias do método nas palavras do Neko, uma por toque, e "Rever dicas" traz as dicas de volta. Site
-  e app dizem o mesmo (web/learn.ts e ui/Learn.kt).
+  dados, no máximo uma por visita, que some de vez com "Entendi". A do Hoje espera uma visita sem
+  nada em Para lançar (nem Saldo a conferir): num dia cheio, a primeira tela é da fila. Ajustes ›
+  Como funciona guarda as ideias do método nas palavras do Neko, uma por toque, e "Rever dicas" traz
+  as dicas de volta. Site e app dizem o mesmo (web/learn.ts e ui/Learn.kt).
 - Tela larga (a partir de 840dp: tablet, celular dobrável aberto): a barra de abas vira um trilho
   à esquerda. Colunas do Mês: a faixa inteira de cada mês é o alvo, sem vãos, e dá para deslizar o
   dedo de um mês ao outro. Gráficos desenham uma vez por lugar, e o puxar para atualizar termina com

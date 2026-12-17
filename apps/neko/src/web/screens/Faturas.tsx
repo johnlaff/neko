@@ -31,7 +31,7 @@ import {
   days,
   merchantName,
   money,
-  readDayLabel,
+  readAtLabel,
   shortDate,
 } from "../format.ts";
 import { Hint } from "../Hint.tsx";
@@ -393,7 +393,8 @@ export const Faturas = () => {
                   <div className="panel-head">
                     <h2>Por mês</h2>
                     {v.bank?.syncedAt && (
-                      <span className="meta">Banco lido {readDayLabel(v.bank.syncedAt)}</span>
+                      // Worded and timed as under Para lançar: one format for a source's time.
+                      <span className="meta">Bancos lidos {readAtLabel(v.bank.syncedAt)}</span>
                     )}
                   </div>
                   <div className="figure-stack">

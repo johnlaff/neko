@@ -92,7 +92,7 @@ internal fun ParcelsPanel(side: ParcelSide, month: String, onOpen: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                BigMoney(here.amount)
+                BigMoney(here.amount, secondary = true)
                 here.ofIncome?.let { Chip("$it% da renda", ChipTone.Plain) }
             }
         }
@@ -294,7 +294,7 @@ internal fun ParcelsList(side: ParcelSide, onPick: (ParcelPlan) -> Unit) {
                                     "falta ${money(p.left)}".takeIf { p.installment < p.installments },
                                 ).joinToString(" · ").ifEmpty { null }?.let(::capitalize),
                                 chips = {
-                                    if (p.installment <= 1) Chip("Nova", ChipTone.Ok)
+                                    if (p.installment <= 1) Chip("Nova", ChipTone.Plain)
                                     if (p.share != null) Chip("Dividida", ChipTone.Plain)
                                 },
                                 inlineChips = true,

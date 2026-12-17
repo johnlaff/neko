@@ -1,10 +1,11 @@
 @import "@fontsource-variable/geist/wght.css";
 @import "@fontsource-variable/faustina/wght.css";
 
-/* Warm Ledger: a warm near-black page, hairline-bordered panels, a book serif for the sentence
-   that answers the screen's question and Geist for everything you scan. Sage green is spent
-   only on the answer and the current place; status colors never follow it. Dark by default
-   (checked at night, after dinner), warm paper when the phone asks for light. */
+/* Warm Ledger (DESIGN.md has the tokens and the rules): a warm near-black page, hairline-bordered
+   panels, a book serif for the sentence that answers the screen's question and Geist for
+   everything you scan. Jade only means good; links, selection, focus and the current place are
+   ink. Dark by default (checked at night, after dinner), warm paper when the phone asks for light.
+   The colours here and in Theme.kt equal DESIGN.md's (test/design-tokens.test.ts). */
 :root {
   color-scheme: dark;
   /* Motion tokens (Motion.kt has the same): a value you changed moves (change), what you open or
@@ -20,7 +21,7 @@
   --surface: #161514;
   --surface-2: #201e1c;
   --border: #2a2826;
-  --border-input: #6b665f;
+  --border-input: #736e67;
   --text: #fafaf9;
   --muted: #bab5ad;
   --faint: #938e86;
@@ -64,7 +65,7 @@
     --neg: #b0412b;
     --skeleton: #e9e6e0;
     --pill-active: color-mix(in oklch, var(--text) 9%, transparent);
-    --seg-on: var(--surface);
+    --seg-on: var(--surface-2);
     --seg-edge: color-mix(in srgb, var(--text) 60%, var(--surface));
     --series-1: #2e8b57;
     --series-2: #4a63c9;
@@ -87,11 +88,11 @@ body {
   color: var(--text);
   font: 400 0.9375rem / 1.5 var(--sans);
   font-feature-settings: "tnum" 1;
-  caret-color: var(--accent);
+  caret-color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
 ::selection {
-  background: var(--accent-tint);
+  background: color-mix(in oklch, var(--text) 22%, transparent);
   color: var(--text);
 }
 h1,
@@ -124,7 +125,8 @@ a {
   text-decoration-color: var(--border-input);
 }
 :focus-visible {
-  outline: 2px solid var(--accent);
+  /* Ink, like every "where you are" mark: jade only ever means good. */
+  outline: 2px solid var(--text);
   outline-offset: 2px;
   border-radius: 8px;
 }
@@ -160,8 +162,8 @@ a {
   gap: 4px;
   padding: 5px;
   border-radius: 16px;
-  background: color-mix(in oklch, var(--surface) 82%, transparent);
-  backdrop-filter: blur(16px) saturate(1.2);
+  /* Opaque: a button scrolled under it never shows its label through the tabs. */
+  background: var(--surface);
   box-shadow:
     inset 0 0 0 1px var(--border),
     0 10px 30px -12px rgb(0 0 0 / 0.5);
@@ -175,7 +177,7 @@ a {
   border-radius: 12px;
   color: var(--faint);
   text-decoration: none;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   transition:
     color 160ms ease-out,
@@ -509,7 +511,7 @@ details.formula dl + p {
 .bill .chip {
   height: 22px;
   padding: 0 8px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 /* Controls */
@@ -597,7 +599,8 @@ a.icon {
   justify-self: start;
 }
 
-/* The month in the serif between two plain arrows, as on Android: a title, not a control panel */
+/* The month between two plain arrows, as on Android: a heading, not a control panel. In Geist, so
+   the screen keeps one serif title (DESIGN.md rule 3). */
 .month-nav {
   display: grid;
   grid-template-columns: 44px 1fr 44px;
@@ -605,8 +608,7 @@ a.icon {
   text-align: center;
 }
 .month-nav h2 {
-  font: 400 1.5rem / 1.2 var(--serif);
-  letter-spacing: -0.01em;
+  font: 500 1.125rem / 1.3 var(--sans);
 }
 .month-nav button.icon {
   border-radius: 8px;
@@ -671,7 +673,7 @@ input[type="checkbox"] {
   width: 20px;
   height: 20px;
   min-height: 0;
-  accent-color: var(--accent);
+  accent-color: var(--text);
 }
 input[aria-invalid="true"] {
   border-color: var(--neg);
@@ -783,7 +785,7 @@ input.switch::after {
     background-color 160ms ease-out;
 }
 input.switch:checked {
-  background: var(--accent);
+  background: var(--text);
   box-shadow: none;
 }
 input.switch:checked::after {
@@ -836,9 +838,6 @@ input.switch:checked::after {
   padding: var(--gutter);
   max-width: 26rem;
   margin: 0 auto;
-}
-.center h1 {
-  font-size: 3.5rem;
 }
 .center button {
   min-width: 14rem;
@@ -1124,7 +1123,7 @@ fieldset.columns {
 }
 .columns .tick-label {
   align-self: end;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1;
   text-align: center;
   min-width: 0;
@@ -1338,7 +1337,7 @@ fieldset.panel > legend {
   color: var(--pos);
 }
 .avatar.mono {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -1548,8 +1547,9 @@ button.text-link {
 .brand-eye {
   fill: var(--accent);
 }
+/* The screen-title size, as Android's login and lock: the mark above carries the brand. */
 .login-name {
-  font: 500 3rem / 1 var(--serif);
+  font: 400 1.875rem / 1.15 var(--serif);
   letter-spacing: -0.01em;
 }
 .login .footnote {
@@ -1660,7 +1660,7 @@ fieldset.chip-radios {
   }
 }
 .chip-radio:has(> input:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 
@@ -1747,7 +1747,7 @@ fieldset.chip-radios {
   justify-self: start;
   height: 22px;
   padding: 0 8px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 /* A shared value column keeps every bar's track the same length; the change against last
    month sits under the value */
@@ -1979,7 +1979,8 @@ button.mia-line-open > svg {
   min-width: 0;
 }
 .mia-line-title {
-  color: var(--mia);
+  /* Ink: her amber is the mark's eyes, never a title that would read as a warning. */
+  color: var(--text);
   font-size: 0.8125rem;
   font-weight: 600;
 }
@@ -1996,7 +1997,7 @@ button.icon.mia-line-close svg {
     background: none;
   }
   .mia-line:has(> .mia-line-open:hover) {
-    border-color: color-mix(in oklch, var(--mia) 45%, var(--border));
+    border-color: var(--border-input);
   }
   button.icon.mia-line-close:hover {
     color: var(--text);
@@ -2167,7 +2168,7 @@ button.ghost.small::before {
   gap: 6px;
 }
 .thermo-grid > .weekday {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   text-align: center;
   color: var(--faint);
 }
@@ -2341,7 +2342,7 @@ button.ghost.small::before {
   border-radius: 999px;
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   vertical-align: 1px;
@@ -2376,12 +2377,20 @@ button.ghost.small::before {
   font-size: 0.875rem;
   color: var(--muted);
 }
-/* The hint is already a box: its button is just the word, as on Android. */
+/* The hint is already a box: its button is just the word, underlined like every text action and
+   as on Android. */
 button.ghost.tip-ok {
   flex: none;
   margin-left: auto;
   box-shadow: none;
-  font-weight: 550;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--border-input);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+button.ghost.tip-ok:hover {
+  text-decoration-color: currentColor;
 }
 /* Como funciona: a short list of ideas, each one tap away */
 .panel.list.learn details.formula,
@@ -2404,6 +2413,11 @@ button.setting.quiet {
   background: transparent;
   color: var(--text);
   font-weight: 500;
+  /* A text action, underlined like every other one and as on Android. */
+  text-decoration: underline;
+  text-decoration-color: var(--border-input);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 /* An action reads as one, in ink like the links (jade only means "good"); once done it goes quiet */
 button.setting.quiet:hover {
@@ -2479,7 +2493,7 @@ button.setting.quiet:disabled {
   justify-items: center;
   gap: 3px;
   width: 16px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--faint);
 }
 .week-legend {
@@ -2518,8 +2532,8 @@ button.setting.quiet:disabled {
   border-color: var(--muted);
 }
 .week .today .mark {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-tint);
+  border-color: var(--text);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--text) 14%, transparent);
 }
 .week .today {
   color: var(--text);
@@ -2638,6 +2652,11 @@ a.icon.mia-head {
 .banks .setting.nested .label {
   font-weight: 400;
 }
+form.setting.bank-add > p.bank-add-title {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 500;
+}
 form.setting.bank-add > p.hint {
   flex-basis: 100%;
   margin: 0;
@@ -2747,8 +2766,9 @@ main.mia-page p.mia-routine {
   gap: 8px;
   padding-top: 12vh;
 }
+/* Geist, as every heading under the serif screen title (DESIGN rule 3). */
 main.mia-page .mia-empty > h2 {
-  font: 400 1.5rem / 1.2 var(--serif);
+  font: 500 1.125rem / 1.3 var(--sans);
 }
 main.mia-page .mia-empty > p {
   margin: 0 0 12px;
@@ -3148,10 +3168,10 @@ form.mia-form > button:disabled {
   /* The box's own edge turns to the ring, one line round what reads as the field. The clear
      outline shows only where forced colors drop the shadow. */
   main.mia-page form.mia-form:has(> input:focus-visible) {
-    border-color: var(--accent);
+    border-color: var(--text);
     outline: 2px solid transparent;
     box-shadow:
-      0 0 0 1px var(--accent),
+      0 0 0 1px var(--text),
       0 10px 30px -18px rgb(0 0 0 / 0.55);
   }
   main.mia-page form.mia-form > input {
@@ -3328,7 +3348,7 @@ figure.mia-chart {
 /* A halo in the page's color keeps a label readable where a line runs through it. */
 .mia-chart-plot text {
   fill: var(--faint);
-  font: 400 11px var(--sans);
+  font: 400 12px var(--sans);
   paint-order: stroke;
   stroke: var(--bg);
   stroke-width: 4px;
@@ -3858,7 +3878,7 @@ fieldset.q-choice > label:hover {
   color: var(--text);
 }
 fieldset.q-choice > label:has(> input:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 fieldset.q-choice > label:has(> input:checked) {
@@ -4070,17 +4090,20 @@ button.small:not(.ghost) {
   width: 22px;
   height: 22px;
 }
+/* Two figures side by side, split by a hairline: no box of their own inside the panel (never a
+   card in a card). */
 .q-compare {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0;
-  border: 1px solid var(--border);
-  border-radius: 10px;
 }
 .q-compare > div {
   display: grid;
   gap: 2px;
-  padding: 10px 12px;
+  padding: 2px 12px;
+}
+.q-compare > div:first-child {
+  padding-left: 0;
 }
 .q-compare > div + div {
   border-left: 1px solid var(--border);
@@ -4221,10 +4244,15 @@ form.entry {
   align-items: center;
   min-height: 44px;
 }
-/* Lançados hoje sits right over Ignorados: two quiet lines, one list each. Their 44px targets
-   reach past the lines, so the space between them is what keeps the two apart. */
-.q-launched {
-  margin-bottom: 22px;
+/* Lançados hoje and Ignorados share one quiet line; opened with both, each list carries its name,
+   with room above the second so the two read apart. */
+.q-group {
+  margin: 4px 0 0;
+  color: var(--faint);
+  font-size: 0.75rem;
+}
+.q-bank + .q-group {
+  margin-top: 16px;
 }
 .q-done {
   display: grid;
@@ -4395,10 +4423,12 @@ details.bank-lines summary {
   align-items: center;
   gap: 6px;
 }
-/* The same outlined pill as a month ahead in the chart. */
+/* An outlined dot, as on Android: a month ahead is outlined like it, and a tall pill beside the
+   text read as the digit zero. */
 .columns-key .swatch {
-  width: 8px;
-  height: 14px;
+  flex: none;
+  width: 10px;
+  height: 10px;
   border-radius: 999px;
   box-shadow: inset 0 0 0 1.5px var(--faint);
 }
@@ -4521,9 +4551,9 @@ details.bank-lines summary {
   margin-inline: -4px;
 }
 .statement label:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 8px;
 }
 .statement label:has(input[aria-disabled="true"]) {
   color: var(--muted, inherit);
@@ -4731,10 +4761,11 @@ button.sim-peek > .faint {
   content: "";
   flex: none;
   width: 14px;
-  border-top: 2px solid var(--border-input);
+  border-top: 2px dashed var(--border-input);
 }
 .sim-legend-in > span.sim::before,
 .sim-tip > span.sim::before {
+  border-top-style: solid;
   border-top-color: var(--text);
 }
 /* The plot takes the column's width and the drawing follows it, never the other way round. */
@@ -4765,7 +4796,7 @@ button.sim-peek > .faint {
 /* A halo in the panel's color keeps a label readable where a line runs through it. */
 .sim-plot text {
   fill: var(--faint);
-  font: 400 11px var(--sans);
+  font: 400 12px var(--sans);
   paint-order: stroke;
   stroke: var(--surface);
   stroke-width: 4px;
@@ -4801,12 +4832,16 @@ button.sim-peek > .faint {
     transition: stroke 360ms cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 }
+/* Beside the simulation, the sheet's line is the reference: dashed, told apart by shape and not
+   only by tone (DESIGN.md rule 9). */
 .sim-plot .line.sheet {
   stroke: var(--border-input);
+  stroke-dasharray: 6 5;
 }
-/* Alone, the sheet is the answer: it reads in full ink. */
+/* Alone, the sheet is the answer: it reads in full ink, whole. */
 .sim-chart.same .line.sheet {
   stroke: var(--muted);
+  stroke-dasharray: none;
 }
 .sim-plot .line.sim {
   stroke: var(--text);
@@ -5429,7 +5464,7 @@ fieldset.chip-radios.owner-modes {
   height: 22px;
   min-height: 0;
   padding: 0 8px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 .subs-panel > .text-link {
   margin: -8px 0;
@@ -5447,6 +5482,10 @@ fieldset.chip-radios.owner-modes {
   align-items: center;
   gap: 0 8px;
   margin: -8px 0;
+}
+.subs-again {
+  margin: 0;
+  font-weight: 500;
 }
 .subs-foot {
   display: grid;
@@ -5503,7 +5542,9 @@ fieldset.chip-radios.owner-modes {
   align-items: baseline;
   gap: 4px 10px;
 }
-.sub-figure > .big-money .int {
+/* A secondary panel's figure stays under the screen's answer (Assinaturas, Parcelas). */
+.sub-figure > .big-money .int,
+.parcel-figure > .big-money .int {
   font-size: 2.5rem;
 }
 .sub-detail > .hint {
@@ -5611,7 +5652,7 @@ button.setting.sub-split > svg {
 }
 .review-card > h3 {
   margin: 4px 0 0;
-  font: 400 1.5rem / 1.2 var(--serif);
+  font: 400 1.375rem / 1.2 var(--serif);
   color: var(--text);
 }
 .review-card > p {
@@ -5692,7 +5733,7 @@ button.setting.sub-split > svg {
   margin: -8px 0;
 }
 .review-done > h2 {
-  font: 400 1.5rem / 1.2 var(--serif);
+  font: 400 1.375rem / 1.2 var(--serif);
 }
 .review-done > h2:focus {
   outline: none;
@@ -5826,7 +5867,7 @@ fieldset.chip-radios.person-when {
   gap: 12px;
 }
 .parcels-head > h2 {
-  font: 400 1.5rem / 1.2 var(--serif);
+  font: 400 1.375rem / 1.2 var(--serif);
   letter-spacing: -0.01em;
 }
 .parcels-head > h2:focus {
@@ -5892,7 +5933,7 @@ fieldset.chip-radios.person-when {
   font-weight: 600;
 }
 .parcel-sum .parcel-pick-top > b {
-  font-size: 1.0625rem;
+  font-size: 1rem;
 }
 .parcels-list .plan-group + .plan-group {
   margin-top: 10px;
@@ -5947,7 +5988,7 @@ fieldset.chip-radios.person-when {
   display: grid;
   justify-items: center;
   gap: 4px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--faint);
 }
 .plan-line > span > i {
@@ -6053,6 +6094,9 @@ fieldset.chip-radios.person-when {
   vertical-align: -0.08em;
   border-radius: 2px;
   background: var(--text);
+}
+.ruler-legend .sw.ahead {
+  background: var(--warn);
 }
 .ruler-legend .sw.tick {
   width: 2px;

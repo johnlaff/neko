@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.johnlaff.neko.data.Mia2Grafico
+import dev.johnlaff.neko.ui.Format.capitalize
 import dev.johnlaff.neko.ui.Format.money
 import java.text.NumberFormat
 import java.util.Locale
@@ -148,7 +149,7 @@ private fun Plot(g: Mia2Grafico, bars: Boolean, colorOf: (Int) -> Color, fresh: 
     val l = LocalLedger.current
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(cacheSize = 48)
-    val small = TextStyle(fontFamily = Geist, fontSize = 11.sp, color = l.faint)
+    val small = TextStyle(fontFamily = Geist, fontSize = 12.sp, color = l.faint)
     val tip = MaterialTheme.typography.labelMedium
     val n = g.rotulos.size
     val series = g.series
@@ -217,7 +218,7 @@ private fun Plot(g: Mia2Grafico, bars: Boolean, colorOf: (Int) -> Color, fresh: 
             val every = ceil(n / max(2f, floor(plotW / labelW))).toInt().coerceAtLeast(1)
             g.rotulos.forEachIndexed { i, r ->
                 if (i % every != 0) return@forEachIndexed
-                val text = measurer.measure(r, small)
+                val text = measurer.measure(capitalize(r), small)
                 // A line's first and last labels sit inside the plot, never past its edges.
                 val tx = when {
                     bars || n == 1 -> x(i) - text.size.width / 2f
@@ -282,7 +283,7 @@ private fun Plot(g: Mia2Grafico, bars: Boolean, colorOf: (Int) -> Color, fresh: 
             // The point read, beside it on the side with more room, so it never covers the marks.
             val i = at ?: return@Canvas
             val rows = buildList {
-                add(measurer.measure(g.rotulos[i], tip.copy(color = l.faint)) to null)
+                add(measurer.measure(capitalize(g.rotulos[i]), tip.copy(color = l.faint)) to null)
                 series.forEachIndexed { s, ser ->
                     val v = money(cents(ser.valores.getOrElse(i) { 0.0 }))
                     val text = if (series.size > 1) "$v ${ser.nome}" else v
@@ -346,7 +347,7 @@ private fun Table(g: Mia2Grafico) {
         g.rotulos.forEachIndexed { i, r ->
             HorizontalDivider(color = l.border)
             Row(Modifier.padding(vertical = 6.dp)) {
-                Text(r, Modifier.weight(1f), color = l.muted, style = style)
+                Text(capitalize(r), Modifier.weight(1f), color = l.muted, style = style)
                 g.series.forEach { s ->
                     Text(money(cents(s.valores.getOrElse(i) { 0.0 })), Modifier.weight(1.4f), color = l.text, style = style, textAlign = TextAlign.End)
                 }

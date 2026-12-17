@@ -51,7 +51,7 @@ data class Ledger(
 
 val DarkLedger = Ledger(
     bg = Color(0xFF0F0E0D), surface = Color(0xFF161514), surface2 = Color(0xFF201E1C),
-    border = Color(0xFF2A2826), borderInput = Color(0xFF6B665F), text = Color(0xFFFAFAF9), muted = Color(0xFFBAB5AD),
+    border = Color(0xFF2A2826), borderInput = Color(0xFF736E67), text = Color(0xFFFAFAF9), muted = Color(0xFFBAB5AD),
     faint = Color(0xFF938E86), accent = Color(0xFF7CBF96), pos = Color(0xFF7CBF96),
     warn = Color(0xFFE7B765), neg = Color(0xFFF08F78), mia = Color(0xFFE0A85A),
     series = listOf(Color(0xFF3F9E6A), Color(0xFF7B8AE6), Color(0xFFD26A2E)),
@@ -64,7 +64,7 @@ val LightLedger = Ledger(
     faint = Color(0xFF6D6861), accent = Color(0xFF2A6B47), pos = Color(0xFF2A6B47),
     warn = Color(0xFF96580B), neg = Color(0xFFB0412B), mia = Color(0xFFA8661A),
     series = listOf(Color(0xFF2E8B57), Color(0xFF4A63C9), Color(0xFFC4571C)),
-    pill = Color(0xFF1C1A17).copy(alpha = 0.09f), segOn = Color(0xFFFFFEFC), segEdge = Color(0xFF777573),
+    pill = Color(0xFF1C1A17).copy(alpha = 0.09f), segOn = Color(0xFFEEECE7), segEdge = Color(0xFF777573),
 )
 
 val LocalLedger = staticCompositionLocalOf { DarkLedger }
@@ -83,7 +83,7 @@ fun NekoTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
     val l = if (dark) DarkLedger else LightLedger
     val scheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
-        primary = l.accent, onPrimary = l.bg, background = l.bg, onBackground = l.text,
+        primary = l.text, onPrimary = l.bg, background = l.bg, onBackground = l.text,
         surface = l.surface, onSurface = l.text, surfaceVariant = l.surface2,
         onSurfaceVariant = l.muted, outline = l.borderInput, error = l.neg,
     )

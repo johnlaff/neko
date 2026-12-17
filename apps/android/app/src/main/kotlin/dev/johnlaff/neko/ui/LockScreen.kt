@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +28,9 @@ fun LockScreen(onUnlock: () -> Unit) {
         Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
         verticalArrangement = Arrangement.Center,
     ) {
+        // The same mark as the login and the opening: the brand holds on every way in.
+        BrandMark(Modifier.width(88.dp))
+        Spacer(Modifier.height(20.dp))
         Text("Neko", style = MaterialTheme.typography.displayLarge, modifier = Modifier.semantics { heading() })
         Spacer(Modifier.height(8.dp))
         Text("Bloqueado neste aparelho.", color = l.muted, style = MaterialTheme.typography.bodyLarge)
@@ -33,6 +38,8 @@ fun LockScreen(onUnlock: () -> Unit) {
         Button(
             onClick = onUnlock,
             modifier = Modifier.fillMaxWidth().height(52.dp),
+            // Buttons round 10, as everywhere: pills are only for chips (DESIGN.md).
+            shape = RoundedCornerShape(10.dp),
             colors = ButtonDefaults.buttonColors(containerColor = l.text, contentColor = l.bg),
         ) {
             Text("Desbloquear", color = l.bg, style = MaterialTheme.typography.labelLarge)

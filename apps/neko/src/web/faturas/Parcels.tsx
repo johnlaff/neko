@@ -131,7 +131,7 @@ const PlanRow = ({
         </span>
         <span className="name">
           {planName(p)}
-          {p.installment <= 1 && <span className="chip ok">Nova</span>}
+          {p.installment <= 1 && <span className="chip">Nova</span>}
           {p.share !== null && <span className="chip plain">Dividida</span>}
         </span>
         <span className="value">

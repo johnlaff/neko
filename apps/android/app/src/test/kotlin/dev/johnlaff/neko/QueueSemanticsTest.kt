@@ -214,7 +214,7 @@ class QueueSemanticsTest {
     @Config(qualifiers = "w400dp-h1400dp")
     @Test fun todaysLaunchesWaitBehindATapWithDesfazer() {
         compose.setContent { NekoTheme { ParaLancar(view, Fakes.launcher) {} } }
-        compose.onNodeWithText("2 lançados hoje").performClick()
+        compose.onNodeWithText("2 lançados hoje", substring = true).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Sorveteria · R\$\u00a023,50").assertExists()
         compose.onNodeWithContentDescription("Desfazer Sorveteria").assert(role(Role.Button))

@@ -124,9 +124,10 @@ com valores diferentes, valor negativo.
      linhas à vista sempre somam a diferença, mesmo com a lista fechada. Se nenhuma compra soma a
      diferença, um aviso com triângulo diz que as compras do banco não somam essa diferença e
      manda conferir no app do banco se a fatura é o valor novo, em negrito ("se a fatura de 12 jan
-     é R$ 3.312,54", `bill` em `BillPurchases`), e diz o que fazer se não for ("toque em Outro
+     é R$ 3.312,54", `bill` em `BillPurchases`), e diz o que fazer se não for ("use Outro
      valor", ou "use Ignorar" quando a fatura já fechou, `closed`); o botão diz o valor que
-     grava ("Lançar R$ 3.312,54", ou "Lançar o total do banco" com mais de uma fatura) e as
+     grava ("Lançar R$ 3.312,54", ou "Lançar o total do banco" com mais de uma fatura), contornado
+     e não cheio, ao lado de Outro valor, para nenhum dos dois parecer o toque seguro, e as
      compras recentes ("3 compras recentes, até 4 out") ficam atrás de um toque, para ninguém
      tentar somá-las. Com os valores escondidos, esse botão vira "Mostrar valores para conferir":
      um total a conferir nunca é lançado às cegas.
@@ -198,10 +199,13 @@ com valores diferentes, valor negativo.
      à noite). Um débito automático de conta (luz, seguro) faz o mesmo e às vezes só sai no dia
      útil seguinte: quando débitos pendentes da última semana somam a diferença inteira, o saldo
      ainda os tem, e eles contam como saídos (bate com o banco, sem botão).
-   - Banco parado: um banco que o Meu Pluggy não lê há 2 dias ou mais aparece embaixo de Para
-     lançar ("Sem atualizar: Inter desde 12 nov"), porque a fila calma pode estar só sem notícia
-     dele (`stalledBanks`). Sem aviso no celular: quando ele volta, o que chegar entra na fila e o
-     aviso da noite já conta.
+   - Banco parado: um banco que o Meu Pluggy não lê há 2 dias ou mais é dito uma vez na tela
+     ("Sem atualizar: Inter desde 12 nov", `stalledBanks`): em âmbar embaixo do número de Hoje,
+     porque "Ainda cabem" conta o que os bancos mostram e a fila calma pode estar só sem notícia
+     dele. Só sem esse número (nenhum cartão na planilha) o aviso desce para Para lançar, ou para o
+     Saldo com a fila vazia. Com banco parado, "Lançar a diferença" vem contornado e não cheio: a
+     diferença pode ser só o banco atrasado. Sem aviso no celular: quando ele volta, o que chegar
+     entra na fila e o aviso da noite já conta.
    - Dia conferido: com Hoje aberto e Para lançar dizendo "Tudo lançado" (fila vazia e Saldo
      batendo, ou só esperando o banco), o dia conta na sequência mesmo sem a planilha mudar
      (`POST /api/habit/check`, que confere a fila de novo; guarda o dia em `setting`
@@ -222,8 +226,10 @@ com valores diferentes, valor negativo.
    - Tocar em "5 de 6" abre a lista do que falta (o número de cada um, nome e valor, o item da
      frente marcado) para ir direto a um; ↑ ↓ Home End andam nela, Esc ou um toque fora fecha e
      devolve o foco à contagem, e o foco saindo dela também fecha. Pular continua sendo →.
-   - **Lançados hoje:** com Lançar ligado, "N lançados hoje" (atrás de um toque, antes de "N
-     ignorados") lista o que o Neko gravou hoje (`entry_op` das últimas 36 horas, só o dia de hoje
+   - **Lançados hoje:** com Lançar ligado, "N lançados hoje" divide uma linha só com "N
+     ignorados" ("2 lançados hoje · 1 ignorado", atrás de um toque, debaixo de Atualizar, que fica
+     à vista); aberta com os dois, cada lista leva o nome ("Lançados hoje", "Ignorados"). Lista o
+     que o Neko gravou hoje (`entry_op` das últimas 36 horas, só o dia de hoje
      em São Paulo, sem os Fechar o dia), o mais novo primeiro: nome e valor, e o dia e a coluna
      ("4 out · Diário"). Desfazer funciona depois do aviso de 10 s enquanto a célula ainda guarda o
      que o Neko escreveu (`launchedView`), e o aviso diz o que voltou ("Desfeito: Sorveteria,
