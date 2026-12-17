@@ -51,7 +51,7 @@ data class Ledger(
 
 val DarkLedger = Ledger(
     bg = Color(0xFF0F0E0D), surface = Color(0xFF161514), surface2 = Color(0xFF201E1C),
-    border = Color(0xFF2A2826), borderInput = Color(0xFF6B665F), text = Color(0xFFFAFAF9), muted = Color(0xFFBAB5AD),
+    border = Color(0xFF2A2826), borderInput = Color(0xFF736E67), text = Color(0xFFFAFAF9), muted = Color(0xFFBAB5AD),
     faint = Color(0xFF938E86), accent = Color(0xFF7CBF96), pos = Color(0xFF7CBF96),
     warn = Color(0xFFE7B765), neg = Color(0xFFF08F78), mia = Color(0xFFE0A85A),
     series = listOf(Color(0xFF3F9E6A), Color(0xFF7B8AE6), Color(0xFFD26A2E)),

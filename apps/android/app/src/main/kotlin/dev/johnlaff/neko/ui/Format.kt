@@ -140,8 +140,14 @@ object Format {
         if (ahead > 0) "O reembolso segue o valor que você escrever, menos ${money(ahead)} que já voltou."
         else "O reembolso segue o valor que você escrever."
 
-    /** Under Para lançar: today's launches, still to undo (web/format.ts launchedCount). */
-    fun launchedCount(n: Int): String = if (n == 1) "1 lançado hoje" else "$n lançados hoje"
+    /**
+     * Under Para lançar, one quiet line: today's launches, still to undo, and what Ignorar set aside
+     * ("2 lançados hoje · 1 ignorado"; web/format.ts historyCount). Empty when there is neither.
+     */
+    fun historyCount(launched: Int, ignored: Int): String = listOfNotNull(
+        when (launched) { 0 -> null; 1 -> "1 lançado hoje"; else -> "$launched lançados hoje" },
+        when (ignored) { 0 -> null; 1 -> "1 ignorado"; else -> "$ignored ignorados" },
+    ).joinToString(" · ")
 
     /** "5 de 6", read aloud as the button it is (web/format.ts jumpLabel). */
     fun jumpLabel(at: Int, total: Int): String = "Escolher item, $at de $total"

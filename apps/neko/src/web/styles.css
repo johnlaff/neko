@@ -21,7 +21,7 @@
   --surface: #161514;
   --surface-2: #201e1c;
   --border: #2a2826;
-  --border-input: #6b665f;
+  --border-input: #736e67;
   --text: #fafaf9;
   --muted: #bab5ad;
   --faint: #938e86;
@@ -4244,10 +4244,15 @@ form.entry {
   align-items: center;
   min-height: 44px;
 }
-/* Lançados hoje sits right over Ignorados: two quiet lines, one list each. Their 44px targets
-   reach past the lines, so the space between them is what keeps the two apart. */
-.q-launched {
-  margin-bottom: 22px;
+/* Lançados hoje and Ignorados share one quiet line; opened with both, each list carries its name,
+   with room above the second so the two read apart. */
+.q-group {
+  margin: 4px 0 0;
+  color: var(--faint);
+  font-size: 0.75rem;
+}
+.q-bank + .q-group {
+  margin-top: 16px;
 }
 .q-done {
   display: grid;

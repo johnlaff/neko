@@ -314,10 +314,11 @@ class ScreenshotTest {
         }
     }
 
-    // Today's launches behind a tap, each with Desfazer while the sheet still holds what Neko wrote.
+    // Today's launches and the ignored, behind one tap; each launch with Desfazer while the sheet
+    // still holds what Neko wrote.
     @Test fun filaLancadosLight() {
         org.robolectric.RuntimeEnvironment.setQualifiers("+h2000dp")
-        shot("fila-lancados-light", night = false, tap = "2 lançados hoje") {
+        shot("fila-lancados-light", night = false, tap = "2 lançados hoje · 1 ignorado") {
             androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
                 dev.johnlaff.neko.ui.ParaLancar(view, Fakes.launcher) {}
             }

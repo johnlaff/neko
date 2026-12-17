@@ -266,8 +266,11 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
             if (cards)
                 Text("Cartões ${money(cs.bills)} · Pix ${money(cs.pix)}", color = l.muted, style = MaterialTheme.typography.bodySmall)
         }
-        // The coral has its own tip: one seen on a calm day never hides it.
-        if (over) Hint("hojePassou", Learn.HOJE_PASSOU)
+        // The coral has its own tip: one seen on a calm day never hides it. With items to launch,
+        // the tips wait for a calmer visit, so Lançar fits the first screen (as on the site).
+        val busy = Hints.busyVisit(!v.queue.isNullOrEmpty() || v.saldo?.draft != null)
+        if (busy) Unit
+        else if (over) Hint("hojePassou", Learn.HOJE_PASSOU)
         else Hint("hoje", if (month) Learn.HOJE_MES else if (cards) Learn.HOJE_CARTOES else Learn.HOJE)
         // The toggle and what it opens sit together: closed, the panel spends no gap on it.
         Column {

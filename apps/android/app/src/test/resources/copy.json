@@ -569,14 +569,26 @@
         "O reembolso segue o valor que você escrever, menos R$ 300,00 que já voltou."
       ]
     ],
-    "launchedCount": [
+    "historyCount": [
       [
         1,
+        0,
         "1 lançado hoje"
       ],
       [
         3,
+        0,
         "3 lançados hoje"
+      ],
+      [
+        0,
+        1,
+        "1 ignorado"
+      ],
+      [
+        2,
+        4,
+        "2 lançados hoje · 4 ignorados"
       ]
     ],
     "undoneText": [

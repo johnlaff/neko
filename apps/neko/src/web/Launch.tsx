@@ -19,9 +19,9 @@ import {
   bankText,
   billMove,
   detailsLabel,
+  historyCount,
   jumpLabel,
   latestPurchases,
-  launchedCount,
   money,
   morePurchases,
   paybackFollows,
@@ -1593,18 +1593,44 @@ export const ParaLancar = ({
       )}
       <div className="q-tail">
         <Refresh syncedAt={bank.syncedAt} />
-        {writing && <Launched items={bank.launched ?? []} />}
-        <Ignored items={bank.ignored ?? []} />
+        <History launched={writing ? (bank.launched ?? []) : []} ignored={bank.ignored ?? []} />
       </div>
     </section>
   );
 };
 
 /**
- * Today's launches, behind a tap: each one undone after its toast is gone, while its cells still
- * hold what Neko wrote; otherwise the line says the sheet changed, and the sheet is where to undo.
+ * Today's launches and what Ignorar set aside, behind one quiet line at the foot
+ * ("2 lançados hoje · 1 ignorado"): two histories, one tap. Atualizar stays out of it, in sight.
+ * With both inside, each list carries its name.
  */
-const Launched = ({ items }: { items: readonly LaunchedView[] }) => {
+const History = ({
+  launched,
+  ignored,
+}: {
+  launched: readonly LaunchedView[];
+  ignored: readonly IgnoredItem[];
+}) => {
+  const label = historyCount(launched.length, ignored.length);
+  if (!label) return null;
+  const both = launched.length > 0 && ignored.length > 0;
+  return (
+    <details className="formula q-ignored">
+      <summary>
+        <IconChevron />
+        {label}
+      </summary>
+      <Launched items={launched} titled={both} />
+      <Ignored items={ignored} titled={both} />
+    </details>
+  );
+};
+
+/**
+ * Today's launches: each one undone after its toast is gone, while its cells still hold what Neko
+ * wrote; otherwise the line says the sheet changed, and the sheet is where to undo.
+ */
+const Launched = ({ items, titled }: { items: readonly LaunchedView[]; titled: boolean }) => {
   const queryClient = useQueryClient();
   const undo = useMutation({
     mutationFn: async (l: LaunchedView) =>
@@ -1621,11 +1647,8 @@ const Launched = ({ items }: { items: readonly LaunchedView[] }) => {
   });
   if (items.length === 0) return null;
   return (
-    <details className="formula q-ignored q-launched">
-      <summary>
-        <IconChevron />
-        {launchedCount(items.length)}
-      </summary>
+    <>
+      {titled && <p className="q-group">Lançados hoje</p>}
       <ul className="q-bank">
         {items.map((l) => (
           <li key={l.entryId}>
@@ -1654,12 +1677,12 @@ const Launched = ({ items }: { items: readonly LaunchedView[] }) => {
         ))}
       </ul>
       {undo.isError && <p className="hint error">{message(undo.error)}</p>}
-    </details>
+    </>
   );
 };
 
-/** What Ignorar set aside, behind a tap: any of it comes back after Desfazer is gone. */
-const Ignored = ({ items }: { items: readonly IgnoredItem[] }) => {
+/** What Ignorar set aside: any of it comes back after Desfazer is gone. */
+const Ignored = ({ items, titled }: { items: readonly IgnoredItem[]; titled: boolean }) => {
   const queryClient = useQueryClient();
   const back = useMutation({
     mutationFn: api.unignore,
@@ -1667,11 +1690,8 @@ const Ignored = ({ items }: { items: readonly IgnoredItem[] }) => {
   });
   if (items.length === 0) return null;
   return (
-    <details className="formula q-ignored">
-      <summary>
-        <IconChevron />
-        {items.length === 1 ? "1 ignorado" : `${items.length} ignorados`}
-      </summary>
+    <>
+      {titled && <p className="q-group">Ignorados</p>}
       <ul className="q-bank">
         {items.map((i) => (
           <li key={i.key}>
@@ -1691,6 +1711,6 @@ const Ignored = ({ items }: { items: readonly IgnoredItem[] }) => {
         ))}
       </ul>
       {back.isError && <p className="hint error">{message(back.error)}</p>}
-    </details>
+    </>
   );
 };

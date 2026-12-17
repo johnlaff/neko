@@ -226,8 +226,10 @@ com valores diferentes, valor negativo.
    - Tocar em "5 de 6" abre a lista do que falta (o número de cada um, nome e valor, o item da
      frente marcado) para ir direto a um; ↑ ↓ Home End andam nela, Esc ou um toque fora fecha e
      devolve o foco à contagem, e o foco saindo dela também fecha. Pular continua sendo →.
-   - **Lançados hoje:** com Lançar ligado, "N lançados hoje" (atrás de um toque, antes de "N
-     ignorados") lista o que o Neko gravou hoje (`entry_op` das últimas 36 horas, só o dia de hoje
+   - **Lançados hoje:** com Lançar ligado, "N lançados hoje" divide uma linha só com "N
+     ignorados" ("2 lançados hoje · 1 ignorado", atrás de um toque, debaixo de Atualizar, que fica
+     à vista); aberta com os dois, cada lista leva o nome ("Lançados hoje", "Ignorados"). Lista o
+     que o Neko gravou hoje (`entry_op` das últimas 36 horas, só o dia de hoje
      em São Paulo, sem os Fechar o dia), o mais novo primeiro: nome e valor, e o dia e a coluna
      ("4 out · Diário"). Desfazer funciona depois do aviso de 10 s enquanto a célula ainda guarda o
      que o Neko escreveu (`launchedView`), e o aviso diz o que voltou ("Desfeito: Sorveteria,

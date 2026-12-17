@@ -1447,111 +1447,136 @@ fun ParaLancar(
             Column {
                 Box(Modifier.bleed(16.dp).height(1.dp).background(l.border))
                 Refresh(v.bankSyncedAt, launcher)
-                if (launcher != null && v.writing) Launched(v.launched, launcher) { onToast(it); onLaunched(NOTICE) }
-                if (launcher != null) Ignored(v.ignored, launcher)
+                if (launcher != null) History(if (v.writing) v.launched else emptyList(), v.ignored, launcher) { onToast(it); onLaunched(NOTICE) }
             }
         }
     }
 }
 
 /**
- * Today's launches, behind a tap (web Launched): each one undone after its toast is gone, while its
- * cells still hold what Neko wrote; otherwise the line says the sheet changed.
+ * Today's launches and what Ignorar set aside, behind one quiet line at the foot (web History):
+ * "2 lançados hoje · 1 ignorado", two histories, one tap. Atualizar stays out of it, in sight. With
+ * both inside, each list carries its name.
  */
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.Launched(
-    items: List<dev.johnlaff.neko.data.LaunchedItem>,
+private fun androidx.compose.foundation.layout.ColumnScope.History(
+    launched: List<dev.johnlaff.neko.data.LaunchedItem>,
+    ignored: List<IgnoredItem>,
     launcher: Launcher,
     onNotice: (String) -> Unit,
 ) {
-    if (items.isEmpty()) return
+    val label = Format.historyCount(launched.size, ignored.size)
+    if (label.isEmpty()) return
     val l = LocalLedger.current
-    val scope = rememberCoroutineScope()
     var open by rememberSaveable { mutableStateOf(false) }
-    var busy by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    Box(Modifier.trim(top = 14.dp, bottom = 0.dp)) {
-        TextAction(Format.launchedCount(items.size), { open = !open }, l.faint, open = open, style = MaterialTheme.typography.bodySmall)
+    val both = launched.isNotEmpty() && ignored.isNotEmpty()
+    Box(Modifier.trim(top = 14.dp, bottom = 12.dp)) {
+        TextAction(label, { open = !open }, l.faint, open = open, style = MaterialTheme.typography.bodySmall)
     }
     Reveal(open) {
         Column {
-            items.forEach { i ->
-                val title = Format.bankText(i.title)
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text("$title · ${money(i.amount)}", color = l.text, style = MaterialTheme.typography.bodySmall)
-                        Text(i.where, color = l.faint, style = MaterialTheme.typography.labelSmall)
-                        // Under the day, so a long name keeps the row's width at any text size (web).
-                        if (i.changed) Text("Mudou na planilha · desfaça lá", color = l.faint, style = MaterialTheme.typography.labelSmall)
-                    }
-                    // Ink and underlined, as every text action (the site's text-link); its word on the
-                    // panel's right edge, as Ignorar and Atualizar above it.
-                    if (!i.changed) TextAction(
-                        if (busy == i.entryId) "Desfazendo…" else "Desfazer",
-                        {
-                            if (busy == null) {
-                                busy = i.entryId
-                                error = null
-                                scope.launch {
-                                    runCatching { launcher.undo(i.entryId) }
-                                        .onSuccess { onNotice(if (it) "Desfeito: $title, ${money(i.amount)}" else "A planilha mudou depois. Desfaça direto na planilha.") }
-                                        .onFailure { error = reasonOf(it) }
-                                    busy = null
-                                }
-                            }
-                        },
-                        color = l.text,
-                        enabled = busy == null,
-                        modifier = Modifier.semantics { contentDescription = "Desfazer $title" },
-                    )
-                }
+            // A step under the line before the first list's name, as on the site.
+            if (both) Spacer(Modifier.height(8.dp))
+            if (launched.isNotEmpty()) Launched(launched, launcher, both, onNotice)
+            if (ignored.isNotEmpty()) {
+                // Room between the two lists, as the site's margin over the second name (.q-group).
+                if (both) Spacer(Modifier.height(12.dp))
+                Ignored(ignored, launcher, both)
             }
-            error?.let { Failed(it) }
-            // Room before "N ignorados", as the site's margin under the list (.q-launched).
-            Spacer(Modifier.height(10.dp))
         }
     }
 }
 
-/** What Ignorar set aside, behind a tap: any of it comes back after Desfazer is gone (as on the site). */
+/** A list's name inside History, when both lists are there (web .q-group). */
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.Ignored(items: List<IgnoredItem>, launcher: Launcher) {
-    if (items.isEmpty()) return
+private fun GroupName(text: String) =
+    Text(text, color = LocalLedger.current.faint, style = MaterialTheme.typography.labelSmall)
+
+/**
+ * Today's launches (web Launched): each one undone after its toast is gone, while its cells still
+ * hold what Neko wrote; otherwise the line says the sheet changed.
+ */
+@Composable
+private fun Launched(
+    items: List<dev.johnlaff.neko.data.LaunchedItem>,
+    launcher: Launcher,
+    titled: Boolean,
+    onNotice: (String) -> Unit,
+) {
     val l = LocalLedger.current
     val scope = rememberCoroutineScope()
-    var open by rememberSaveable { mutableStateOf(false) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    Column {
+        if (titled) GroupName("Lançados hoje")
+        items.forEach { i ->
+            val title = Format.bankText(i.title)
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("$title · ${money(i.amount)}", color = l.text, style = MaterialTheme.typography.bodySmall)
+                    Text(i.where, color = l.faint, style = MaterialTheme.typography.labelSmall)
+                    // Under the day, so a long name keeps the row's width at any text size (web).
+                    if (i.changed) Text("Mudou na planilha · desfaça lá", color = l.faint, style = MaterialTheme.typography.labelSmall)
+                }
+                // Ink and underlined, as every text action (the site's text-link); its word on the
+                // panel's right edge, as Ignorar and Atualizar above it.
+                if (!i.changed) TextAction(
+                    if (busy == i.entryId) "Desfazendo…" else "Desfazer",
+                    {
+                        if (busy == null) {
+                            busy = i.entryId
+                            error = null
+                            scope.launch {
+                                runCatching { launcher.undo(i.entryId) }
+                                    .onSuccess { onNotice(if (it) "Desfeito: $title, ${money(i.amount)}" else "A planilha mudou depois. Desfaça direto na planilha.") }
+                                    .onFailure { error = reasonOf(it) }
+                                busy = null
+                            }
+                        }
+                    },
+                    color = l.text,
+                    enabled = busy == null,
+                    modifier = Modifier.semantics { contentDescription = "Desfazer $title" },
+                )
+            }
+        }
+        error?.let { Failed(it) }
+    }
+}
+
+/** What Ignorar set aside: any of it comes back after Desfazer is gone (as on the site). */
+@Composable
+private fun Ignored(items: List<IgnoredItem>, launcher: Launcher, titled: Boolean) {
+    val l = LocalLedger.current
+    val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    Box(Modifier.trim(top = 14.dp, bottom = 12.dp)) {
-        TextAction(if (items.size == 1) "1 ignorado" else "${items.size} ignorados", { open = !open }, l.faint, open = open, style = MaterialTheme.typography.bodySmall)
-    }
-    Reveal(open) {
-        Column {
-            items.forEach { i ->
-                val title = Format.bankText(i.title)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${lead(i.date)} $title", Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodySmall)
-                    TextAction(
-                        "Trazer de volta",
-                        {
-                            if (!busy) {
-                                busy = true
-                                error = null
-                                scope.launch {
-                                    runCatching { launcher.undo("$IGNORED${i.key}") }.onFailure { error = reasonOf(it) }
-                                    busy = false
-                                }
+    Column {
+        if (titled) GroupName("Ignorados")
+        items.forEach { i ->
+            val title = Format.bankText(i.title)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("${lead(i.date)} $title", Modifier.weight(1f), color = l.muted, style = MaterialTheme.typography.bodySmall)
+                TextAction(
+                    "Trazer de volta",
+                    {
+                        if (!busy) {
+                            busy = true
+                            error = null
+                            scope.launch {
+                                runCatching { launcher.undo("$IGNORED${i.key}") }.onFailure { error = reasonOf(it) }
+                                busy = false
                             }
-                        },
-                        color = l.text,
-                        enabled = !busy,
-                        modifier = Modifier.semantics { contentDescription = "Trazer de volta $title" },
-                    )
-                }
+                        }
+                    },
+                    color = l.text,
+                    enabled = !busy,
+                    modifier = Modifier.semantics { contentDescription = "Trazer de volta $title" },
+                )
             }
-            // As on the site: a failed return says why, under the list.
-            error?.let { Failed(it) }
         }
+        // As on the site: a failed return says why, under the list.
+        error?.let { Failed(it) }
     }
 }
 

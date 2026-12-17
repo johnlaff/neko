@@ -30,7 +30,7 @@ import {
   signed,
   stalledText,
 } from "../format.ts";
-import { Hint } from "../Hint.tsx";
+import { busyVisit, Hint } from "../Hint.tsx";
 import {
   IconCard,
   IconChevron,
@@ -320,6 +320,8 @@ export const Hoje = () => (
       // The sheet's balance off from the bank's: Lançar a diferença is the next step, so launching
       // by hand stays quiet, as while items wait.
       const gap = saldoView(bank?.saldo)?.draft != null;
+      // A visit that opens with items to launch keeps its first screen for them (latched).
+      const busy = busyVisit((bank?.queue?.length ?? 0) > 0 || gap);
       const [shown, rest] = splitDays(groupUpcomingByDay(p.upcoming));
       return (
         <>
@@ -430,8 +432,9 @@ export const Hoje = () => (
                       Cartões {money(cs.bills ?? 0)} · Pix {money(cs.pix ?? 0)}
                     </p>
                   )}
-                  {/* The coral has its own tip: one seen on a calm day never hides it. */}
-                  {over ? (
+                  {/* The coral has its own tip: one seen on a calm day never hides it. With items
+                  to launch, the tips wait for a calmer visit, so Lançar fits the first screen. */}
+                  {busy ? null : over ? (
                     <Hint id="hojePassou">{HINTS.hojePassou}</Hint>
                   ) : (
                     <Hint id="hoje">

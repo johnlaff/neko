@@ -14,7 +14,7 @@ colors:
     surface: "#161514"
     surface-2: "#201e1c"
     border: "#2a2826"
-    border-input: "#6b665f"
+    border-input: "#736e67"
     muted: "#bab5ad"
     faint: "#938e86"
     good: "#7cbf96"
@@ -249,8 +249,9 @@ borrow a status colour.
   never in a title, so it is never read as a warning.
 - **Negative (coral):** below zero, past the ceiling, money charged that should not have been (a
   subscription charged after you marked it to cancel, said first in its panel).
-- **Series 1-3:** Mia's charts, at most three series, always in this order (checked for colour
-  blindness).
+- **Series 1-3:** Mia's charts, at most three series, always in this order; any two stay at least
+  CIE ΔE 19 apart under protan, deutan and tritan simulation, and each is named (at the end of its
+  line, or in the legend).
 - Muted and faint are for secondary text; both pass 4.5:1 on the page and on panels in both themes
   (`ContrastTest` on Android). Marks that carry meaning (strokes, outlines, rings) stay at 3:1 or
   more; nothing important is told by a pale fill.
@@ -296,12 +297,12 @@ over a dimmed backdrop. Never a card inside a card.
 
 ## Shapes
 
-Panels round 12, buttons round 10, pills only for chips, the dock and segmented choices. Inner boxes
-inside a panel, icon buttons and focus rings round 8; bars, ticks, swatches and keycaps round 1 to
-4. A sheet rounds its top corners 20 (its free edge on a desk), the web dock 16, and Mia's question
-bubble and her field on a desk 18 (the bubble with a 4 px corner toward you). One filled button per
-block of decisions (usually "Lançar"); the rest are outlined or text actions, underlined like links
-("Entendi" too).
+Panels round 12, buttons round 10, pills only for chips, segmented choices and the year chart's
+bars. Inner boxes inside a panel, icon buttons and focus rings round 8; bars, ticks, swatches and
+keycaps round 1 to 4. A sheet rounds its top corners 20 (its free edge on a desk), the web dock 16,
+and Mia's question bubble and her field on a desk 18 (the bubble with a 4 px corner toward you). One
+filled button per block of decisions (usually "Lançar"); the rest are outlined or text actions,
+underlined like links ("Entendi" too).
 
 ## Motion & Micro-interaction
 
@@ -324,12 +325,12 @@ Plain Brazilian Portuguese, short, no AI voice. Nothing starts with a lowercase 
 speaks in the first person and never quotes the method's catchphrases; Mia speaks as herself. No
 "Toque" on the web: you choose an action ("escolhe Lançar"), words that fit both platforms. No
 English where Portuguese has the word ("chave de acesso", not passkey). A caption that continues the
-figure's sentence ("Ainda cabem R$ 2.212,80 de R$ 3.800,00 de teto") keeps its lowercase start. A
-month alone, as a label or an axis, starts with a capital ("Nov"); inside a sentence it stays
-lowercase ("em 5 nov"). A source's time reads the same everywhere: "Planilha lida 5 out, 08:00",
-"Bancos lidos …". A hint names a place or a shape, never only a colour. Numbers, charts and chips
-before sentences; never a wall of text. A first-time hint closes with "Entendi" and does not come
-back. Past the ceiling the app shows how much and offers one step ("Ver as faturas"); it never
+figure's sentence keeps its lowercase start: "de R$ 3.800,00 de teto" under "Ainda cabem R$
+2.212,80". A month alone, as a label or an axis, starts with a capital ("Nov"); inside a sentence it
+stays lowercase ("em 5 nov"). A source's time reads the same everywhere: "Planilha lida 5 out,
+08:00", "Bancos lidos …". A hint names a place or a shape, never only a colour. Numbers, charts and
+chips before sentences; never a wall of text. A first-time hint closes with "Entendi" and does not
+come back. Past the ceiling the app shows how much and offers one step ("Ver as faturas"); it never
 scolds and never invents a daily target. "≈" marks an estimated date.
 
 ## Components
@@ -339,6 +340,8 @@ scolds and never invents a daily target. "≈" marks an estimated date.
 - **Calendar (Mês):** one mark per day; the read day is filled in ink, today is ringed only when
   another day is open, days ahead are dashed ("Previsão da planilha").
 - **Year chart (Mês):** months ahead are outlined pills, named "Previsão da planilha" too.
+- **Simular:** the simulation is the solid line; the sheet's own line beside it is dashed, and
+  alone it is the answer, solid.
 - **Para lançar:** a deck, one item in front, "5 de 6" to jump; Lançar is the filled button. When
   the bank's purchases don't add up to a bill, or a bank has not been read for days, no button is
   filled: the total to check sits outlined beside Outro valor.
@@ -354,8 +357,8 @@ scolds and never invents a daily target. "≈" marks an estimated date.
 The 14 rules (December 2026). A change that breaks one updates this file in the same PR, with why.
 
 1. **Warm Ledger.** Warm paper or warm near-black; follows the system theme, dark by default.
-2. **Shapes.** Hairline panels round 12, buttons round 10, pills only for chips. One filled button
-   per block of decisions.
+2. **Shapes.** Hairline panels round 12, buttons round 10, pills only for chips, segmented choices
+   and the year chart's bars. One filled button per block of decisions.
 3. **Type.** Faustina only for the screen title, the answers and the name a sheet is about; Geist
    for the rest, from the ramp (12 px at the smallest); tabular figures.
 4. **Money.** Small `R$` and cents. Cents on values that decide something; axes and summaries may

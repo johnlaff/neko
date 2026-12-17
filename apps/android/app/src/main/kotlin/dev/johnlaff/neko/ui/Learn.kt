@@ -224,6 +224,15 @@ object Hints {
         if (current == null) current = id
     }
 
+    private var busy: Boolean? = null
+
+    /**
+     * A visit that opens with something to launch keeps its first screen for that: the tips under
+     * the figure wait for a calmer visit. Latched, so clearing the queue never pops a tip in
+     * mid-visit (web Hint.tsx busyVisit).
+     */
+    fun busyVisit(waiting: Boolean): Boolean = busy ?: waiting.also { busy = it }
+
     fun dismiss(context: Context, id: String) {
         seen = seen + id
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putStringSet(SEEN, seen) }
@@ -233,6 +242,7 @@ object Hints {
     fun reset(context: Context) {
         seen = emptySet()
         current = null
+        busy = null
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { remove(SEEN) }
     }
 }
