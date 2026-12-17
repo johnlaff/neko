@@ -56,14 +56,14 @@
       "sizes": "540x960",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "As faturas antes de chegarem"
+      "label": "Cada fatura antes de chegar"
     },
     {
       "src": "/screenshots/phone-3-mes.webp",
       "sizes": "540x960",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "O mês inteiro, dia a dia"
+      "label": "O mês, dia a dia"
     }
   ]
 }

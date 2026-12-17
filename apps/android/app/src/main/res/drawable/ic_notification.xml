@@ -1,21 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The brand mark cropped to its middle: the status bar shows small icons in one color only. -->
+<!--
+  Status bar icon: one colour only, so it is the themed icon's contained mark (ic_launcher_monochrome,
+  the web badge-96.png), framed tight. The 68-unit window around its middle leaves 2 dp of the 24 dp
+  free on each side, as Android's small icons do, so no stroke is cut by the edge.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="72"
-    android:viewportHeight="72">
+    android:viewportWidth="68"
+    android:viewportHeight="68">
     <group
-        android:translateX="-17"
-        android:translateY="-22">
-        <path
-            android:pathData="M0,78 L30,78 L35,37 L48,50 L58,50 L71,37 L76,66 L108,66"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="7"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round" />
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M43.7,61.5 a2.8,6 0 1,0 5.6,0 a2.8,6 0 1,0 -5.6,0 Z M56.7,61.5 a2.8,6 0 1,0 5.6,0 a2.8,6 0 1,0 -5.6,0 Z" />
+        android:translateX="-20"
+        android:translateY="-20">
+        <group
+            android:pivotX="54"
+            android:pivotY="57.5"
+            android:scaleX="0.7"
+            android:scaleY="0.7"
+            android:translateY="-3.5">
+            <path
+                android:pathData="M18,78 L30,78 L35,37 L48,50 L58,50 L71,37 L76,66 L90,66"
+                android:strokeColor="#FFFFFFFF"
+                android:strokeWidth="8.5"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M44.1,61.5 a2.4,5.5 0 1,0 4.8,0 a2.4,5.5 0 1,0 -4.8,0 Z M57.1,61.5 a2.4,5.5 0 1,0 4.8,0 a2.4,5.5 0 1,0 -4.8,0 Z" />
+        </group>
     </group>
 </vector>
