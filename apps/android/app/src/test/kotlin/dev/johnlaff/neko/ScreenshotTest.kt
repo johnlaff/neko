@@ -54,8 +54,9 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Screens drawn from the contract fixture, light and dark. `./gradlew recordRoborazziDebug`
- * writes them to app/screenshots; `verifyRoborazziDebug` compares against those files.
+ * Screens drawn from the contract fixture, light and dark, into app/screenshots (not in Git) with
+ * `./gradlew testDebugUnitTest -Proborazzi.test.record=true`. The PR's visual diff
+ * (.github/workflows/visual.yml) draws them before and after the PR and compares them.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

@@ -7,3 +7,6 @@ coverage/
 .DS_Store
 test-results/
 playwright-report/
+
+# Drawn by Roborazzi on every run; the PR visual diff compares them (visual.yml).
+apps/android/app/screenshots/

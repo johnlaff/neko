@@ -1,0 +1,14 @@
+{
+  "name": "@neko/visual-diff",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "pixelmatch": "8.0.0",
+    "sharp": "0.35.6"
+  }
+}

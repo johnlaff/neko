@@ -43,10 +43,17 @@ docs (use invented data like `apps/neko/e2e/make-projection.ts`), and never comm
 - Commits and PR titles in pt-BR, describing what changed and why. The squash subject becomes the
   Play release note, so write it for the person using the app.
 
-## Checking the Android screens
+## Checking what a PR changes on screen
 
-- No phone needed: Roborazzi draws every screen on the JVM. CI uploads them as the
+- Every PR gets a visual diff (`.github/workflows/visual.yml`): each screen of the site and, when
+  the app or its API contract changes, of Android, drawn before and after the PR in the same run
+  and compared pixel by pixel. The changes go to the PR's Artifacts tab as Antes | Depois |
+  Diferença pictures, and the "Diff visual" status on the commit says how many screens changed.
+  A PR that changes anything visual is reviewed through it before merging.
+- A new screen or state goes into the pictures in the same PR: `apps/neko/e2e/visual.spec.ts`
+  for the site, `ScreenshotTest`/`StressScreensTest` for Android.
+- No phone needed: Roborazzi draws every Android screen on the JVM. CI also uploads them as the
   `android-screenshots` artifact on each Android run, including `stress/` (small phone, large
-  text, long names). Look at them before merging a screen change.
+  text, long names). Nothing is committed: `app/screenshots/` is drawn again on each run.
 - Real numbers, privately: `NEKO_REAL_SHEET=<path> apps/android/real-prints.sh <out-dir>` draws
   the screens from the owner's sheet copy into a folder outside Git. Never commit those prints.
