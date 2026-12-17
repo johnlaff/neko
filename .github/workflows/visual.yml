@@ -1,0 +1,208 @@
+name: Diff visual
+
+# Every screen drawn before and after the PR, compared pixel by pixel, and the changes published
+# to the PR's Artifacts tab as Antes | Depois | Diferença pictures (tools/visual-diff). Both sides
+# are drawn in this run, on the same machine, so nothing needs committed baselines and any pixel
+# that differs is the PR's doing. A change never fails the PR; a screen that cannot be drawn does.
+on:
+  pull_request:
+
+concurrency:
+  group: visual-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+
+jobs:
+  # The site: the base branch built in a worktree beside the PR (merged into the base, as GitHub
+  # checks it out), both served at once and drawn by the PR's e2e/visual.spec.ts.
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Build the base branch
+        run: |
+          git worktree add "$RUNNER_TEMP/antes" "$BASE_SHA"
+          cd "$RUNNER_TEMP/antes"
+          pnpm install --frozen-lockfile
+          pnpm build
+      - run: pnpm --filter @neko/app exec playwright install chromium
+      - name: Draw both sides
+        working-directory: apps/neko
+        env:
+          VISUAL_BASE: ${{ runner.temp }}/antes
+          VISUAL_OUT: ${{ github.workspace }}/visual
+        run: pnpm exec playwright test -c playwright.visual.config.ts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: visual-web
+          path: visual
+          if-no-files-found: error
+
+  # The app: Roborazzi draws every screen on the JVM, the PR first and then the base branch in a
+  # worktree, in one job so Robolectric's copy of Android is fetched once. Only when the PR touches
+  # the app or the API contract it reads.
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Does the PR change the app?
+        id: app
+        run: |
+          if git diff --quiet "$BASE_SHA" HEAD -- apps/android apps/neko/src/shared; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.app.outputs.changed == 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - if: steps.app.outputs.changed == 'true'
+        uses: gradle/actions/setup-gradle@v6
+      # Robolectric downloads Android itself from Maven Central into ~/.m2 on first use; android.yml
+      # keeps the same copy on main, which every PR can read.
+      - if: steps.app.outputs.changed == 'true'
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('apps/android/gradle/libs.versions.toml') }}
+      # From an empty folder and never from Gradle's build cache (--rerun), whose copy of the
+      # folder may hold pictures no test draws anymore. Once more after a pause if it fails: that
+      # download sometimes drops.
+      - if: steps.app.outputs.changed == 'true'
+        name: Draw both sides
+        run: |
+          record() (
+            cd "$1/apps/android"
+            rm -rf app/screenshots
+            ./gradlew testDebugUnitTest --rerun -Proborazzi.test.record=true
+          )
+          draw() {
+            record "$1" || { sleep 30; record "$1"; }
+            mkdir -p "visual/$2"
+            cp -r "$1/apps/android/app/screenshots" "visual/$2/android"
+          }
+          draw "$GITHUB_WORKSPACE" depois
+          git worktree add "$RUNNER_TEMP/antes" "$BASE_SHA"
+          draw "$RUNNER_TEMP/antes" antes
+      - if: steps.app.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-android
+          path: visual
+          if-no-files-found: error
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: testes-android-do-diff-visual
+          path: |
+            apps/android/app/build/reports/tests
+            ${{ runner.temp }}/antes/apps/android/app/build/reports/tests
+
+  # Read-only: pairs the pictures, writes the report and the run's summary.
+  report:
+    needs: [web, android]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @neko/visual-diff
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: visual-*
+          path: visual
+          merge-multiple: true
+      # A side that failed to draw is said so, never reported as "nothing changed".
+      - name: Compare
+        env:
+          WEB: ${{ needs.web.result }}
+          ANDROID: ${{ needs.android.result }}
+        run: |
+          notes=()
+          if [ "$WEB" != success ]; then
+            notes+=(--nota "O site não foi desenhado por inteiro (job web: $WEB); a lista pode estar incompleta.")
+          fi
+          if [ "$ANDROID" != success ]; then
+            # Half of the app's pictures would read as screens that appeared or went away.
+            rm -rf visual/antes/android visual/depois/android
+            notes+=(--nota "O Android ficou de fora: não deu para desenhar o app (job android: $ANDROID).")
+          elif [ ! -d visual/depois/android ]; then
+            notes+=(--nota "O Android não foi desenhado: a PR não muda o app nem o contrato da API.")
+          fi
+          node --experimental-strip-types tools/visual-diff/src/cli.ts comparar \
+            visual/antes visual/depois diff-visual "$BASE_SHA" "$GITHUB_SHA" "${notes[@]}" \
+            >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: diff-visual
+          path: diff-visual
+          if-no-files-found: error
+
+  # Runs no code from the PR: only gh, on the files the report job wrote. Forks get the report in
+  # the run, without publishing.
+  publish:
+    needs: report
+    if: ${{ !cancelled() && needs.report.result == 'success' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the pictures, through the PR artifact's upload grant
+      pull-requests: write
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: diff-visual
+          path: diff-visual
+      - name: Publish to the PR's Artifacts tab
+        id: artifact
+        # Pull request artifacts are a GitHub preview; the run's artifact stays if this fails.
+        continue-on-error: true
+        working-directory: diff-visual
+        run: |
+          gh extension install github/gh-pr-artifact --pin v0.5.1
+          attach=()
+          while read -r image; do attach+=(--attach "$image"); done \
+            < <(grep -o '(\./imagens/[^)]*\.png)' artefato.md | tr -d '()')
+          result=$(gh pr-artifact publish "$PR" -R "$GITHUB_REPOSITORY" --name "Diff visual" \
+            --body-file artefato.md --commit "$HEAD_SHA" "${attach[@]}" | cat)
+          echo "$result"
+          number=$(printf '%s\n' "$result" | cut -f2 | head -n1)
+          echo "url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/$PR/artifacts/$number" >> "$GITHUB_OUTPUT"
+      - name: Status on the PR's commit
+        env:
+          URL: ${{ steps.artifact.outputs.url || format('{0}/{1}/actions/runs/{2}', github.server_url, github.repository, github.run_id) }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state=success \
+            -f context="Diff visual" -f description="$(head -c 140 diff-visual/status.txt)" \
+            -f target_url="$URL" > /dev/null
+          echo "Na PR: [Diff visual]($URL)" >> "$GITHUB_STEP_SUMMARY"

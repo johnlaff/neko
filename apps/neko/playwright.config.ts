@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 // Smoke tests of the built app with the API answered from a fixture: screens render, no errors.
 export default defineConfig({
   testDir: "e2e",
+  // The PR's visual diff has its own config (playwright.visual.config.ts).
+  testIgnore: "visual.spec.ts",
   fullyParallel: true,
   reporter: process.env.CI ? "github" : "list",
   use: {

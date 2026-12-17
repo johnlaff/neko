@@ -1,0 +1,90 @@
+import { join } from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+import { open, projection } from "./fixtures.ts";
+
+/**
+ * The screens the PR's visual diff draws (playwright.visual.config.ts), each on phone and desktop,
+ * light and dark, before and after the PR. A screen or state the PR adds goes here in the same PR,
+ * so its picture shows up as new. Same invented data and the same day on both sides.
+ */
+interface Screen {
+  name: string;
+  path: string;
+  /** Changes to the invented projection this screen needs. */
+  data?: (d: ReturnType<typeof JSON.parse>) => void;
+  /** Taps from the opened path to the state to draw. */
+  reach?: (page: Page) => Promise<unknown>;
+}
+
+const SCREENS: Screen[] = [
+  { name: "hoje", path: "/" },
+  {
+    name: "hoje-lancar-a-mao",
+    path: "/",
+    // A card takes purchases once its closing day is set in Ajustes.
+    data: (d) => {
+      d.cardsKnown[0].closingEstimated = false;
+    },
+    reach: (page) => page.getByRole("button", { name: "Lançar", exact: true }).first().click(),
+  },
+  { name: "faturas", path: "/faturas" },
+  { name: "faturas-cartao", path: "/faturas?m=2026-11&cartao=Cartão Azul" },
+  { name: "faturas-pessoa", path: "/faturas?pessoa=Bia" },
+  { name: "faturas-parcelas", path: "/faturas?parcelas=true" },
+  { name: "faturas-revisar", path: "/faturas?revisar=true" },
+  { name: "mes", path: "/mes" },
+  { name: "simular", path: "/simular" },
+  { name: "ajustes", path: "/ajustes" },
+  { name: "mia", path: "/mia" },
+  {
+    name: "mia-resposta",
+    path: "/mia",
+    reach: async (page) => {
+      await page.getByRole("button", { name: "Quanto saiu no mês passado?" }).click();
+      await page.getByRole("link", { name: "Ver setembro" }).waitFor();
+    },
+  },
+];
+
+const OUT = process.env.VISUAL_OUT ?? "test-results/visual";
+// The fixture's day, at noon in São Paulo, so "há 2 dias" and the like read the same each run.
+const NOW = new Date("2026-10-05T12:00:00-03:00");
+
+for (const screen of SCREENS) {
+  test(screen.name, async ({ page }, info) => {
+    const { side, variant } = info.project.metadata as { side: string; variant: string };
+    await page.clock.setFixedTime(NOW);
+    let body = projection;
+    if (screen.data) {
+      const d = JSON.parse(projection);
+      screen.data(d);
+      body = JSON.stringify(d);
+    }
+    await open(page, screen.path, body);
+    await expect(page.locator("h1").first()).toBeAttached();
+    if (screen.reach) {
+      // A state added by the PR may not exist before it: then it only shows up as new.
+      const reached = await screen.reach(page).then(
+        () => true,
+        (e: unknown) => {
+          if (side === "depois") throw e;
+          return false;
+        },
+      );
+      test.skip(!reached, "Este estado ainda não existe antes da PR.");
+    }
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => document.fonts.ready);
+    // A full-page picture draws the fixed dock over the middle of a long page; a viewport as tall
+    // as the page draws it as a very tall phone would, the dock at the bottom.
+    const size = page.viewportSize();
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    if (size && height > size.height) await page.setViewportSize({ width: size.width, height });
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done(null))));
+    await page.screenshot({
+      path: join(OUT, side, "web", `${screen.name}-${variant}.png`),
+      animations: "disabled",
+      caret: "hide",
+    });
+  });
+}

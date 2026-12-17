@@ -13,6 +13,9 @@ pnpm install
 pnpm check                         # Biome, TypeScript and Vitest: what CI runs, minus the build
 pnpm build                         # Vite build of the web app and the Worker
 pnpm --filter @neko/app e2e        # Playwright smoke test of the built app, on invented data
+# Every screen of the site as pictures, in apps/neko/test-results/visual/depois (the PR's diff
+# draws the base branch too, with VISUAL_BASE pointing at a built checkout of it):
+pnpm --filter @neko/app exec playwright test -c playwright.visual.config.ts
 pnpm dev                           # Vite + the Worker in workerd, with a local D1
 ```
 
@@ -34,7 +37,7 @@ Android:
 ```sh
 cd apps/android
 ./gradlew testDebugUnitTest lintDebug assembleRelease          # what CI runs
-./gradlew testDebugUnitTest -Proborazzi.test.record=true       # redraw app/screenshots
+./gradlew testDebugUnitTest -Proborazzi.test.record=true       # draw app/screenshots (not in Git)
 NEKO_REAL_SHEET=<sheet.json> ./real-prints.sh <out-dir>        # screens with real numbers, outside Git
 ```
 
@@ -104,6 +107,9 @@ because a full read needs more than the free plan's CPU limit.
   `versionCode` is `100 + run number`, and the squash commit's subject becomes the pt-BR release
   note. Bump `versionName` in `apps/android/app/build.gradle.kts` for a change testers will see.
 - `play-listing.yml` uploads the store pictures in `apps/android/store/` when they change.
+- `visual.yml` draws every screen of the site (and of Android, when the PR touches it) before and
+  after each PR, and publishes the screens that changed to the PR's Artifacts tab (a GitHub
+  preview; each viewer turns it on in Feature preview) and to the run's `diff-visual` artifact.
 - The upload key never enters Git or CI logs: CI gets it from the secrets above, and local
   release builds read `apps/android/signing.properties` (gitignored).
 

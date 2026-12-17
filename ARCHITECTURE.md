@@ -92,7 +92,8 @@ returns the new formula and note exactly as the owner would type them.
   `<dialog>`).
 - `migrations/`: D1 schema, one numbered file per change.
 - `test/` (Vitest, with an in-memory D1 in `test/d1.ts`) and `e2e/` (Playwright on a projection
-  built from invented data by `e2e/make-projection.ts`).
+  built from invented data by `e2e/make-projection.ts`; `visual.spec.ts` draws every screen for
+  the PR's visual diff, compared by `tools/visual-diff`).
 
 ### `apps/android`
 
@@ -105,6 +106,14 @@ Android-only parts. The app formats and draws; any figure it shows comes ready f
 The contract between the two apps is checked on both sides: TypeScript tests write JSON fixtures
 into `apps/android/app/src/test/resources/` (`UPDATE_CONTRACT=1` rewrites them after an intended
 change) and the Kotlin tests parse and draw them. Roborazzi turns those drawings into screenshots.
+
+### `tools/visual-diff`
+
+The PR's visual diff (`.github/workflows/visual.yml`). Both sides of the PR are drawn in the same
+run (the site by `apps/neko/e2e/visual.spec.ts` against the base branch's build and the PR's, Android
+by Roborazzi on each checkout); this tool pairs the pictures, compares them with pixelmatch at
+threshold 0 (same machine, so any pixel that differs is the PR's) and writes the PR artifact: one
+Antes | Depois | Diferença picture per changed screen, cut around the change on tall pages.
 
 ## Main flows
 
