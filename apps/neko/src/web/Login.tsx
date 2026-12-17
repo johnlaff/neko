@@ -34,8 +34,8 @@ const passkeyError = (e: unknown, creating: boolean) => {
     return "Este convite expirou ou já foi usado. Peça um novo.";
   if (e instanceof ApiError && e.code === "passkey-rejected")
     return creating
-      ? "Não deu para salvar a passkey. Tente de novo."
-      : "Esta passkey não tem acesso ao Neko.";
+      ? "Não deu para salvar a chave de acesso. Tente de novo."
+      : "Esta chave de acesso não abre o Neko.";
   return "Não deu para entrar agora. Confira a conexão e tente de novo.";
 };
 
@@ -128,14 +128,14 @@ export const Login = () => {
             senha.
           </p>
           <button type="button" disabled={busy} onClick={() => create(invite)}>
-            {busy ? "Aguardando o aparelho…" : "Criar passkey"}
+            {busy ? "Aguardando o aparelho…" : "Criar chave de acesso"}
           </button>
         </>
       ) : (
         <>
           <p className="muted">Sua planilha, lida todo dia.</p>
           <button type="button" disabled={busy} onClick={enter}>
-            {busy ? "Aguardando o aparelho…" : "Entrar com passkey"}
+            {busy ? "Aguardando o aparelho…" : "Entrar com chave de acesso"}
           </button>
           {clientId && <GoogleButton clientId={clientId} onError={setError} />}
         </>

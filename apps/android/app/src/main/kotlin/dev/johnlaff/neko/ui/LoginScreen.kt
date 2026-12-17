@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -51,15 +52,15 @@ private suspend fun signIn(activity: Activity): String? {
             GetCredentialRequest(listOf(GetPublicKeyCredentialOption(options))),
         )
         val credential = result.credential as? PublicKeyCredential
-            ?: return "Esta passkey não tem acesso ao Neko."
+            ?: return "Esta chave de acesso não abre o Neko."
         api.passkeyLogin(credential.authenticationResponseJson)
         null
     } catch (_: GetCredentialCancellationException) {
         "Cancelado. Tente de novo quando quiser."
     } catch (_: NoCredentialException) {
-        "Nenhuma passkey do Neko neste aparelho. Crie uma no site com o convite e volte aqui."
+        "Nenhuma chave de acesso do Neko neste aparelho. Crie uma no site com o convite e volte aqui."
     } catch (e: ApiException) {
-        if (e.status == 403) "Esta passkey não tem acesso ao Neko." else "Não deu para entrar agora. Tente de novo."
+        if (e.status == 403) "Esta chave de acesso não abre o Neko." else "Não deu para entrar agora. Tente de novo."
     } catch (_: Exception) {
         "Não deu para entrar agora. Confira a conexão e tente de novo."
     }
@@ -94,11 +95,13 @@ fun LoginScreen(onSignedIn: () -> Unit) {
             },
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().height(52.dp),
+            // Buttons round 10, as everywhere: pills are only for chips (DESIGN.md).
+            shape = RoundedCornerShape(10.dp),
             colors = ButtonDefaults.buttonColors(containerColor = l.text, contentColor = l.bg),
         ) {
             // The theme's text styles carry a color, which would win over the button's content color.
             Text(
-                if (busy) "Aguardando o aparelho…" else "Entrar com passkey",
+                if (busy) "Aguardando o aparelho…" else "Entrar com chave de acesso",
                 color = l.bg,
                 style = MaterialTheme.typography.labelLarge,
             )

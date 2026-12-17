@@ -1035,8 +1035,9 @@ const Row = ({
             <>
               <button
                 type="button"
-                className="q-go"
-                // A total to check first never takes the focus by itself (see onGone).
+                // A total to check first is not the default answer: outlined beside Outro valor,
+                // so neither reads as the safe tap. It never takes the focus by itself (see onGone).
+                className={unsure ? "q-go ghost" : "q-go"}
                 data-check={unsure || undefined}
                 disabled={!blind && (!writing || !draft || (busy && !launch.isPending))}
                 aria-disabled={launch.isPending || undefined}
@@ -1132,7 +1133,16 @@ const Row = ({
 };
 
 /** With nothing left to launch: yesterday's Saldo, the sheet's beside the bank's, and the gap. */
-const Saldo = ({ bank, writing }: { bank: BankView; writing: boolean }) => {
+const Saldo = ({
+  bank,
+  writing,
+  stalled,
+}: {
+  bank: BankView;
+  writing: boolean;
+  /** Banks Meu Pluggy stopped reading: said before the gap's button, which then is no default. */
+  stalled: NonNullable<BankView["stalled"]>;
+}) => {
   const s = saldoView(bank.saldo);
   const [fixing, setFixing] = useState(false);
   if (!s) return null;
@@ -1169,14 +1179,20 @@ const Saldo = ({ bank, writing }: { bank: BankView; writing: boolean }) => {
       {s.stale.length > 0 && (
         <p className="hint">Sem atualizar hoje: {s.stale.join(", ")}. O saldo pode estar velho.</p>
       )}
+      {stalled.length > 0 && <p className="hint">{stalledText(stalled)}</p>}
       {s.draft?.type === "new" &&
         (fixing ? (
           <EntryForm draft={s.draft} today={s.date} onClose={() => setFixing(false)} />
         ) : (
           writing && (
             <div className="q-actions">
-              {/* The screen's one filled button: Lançar à mão waits quiet under it. */}
-              <button type="button" className="q-go" onClick={() => setFixing(true)}>
+              {/* The screen's one filled button: Lançar à mão waits quiet under it. With a bank
+              not read for days the gap may be stale, so it is outlined, no default. */}
+              <button
+                type="button"
+                className={stalled.length > 0 ? "q-go ghost" : "q-go"}
+                onClick={() => setFixing(true)}
+              >
                 Lançar a diferença
               </button>
             </div>
@@ -1203,9 +1219,9 @@ const Refresh = ({ syncedAt }: { syncedAt: string | null }) => {
     : needsSignIn
       ? "Para atualizar os bancos na hora, entre no Meu Pluggy pelo app no celular: Atualizar e depois Entrar."
       : refresh.isError || refresh.data?.ok === false
-        ? "Algum banco não respondeu. Tente mais tarde."
+        ? "Algum banco não respondeu ao Meu Pluggy. O que foi lido antes continua aqui; tente mais tarde."
         : syncedAt
-          ? `Bancos atualizados ${readAtLabel(syncedAt).replaceAll(" ", "\u00a0")}`
+          ? `Bancos lidos ${readAtLabel(syncedAt).replaceAll(" ", "\u00a0")}`
           : "Bancos ainda não lidos";
   return (
     <p className="q-sync">
@@ -1559,13 +1575,15 @@ export const ParaLancar = ({
           />
         </ul>
       ) : (
-        <Saldo bank={bank} writing={writing} />
+        <Saldo bank={bank} writing={writing} stalled={stalled} />
       )}
       {!writing && items.length > 0 && (
         <p className="hint">Para lançar daqui, ligue Lançar pelo Neko em Ajustes.</p>
       )}
       {/* A quiet queue is not news when a bank stopped being read: Atualizar sits right below. */}
-      {stalled.length > 0 && <p className="hint">{stalledText(stalled)}</p>}
+      {stalled.length > 0 && (item || !saldoView(bank.saldo)) && (
+        <p className="hint">{stalledText(stalled)}</p>
+      )}
       <div className="q-tail">
         <Refresh syncedAt={bank.syncedAt} />
         {writing && <Launched items={bank.launched ?? []} />}

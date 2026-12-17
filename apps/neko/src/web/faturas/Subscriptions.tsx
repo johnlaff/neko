@@ -32,7 +32,7 @@ const Chips = ({ r }: { r: Row }) => (
     ) : r.before !== null ? (
       <span className="chip warn">Subiu</span>
     ) : r.isNew ? (
-      <span className="chip ok">Nova</span>
+      <span className="chip">Nova</span>
     ) : null}
     {r.cancel && !r.again && <span className="chip plain">A cancelar</span>}
     {r.split && <span className="chip plain">Dividida</span>}

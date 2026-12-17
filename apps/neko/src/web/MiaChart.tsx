@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { Mia2Grafico } from "../shared/types.ts";
-import { maskMoney, money } from "./format.ts";
+import { capitalize, maskMoney, money } from "./format.ts";
 import { IconChevron } from "./icons.tsx";
 import { valuesHidden } from "./privacy.ts";
 
@@ -207,7 +207,7 @@ export const MiaChart = ({ grafico }: { grafico: Mia2Grafico }) => {
             i % every === 0 ? (
               // biome-ignore lint/suspicious/noArrayIndexKey: labels may repeat; one per point, in order
               <text key={`${r}-${i}`} className={anchor(i)} x={X(i)} y={HEIGHT - 6}>
-                {r}
+                {capitalize(r)}
               </text>
             ) : null,
           )}
@@ -279,7 +279,7 @@ export const MiaChart = ({ grafico }: { grafico: Mia2Grafico }) => {
             className={`mia-chart-tip${docked(X(at)) ? " docked" : ""}`}
             style={docked(X(at)) ? undefined : { left: tipLeft(X(at)) }}
           >
-            <span className="date">{rotulos[at]}</span>
+            <span className="date">{capitalize(rotulos[at] ?? "")}</span>
             {series.map((s, k) => (
               <span key={s.nome} className={series.length > 1 ? `s${k + 1}` : undefined}>
                 <b>{money(cents(s.valores[at] ?? 0))}</b>
@@ -314,7 +314,7 @@ export const MiaChart = ({ grafico }: { grafico: Mia2Grafico }) => {
             {rotulos.map((r, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: labels may repeat; one row per label, in order
               <tr key={`${r}-${i}`}>
-                <th scope="row">{r}</th>
+                <th scope="row">{capitalize(r)}</th>
                 {series.map((s) => (
                   <td key={s.nome}>{money(cents(s.valores[i] ?? 0))}</td>
                 ))}

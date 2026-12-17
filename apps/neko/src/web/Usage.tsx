@@ -52,9 +52,7 @@ export const Usage = () => {
           <Counts title="Botões" items={s.taps} />
           {/* An older Worker answers without it. */}
           {Array.isArray(s.notices) && <Counts title="Notificações tocadas" items={s.notices} />}
-          <p>
-            Só contagens de telas, botões e toques, no servidor do Neko. Nenhum valor da planilha.
-          </p>
+          <p>Só contagens de telas e botões, no servidor do Neko. Nenhum valor da planilha.</p>
         </details>
       </div>
     </section>

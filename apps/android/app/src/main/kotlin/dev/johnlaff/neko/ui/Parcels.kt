@@ -294,7 +294,7 @@ internal fun ParcelsList(side: ParcelSide, onPick: (ParcelPlan) -> Unit) {
                                     "falta ${money(p.left)}".takeIf { p.installment < p.installments },
                                 ).joinToString(" · ").ifEmpty { null }?.let(::capitalize),
                                 chips = {
-                                    if (p.installment <= 1) Chip("Nova", ChipTone.Ok)
+                                    if (p.installment <= 1) Chip("Nova", ChipTone.Plain)
                                     if (p.share != null) Chip("Dividida", ChipTone.Plain)
                                 },
                                 inlineChips = true,

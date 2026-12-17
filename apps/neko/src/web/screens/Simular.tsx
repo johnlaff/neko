@@ -1113,7 +1113,7 @@ const MonthTable = ({ r, same, today }: { r: ScenarioView; same: boolean; today:
       <tbody>
         {r.months.map((m) => (
           <tr key={`${m.year}-${m.month}`}>
-            <th scope="row">{monthLabel(m.year, m.month, today)}</th>
+            <th scope="row">{capitalize(monthLabel(m.year, m.month, today))}</th>
             {!same && (
               <td className={m.endSheet < 0 ? "neg" : undefined}>{roundMoney(m.endSheet)}</td>
             )}

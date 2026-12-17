@@ -706,9 +706,15 @@ private fun Legend(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        listOf("Sem simular" to l.borderInput, "Simulação" to l.text).forEach { (name, color) ->
+        listOf(Triple("Sem simular", l.borderInput, true), Triple("Simulação", l.text, false)).forEach { (name, color, dashed) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.size(width = 14.dp, height = 2.dp).background(color))
+                // The sheet's swatch is dashed like its line.
+                Canvas(Modifier.size(width = 14.dp, height = 2.dp)) {
+                    drawLine(
+                        color, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), size.height,
+                        pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())) else null,
+                    )
+                }
                 Text(name, color = l.muted, style = MaterialTheme.typography.labelMedium)
             }
         }
@@ -728,7 +734,7 @@ private fun MonthTable(v: ScenarioView, same: Boolean) {
         v.months.forEach { m ->
             HorizontalDivider(color = l.border)
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) {}) {
-                Text(monthLabel(m.year, m.month, v.today), Modifier.weight(1f), color = l.muted, style = style)
+                Text(capitalize(monthLabel(m.year, m.month, v.today)), Modifier.weight(1f), color = l.muted, style = style)
                 if (!same) Text(roundMoney(m.endSheet), Modifier.weight(1f), color = if (m.endSheet < 0) l.neg else l.text, style = style, textAlign = TextAlign.End)
                 Text(roundMoney(m.endSim), Modifier.weight(1f), color = if (m.endSim < 0) l.neg else l.text, style = style, textAlign = TextAlign.End)
             }
@@ -845,7 +851,7 @@ private fun ChangeRow(
             onFocused()
         }
     }
-    val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.accent, unfocusedBorderColor = l.borderInput)
+    val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.text, unfocusedBorderColor = l.borderInput)
     val iso = if (compra) null else isoDate(row.date, v.today.take(4))
     val outOfRange = !compra && (iso == null || iso < v.today || iso > v.end)
     // A day outside the sheet says only that: no effect next to the error.
@@ -1106,7 +1112,7 @@ private fun SimChart(
         e.animateTo(1f, tween(MORPH_MS, easing = Motion.Settle))
     }
     var at by remember(days.size) { mutableStateOf<Int?>(null) }
-    val small = TextStyle(fontFamily = Geist, fontSize = 11.sp, color = l.faint)
+    val small = TextStyle(fontFamily = Geist, fontSize = 12.sp, color = l.faint)
     val tip = MaterialTheme.typography.labelMedium
     if (days.size < 2) return
     // The left side is a gutter for the amounts, so no line ever runs through a label.
@@ -1175,7 +1181,13 @@ private fun SimChart(
             }
             if (now.sheet > 0.01f) {
                 clipRect(top = padTop, bottom = bottom) {
-                    drawPath(path(days.map { it.sheet.toFloat() }, x, y), l.borderInput, alpha = now.sheet, style = line)
+                    // Beside the simulation, the sheet's line is the reference: dashed, told apart by
+                    // shape and not only by tone, as on the site.
+                    val dashed = Stroke(
+                        2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())),
+                    )
+                    drawPath(path(days.map { it.sheet.toFloat() }, x, y), l.borderInput, alpha = now.sheet, style = dashed)
                 }
             }
             if (at == null) {
@@ -1220,7 +1232,7 @@ private fun SimChart(
             var year = if (today.take(4) != days.last().date.take(4)) "" else today.take(4)
             firsts.filterIndexed { k, _ -> k % every == 0 }.forEach { i ->
                 val d = days[i].date
-                val name = monthName(d.substring(5, 7).toInt()).take(3) + if (d.take(4) == year) "" else " ${d.take(4)}"
+                val name = capitalize(monthName(d.substring(5, 7).toInt()).take(3)) + if (d.take(4) == year) "" else " ${d.take(4)}"
                 year = d.take(4)
                 val text = measurer.measure(name, small)
                 drawText(text, topLeft = Offset(x(i) - text.size.width / 2f, size.height - 8.dp.toPx() - text.size.height * 0.8f))

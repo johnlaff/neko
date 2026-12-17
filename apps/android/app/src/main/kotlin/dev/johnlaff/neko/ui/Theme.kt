@@ -83,7 +83,7 @@ fun NekoTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
     val l = if (dark) DarkLedger else LightLedger
     val scheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
-        primary = l.accent, onPrimary = l.bg, background = l.bg, onBackground = l.text,
+        primary = l.text, onPrimary = l.bg, background = l.bg, onBackground = l.text,
         surface = l.surface, onSurface = l.text, surfaceVariant = l.surface2,
         onSurfaceVariant = l.muted, outline = l.borderInput, error = l.neg,
     )

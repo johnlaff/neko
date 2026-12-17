@@ -124,9 +124,10 @@ com valores diferentes, valor negativo.
      linhas à vista sempre somam a diferença, mesmo com a lista fechada. Se nenhuma compra soma a
      diferença, um aviso com triângulo diz que as compras do banco não somam essa diferença e
      manda conferir no app do banco se a fatura é o valor novo, em negrito ("se a fatura de 12 jan
-     é R$ 3.312,54", `bill` em `BillPurchases`), e diz o que fazer se não for ("toque em Outro
+     é R$ 3.312,54", `bill` em `BillPurchases`), e diz o que fazer se não for ("use Outro
      valor", ou "use Ignorar" quando a fatura já fechou, `closed`); o botão diz o valor que
-     grava ("Lançar R$ 3.312,54", ou "Lançar o total do banco" com mais de uma fatura) e as
+     grava ("Lançar R$ 3.312,54", ou "Lançar o total do banco" com mais de uma fatura), contornado
+     e não cheio, ao lado de Outro valor, para nenhum dos dois parecer o toque seguro, e as
      compras recentes ("3 compras recentes, até 4 out") ficam atrás de um toque, para ninguém
      tentar somá-las. Com os valores escondidos, esse botão vira "Mostrar valores para conferir":
      um total a conferir nunca é lançado às cegas.
@@ -200,7 +201,9 @@ com valores diferentes, valor negativo.
      ainda os tem, e eles contam como saídos (bate com o banco, sem botão).
    - Banco parado: um banco que o Meu Pluggy não lê há 2 dias ou mais aparece embaixo de Para
      lançar ("Sem atualizar: Inter desde 12 nov"), porque a fila calma pode estar só sem notícia
-     dele (`stalledBanks`). Sem aviso no celular: quando ele volta, o que chegar entra na fila e o
+     dele (`stalledBanks`). O mesmo aviso aparece em âmbar embaixo do número de Hoje, porque "Ainda
+     cabem" conta o que os bancos mostram. Com a fila vazia, o aviso fica no Saldo, antes de "Lançar a
+     diferença", que então vem contornado e não cheio: a diferença pode ser só o banco atrasado. Sem aviso no celular: quando ele volta, o que chegar entra na fila e o
      aviso da noite já conta.
    - Dia conferido: com Hoje aberto e Para lançar dizendo "Tudo lançado" (fila vazia e Saldo
      batendo, ou só esperando o banco), o dia conta na sequência mesmo sem a planilha mudar

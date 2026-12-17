@@ -326,10 +326,11 @@ export const Mes = () => {
           );
         const name = monthName(m.month);
         const past = idx < nowIdx;
-        // The sheet's own balance on the month's last day: a date, not a guess.
+        // The sheet's own balance on the month's last day: a date, not a guess. Before that day it
+        // still counts lines the sheet only plans, so it says "previsto", as the bars ahead do.
         const endLabel = past
           ? "Terminou com"
-          : `Saldo em ${shortDate(`${key(m.year, m.month)}-${daysInMonth(m.year, m.month)}`)}`;
+          : `Saldo previsto em ${shortDate(`${key(m.year, m.month)}-${daysInMonth(m.year, m.month)}`)}`;
         const year = p.months.filter((x) => x.year === m.year);
         // A projection cached offline by an older version has no outflows yet.
         const outflows = m.outflows ?? [];

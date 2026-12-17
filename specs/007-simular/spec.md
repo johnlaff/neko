@@ -43,7 +43,9 @@ números, e nada do que se faz ali fica salvo.
   gráfico e os números trocam de ritmo com movimento (`useMorph.ts` no site), remover uma linha pode ser desfeito, e "Como é calculado" explica em frases
   curtas. Atalhos C, E e S no site. O gráfico e a tabela "Mês a mês" chamam a linha de base de
   "Sem simular" (a planilha como está, sem ritmo e sem mudanças), para "planilha" só nomear o ritmo;
-  a marca tracejada diz o ritmo escolhido ("Com o teto →", "Com a média →").
+  ao lado da simulação essa linha é tracejada, também na legenda (forma, não só tom: DESIGN.md regra
+  9), e sozinha ela é a resposta e fica inteira; a marca tracejada diz o ritmo escolhido ("Com o
+  teto →", "Com a média →"). Os valores de Simular são em reais inteiros: é uma estimativa.
 - **Posso comprar?** (004) lê o mesmo cenário com e sem a compra.
 
 ## Fora do escopo

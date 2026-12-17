@@ -145,12 +145,13 @@ const Masthead = () => {
         type="button"
         className="icon"
         onClick={toggleValues}
-        aria-pressed={hidden}
-        aria-label="Esconder valores"
+        // The word says what the press does, so it changes with the state (and the name a screen
+        // reader reads stays the word on screen).
+        aria-label={hidden ? "Mostrar valores" : "Esconder valores"}
         title={hidden ? "Mostrar valores" : "Esconder valores"}
       >
         {hidden ? <IconEyeOff /> : <IconEye />}
-        <span className="icon-label">Esconder valores</span>
+        <span className="icon-label">{hidden ? "Mostrar valores" : "Esconder valores"}</span>
       </button>
       <button
         type="button"

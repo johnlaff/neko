@@ -1,8 +1,9 @@
 # AGENTS.md
 
 Neko reads a personal Google Sheet (the source of truth, filled by hand) and computes views from
-it, on the web and on Android. Read `ARCHITECTURE.md` for the code map and `specs/README.md` for
-the feature specs. Public repo: no real finances, names, sheet id or e-mails in code, tests or
+it, on the web and on Android. Read `ARCHITECTURE.md` for the code map, `specs/README.md` for
+the feature specs and `DESIGN.md` (tokens and the 14 design rules) before changing anything a
+person sees. Public repo: no real finances, names, sheet id or e-mails in code, tests or
 docs (use invented data like `apps/neko/e2e/make-projection.ts`), and never commit keys.
 
 ## Hard rules
@@ -40,6 +41,9 @@ docs (use invented data like `apps/neko/e2e/make-projection.ts`), and never comm
 - The API contract fixtures in `apps/android/app/src/test/resources/` are written by the
   TypeScript tests: `UPDATE_CONTRACT=1 pnpm test` after an intended change, then the Kotlin tests
   read them.
+- A visual change follows `DESIGN.md`; a change to a rule or a token updates it in the same PR
+  (`test/design-tokens.test.ts` keeps its tokens equal to `styles.css`, `Theme.kt` and
+  `Motion.kt`; `npx @google/design.md lint DESIGN.md` checks its format and contrast).
 - Commits and PR titles in pt-BR, describing what changed and why. The squash subject becomes the
   Play release note, so write it for the person using the app.
 

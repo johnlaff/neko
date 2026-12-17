@@ -35,7 +35,7 @@ object Learn {
     const val HOJE = "A régua enche com a fatura aberta. O traço é o ritmo de hoje."
     const val HOJE_MES = "A régua enche com o gasto do mês. O traço é o previsto até ontem."
     const val HOJE_CARTOES = "A régua enche com os cartões e o Pix do mês. O traço é o teto."
-    const val HOJE_PASSOU = "O coral é o quanto passou do traço."
+    const val HOJE_PASSOU = "A parte depois do traço é o quanto passou."
     const val FATURAS = "Compra no cartão entra na planilha só uma vez: na fatura, no vencimento."
     const val MES = "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista."
 
@@ -177,7 +177,7 @@ object Learn {
     const val CARDS_COME_FROM = "Os cartões vêm das notas de Saída, abaixo da linha CARTÕES."
 
     val IDEAS = listOf(
-        Idea("De onde vêm os números", "Tudo vem da sua planilha. O Neko lê e faz as contas, e só escreve nela quando você toca em Lançar."),
+        Idea("De onde vêm os números", "Tudo vem da sua planilha. O Neko lê e faz as contas, e só escreve nela quando você escolhe Lançar."),
         Idea(
             "Saída ou diário",
             "Conta com data e valor certos vai em Saída. O gasto do dia a dia é diário. No cartão, a compra entra só na fatura, no dia do vencimento.",

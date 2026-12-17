@@ -63,6 +63,7 @@ Configuration, deploys, migrations and Android builds are in `docs/operations.md
 | Document | For |
 |---|---|
 | `ARCHITECTURE.md` | How the pieces fit, the main flows and the rules the code must keep |
+| `DESIGN.md` | The look: colours, type, motion and the 14 design rules, for both platforms |
 | `docs/operations.md` | Running, configuring, deploying and monitoring |
 | `specs/` | Each feature's behavior and decisions (index in `specs/README.md`) |
 | `AGENTS.md` | Rules for coding agents working in this repository |

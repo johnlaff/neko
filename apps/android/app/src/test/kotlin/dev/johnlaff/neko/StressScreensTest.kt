@@ -103,7 +103,7 @@ class StressScreensTest {
     }
 
     @Test fun hojeHugeText() = compose.shot(path("hoje-200"), night = false, Device.HugeText, Tab.Hoje) {
-        HojeScreen(ScreenState(today), {}, {})
+        HojeScreen(ScreenState(today), {}, {}, launcher = Fakes.launcher)
     }
 
     @Test fun ajustesHugeText() = compose.shot(path("ajustes-200"), night = true, Device.HugeText, Tab.Ajustes) {
@@ -157,7 +157,7 @@ class StressScreensTest {
 
     // A wide window: the rail level with the title and the panels in two columns, as on the site.
     @Test fun hojeTablet() = compose.shot(path("hoje-tablet"), night = true, Device.Tablet, Tab.Hoje) {
-        HojeScreen(ScreenState(today), {}, {})
+        HojeScreen(ScreenState(today), {}, {}, launcher = Fakes.launcher)
     }
 
     @Test fun faturasTablet() = compose.shot(path("faturas-tablet"), night = true, Device.Tablet, Tab.Faturas) {
@@ -175,7 +175,7 @@ class StressScreensTest {
     // Hoje with Mia on: her mark and name beside the title.
     @Test fun hojeMia() = compose.shot(path("hoje-mia"), night = false, Device.SmallLargeText, Tab.Hoje) {
         androidx.compose.runtime.CompositionLocalProvider(dev.johnlaff.neko.ui.LocalMia provides Fakes.miaEntry) {
-            HojeScreen(ScreenState(today), {}, {})
+            HojeScreen(ScreenState(today), {}, {}, launcher = Fakes.launcher)
         }
     }
 

@@ -160,7 +160,7 @@ fun Thermo(m: MonthItem, today: String, saving: Saving?) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Dashes(l.muted)
                     Spacer(Modifier.width(6.dp))
-                    Text("Previsão", color = l.faint, style = MaterialTheme.typography.labelSmall)
+                    Text("Previsão da planilha", color = l.faint, style = MaterialTheme.typography.labelSmall)
                 }
             }
             if (save != null) {

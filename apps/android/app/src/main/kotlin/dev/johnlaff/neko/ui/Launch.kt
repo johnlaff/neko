@@ -451,7 +451,10 @@ internal fun Small(
         onClick, modifier.heightIn(min = 44.dp), enabled = enabled, shape = shape, contentPadding = padding,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = l.text),
         border = BorderStroke(1.dp, if (enabled) l.borderInput else l.borderInput.copy(alpha = 0.5f)),
-    ) { Text(text, color = if (enabled) l.text else l.text.copy(alpha = 0.5f), fontWeight = FontWeight.SemiBold, style = label, textAlign = TextAlign.Center) }
+    ) {
+        if (spinning) CircularProgressIndicator(Modifier.padding(end = 8.dp).size(14.dp), color = l.text, strokeWidth = 2.dp)
+        Text(text, color = if (enabled) l.text else l.text.copy(alpha = 0.5f), fontWeight = FontWeight.SemiBold, style = label, textAlign = TextAlign.Center)
+    }
 }
 
 @Composable
@@ -531,7 +534,7 @@ fun EntryForm(
         }
     }
 
-    val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.accent, unfocusedBorderColor = l.borderInput)
+    val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.text, unfocusedBorderColor = l.borderInput)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val fill = launcher.fill
         // A new sentence replaces every field, so nothing from the last one stays behind.
@@ -667,7 +670,7 @@ private fun SaySentence(cards: List<String>, fill: suspend (String, List<String>
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { send() }),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.accent, unfocusedBorderColor = l.borderInput),
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.text, unfocusedBorderColor = l.borderInput),
                 modifier = Modifier.weight(1f).focusRequester(sentence),
             )
             // A fixed width, so the sentence field does not jump while Mia works.
@@ -800,7 +803,7 @@ private fun OtherValue(
     LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
     // Back is Cancelar, as Esc is on the site.
     androidx.activity.compose.BackHandler(enabled = !busy, onBack = onClose)
-    val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.accent, unfocusedBorderColor = l.borderInput)
+    val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.text, unfocusedBorderColor = l.borderInput)
     val bad = typed.isNotBlank() && amount == null
     fun submit() {
         val value = amount ?: return
@@ -988,8 +991,10 @@ private fun QueueRow(
                         oneBill -> "Lançar ${money(unsureBill.bill)}"
                         else -> "Lançar o total do banco"
                     }
+                    // A total to check first is not the default answer: outlined beside Outro valor,
+                    // so neither reads as the safe tap, as on the site.
                     Small(
-                        go, filled = true,
+                        go, filled = !unsure,
                         enabled = blind || (canWrite && draft != null && (!busy || launching)), spinning = launching,
                         modifier = Modifier.weight(2f).heightIn(min = 48.dp).named(go, name).focusRequester(first), answer = true,
                     ) {
@@ -1068,11 +1073,12 @@ private fun Saldo(s: SaldoView, v: TodayView, launcher: Launcher?, onLaunched: (
                 style = MaterialTheme.typography.headlineSmall,
             )
         }
-        val shape = RoundedCornerShape(10.dp)
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).border(1.dp, l.border, shape)) {
+        // Two figures side by side, split by a hairline: no box of their own inside the panel
+        // (never a card in a card), as on the site.
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             listOf("Planilha" to s.sheet, "Banco" to s.bank).forEachIndexed { i, (label, value) ->
                 if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(l.border))
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.weight(1f).padding(start = if (i == 0) 0.dp else 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(label, color = l.muted, style = MaterialTheme.typography.labelMedium)
                     Text(money(value), color = l.text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyLarge)
                 }
@@ -1083,10 +1089,15 @@ private fun Saldo(s: SaldoView, v: TodayView, launcher: Launcher?, onLaunched: (
             Text(Format.waitingText(s.waiting), color = l.muted, style = MaterialTheme.typography.bodyMedium)
         if (s.stale.isNotEmpty())
             Text("Sem atualizar hoje: ${s.stale.joinToString(", ")}. O saldo pode estar velho.", color = l.muted, style = MaterialTheme.typography.bodyMedium)
+        // Banks Meu Pluggy stopped reading, said before the gap's button, as on the site.
+        if (v.stalled.isNotEmpty())
+            Text(Format.stalledText(v.stalled), color = l.muted, style = MaterialTheme.typography.bodyMedium)
         val draft = s.draft
         if (draft != null && launcher != null && v.writing) {
             if (fixing) EntryForm(launcher, v.today, { fixing = false }, onLaunched, draft = draft)
-            else Small("Lançar a diferença", filled = true, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), answer = true) { fixing = true }
+            // The screen's one filled button; with a bank not read for days the gap may be stale,
+            // so it is outlined, no default.
+            else Small("Lançar a diferença", filled = v.stalled.isEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), answer = true) { fixing = true }
         }
     }
 }
@@ -1121,8 +1132,8 @@ private fun Refresh(syncedAt: String?, launcher: Launcher?) {
                 signedIn == false -> "O Meu Pluggy não confirmou a entrada. Tente Entrar de novo."
                 openFailed -> "O Meu Pluggy não abriu. Tente mais tarde."
                 needsSignIn -> "Para atualizar os bancos na hora, entre no Meu Pluggy."
-                answer == Banks.Failed -> "Algum banco não respondeu. Tente mais tarde."
-                syncedAt != null -> "Bancos atualizados ${readAtText(syncedAt).replace(' ', '\u00a0')}"
+                answer == Banks.Failed -> "Algum banco não respondeu ao Meu Pluggy. O que foi lido antes continua aqui; tente mais tarde."
+                syncedAt != null -> "Bancos lidos ${readAtText(syncedAt).replace(' ', '\u00a0')}"
                 else -> "Bancos ainda não lidos"
             },
             Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, color = l.faint, style = MaterialTheme.typography.bodySmall,
@@ -1284,7 +1295,7 @@ fun ParaLancar(
                         if (headFocused && keyboard) {
                             val out = 3.dp.toPx()
                             drawRoundRect(
-                                l.accent, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out),
+                                l.text, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out),
                                 CornerRadius(10.dp.toPx()), style = Stroke(2.dp.toPx()),
                             )
                         }
@@ -1429,7 +1440,8 @@ fun ParaLancar(
             if (!v.writing && left.isNotEmpty())
                 Text("Para lançar daqui, ligue Lançar pelo Neko em Ajustes.", color = l.muted, style = MaterialTheme.typography.bodyMedium)
             // A quiet queue is not news when a bank stopped being read: Atualizar sits right below.
-            if (v.stalled.isNotEmpty())
+            // Over the Saldo the note sits in it, before its button.
+            if (v.stalled.isNotEmpty() && (item != null || saldo == null))
                 Text(Format.stalledText(v.stalled), color = l.muted, style = MaterialTheme.typography.bodyMedium)
             Column {
                 Box(Modifier.bleed(16.dp).height(1.dp).background(l.border))

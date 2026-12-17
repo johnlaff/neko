@@ -212,7 +212,8 @@ private fun MonthNav(m: MonthItem, prev: (() -> Unit)?, next: (() -> Unit)?) {
             MonthArrow(R.drawable.ic_chevron_left, "Mês anterior", prev)
             Text(
                 "${capitalize(monthName(m.month))} ${m.year}",
-                style = MaterialTheme.typography.headlineSmall,
+                // Geist, so the screen keeps one serif title (DESIGN.md rule 3).
+                style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )
@@ -244,9 +245,10 @@ private fun MonthArrow(icon: Int, label: String, go: (() -> Unit)?) {
 private fun Hero(m: MonthItem, year: List<MonthItem>, history: HistoryView?, onSimular: (() -> Unit)?, onPick: (String) -> Unit) {
     val l = LocalLedger.current
     var ledger by remember(m.key) { mutableStateOf(false) }
-    // The sheet's own balance on the month's last day: a date, not a guess (as on the site).
+    // The sheet's own balance on the month's last day: a date, not a guess (as on the site). Before
+    // that day it still counts lines the sheet only plans, so it says "previsto", as the bars ahead do.
     val ends = if (m.past) "Terminou com"
-    else "Saldo em ${shortDate(java.time.YearMonth.of(m.year, m.month).atEndOfMonth().toString())}"
+    else "Saldo previsto em ${shortDate(java.time.YearMonth.of(m.year, m.month).atEndOfMonth().toString())}"
     Panel {
         // The what-if lives beside the balance it plays with (it left Hoje), as on the site.
         // Its 48 target reaches into the panel's padding and gap, as on the site: the head keeps its height.

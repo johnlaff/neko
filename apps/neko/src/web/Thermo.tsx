@@ -182,7 +182,7 @@ export const Thermo = ({
         {days.some((d) => d.future) && (
           <li>
             <i className="swatch ahead" />
-            Previsão
+            Previsão da planilha
           </li>
         )}
         {save && (

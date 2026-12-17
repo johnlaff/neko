@@ -225,7 +225,7 @@ fun AjustesScreen(
                 Group("Bancos") { Banks(b, f.cards.map { it.name }, banks) }
                 if (banks.failed) ChangeFailed()
                 Text(
-                    "O banco só sugere itens em Para lançar; nada vai para a planilha sem você tocar em Lançar. O código da conexão fica no Meu Pluggy, na lista das suas conexões.",
+                    "O banco só sugere itens em Para lançar; nada vai para a planilha sem você escolher Lançar. O código da conexão fica no Meu Pluggy, na lista das suas conexões.",
                     color = LocalLedger.current.faint,
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
@@ -402,7 +402,7 @@ private fun HourPicker(hour: Int, onPick: (Int) -> Unit) {
 private fun Writing(f: AjustesForm) {
     Setting(
         "Lançar pelo Neko",
-        if (f.writing) "Grava só quando você toca em Lançar" else "Desligado, o Neko só mostra e não grava",
+        if (f.writing) "Grava só quando você escolhe Lançar" else "Desligado, o Neko só mostra e não grava",
         modifier = Modifier.toggleable(f.writing, role = Role.Switch, onValueChange = toggled {
             f.writing = it
             f.tapped = it
@@ -605,11 +605,14 @@ private fun Banks(b: BanksView, sheetCards: List<String>, list: BanksList) {
                 OutlinedTextField(
                     label, { label = it.take(40) },
                     label = { Text("Banco") }, singleLine = true,
+                    // An example in each field, as on the site: what goes where, before the first try.
+                    placeholder = { Text("Ex.: Nubank", color = l.faint) },
                     modifier = Modifier.weight(1f).semantics { contentDescription = "Nome do banco" },
                 )
                 OutlinedTextField(
                     itemId, { itemId = it },
                     label = { Text("Código") }, singleLine = true,
+                    placeholder = { Text("Do Meu Pluggy", color = l.faint) },
                     isError = itemId.isNotBlank() && !UUID.matches(itemId.trim()),
                     modifier = Modifier.weight(1.4f).semantics { contentDescription = "Código da conexão no Meu Pluggy" },
                 )
@@ -758,7 +761,7 @@ private fun Usage(s: UsageSummary) {
                     s.notices.forEach { e -> LedgerLine(e.label, times(e.count), if (e.count == 0) l.muted else l.text) }
                 }
                 Text(
-                    "Só contagens de telas, botões e toques, no servidor do Neko. Nenhum valor da planilha.",
+                    "Só contagens de telas e botões, no servidor do Neko. Nenhum valor da planilha.",
                     color = l.muted,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 4.dp),
@@ -880,7 +883,7 @@ private fun Field(
             keyboardType = if (money) KeyboardType.Decimal else KeyboardType.Number,
             imeAction = ImeAction.Done,
         ),
-        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.accent, unfocusedBorderColor = l.borderInput),
+        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.text, unfocusedBorderColor = l.borderInput),
         modifier = Modifier
             .then(if (stacked() && money) Modifier.fillMaxWidth() else Modifier.width(width.dp))
             .semantics { contentDescription = description }
@@ -901,7 +904,8 @@ private fun Pace(f: AjustesForm, dailyAuto: Long, previsto: Long?) {
             placeholder = fromCents(dailyAuto), description = "Diário", money = true, error = dailyBad, width = 150,
         )
     }
-    Setting("Cartão principal", "O que aparece em Hoje") { CardPicker(f) }
+    // With the Diário previsto on, Hoje shows the month: the card only counts once it is off.
+    Setting("Cartão principal", if (previsto == null) "O que aparece em Hoje" else "Vale com o Diário previsto desligado") { CardPicker(f) }
     if (previsto != null) return
     val budgetBad = "budget" in f.left && badMoney(f.budget)
     Setting("Teto do mês", if (budgetBad) "Use um valor como 2.500,00" else "Cartões e Pix, sem as contas da planilha", budgetBad) {
@@ -950,7 +954,7 @@ private fun CardPicker(f: AjustesForm) {
 internal fun switchColors(): SwitchColors {
     val l = LocalLedger.current
     return SwitchDefaults.colors(
-        checkedTrackColor = l.accent,
+        checkedTrackColor = l.text,
         checkedThumbColor = l.bg,
         uncheckedTrackColor = l.surface2,
         uncheckedThumbColor = l.muted,

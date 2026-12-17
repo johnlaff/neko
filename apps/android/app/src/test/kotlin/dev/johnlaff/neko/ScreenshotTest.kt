@@ -67,9 +67,9 @@ class ScreenshotTest {
 
     private val view: TodayView = json.decodeFromString(File("src/test/resources/today.json").readText())
 
-    @Test fun hojeDark() = shot("hoje-dark", night = true) { HojeScreen(TodayState(view), {}, {}) }
+    @Test fun hojeDark() = shot("hoje-dark", night = true) { HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher) }
 
-    @Test fun hojeLight() = shot("hoje-light", night = false) { HojeScreen(TodayState(view), {}, {}) }
+    @Test fun hojeLight() = shot("hoje-light", night = false) { HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher) }
 
     /** Mia's line with her routine instead: Sunday's week, a tap opens it as it is. */
     @Test fun hojeRotinaLight() = shot("hoje-rotina-light", night = false) {
@@ -77,32 +77,32 @@ class ScreenshotTest {
             id = "rotina:semana:2026-10-05", tipo = "rotina", titulo = "Semana de 28 set a 4 out",
             texto = "Cartões e Pix levaram R$ 812,40 na semana, R$ 96,10 a menos que na anterior.", abre = "mia",
         )
-        HojeScreen(TodayState(view.copy(nota = rotina)), {}, {})
+        HojeScreen(TodayState(view.copy(nota = rotina)), {}, {}, launcher = Fakes.launcher)
     }
 
     /** Payday: what saving it all does to the reserve's steps. */
     @Test fun hojeGuardar() = shot("hoje-guardar-dark", night = true, scrollTo = "Dia de guardar") {
-        HojeScreen(TodayState(view), {}, {})
+        HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher)
     }
 
     /** The day the run reaches 21: the week's marks and the one card that celebrates it. */
     @Test fun hojeMarco() = shot("hoje-marco-dark", night = true, scrollTo = "Planilha em dia · 21 dias") {
         val h = view.habit!!
         val reached = h.copy(streak = 21, milestone = 21, next = 66, editedToday = true, week = h.week.mapIndexed { i, d -> if (i == 1) d.copy(state = "edited") else d })
-        HojeScreen(TodayState(view.copy(habit = reached)), {}, {})
+        HojeScreen(TodayState(view.copy(habit = reached)), {}, {}, launcher = Fakes.launcher)
     }
 
     /** Yesterday went without a change: the run waits for today's edit, and Hoje says so. */
     @Test fun hojeEmRisco() = shot("hoje-em-risco-light", night = false, scrollTo = "Sequência de 12 dias") {
         val h = view.habit!!
         val waiting = h.copy(atRisk = true, milestone = null, record = null, week = h.week.mapIndexed { i, d -> if (i == 0) d.copy(state = "missed") else d })
-        HojeScreen(TodayState(view.copy(habit = waiting)), {}, {})
+        HojeScreen(TodayState(view.copy(habit = waiting)), {}, {}, launcher = Fakes.launcher)
     }
 
     /** The day the run passes its best before: the same card, a new best instead of a mark. */
     @Test fun hojeRecorde() = shot("hoje-recorde-light", night = false, scrollTo = "Planilha em dia · 11 dias") {
         val h = view.habit!!
-        HojeScreen(TodayState(view.copy(habit = h.copy(streak = 11, best = 11, milestone = null, record = 10, editedToday = true))), {}, {})
+        HojeScreen(TodayState(view.copy(habit = h.copy(streak = 11, best = 11, milestone = null, record = 10, editedToday = true))), {}, {}, launcher = Fakes.launcher)
     }
 
     private fun <T> read(file: String, s: kotlinx.serialization.KSerializer<T>): T =
@@ -235,7 +235,7 @@ class ScreenshotTest {
             mode = "cycle", pace = "over", accumulated = plan + 30_000, left = 0, overBy = 30_000,
             paceGap = -(plan + 30_000 - view.canSpend!!.paceExpected), budgetSource = "configured",
         )
-        HojeScreen(TodayState(view.copy(canSpend = cycle, previsto = null)), {}, {})
+        HojeScreen(TodayState(view.copy(canSpend = cycle, previsto = null)), {}, {}, launcher = Fakes.launcher)
     }
 
     @Test fun tetoPassouHojeDark() = shot("teto-passou-hoje-dark", night = true) {
@@ -245,7 +245,7 @@ class ScreenshotTest {
             mode = "cards", pace = "over", budget = 250_000, budgetSource = "configured",
             accumulated = 290_000, bills = 230_000, pix = 60_000, left = 0, overBy = 40_000, used = 100, due = "2026-11-30",
         )
-        HojeScreen(TodayState(view.copy(canSpend = teto, previsto = null)), {}, {})
+        HojeScreen(TodayState(view.copy(canSpend = teto, previsto = null)), {}, {}, launcher = Fakes.launcher)
     }
 
     @Test fun tetoHojeLight() = shot("teto-hoje-light", night = false) {
@@ -254,11 +254,11 @@ class ScreenshotTest {
             mode = "cards", pace = "on-pace", budget = 250_000, budgetSource = "configured",
             accumulated = 60_000, bills = 45_000, pix = 15_000, left = 190_000, overBy = 0, used = 0, due = "2026-11-30",
         )
-        HojeScreen(TodayState(view.copy(canSpend = teto, previsto = null)), {}, {})
+        HojeScreen(TodayState(view.copy(canSpend = teto, previsto = null)), {}, {}, launcher = Fakes.launcher)
     }
 
     @Test fun proximosDark() = shot("proximos-dark", night = true, scrollTo = "Próximos 7 dias") {
-        HojeScreen(TodayState(view), {}, {})
+        HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher)
     }
 
     // The bank's parts, scrolled to as the owner would.
@@ -686,7 +686,7 @@ class ScreenshotTest {
         )
     }
 
-    @Test fun loadingDark() = shot("carregando-dark", night = true) { HojeScreen(TodayState(loading = true), {}, {}) }
+    @Test fun loadingDark() = shot("carregando-dark", night = true) { HojeScreen(TodayState(loading = true), {}, {}, launcher = Fakes.launcher) }
 
     @Test fun lockLight() = shot("lock-light", night = false) { LockScreen {} }
 

@@ -166,8 +166,8 @@ private fun Mark(state: String) {
                 style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 2.dp.toPx()))),
             )
             "today" -> {
-                drawCircle(l.accent.copy(alpha = 0.18f), r + 3.dp.toPx(), c)
-                drawCircle(l.accent, r, c, style = Stroke(stroke))
+                drawCircle(l.text.copy(alpha = 0.14f), r + 3.dp.toPx(), c)
+                drawCircle(l.text, r, c, style = Stroke(stroke))
             }
             "future" -> drawCircle(l.border, r, c, style = Stroke(stroke))
             else -> drawCircle(l.faint, r, c, style = Stroke(stroke))

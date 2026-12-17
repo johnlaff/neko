@@ -33,6 +33,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material3.Text
@@ -239,6 +240,18 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
                 style = MaterialTheme.typography.labelMedium,
             )
         }
+        // The figure counts what the banks show: with one not read for days, it says so here, in the
+        // same glance, not only under Para lançar (as on the site).
+        if (v.stalled.isNotEmpty())
+            Text(Format.stalledText(v.stalled), color = l.warn, style = MaterialTheme.typography.bodyMedium)
+        // How far ahead of the Diário the month went, in days without spending: the verdict sits with
+        // the figure, before the ruler that shows it, read in the same glance.
+        if (behind)
+            Text(
+                "${money(-cs.paceGap)} acima do previsto até ontem. Uns ${days(cs.daysBehind)} sem gastar e você volta a ele.",
+                color = l.warn,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Ruler(cs.accumulated, cs.budget, if (cards) null else cs.paceExpected)
             RulerLegend(
@@ -253,13 +266,6 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
         // The coral has its own tip: one seen on a calm day never hides it.
         if (over) Hint("hojePassou", Learn.HOJE_PASSOU)
         else Hint("hoje", if (month) Learn.HOJE_MES else if (cards) Learn.HOJE_CARTOES else Learn.HOJE)
-        // How far ahead of the Diário the month went, in days without spending.
-        if (behind)
-            Text(
-                "${money(-cs.paceGap)} acima do previsto até ontem. Uns ${days(cs.daysBehind)} sem gastar e você volta a ele.",
-                color = l.warn,
-                style = MaterialTheme.typography.bodyMedium,
-            )
         // The toggle and what it opens sit together: closed, the panel spends no gap on it.
         Column {
             // Past it, one next step and no daily goal: a screen that scolds is the one people stop
@@ -450,7 +456,9 @@ internal fun MiaLine(nota: MiaNote, onOpen: () -> Unit, onGone: () -> Unit) {
             // whole note is a tap away, in Mia, and TalkBack reads it whole.
             val large = LocalDensity.current.fontScale >= 1.3f
             Column(Modifier.weight(1f)) {
-                Text(nota.titulo, color = l.mia, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                // Her name before the title: the mark alone differs from Neko's only by its eyes. The
+                // chevron says the line opens, as on the alert rows (TalkBack reads the note, not it).
+                Text("Mia · ${nota.titulo}\u00a0›", Modifier.clearAndSetSemantics { contentDescription = "Mia · ${nota.titulo}" }, color = l.text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                 Text(
                     Format.maskMoney(nota.texto),
                     style = MaterialTheme.typography.bodyLarge,
@@ -558,6 +566,7 @@ private fun ShareButton(title: String, lines: List<String>, label: String) {
                 }
             }
         },
+        shape = RoundedCornerShape(10.dp),
         enabled = !busy,
         modifier = Modifier.heightIn(min = 40.dp).semantics { contentDescription = label },
         colors = ButtonDefaults.outlinedButtonColors(contentColor = l.text),

@@ -839,7 +839,7 @@ fun Mia2Screen(
                                 }
                                 if (chat.pending == null) send(chat.typed) else if (chat.typed.isNotBlank()) chat.held = true
                             }),
-                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.accent, unfocusedBorderColor = l.borderInput),
+                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.text, unfocusedBorderColor = l.borderInput),
                             modifier = Modifier
                                 .weight(1f)
                                 .focusRequester(input)

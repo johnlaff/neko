@@ -46,7 +46,12 @@ export const MiaLine = ({ nota, onGone }: { nota: MiaNote; onGone: () => void })
       <button type="button" className="mia-line-open" onClick={open}>
         <BrandMark width={28} className="mia-mark" />
         <span className="mia-line-text">
-          <span className="mia-line-title">{nota.titulo}</span>
+          {/* Her name before the title: the mark alone differs from Neko's only by its eyes. The
+          chevron says the line opens, as on the alert rows. */}
+          <span className="mia-line-title">
+            Mia · {nota.titulo}
+            <span aria-hidden="true">{"\u00a0›"}</span>
+          </span>
           {/* Three lines, the rest a tap away in Mia; when the tap only opens Faturas (Mia off),
           nothing would show the rest, so all of it stays. */}
           <span className={`mia-line-says${nota.abre === "faturas" ? "" : " clamp"}`}>

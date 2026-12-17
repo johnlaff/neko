@@ -85,7 +85,7 @@ private fun SubChips(r: Subscription, wrap: Boolean = false) {
     when {
         r.again != null -> Chip("Cobrou de novo", ChipTone.Bad, wrap)
         r.before != null -> Chip("Subiu", ChipTone.Warn, wrap)
-        r.isNew -> Chip("Nova", ChipTone.Ok, wrap)
+        r.isNew -> Chip("Nova", ChipTone.Plain, wrap)
     }
     if (r.cancel && r.again == null) Chip("A cancelar", ChipTone.Plain, wrap)
     if (r.split != null) Chip("Dividida", ChipTone.Plain, wrap)

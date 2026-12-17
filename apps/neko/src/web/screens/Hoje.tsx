@@ -20,7 +20,16 @@ import { BrandMark } from "../BrandMark.tsx";
 import { RowAvatar } from "../CardAvatar.tsx";
 import { CategoryIcon } from "../CategoryIcon.tsx";
 import { BigMoney, ItemName, Ruler } from "../Figures.tsx";
-import { days, money, monthName, relativeDay, sheetCellUrl, shortDate, signed } from "../format.ts";
+import {
+  days,
+  money,
+  monthName,
+  relativeDay,
+  sheetCellUrl,
+  shortDate,
+  signed,
+  stalledText,
+} from "../format.ts";
 import { Hint } from "../Hint.tsx";
 import {
   IconCard,
@@ -377,6 +386,19 @@ export const Hoje = () => (
                           : ` · faltam ${days(cs.daysLeft)}`}
                     </span>
                   </p>
+                  {/* The figure counts what the banks show: with one not read for days, it says
+                  so here, in the same glance, not only under Para lançar. */}
+                  {(bank?.stalled?.length ?? 0) > 0 && (
+                    <p className="behind">{stalledText(bank?.stalled ?? [])}</p>
+                  )}
+                  {/* Behind the Diário, the verdict sits with the figure, before the ruler that
+                  shows it: read in the same glance. */}
+                  {behind && (
+                    <p className="behind">
+                      {money(-cs.paceGap)} acima do previsto até ontem. Uns {days(cs.daysBehind)}{" "}
+                      sem gastar e você volta a ele.
+                    </p>
+                  )}
                   <Ruler
                     spent={cs.accumulated}
                     budget={cs.budget}
@@ -407,12 +429,6 @@ export const Hoje = () => (
                     <Hint id="hoje">
                       {month ? HINTS.hojeMes : cards ? HINTS.hojeCartoes : HINTS.hoje}
                     </Hint>
-                  )}
-                  {behind && (
-                    <p className="behind">
-                      {money(-cs.paceGap)} acima do previsto até ontem. Uns {days(cs.daysBehind)}{" "}
-                      sem gastar e você volta a ele.
-                    </p>
                   )}
                   {/* Past it, one next step and no daily goal: a screen that scolds is the one
                   people stop opening (the ostrich effect). The purchases that took it past are

@@ -136,7 +136,7 @@ internal fun PrevistoForm(
                     left = true
                     amount?.takeIf { it > 0 && !busy }?.let(::submit)
                 }),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.accent, unfocusedBorderColor = l.borderInput),
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.text, unfocusedBorderColor = l.borderInput),
                 modifier = Modifier.fillMaxWidth().onFocusChanged {
                     if (focused && !it.isFocused) left = true
                     focused = it.isFocused

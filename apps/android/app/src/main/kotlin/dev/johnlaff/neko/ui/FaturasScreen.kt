@@ -304,7 +304,8 @@ private fun MonthsPanel(v: InvoicesView, m: InvoiceMonth, onHoje: () -> Unit, on
     val l = LocalLedger.current
     Panel {
         PanelHead("Por mês") {
-            v.bank?.syncedAt?.let { Text("Banco lido ${readDayText(it)}", color = l.faint, style = MaterialTheme.typography.labelMedium) }
+            // Worded and timed as under Para lançar: one format for a source's time.
+            v.bank?.syncedAt?.let { Text("Bancos lidos ${readAtText(it)}", color = l.faint, style = MaterialTheme.typography.labelMedium) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("${if (m.past) "Saiu da conta" else "Sai da conta"} em ${monthWord(m.key)}", color = l.muted)
@@ -338,7 +339,8 @@ private fun MonthsPanel(v: InvoicesView, m: InvoiceMonth, onHoje: () -> Unit, on
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             v.average?.let { a -> Key("Média ${money(a)}") { Text("- - -", color = l.muted, style = MaterialTheme.typography.labelMedium) } }
             if (v.months.any { it.future }) Key("Meses à frente: só o que já está na planilha") {
-                Box(Modifier.size(width = 8.dp, height = 14.dp).border(1.5.dp, l.faint, CircleShape))
+                // An outlined dot, as in Mês: a tall pill beside the text read as the digit zero.
+                Box(Modifier.size(10.dp).border(1.5.dp, l.faint, CircleShape))
             }
         }
         Hint("faturas", Learn.FATURAS)
