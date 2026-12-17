@@ -28,17 +28,21 @@ const read = async (file: string): Promise<Raw> => {
   return { data, width: info.width, height: info.height };
 };
 
-const PANEL = 540;
 const TITLE = 56;
 const GAP = 16;
 
-/** The pictures side by side, each under its title, cut to the given rows, as one PNG. */
+/**
+ * The pictures, each under its title and cut to the given rows, as one PNG: side by side for a
+ * phone screen, one under the other for a wide one, so a desktop screen keeps readable text.
+ */
 const strip = async (panels: [string, Raw][], rows: { top: number; height: number }) => {
+  const first = panels[0]?.[1];
+  const wide = !!first && first.width > Math.min(rows.height, first.height);
   const scaled = await Promise.all(
     panels.map(async ([text, img]) => {
       const top = Math.min(rows.top, img.height - 1);
       const height = Math.max(1, Math.min(rows.height, img.height - top));
-      const width = Math.min(PANEL, img.width);
+      const width = Math.min(wide ? 1200 : 540, img.width);
       const { data, info } = await sharp(img.data, {
         raw: { width: img.width, height: img.height, channels: 4 },
       })
@@ -49,16 +53,22 @@ const strip = async (panels: [string, Raw][], rows: { top: number; height: numbe
       return { text, data, width: info.width, height: info.height };
     }),
   );
-  const width = scaled.reduce((w, p) => w + p.width + GAP, GAP);
-  const height = TITLE + Math.max(...scaled.map((p) => p.height)) + GAP;
-  let left = GAP;
+  const cell = (p: { width: number; height: number }) =>
+    wide ? p.height + TITLE + GAP : p.width + GAP;
+  const width = wide
+    ? GAP * 2 + Math.max(...scaled.map((p) => p.width))
+    : scaled.reduce((w, p) => w + cell(p), GAP);
+  const height = wide
+    ? scaled.reduce((h, p) => h + cell(p), 0)
+    : TITLE + Math.max(...scaled.map((p) => p.height)) + GAP;
+  let at = wide ? 0 : GAP;
   const layers = scaled.flatMap((p) => {
-    const at = left;
-    left += p.width + GAP;
+    const [left, top] = wide ? [GAP, at] : [at, 0];
+    at += cell(p);
     const svg = `<svg width="${p.width}" height="${TITLE}" xmlns="http://www.w3.org/2000/svg"><text x="0" y="38" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="bold" fill="#1f1d1a">${p.text}</text></svg>`;
     return [
-      { input: Buffer.from(svg), left: at, top: 0 },
-      { input: p.data, left: at, top: TITLE },
+      { input: Buffer.from(svg), left, top },
+      { input: p.data, left, top: top + TITLE },
     ];
   });
   return sharp({ create: { width, height, channels: 4, background: "#f4f1ec" } })
@@ -114,6 +124,10 @@ const comparar = async (args: string[]) => {
     items.push({ path, status: "mudou", share: diff.share, image });
   }
 
+  // What a reviewer should see first: screens that came or went, then the biggest changes, so
+  // the 50 pictures the artifact holds are the ones that matter most.
+  const rank = (i: Item) => (i.status === "mudou" ? (i.share ?? 0) : 2);
+  items.sort((a, b) => rank(b) - rank(a));
   const summary: Summary = {
     items,
     same,

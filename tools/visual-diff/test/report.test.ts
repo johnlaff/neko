@@ -58,6 +58,7 @@ describe("renderArtifact", () => {
       "![hoje-celular-claro: antes, depois e a diferença em vermelho](./imagens/web--hoje-celular-claro.png)",
     );
     expect(md).toContain("### Android · `stress/hoje` · tela nova");
+    expect(md).toContain("![stress/hoje: tela nova](./imagens/android--stress--hoje.png)");
     expect(md).toContain("> Android não foi desenhado.");
     expect(md).toContain("`aaaaaaa`");
     expect(md).toContain("`bbbbbbb`");

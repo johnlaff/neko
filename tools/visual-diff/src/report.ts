@@ -87,7 +87,11 @@ export const renderArtifact = (s: Summary) => {
     lines.push("", `### ${title(item)}`);
     if (i < MAX_IMAGES) {
       const { name } = label(item.path);
-      lines.push("", `![${name}: antes, depois e a diferença em vermelho](./${item.image})`);
+      const alt =
+        item.status === "mudou"
+          ? `${name}: antes, depois e a diferença em vermelho`
+          : `${name}: ${item.status === "nova" ? "tela nova" : "tela que saiu"}`;
+      lines.push("", `![${alt}](./${item.image})`);
     } else lines.push("", "Imagem no artefato `diff-visual` da execução do Actions.");
   });
   return `${lines.join("\n")}\n`;

@@ -82,13 +82,14 @@ jobs:
           java-version: 21
       - if: steps.app.outputs.changed == 'true'
         uses: gradle/actions/setup-gradle@v6
-      # From an empty folder, so a picture no test draws anymore is not carried along.
+      # From an empty folder and never from Gradle's build cache (--rerun), whose copy of the
+      # folder may hold pictures no test draws anymore.
       - if: steps.app.outputs.changed == 'true'
         name: Draw the screens
         working-directory: apps/android
         run: |
           rm -rf app/screenshots
-          ./gradlew testDebugUnitTest -Proborazzi.test.record=true
+          ./gradlew testDebugUnitTest --rerun -Proborazzi.test.record=true
           mkdir -p "$GITHUB_WORKSPACE/visual/${{ matrix.side }}"
           cp -r app/screenshots "$GITHUB_WORKSPACE/visual/${{ matrix.side }}/android"
       - if: steps.app.outputs.changed == 'true'
