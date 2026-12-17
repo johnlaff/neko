@@ -62,6 +62,18 @@ const SCREENS: Screen[] = [
   { name: "faturas-parcelas", path: "/faturas?parcelas=true" },
   { name: "faturas-revisar", path: "/faturas?revisar=true" },
   { name: "mes", path: "/mes" },
+  {
+    // A day ahead read in the calendar: filled, today keeps its ring, the forecast dashed.
+    name: "mes-dia-a-frente",
+    path: "/mes",
+    reach: (page) => page.getByRole("button", { name: /^20 out:/ }).click(),
+  },
+  {
+    // Windows high contrast: the marks in the system's colours.
+    name: "mes-cores-forcadas",
+    path: "/mes",
+    reach: (page) => page.emulateMedia({ forcedColors: "active" }),
+  },
   { name: "simular", path: "/simular" },
   { name: "ajustes", path: "/ajustes" },
   { name: "mia", path: "/mia" },

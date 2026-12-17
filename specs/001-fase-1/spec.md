@@ -42,6 +42,12 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   100%. Passou do teto: só o quanto e "Ver as faturas", onde estão as compras, sem meta por dia, e
   uma dica própria explica o coral. Depois do número vêm Para lançar e Lançar à mão (cheio quando
   não há nada para lançar nem diferença de saldo, discreto quando há); Simular fica no Mês.
+- Mês mostra o termômetro do método como calendário: cada dia com a faixa do saldo num traço sob
+  o número. Uma marca por dia, como no seletor de data do Material: o dia que o topo lê fica
+  cheio (quando é hoje, o topo diz "Hoje"), só hoje tem anel quando outro dia está aberto, e os
+  dias à frente são previsão, com o traço tracejado no tom cheio (a legenda diz "Previsão").
+  Nenhuma marca é esmaecida: todas ficam em 3:1 ou mais (WCAG 1.4.11), e em cores forçadas o
+  traço, o anel e o dia lido voltam nas cores do sistema.
 - Reembolso: linha de cartão com `#reembolso` ou com Entrada de mesmo valor em até 15 dias não
   conta como gasto seu; cartões marcados como "de outra pessoa" também ficam fora do ritmo.
 - Saúde: data vazia, nota que não soma com a célula, saldo que não bate, linha de nota ilegível e
