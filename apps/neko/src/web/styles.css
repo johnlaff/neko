@@ -15,7 +15,7 @@
   --text: #fafaf9;
   --muted: #bab5ad;
   --faint: #938e86;
-  --accent: #78bb92;
+  --accent: #7cbf96;
   --accent-tint: color-mix(in oklch, var(--accent) 14%, transparent);
   --pos: #7cbf96;
   --warn: #e7b765;
@@ -33,7 +33,7 @@
   --series-3: #d26a2e;
   --sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --serif: "Faustina Variable", ui-serif, Georgia, serif;
-  --radius: 18px;
+  --radius: 12px;
   --gutter: 16px;
 }
 
