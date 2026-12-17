@@ -58,6 +58,8 @@ jobs:
   android:
     runs-on: ubuntu-latest
     strategy:
+      # One side failing must not cancel the other's run; the report then leaves Android out.
+      fail-fast: false
       matrix:
         side: [antes, depois]
     steps:
@@ -82,14 +84,24 @@ jobs:
           java-version: 21
       - if: steps.app.outputs.changed == 'true'
         uses: gradle/actions/setup-gradle@v6
+      # Robolectric downloads Android itself from Maven Central into ~/.m2 on first use.
+      - if: steps.app.outputs.changed == 'true'
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('apps/android/gradle/libs.versions.toml') }}
       # From an empty folder and never from Gradle's build cache (--rerun), whose copy of the
-      # folder may hold pictures no test draws anymore.
+      # folder may hold pictures no test draws anymore. Once more if it fails: that download
+      # sometimes drops.
       - if: steps.app.outputs.changed == 'true'
         name: Draw the screens
         working-directory: apps/android
         run: |
-          rm -rf app/screenshots
-          ./gradlew testDebugUnitTest --rerun -Proborazzi.test.record=true
+          draw() {
+            rm -rf app/screenshots
+            ./gradlew testDebugUnitTest --rerun -Proborazzi.test.record=true
+          }
+          draw || draw
           mkdir -p "$GITHUB_WORKSPACE/visual/${{ matrix.side }}"
           cp -r app/screenshots "$GITHUB_WORKSPACE/visual/${{ matrix.side }}/android"
       - if: steps.app.outputs.changed == 'true'
@@ -130,7 +142,9 @@ jobs:
             notes+=(--nota "O site não foi desenhado por inteiro (job web: $WEB); a lista pode estar incompleta.")
           fi
           if [ "$ANDROID" != success ]; then
-            notes+=(--nota "O Android não foi desenhado por inteiro (job android: $ANDROID); a lista pode estar incompleta.")
+            # Half of the app's pictures would read as screens that appeared or went away.
+            rm -rf visual/antes/android visual/depois/android
+            notes+=(--nota "O Android ficou de fora: não deu para desenhar o app (job android: $ANDROID).")
           elif [ ! -d visual/depois/android ]; then
             notes+=(--nota "O Android não foi desenhado: a PR não muda o app nem o contrato da API.")
           fi
