@@ -1,4 +1,11 @@
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { IconClose } from "./icons.tsx";
 
 /**
@@ -7,8 +14,12 @@ import { IconClose } from "./icons.tsx";
  * the focus inside, Esc closes it, and a tap outside does too. What it holds mounts on each open,
  * so a half-made choice never survives a close. An alert (a yes or no before something is lost)
  * stays a sheet on a phone and becomes a small centered dialog on a wide screen, with the focus on
- * the safe answer.
+ * the safe answer. It leaves the way it came, quicker (styles.css): for that moment it keeps showing
+ * what it held when it closed, then lets it go.
  */
+/** How long a closing sheet keeps its content: its exit (--t-exit, 200 ms) and a frame more. */
+const LEAVE_MS = 240;
+
 export const Sheet = ({
   open,
   title,
@@ -31,7 +42,29 @@ export const Sheet = ({
   describedBy?: string;
 }) => {
   const ref = useRef<HTMLDialogElement>(null);
+  // What it held on its way out: callers clear their own state on close, so the last open's title
+  // and content stay for the exit (LEAVE_MS), and each open gets a fresh body (`opens`).
+  const last = useRef({ title, children });
+  useLayoutEffect(() => {
+    if (open) last.current = { title, children };
+  });
+  const [opens, setOpens] = useState(0);
+  const [was, setWas] = useState(open);
+  const [leaving, setLeaving] = useState(false);
+  if (open !== was) {
+    setWas(open);
+    setLeaving(!open);
+    if (open) setOpens((n) => n + 1);
+  }
   useEffect(() => {
+    if (!leaving) return;
+    const t = setTimeout(() => setLeaving(false), LEAVE_MS);
+    return () => clearTimeout(t);
+  }, [leaving]);
+  const shown = open ? { title, children } : last.current;
+  // Before paint, in the same commit that makes it inert: the native close hands the focus back to
+  // what opened it before anything can blur to the page.
+  useLayoutEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open && !d.open) {
@@ -41,14 +74,21 @@ export const Sheet = ({
     if (!open && d.open) d.close();
   }, [open, initialFocus]);
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: Esc closes it natively; the click is the backdrop's.
+    // Esc closes it natively; the click is the backdrop's.
     <dialog
       ref={ref}
       className={alert ? "sheet sheet-alert" : "sheet"}
       role={alert ? "alertdialog" : undefined}
-      aria-label={title}
+      aria-label={shown.title}
+      // Leaving, it is only a picture: no taps, no focus, nothing for a screen reader.
+      inert={!open}
+      aria-hidden={open ? undefined : true}
       aria-describedby={describedBy}
-      onClose={onClose}
+      // Only a close of its own (Esc): the close event of one asked for by the caller comes after
+      // the fact, and could otherwise shut a sheet opened again meanwhile.
+      onClose={() => {
+        if (open) onClose();
+      }}
       onClick={(e) => {
         // The backdrop is the dialog itself, and so is the sheet's empty space around its body: only
         // a tap outside the sheet's box closes it, so a half-made choice is never lost to a stray tap.
@@ -62,15 +102,15 @@ export const Sheet = ({
         if (!inside) onClose();
       }}
     >
-      {open && (
-        <div className="sheet-body">
+      {(open || leaving) && (
+        <div key={opens} className="sheet-body">
           <div className="sheet-head">
-            <h2>{title}</h2>
+            <h2>{shown.title}</h2>
             <button type="button" className="icon" aria-label="Fechar" onClick={onClose}>
               <IconClose />
             </button>
           </div>
-          {children}
+          {shown.children}
         </div>
       )}
     </dialog>

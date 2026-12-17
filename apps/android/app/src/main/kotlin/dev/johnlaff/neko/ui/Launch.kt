@@ -1401,8 +1401,8 @@ fun ParaLancar(
                 contentKey = { it.key },
                 transitionSpec = {
                     val from = if (back) -1 else 1
-                    (slideInHorizontally(tween(280, easing = Motion.Enter)) { from * it / 12 } + fadeIn(tween(280)))
-                        .togetherWith(slideOutHorizontally(tween(200)) { -from * it / 12 } + fadeOut(tween(200)))
+                    (slideInHorizontally(tween(Motion.ENTER_MS, easing = Motion.Enter)) { from * it / 12 } + fadeIn(tween(Motion.ENTER_MS)))
+                        .togetherWith(slideOutHorizontally(tween(Motion.EXIT_MS, easing = Motion.Exit)) { -from * it / 12 } + fadeOut(tween(Motion.EXIT_MS, easing = Motion.Exit)))
                         .using(SizeTransform(clip = false))
                 },
                 label = "deck",

@@ -309,13 +309,20 @@ window.addEventListener("unhandledrejection", (e) => {
 });
 
 const TAB_ORDER = ["/", "/faturas", "/mes", "/ajustes"];
-router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {
+router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation, pathChanged }) => {
+  // Only a move you make slides (a tab, or a page of one, like a card's in Faturas): the app's first
+  // screen and a jump within the same page (#h-queue) are simply there (styles.css runs the slide
+  // only under data-nav).
+  if (!fromLocation || (!pathChanged && fromLocation.searchStr === toLocation.searchStr)) {
+    delete document.documentElement.dataset.nav;
+    return;
+  }
   // Mia's and Simular's screens sit past the tabs: opening one goes forward, leaving it goes back.
   const place = (path: string) => {
     const i = TAB_ORDER.indexOf(path);
     return i === -1 ? TAB_ORDER.length : i;
   };
-  const from = place(fromLocation?.pathname ?? "/");
+  const from = place(fromLocation.pathname);
   const to = place(toLocation.pathname);
   document.documentElement.dataset.nav = to >= from ? "forward" : "back";
 });

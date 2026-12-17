@@ -143,12 +143,11 @@ export const Columns = ({
           style={{ bottom: `calc(var(--label) + ${(guide - bottom) / span} * var(--plot))` }}
         />
       )}
-      {items.map((i, n) => {
+      {items.map((i) => {
         const h = (Math.abs(i.value) / span) * 100;
         const style = {
           height: `${h}%`,
           bottom: `${i.value >= 0 ? zero : zero - h}%`,
-          "--n": n,
         } as CSSProperties;
         const bar = (
           <>

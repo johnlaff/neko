@@ -129,3 +129,25 @@ for (const screen of SCREENS) {
     });
   });
 }
+
+// The opening while the code is still on its way: the page's own mark, at 1 s (drawn, before the
+// 8 s "Recarregar"). Only what index.html draws, so every script is held back.
+test("abertura", async ({ page }, info) => {
+  const { side, variant } = info.project.metadata as { side: string; variant: string };
+  await page.route("**/*.{js,tsx,ts}", (route) => route.abort());
+  await page.goto("/");
+  const drawn = (await page.locator(".boot svg").count()) > 0;
+  if (!drawn && side === "depois") throw new Error("A abertura não desenhou a marca.");
+  test.skip(!drawn, "Esta tela ainda não existe antes da PR.");
+  await page.evaluate(() => {
+    for (const a of document.getAnimations()) {
+      a.pause();
+      a.currentTime = 1000;
+    }
+  });
+  await page.screenshot({
+    path: join(OUT, side, "web", `abertura-${variant}.png`),
+    animations: "allow",
+    caret: "hide",
+  });
+});

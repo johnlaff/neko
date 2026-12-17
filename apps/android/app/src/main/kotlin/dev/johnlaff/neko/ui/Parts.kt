@@ -23,9 +23,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -136,8 +138,8 @@ fun Chip(text: String, tone: ChipTone, wrap: Boolean = false, onTint: Boolean = 
 
 /**
  * `R$ 847,00` as a figure: small currency, big integer, small cents, like the site's BigMoney.
- * The integer's digits are odometer wheels (site's Figures.tsx): each rolls to its value when the
- * figure first shows or changes, the rightmost first.
+ * The integer's digits are odometer wheels (site's Figures.tsx): the figure opens already in place,
+ * and only a new value (a launch, an undo, fresh data) rolls each digit to it, in 250 ms.
  */
 @Composable
 fun BigMoney(cents: Long, color: Color = LocalLedger.current.text) {
@@ -154,14 +156,11 @@ fun BigMoney(cents: Long, color: Color = LocalLedger.current.text) {
     val small = base.copy(fontSize = 20.sp, color = LocalLedger.current.muted)
     val big = base.copy(fontSize = 48.sp, fontWeight = FontWeight.Medium)
     val int = m.groupValues[2]
-    val digits = int.count { it.isDigit() }
     Row(describe) {
         Text("${m.groupValues[1]}R$ ", style = small, modifier = Modifier.alignByBaseline())
-        var seen = 0
         int.forEach { ch ->
             if (ch.isDigit()) {
-                val fromRight = digits - 1 - seen++
-                Wheel(ch.digitToInt(), big, delay = minOf(fromRight, 2) * 30)
+                Wheel(ch.digitToInt(), big)
             } else {
                 Text(ch.toString(), style = big, modifier = Modifier.alignByBaseline())
             }
@@ -172,9 +171,10 @@ fun BigMoney(cents: Long, color: Color = LocalLedger.current.text) {
 
 /** One digit: an invisible face holds width and baseline; the strip 0–9 slides under a clip. */
 @Composable
-private fun RowScope.Wheel(digit: Int, style: TextStyle, delay: Int) {
-    val roll = remember { Animatable(0f) }
-    LaunchedEffect(digit) { roll.animateTo(digit.toFloat(), tween(480, delay, Motion.Enter)) }
+private fun RowScope.Wheel(digit: Int, style: TextStyle) {
+    // Starts at its digit: nothing counts up when a screen opens, only a change rolls.
+    val roll = remember { Animatable(digit.toFloat()) }
+    LaunchedEffect(digit) { roll.animateTo(digit.toFloat(), tween(Motion.CHANGE_MS, easing = Motion.Standard)) }
     val measurer = rememberTextMeasurer()
     val strip = remember(style, measurer) { (0..9).map { measurer.measure(it.toString(), style) } }
     Text(
@@ -209,12 +209,18 @@ private fun RowScope.Wheel(digit: Int, style: TextStyle, delay: Int) {
 fun Ruler(spent: Long, budget: Long, pace: Long?, modifier: Modifier = Modifier) {
     val l = LocalLedger.current
     val over = spent > budget
-    val scale = maxOf(budget, spent, 1L)
-    val kept = if (pace == null || over) minOf(spent, budget) else minOf(spent, pace)
+    // After a launch or an undo it moves with the number, in the same 250 ms; it opens in place
+    // (the first composition does not animate), and "Remove animations" makes it jump.
+    val move = tween<Float>(Motion.CHANGE_MS, easing = Motion.Standard)
+    val spentAt by animateFloatAsState(spent.toFloat(), move, label = "spent")
+    val budgetAt by animateFloatAsState(budget.toFloat(), move, label = "budget")
+    val paceAt by animateFloatAsState((pace ?: 0L).toFloat(), move, label = "pace")
+    val scale = maxOf(budgetAt, spentAt, 1f)
+    val kept = if (pace == null || over) minOf(spentAt, budgetAt) else minOf(spentAt, paceAt)
     Canvas(modifier.fillMaxWidth().height(20.dp).clearAndSetSemantics {}) {
-        fun x(n: Long) = n.coerceIn(0L, scale).toFloat() / scale * size.width
+        fun x(n: Float) = n.coerceIn(0f, scale) / scale * size.width
         // Past the ceiling, its mark stops 8 short of the end, so the overflow never hides under it.
-        val cap = if (over) minOf(x(budget), size.width - 8.dp.toPx()) else x(budget)
+        val cap = if (over) minOf(x(budgetAt), size.width - 8.dp.toPx()) else x(budgetAt)
         // The bar is 10 tall in the middle; the tick reaches 5 above and below it.
         val top = 5.dp.toPx()
         val bar = 10.dp.toPx()
@@ -226,11 +232,11 @@ fun Ruler(spent: Long, budget: Long, pace: Long?, modifier: Modifier = Modifier)
             val line = 1.dp.toPx()
             drawRoundRect(l.borderInput, Offset(line / 2, top + line / 2), Size(size.width - line, bar - line), round, style = Stroke(line))
             drawRect(l.text, Offset(0f, top), Size(if (over) cap else x(kept), bar))
-            if (pace != null && !over && spent > pace) drawRect(l.warn, Offset(x(pace), top), Size(x(spent) - x(pace), bar))
+            if (pace != null && !over && spent > pace) drawRect(l.warn, Offset(x(paceAt), top), Size(x(spentAt) - x(paceAt), bar))
             if (over) drawRect(l.neg, Offset(cap, top), Size(size.width - cap, bar))
         }
         // A 2-wide ink tick with a ring of the panel's colour, so it reads on ink and on the track.
-        val at = if (pace == null || over) cap else x(pace)
+        val at = if (pace == null || over) cap else x(paceAt)
         val w = 2.dp.toPx()
         val ring = 2.dp.toPx()
         drawRoundRect(l.surface, Offset(at - w / 2 - ring, -ring), Size(w + ring * 2, size.height + ring * 2), CornerRadius(1.dp.toPx() + ring))

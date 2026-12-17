@@ -656,15 +656,15 @@ private fun Answer(v: ScenarioView, failed: Boolean, single: String?, onAjustes:
 }
 
 /**
- * A figure: its label, the amount (or "Nada"), and a note. The amount counts to its new value as
- * the chart moves to it, and up from zero the first time it shows, as Hoje's figures roll in; red
- * while the count is below zero. TalkBack reads the amount itself, never the count.
+ * A figure: its label, the amount (or "Nada"), and a note. It opens at its value; a new answer
+ * counts it there as the chart moves to it, red while the count is below zero. TalkBack reads the
+ * amount itself, never the count.
  */
 @Composable
 private fun Figure(label: String, cents: Long?, notes: List<String>, modifier: Modifier, end: Boolean = false) {
     val l = LocalLedger.current
     val align = if (end) TextAlign.End else TextAlign.Start
-    val shown = counted(cents ?: 0L)
+    val shown = counted(cents ?: 0L, fromZero = false)
     Column(
         modifier.semantics(mergeDescendants = true) {},
         horizontalAlignment = if (end) Alignment.End else Alignment.Start,

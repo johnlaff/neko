@@ -1,7 +1,5 @@
 package dev.johnlaff.neko.ui
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -118,7 +114,7 @@ private fun Legend() {
     ) {
         LEGEND.forEach { (state, label) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Mark(state, delay = 0, pop = false)
+                Mark(state)
                 Text(label, color = l.muted, style = MaterialTheme.typography.labelMedium)
             }
         }
@@ -138,7 +134,7 @@ private fun Week(week: List<HabitDay>) {
     ) {
         week.forEachIndexed { i, d ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Mark(d.state, delay = i * 30)
+                Mark(d.state)
                 if (letters) {
                     Text(
                         LETTERS.getOrElse(i) { "" },
@@ -153,18 +149,10 @@ private fun Week(week: List<HabitDay>) {
 
 /** One day: filled when it counted, dashed on a missed day the next one mended, ringed for today. */
 @Composable
-private fun Mark(state: String, delay: Int, pop: Boolean = true) {
+private fun Mark(state: String) {
     val l = LocalLedger.current
-    var shown by rememberSaveable { mutableStateOf(!pop || (state != "edited" && state != "checked")) }
-    val scale = remember { Animatable(if (shown) 1f else 0.3f) }
-    LaunchedEffect(Unit) {
-        if (!shown) {
-            kotlinx.coroutines.delay(delay.toLong())
-            scale.animateTo(1f, spring(dampingRatio = 1f, stiffness = 500f))
-            shown = true
-        }
-    }
-    Canvas(Modifier.size(16.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value }) {
+    // Simply there when the screen opens, as on the site: the week is read, not performed.
+    Canvas(Modifier.size(16.dp)) {
         val r = 5.dp.toPx()
         val c = Offset(size.width / 2, size.height / 2)
         val stroke = 1.5.dp.toPx()

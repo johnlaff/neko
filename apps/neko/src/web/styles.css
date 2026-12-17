@@ -7,6 +7,15 @@
    (checked at night, after dinner), warm paper when the phone asks for light. */
 :root {
   color-scheme: dark;
+  /* Motion tokens (Motion.kt has the same): a value you changed moves (change), what you open or
+     bring comes in (enter), what you dismiss leaves quicker (exit), a re-plotted answer settles
+     (MORPH_MS in useMorph.ts, 360 ms). */
+  --t-change: 250ms;
+  --t-enter: 280ms;
+  --t-exit: 200ms;
+  --ease-change: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
   --bg: #0f0e0d;
   --surface: #161514;
   --surface-2: #201e1c;
@@ -1547,28 +1556,10 @@ button.text-link {
   margin-top: 12px;
 }
 
-/* Motion: figures arrive once, quickly, and stay still after */
-.columns .bar {
-  transform-origin: bottom;
-  animation: grow 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  animation-delay: calc(var(--n, 0) * 35ms);
-}
-.columns .bar.below {
-  transform-origin: top;
-}
-@keyframes appear {
-  from {
-    opacity: 0;
-    scale: 0.4;
-  }
-}
-@keyframes grow {
-  from {
-    transform: scaleY(0);
-  }
-}
+/* Motion: a screen opens with its values already in place (nothing counts, grows or cascades in);
+   only what a tap of yours changed moves, with the tokens in :root, so cause and effect read
+   together. A new value from fresh data rolls too, so a change under your eyes is seen. */
 @media (prefers-reduced-motion: reduce) {
-  .columns .bar,
   .skeleton i {
     animation: none;
   }
@@ -1795,8 +1786,6 @@ fieldset.chip-radios {
   height: 100%;
   border-radius: inherit;
   background: var(--faint);
-  transform-origin: left;
-  animation: grow-x 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 /* A destination opens its last months: the whole line is one button, drawn under the content */
 .outflows > li > .avatar {
@@ -1875,16 +1864,6 @@ fieldset.chip-radios {
 .reserve details.formula > p + dl {
   margin-top: 12px;
 }
-@keyframes grow-x {
-  from {
-    transform: scaleX(0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .meter > span {
-    animation: none;
-  }
-}
 
 /* Avisos: calm rows for the few things worth acting on; only the icon carries the status color */
 .alerts {
@@ -1905,11 +1884,6 @@ fieldset.chip-radios {
   text-decoration: none;
   background: var(--surface);
   border: 1px solid var(--border);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .alert {
-    animation: appear 320ms ease-out both;
-  }
 }
 .alert.bad {
   --tone: var(--neg);
@@ -1982,11 +1956,6 @@ fieldset.chip-radios {
   border-radius: 12px;
   transition: border-color 160ms ease-out;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .mia-line {
-    animation: rise-in 320ms ease-out both;
-  }
-}
 button.mia-line-open {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -2049,26 +2018,17 @@ button.icon.mia-line-close svg {
   inset: 0 0 auto;
   display: flex;
   flex-direction: column;
-  transition: translate 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Only a new value rolls (a launch, an undo, fresh data): a transition never runs on first paint. */
+  transition: translate var(--t-change) var(--ease-change);
 }
 .big-money .int .wheel .wheel-strip > span {
   height: 1em;
   line-height: 1;
 }
-@starting-style {
-  .wheel-strip {
-    translate: 0 0;
-  }
-}
-.wheel:nth-last-child(2) .wheel-strip {
-  transition-delay: 30ms;
-}
-.wheel:nth-last-child(3) .wheel-strip {
-  transition-delay: 60ms;
-}
 
 /* Tab changes: the screen slides a little toward the tab's side of the dock while the
-   masthead and the dock stay put. Exit shorter than entry. */
+   masthead and the dock stay put. Exit shorter than entry. Only a move you make (data-nav, set in
+   App.tsx): the first screen and a reload of the same one get no transition at all. */
 .masthead {
   view-transition-name: masthead;
 }
@@ -2076,11 +2036,11 @@ button.icon.mia-line-close svg {
   view-transition-name: dock;
 }
 @media (prefers-reduced-motion: no-preference) {
-  ::view-transition-old(root) {
-    animation: vt-out 160ms ease-in both;
+  html[data-nav]::view-transition-old(root) {
+    animation: vt-out var(--t-exit) var(--ease-exit) both;
   }
-  ::view-transition-new(root) {
-    animation: vt-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  html[data-nav]::view-transition-new(root) {
+    animation: vt-in var(--t-enter) var(--ease-enter) both;
   }
   html[data-nav="back"]::view-transition-old(root) {
     animation-name: vt-out-back;
@@ -2112,6 +2072,11 @@ button.icon.mia-line-close svg {
     opacity: 0;
     translate: -24px 0;
   }
+}
+html:not([data-nav])::view-transition-group(*),
+html:not([data-nav])::view-transition-old(*),
+html:not([data-nav])::view-transition-new(*) {
+  animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .wheel-strip {
@@ -2306,12 +2271,8 @@ button.ghost.small::before {
   border-radius: 50%;
   background: currentColor;
 }
-/* A month's days settle in reading order, quick enough to never hold up a tap */
+/* What moved a tapped day rises in; the month itself is simply there */
 @media (prefers-reduced-motion: no-preference) {
-  .thermo-grid > button.day {
-    animation: day-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    animation-delay: calc(var(--n, 0) * 7ms);
-  }
   .thermo-moves,
   .thermo-quiet {
     animation: rise-in 200ms ease-out both;
@@ -2576,36 +2537,6 @@ button.setting.quiet:disabled {
 .streak-text > span {
   font-size: 0.8125rem;
   color: var(--muted);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .week .edited .mark,
-  .week .checked .mark {
-    animation: mark-in 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-  .week > li:nth-child(2) .mark {
-    animation-delay: 30ms;
-  }
-  .week > li:nth-child(3) .mark {
-    animation-delay: 60ms;
-  }
-  .week > li:nth-child(4) .mark {
-    animation-delay: 90ms;
-  }
-  .week > li:nth-child(5) .mark {
-    animation-delay: 120ms;
-  }
-  .week > li:nth-child(6) .mark {
-    animation-delay: 150ms;
-  }
-  .week > li:nth-child(7) .mark {
-    animation-delay: 180ms;
-  }
-}
-@keyframes mark-in {
-  from {
-    scale: 0.3;
-    opacity: 0;
-  }
 }
 
 .page-head.empty-cards {
@@ -2949,7 +2880,7 @@ a.mia-value {
   .mia-talk.v2 > li.fresh figure.mia-chart,
   .mia-talk.v2 > li.fresh dl.mia-numbers,
   .mia-talk.v2 > li.fresh .mia-verdict,
-  .mia-page .mia-suggest {
+  .mia-page .mia-suggest.fresh {
     animation: mia-rise 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
 }
@@ -3445,22 +3376,23 @@ figure.mia-chart {
 .mia-chart-plot .cross > line {
   stroke: var(--faint);
 }
-/* Bars rise from the baseline and lines draw from the left, once, as the chart arrives. */
+/* Bars rise from the baseline and lines draw from the left, once, in an answer asked here and now
+   (li.fresh); one already read is simply there. */
 @media (prefers-reduced-motion: no-preference) {
-  .mia-chart-plot .bar {
+  .fresh .mia-chart-plot .bar {
     transform-box: fill-box;
     transform-origin: bottom;
     animation: mia-bar-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
-  .mia-chart-plot .bar.neg {
+  .fresh .mia-chart-plot .bar.neg {
     transform-origin: top;
   }
-  .mia-chart-plot .line {
+  .fresh .mia-chart-plot .line {
     stroke-dasharray: 1;
     animation: mia-line-in 600ms cubic-bezier(0.4, 0, 0.2, 1) both;
   }
-  .mia-chart-plot .dot,
-  .mia-chart-plot text.end {
+  .fresh .mia-chart-plot .dot,
+  .fresh .mia-chart-plot text.end {
     animation: mia-fade-in 200ms 450ms ease-out both;
   }
 }
@@ -3790,13 +3722,16 @@ details.mia-chart-table th[scope="row"] {
   padding: 0;
   display: grid;
 }
-/* The item in front comes in from the side it was asked from, and leaves to the left when done */
+/* The item in front comes in from the side it was asked from, and leaves to the left when done.
+   The first one is simply there when Hoje opens: only a move of yours slides. */
 .q-item {
   display: grid;
   gap: 12px;
-  animation: q-in 280ms cubic-bezier(0.2, 0, 0, 1) both;
 }
-.queue.back > .q-item {
+.queue.moved > .q-item {
+  animation: q-in var(--t-enter) var(--ease-enter) both;
+}
+.queue.moved.back > .q-item {
   animation-name: q-in-back;
 }
 @keyframes q-in {
@@ -3815,12 +3750,12 @@ details.mia-chart-table th[scope="row"] {
   opacity: 0;
   translate: -28px 0;
   transition:
-    opacity 200ms ease-in,
-    translate 200ms cubic-bezier(0.4, 0, 1, 1);
+    opacity var(--t-exit) var(--ease-exit),
+    translate var(--t-exit) var(--ease-exit);
 }
 @media (prefers-reduced-motion: reduce) {
-  .q-item,
-  .queue.back > .q-item {
+  .queue.moved > .q-item,
+  .queue.moved.back > .q-item {
     animation-name: q-fade;
     animation-duration: 120ms;
   }
@@ -4655,7 +4590,7 @@ p.sim-delta {
   min-height: 0;
   overflow: hidden;
 }
-/* A new answer's words fade in where the last ones were. */
+/* A new answer's words fade in where the last ones were (not the ones the screen opens with). */
 .swap {
   display: block;
 }
@@ -4666,7 +4601,7 @@ p.sim-delta {
       margin-top 360ms cubic-bezier(0.2, 0.7, 0.2, 1),
       opacity 200ms ease-out;
   }
-  .swap {
+  .swap.fresh {
     animation: day-in 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
 }
@@ -5240,6 +5175,10 @@ dialog.sheet {
 dialog.sheet::backdrop {
   background: rgb(0 0 0 / 0.55);
 }
+/* Leaving, it is out of the top layer where browsers lack overlay: still above the dock. */
+dialog.sheet:not([open]) {
+  z-index: 10;
+}
 .sheet-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -5307,35 +5246,76 @@ dialog.sheet::backdrop {
     box-shadow: 0 0 0 1px var(--border);
   }
 }
+/* In from its edge (enter: 280 ms, slowing down), out the same way and quicker (exit: 200 ms,
+   speeding up). The dialog stays drawn while it leaves: display and, where supported, overlay (the
+   top layer) wait for the exit. Browsers without overlay close the backdrop at once; the sheet
+   still slides out. */
 @media (prefers-reduced-motion: no-preference) {
-  dialog.sheet[open] {
-    animation: sheet-up 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  dialog.sheet,
+  dialog.sheet::backdrop {
+    transition:
+      translate var(--t-exit) var(--ease-exit),
+      opacity var(--t-exit) var(--ease-exit),
+      display var(--t-exit) allow-discrete,
+      overlay var(--t-exit) allow-discrete;
   }
+  dialog.sheet[open],
   dialog.sheet[open]::backdrop {
-    animation: fade-in 200ms ease-out;
+    transition:
+      translate var(--t-enter) var(--ease-enter),
+      opacity var(--t-exit) ease-out,
+      display var(--t-enter) allow-discrete,
+      overlay var(--t-enter) allow-discrete;
   }
-  @media (min-width: 48rem) {
-    dialog.sheet[open] {
-      animation-name: sheet-side;
-    }
-    dialog.sheet-alert[open] {
-      animation: fade-in 160ms ease-out;
-    }
-  }
-}
-@keyframes sheet-up {
-  from {
+  dialog.sheet {
     translate: 0 100%;
   }
-}
-@keyframes sheet-side {
-  from {
-    translate: 100% 0;
+  dialog.sheet[open] {
+    translate: 0 0;
   }
-}
-@keyframes fade-in {
-  from {
+  dialog.sheet::backdrop {
     opacity: 0;
+  }
+  dialog.sheet[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    dialog.sheet[open] {
+      translate: 0 100%;
+    }
+    dialog.sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  @media (min-width: 48rem) {
+    dialog.sheet {
+      translate: 100% 0;
+    }
+    dialog.sheet[open] {
+      translate: 0 0;
+    }
+    @starting-style {
+      dialog.sheet[open] {
+        translate: 100% 0;
+      }
+    }
+    /* An alert in the middle fades, it does not slide */
+    dialog.sheet-alert,
+    dialog.sheet-alert[open] {
+      translate: none;
+    }
+    dialog.sheet-alert {
+      opacity: 0;
+    }
+    dialog.sheet-alert[open] {
+      opacity: 1;
+    }
+    @starting-style {
+      dialog.sheet-alert[open] {
+        translate: none;
+        opacity: 0;
+      }
+    }
   }
 }
 
@@ -6024,6 +6004,14 @@ fieldset.chip-radios.person-when {
   position: absolute;
   top: 0;
   bottom: 0;
+}
+/* After a launch or an undo, the ruler moves with the number (the same 250 ms), never on opening. */
+@media (prefers-reduced-motion: no-preference) {
+  .ruler > span {
+    transition:
+      width var(--t-change) var(--ease-change),
+      left var(--t-change) var(--ease-change);
+  }
 }
 .ruler-fill {
   left: 0;

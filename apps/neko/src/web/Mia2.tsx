@@ -1304,7 +1304,8 @@ export const Mia2Screen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined })
             </p>
           )}
           {next.length > 0 && (
-            <div className="mia-suggest" key={turns.length}>
+            // New ones rise when an answer brings them, not when Mia opens.
+            <div className={`mia-suggest${here.size > 0 ? " fresh" : ""}`} key={turns.length}>
               {next.map((q) => (
                 <Suggestion key={q} q={q} pick={pick} />
               ))}

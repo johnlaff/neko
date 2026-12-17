@@ -556,10 +556,9 @@ fun monogram(name: String): String {
 @Composable
 fun Meter(share: Float, modifier: Modifier = Modifier, color: Color = LocalLedger.current.muted, height: Dp = 4.dp) {
     val l = LocalLedger.current
-    val grow = arrival(400)
     val shape = RoundedCornerShape(height / 2)
     Box(modifier.fillMaxWidth().height(height).background(l.surface2, shape)) {
-        Box(Modifier.fillMaxWidth(share.coerceIn(0f, 1f) * grow).height(height).background(color, shape))
+        Box(Modifier.fillMaxWidth(share.coerceIn(0f, 1f)).height(height).background(color, shape))
     }
 }
 
@@ -608,8 +607,6 @@ fun Columns(
                 },
             ) {
                 items.forEachIndexed { n, c ->
-                    // Columns grow from the zero line one after another, like the site's.
-                    val grow = arrival(360, delay = n * 15)
                     val color = when {
                         c.picked -> l.text
                         c.faint -> l.faint
@@ -621,7 +618,7 @@ fun Columns(
                             .semantics { contentDescription = c.description; selected = c.picked },
                     ) {
                         val zero = size.height * (top / span)
-                        val h = size.height * (kotlin.math.abs(c.value) / span) * grow
+                        val h = size.height * (kotlin.math.abs(c.value) / span)
                         // A thin pill centred in its slot, as the site's `.columns .bar` (10px, round).
                         val w = 10.dp.toPx().coerceAtMost(size.width)
                         val bar = h.coerceAtLeast(2.dp.toPx())

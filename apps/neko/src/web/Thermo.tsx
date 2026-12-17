@@ -1,5 +1,5 @@
 import type { Band, DayMove, Saving, ThermoDay } from "@neko/engine";
-import { type CSSProperties, type KeyboardEvent, useRef, useState } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 import { RowAvatar } from "./CardAvatar.tsx";
 import { CategoryIcon } from "./CategoryIcon.tsx";
 import { ItemName } from "./Figures.tsx";
@@ -155,12 +155,7 @@ export const Thermo = ({
             key={d.day}
             type="button"
             className={`day ${d.band}${d.future ? " future" : ""}${d.day === todayDay ? " today" : ""}${d.day === payday ? " payday" : ""}`}
-            style={
-              {
-                "--n": i,
-                ...(i === 0 ? { gridColumnStart: offset + 1 } : {}),
-              } as CSSProperties
-            }
+            style={i === 0 ? { gridColumnStart: offset + 1 } : undefined}
             aria-pressed={shown?.day === d.day}
             aria-current={d.day === todayDay ? "date" : undefined}
             aria-label={`${d.day} ${mon}: ${money(d.balance)}, ${BAND_LABEL[d.band].toLowerCase()}${d.future ? ", previsão" : ""}${d.day === payday ? ", dia de guardar" : ""}`}
