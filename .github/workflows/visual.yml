@@ -53,15 +53,11 @@ jobs:
           path: visual
           if-no-files-found: error
 
-  # The app: Roborazzi draws every screen on the JVM, once per side, only when the PR touches the
-  # app or the API contract it reads.
+  # The app: Roborazzi draws every screen on the JVM, the PR first and then the base branch in a
+  # worktree, in one job so Robolectric's copy of Android is fetched once. Only when the PR touches
+  # the app or the API contract it reads.
   android:
     runs-on: ubuntu-latest
-    strategy:
-      # One side failing must not cancel the other's run; the report then leaves Android out.
-      fail-fast: false
-      matrix:
-        side: [antes, depois]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -75,8 +71,6 @@ jobs:
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-      - if: steps.app.outputs.changed == 'true' && matrix.side == 'antes'
-        run: git checkout --detach "$BASE_SHA"
       - if: steps.app.outputs.changed == 'true'
         uses: actions/setup-java@v6
         with:
@@ -84,32 +78,45 @@ jobs:
           java-version: 21
       - if: steps.app.outputs.changed == 'true'
         uses: gradle/actions/setup-gradle@v6
-      # Robolectric downloads Android itself from Maven Central into ~/.m2 on first use.
+      # Robolectric downloads Android itself from Maven Central into ~/.m2 on first use; android.yml
+      # keeps the same copy on main, which every PR can read.
       - if: steps.app.outputs.changed == 'true'
         uses: actions/cache@v6
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('apps/android/gradle/libs.versions.toml') }}
       # From an empty folder and never from Gradle's build cache (--rerun), whose copy of the
-      # folder may hold pictures no test draws anymore. Once more if it fails: that download
-      # sometimes drops.
+      # folder may hold pictures no test draws anymore. Once more after a pause if it fails: that
+      # download sometimes drops.
       - if: steps.app.outputs.changed == 'true'
-        name: Draw the screens
-        working-directory: apps/android
+        name: Draw both sides
         run: |
-          draw() {
+          record() (
+            cd "$1/apps/android"
             rm -rf app/screenshots
             ./gradlew testDebugUnitTest --rerun -Proborazzi.test.record=true
+          )
+          draw() {
+            record "$1" || { sleep 30; record "$1"; }
+            mkdir -p "visual/$2"
+            cp -r "$1/apps/android/app/screenshots" "visual/$2/android"
           }
-          draw || draw
-          mkdir -p "$GITHUB_WORKSPACE/visual/${{ matrix.side }}"
-          cp -r app/screenshots "$GITHUB_WORKSPACE/visual/${{ matrix.side }}/android"
+          draw "$GITHUB_WORKSPACE" depois
+          git worktree add "$RUNNER_TEMP/antes" "$BASE_SHA"
+          draw "$RUNNER_TEMP/antes" antes
       - if: steps.app.outputs.changed == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: visual-android-${{ matrix.side }}
+          name: visual-android
           path: visual
           if-no-files-found: error
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: testes-android-do-diff-visual
+          path: |
+            apps/android/app/build/reports/tests
+            ${{ runner.temp }}/antes/apps/android/app/build/reports/tests
 
   # Read-only: pairs the pictures, writes the report and the run's summary.
   report:

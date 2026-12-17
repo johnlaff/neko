@@ -31,6 +31,12 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+      # Robolectric downloads Android itself from Maven Central into ~/.m2 on first use. Kept here
+      # on main for every PR, visual.yml included (same key).
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('apps/android/gradle/libs.versions.toml') }}
       # Unsigned: the upload key never reaches CI (see specs/002-android/spec.md).
       # Recording draws app/screenshots in the runner for the artifact below. The before/after
       # comparison is visual.yml's.
