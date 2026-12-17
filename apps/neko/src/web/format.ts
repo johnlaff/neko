@@ -79,17 +79,17 @@ export const stalledText = (stalled: readonly { label: string; since: string }[]
 
 /**
  * The same banks, short, after "Bancos lidos …" at the foot of Para lançar, so that line never
- * reads as every bank read today: "Banco Azul parado desde 28 set", "Inter e Itaú parados". The
- * Android app (Format.stalledShort) says it the same way.
+ * reads as every bank read today, in the panel's words: "Banco Azul sem atualizar desde 28 set",
+ * "Inter e Itaú sem atualizar". The Android app (Format.stalledShort) says it the same way.
  */
 export const stalledShort = (stalled: readonly { label: string; since: string }[]) => {
   if (stalled.length === 0) return "";
   if (stalled.length === 1) {
     const [b] = stalled;
-    return `${b?.label} parado desde ${shortDate(b?.since ?? "")}`;
+    return `${b?.label} sem atualizar desde ${shortDate(b?.since ?? "")}`;
   }
   const names = stalled.map((b) => b.label);
-  return `${names.slice(0, -1).join(", ")} e ${names.at(-1)} parados`;
+  return `${names.slice(0, -1).join(", ")} e ${names.at(-1)} sem atualizar`;
 };
 
 /**

@@ -20,6 +20,9 @@ const status = (i: Item) =>
 const tiedTo = (cards: BankCards, accountId: string, number: string | null) =>
   cards.find((c) => c.accountId === accountId && c.cardNumber === number)?.card ?? "";
 
+/** A physical card left untied counts as its card account does: say which sheet card that is. */
+const follows = (account: string) => (account ? `Conta como ${account}` : "Não ligar");
+
 const tie = (cards: BankCards, accountId: string, number: string | null, card: string) => [
   ...cards.filter((c) => !(c.accountId === accountId && c.cardNumber === number)),
   ...(card ? [{ accountId, cardNumber: number, card }] : []),
@@ -170,7 +173,7 @@ export const Banks = ({ sheetCards }: { sheetCards: readonly string[] }) => {
                       disabled={cards.isPending}
                       onChange={(e) => pick(a.id, n, e.target.value)}
                     >
-                      {options(n ? "Igual ao cartão" : "Não ligar")}
+                      {options(n ? follows(tiedTo(data.cards, a.id, null)) : "Não ligar")}
                     </select>
                   </label>
                 )),

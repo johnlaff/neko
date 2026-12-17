@@ -173,6 +173,12 @@ const val IGNORED = "ignored:"
 const val NOTICE = "notice"
 const val KEPT_TEXT = "Mantido. O Neko pergunta de novo em 3 meses"
 
+/** Under a bill's "O que lançar": what each pick writes (web BILL_CHOICE_HOW). */
+private val BILL_CHOICE_HOW = listOf(
+    "Fatura e reembolso: a fatura vai para Saída e o reembolso para Entrada, os dois no dia do vencimento. O reembolso é o total da fatura, menos o que já voltou antes desse dia.",
+    "Só a fatura: só a Saída muda. O reembolso fica em Para lançar, para quando você decidir.",
+)
+
 /** How long Desfazer stays after a launch. */
 internal const val UNDO_MS = 10_000L
 
@@ -952,6 +958,18 @@ private fun QueueRow(
             // read aloud before the options, as the site's legend.
             Text("O que lançar", color = l.muted, style = untrimmed(MaterialTheme.typography.labelMedium, 12, 18f))
             Segments(item.options.map { it.label }, choice, enabled = !busy, onPick = onChoice)
+            // What each pick writes, one tap away, as every figure's "Como é calculado" (web .q-choice-how).
+            if (item.kind == "cartao") {
+                var how by remember(item.key) { mutableStateOf(false) }
+                Box(Modifier.trim(top = 14.dp, bottom = 14.dp)) {
+                    TextAction("Como é calculado", { how = !how }, l.faint, open = how, style = MaterialTheme.typography.bodySmall)
+                }
+                Reveal(how) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BILL_CHOICE_HOW.forEach { Text(it, color = l.muted, style = MaterialTheme.typography.bodyMedium) }
+                    }
+                }
+            }
         }
         val adjust = item.adjust
         // Outro valor writes its own figure: the bank's lines would contradict what is typed (web).

@@ -99,7 +99,8 @@ fun Thermo(m: MonthItem, today: String, saving: Saving?) {
                 Row {
                     // Filled, today loses its ring: the head says "Hoje" instead.
                     val whenText = if (shown.day == todayDay) "Hoje" else "${shown.day} $mon"
-                    Text("$whenText · ", color = l.faint, style = MaterialTheme.typography.labelMedium)
+                    // A day ahead is the sheet's forecast, and the head says so, not only the dashes (web).
+                    Text("$whenText · ${if (shown.future) "previsto " else ""}", color = l.faint, style = MaterialTheme.typography.labelMedium)
                     Text(
                         money(shown.balance),
                         color = bandColor(shown.band),

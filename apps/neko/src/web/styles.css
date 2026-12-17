@@ -6140,7 +6140,7 @@ fieldset.chip-radios.person-when {
 
 /* Windows high contrast paints every background as Canvas, so marks drawn as a fill would vanish:
    they come back in system colours, and what is past a mark (amber or coral elsewhere) is striped,
-   since a hue means nothing here. Buttons get the border their fill used to be. Last in the file,
+   since a hue means nothing here. Buttons get the edge their fill used to be. Last in the file,
    so it wins over the rules it changes. */
 @media (forced-colors: active) {
   .ruler,
@@ -6214,17 +6214,22 @@ fieldset.chip-radios.person-when {
     background: repeating-linear-gradient(135deg, CanvasText 0 2px, Canvas 2px 4px);
     box-shadow: inset 0 0 0 1px CanvasText;
   }
-  button:not([class]),
-  .button,
-  button.ghost,
-  button.q-go,
-  button.send,
-  button.add,
-  button.small,
-  button.chip-button,
-  .chip-radio,
-  input.switch {
-    border: 1px solid ButtonText;
+  /* An outline, not a border: it takes no room, so no label wraps here that fits elsewhere; the
+     focus ring replaces it while focused. */
+  :is(
+    button:not([class]),
+    .button,
+    button.ghost,
+    button.q-go,
+    button.send,
+    button.add,
+    button.small,
+    button.chip-button,
+    input.switch
+  ):not(:focus-visible),
+  .chip-radio:not(:has(> input:focus-visible)) {
+    outline: 1px solid ButtonText;
+    outline-offset: -1px;
   }
   /* The chosen chip and a switch that is on keep their fill, in the system's selection colour. */
   button.chip-button[aria-pressed="true"],
@@ -6253,5 +6258,54 @@ fieldset.chip-radios.person-when {
   }
   input.switch:checked::after {
     background: HighlightText;
+  }
+  /* A filled button stays filled, so Lançar never reads like the outlined Outro valor beside it. */
+  button:not([class]),
+  .button:not(.ghost),
+  button.q-go:not(.ghost),
+  button.send:not(.ghost),
+  button.add:not(.ghost),
+  button.small:not(.ghost) {
+    forced-color-adjust: none;
+    background: ButtonText;
+    color: ButtonFace;
+    border-color: ButtonText;
+  }
+  .quick.one.quiet button.add {
+    background: ButtonFace;
+    color: ButtonText;
+  }
+  /* Where you are and what is picked: the tab, the item in front, the chosen segment. */
+  .dock a[aria-current="page"],
+  .q-jump-list button[aria-current="true"],
+  fieldset.q-choice > label:has(> input:checked) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    box-shadow: none;
+  }
+  .dock a[aria-current="page"] > svg {
+    color: HighlightText;
+  }
+  fieldset.q-choice {
+    border-color: CanvasText;
+  }
+  /* Parcelas' glance: this month filled, the months ahead outlined. */
+  .mini-cols > span {
+    forced-color-adjust: none;
+    background: Canvas;
+    box-shadow: inset 0 0 0 1px CanvasText;
+  }
+  .mini-cols > span:first-child {
+    background: CanvasText;
+    box-shadow: none;
+  }
+  /* A chip keeps its outline and its dot; the words carry the state. */
+  .chip {
+    border: 1px solid CanvasText;
+  }
+  .chip::before {
+    forced-color-adjust: none;
+    background: CanvasText;
   }
 }

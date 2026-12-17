@@ -260,9 +260,10 @@ borrow a status colour.
 - Nothing essential depends on colour alone or on motion alone: a forecast is told by shape (an
   outline in bars, a dashed stroke in the calendar), a band by its label too, and forced colours
   (Windows high contrast) bring every mark back in system colours: fills in CanvasText, what is
-  past a mark (amber or coral) striped, the chosen chip or day in Highlight, and every button that
-  had a fill or an outline gets a ButtonText border. The visual diff draws Hoje, Faturas and Mês
-  this way.
+  past a mark (amber or coral) striped, the chosen chip, day, segment, current tab and the item in
+  front in Highlight, a filled button filled in ButtonText (so Lançar never reads like the outlined
+  Outro valor beside it), every other button and every chip with a ButtonText or CanvasText
+  border. The visual diff draws Hoje, Faturas, Mês and a bill's choice in Para lançar this way.
 
 ## Typography
 

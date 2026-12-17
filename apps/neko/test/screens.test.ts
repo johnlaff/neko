@@ -500,7 +500,7 @@ describe("android screen contracts", () => {
       scenarioView(fixture, 3_000_00 as never, {
         changes: [
           { kind: "compra", amount: 600_00 as never, count: 3 },
-          { kind: "saida", amount: 1_500_00 as never, date: "2026-10-20" as never, months: 2 },
+          { kind: "saida", amount: 1_500_00 as never, date: "2026-10-20" as never, months: 3 },
         ],
       }),
     ],

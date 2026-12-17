@@ -176,7 +176,7 @@ const Form = ({
               <span className="sub">
                 {previsto === null
                   ? "O que aparece em Hoje"
-                  : "Vale com o Diário previsto desligado"}
+                  : "Usado em Hoje quando o Diário previsto está desligado"}
               </span>
             </span>
             <select

@@ -114,7 +114,9 @@ com valores diferentes, valor negativo.
      candidatos iguais: o dono escolhe.
    - A linha de cada cartão vai ao total do banco em cada fatura futura, num item por cartão, com as
      parcelas até a última. Sobe sempre; baixa só com a fatura fechada ou por arredondamento (até
-     R$ 0,10). No cartão de outra pessoa, o dono diz se o reembolso planejado acompanha, e a linha
+     R$ 0,10). No cartão de outra pessoa, o dono diz se o reembolso planejado acompanha ("Fatura e
+     reembolso" ou "Só a fatura", com "Como é calculado" embaixo dizendo o que cada um escreve e que,
+     com só a fatura, o reembolso fica em Para lançar), e a linha
      do reembolso diz por quê, numa linha só dela ("Reembolso igual ao total da fatura", ou
      "Reembolso: fatura menos o que já voltou"). O item
      diz quanto a fatura subiu ou caiu ("Subiu R$ 639,90", "17 compras de 11 a 14 dez") e mostra

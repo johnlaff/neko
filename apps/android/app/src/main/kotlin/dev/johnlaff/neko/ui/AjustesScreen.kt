@@ -589,7 +589,7 @@ private fun Banks(b: BanksView, sheetCards: List<String>, list: BanksList) {
                     ) {
                         Picker(
                             tied(a.id, n),
-                            if (n != null) "Igual ao cartão" else "Não ligar",
+                            if (n != null) follows(tied(a.id, null)) else "Não ligar",
                             sheetCards,
                             "Cartão da planilha para ${if (n != null) "o final $n" else a.name}",
                         ) { tie(a.id, n, it) }
@@ -649,6 +649,9 @@ private fun Banks(b: BanksView, sheetCards: List<String>, list: BanksList) {
 }
 
 private val ACCOUNT_USES = linkedMapOf("Dia a dia" to "corrente", "Guarda dinheiro" to "guardado")
+
+/** A physical card left untied counts as its card account does: say which sheet card that is (web follows). */
+private fun follows(account: String) = if (account.isNotEmpty()) "Conta como $account" else "Não ligar"
 
 /** A dropdown like the usual card's picker, with its own empty choice. */
 @Composable
@@ -908,7 +911,7 @@ private fun Pace(f: AjustesForm, dailyAuto: Long, previsto: Long?) {
         )
     }
     // With the Diário previsto on, Hoje shows the month: the card only counts once it is off.
-    Setting("Cartão principal", if (previsto == null) "O que aparece em Hoje" else "Vale com o Diário previsto desligado") { CardPicker(f) }
+    Setting("Cartão principal", if (previsto == null) "O que aparece em Hoje" else "Usado em Hoje quando o Diário previsto está desligado") { CardPicker(f) }
     if (previsto != null) return
     val budgetBad = "budget" in f.left && badMoney(f.budget)
     Setting("Teto do mês", if (budgetBad) "Use um valor como 2.500,00" else "Cartões e Pix, sem as contas da planilha", budgetBad) {

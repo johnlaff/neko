@@ -74,6 +74,10 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   // Her payback follows the whole bill, and says so.
   await expect(queue).toContainText("12 nov · Entrada · Cartão Verde");
   await expect(queue).toContainText("Era R$ 537,26+R$ 1.462,74Reembolso igual ao total da fatura");
+  // What each pick writes, one tap away.
+  await queue.getByText("Como é calculado").click();
+  await expect(queue).toContainText("O reembolso fica em Para lançar, para quando você decidir.");
+  await queue.getByText("Como é calculado").click();
   // ← and → move the pick inside the choice, not the deck.
   await choice.getByRole("radio", { name: "Fatura e reembolso" }).focus();
   await page.keyboard.press("ArrowRight");
@@ -523,7 +527,7 @@ test("Hoje shows one warning at a time and leaves the months ahead to Mês", asy
   const save = page.getByRole("region", { name: "Dia de guardar" });
   await expect(save).toContainText("Na conta, dá para guardar R$ 11.200,00 hoje");
   // What saving it all does to the reserve: R$ 16.800 kept plus R$ 11.200 passes 3 months of cost.
-  await expect(save).toContainText("Com isso, a reserva chega a 3 meses de custo de vida");
+  await expect(save).toContainText("Com isso, a reserva passa de 3 meses de custo de vida");
   await expect(page.getByRole("list", { name: "Avisos" }).getByText(/guardar/)).toHaveCount(0);
   // Mês warns of it on today's month, and the warning opens the month it is about.
   await page.getByRole("link", { name: "Mês" }).first().click();

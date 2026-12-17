@@ -74,6 +74,26 @@ const SCREENS: Screen[] = [
     },
     reach: (page) => page.getByRole("button", { name: "Lançar", exact: true }).first().click(),
   },
+  {
+    // Someone else's card: the bill and her payback, or only the bill, and what each writes.
+    name: "hoje-escolha-da-fatura",
+    path: "/",
+    reach: async (page) => {
+      const queue = page.getByRole("region", { name: "Para lançar" });
+      for (let i = 0; i < 4; i++) await queue.getByRole("button", { name: "Próximo" }).click();
+      await queue.getByText("Como é calculado").click();
+    },
+  },
+  {
+    // The same pick in Windows high contrast: the chosen segment in the selection colour.
+    name: "hoje-escolha-da-fatura-cores-forcadas",
+    path: "/",
+    reach: async (page) => {
+      await page.emulateMedia({ forcedColors: "active" });
+      const queue = page.getByRole("region", { name: "Para lançar" });
+      for (let i = 0; i < 4; i++) await queue.getByRole("button", { name: "Próximo" }).click();
+    },
+  },
   { name: "faturas", path: "/faturas" },
   { name: "faturas-cartao", path: "/faturas?m=2026-11&cartao=Cartão Azul" },
   { name: "faturas-pessoa", path: "/faturas?pessoa=Bia" },

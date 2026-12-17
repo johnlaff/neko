@@ -189,6 +189,12 @@ export const LaunchToast = () => {
   );
 };
 
+/** Under a bill's "O que lançar": what each pick writes (Android BILL_CHOICE_HOW). */
+const BILL_CHOICE_HOW = [
+  "Fatura e reembolso: a fatura vai para Saída e o reembolso para Entrada, os dois no dia do vencimento. O reembolso é o total da fatura, menos o que já voltou antes desse dia.",
+  "Só a fatura: só a Saída muda. O reembolso fica em Para lançar, para quando você decidir.",
+] as const;
+
 const signed = (c: number) => `${c < 0 ? "−" : "+"}${money(Math.abs(c))}`;
 
 /**
@@ -985,6 +991,18 @@ const Row = ({
               </label>
             ))}
           </fieldset>
+          {/* What each pick writes, one tap away, as every figure's "Como é calculado". */}
+          {item.kind === "cartao" && (
+            <details className="formula q-choice-how">
+              <summary>
+                <IconChevron />
+                Como é calculado
+              </summary>
+              {BILL_CHOICE_HOW.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+            </details>
+          )}
         </>
       )}
       {/* Outro valor writes its own figure: the bank's lines would contradict what is typed */}

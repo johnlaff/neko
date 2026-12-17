@@ -73,8 +73,8 @@
       "saved": "Guardado",
       "toSave": "A guardar",
       "goal": "Meta de 20% a 30% das entradas",
-      "daily": "Diário médio",
-      "dailyCaption": "Diário e faturas do mês, por dia",
+      "daily": "Gasto médio por dia",
+      "dailyCaption": "O Diário médio do método: Diário e faturas do mês",
       "cost": "Custo de vida",
       "costNote": "Custo de vida é o que saiu sem contar o que foi guardado. A reserva de emergência do método cobre de 6 a 12 meses desse custo."
     }
@@ -274,7 +274,7 @@
             "since": "2026-11-12"
           }
         ],
-        "Inter parado desde 12 nov"
+        "Inter sem atualizar desde 12 nov"
       ],
       [
         [
@@ -287,7 +287,7 @@
             "since": "2026-11-12"
           }
         ],
-        "Inter e Itaú parados"
+        "Inter e Itaú sem atualizar"
       ],
       [
         [
@@ -304,7 +304,7 @@
             "since": "2026-11-12"
           }
         ],
-        "Bradesco, Inter e Itaú parados"
+        "Bradesco, Inter e Itaú sem atualizar"
       ]
     ],
     "closesIn": [
@@ -1012,7 +1012,7 @@
           "index": 1,
           "missing": 0
         },
-        "Com isso, a reserva chega a R$ 3.000"
+        "Com isso, a reserva passa de R$ 3.000"
       ],
       [
         {
@@ -1023,7 +1023,7 @@
           "index": 2,
           "missing": 0
         },
-        "Com isso, a reserva chega a 1 mês de custo de vida"
+        "Com isso, a reserva passa de 1 mês de custo de vida"
       ],
       [
         {
@@ -1034,7 +1034,7 @@
           "index": 4,
           "missing": 0
         },
-        "Com isso, a reserva chega a 6 meses, o mínimo do método"
+        "Com isso, a reserva passa de 6 meses, o mínimo do método"
       ]
     ],
     "cost": [
