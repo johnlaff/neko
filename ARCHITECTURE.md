@@ -74,7 +74,8 @@ returns the new formula and note exactly as the owner would type them.
 - Banks: `pluggy.ts` (API client, webhook, sync), `meupluggy.ts` (refresh through the owner's
   Meu Pluggy session), `bank.ts` (rows to engine types).
 - Writing: `writer.ts` (the only code that writes to the sheet), `entries.ts` (`/api/entries`
-  and `/api/queue`), `google.ts` (the two service accounts).
+  and `/api/queue`), `google.ts` (the two service accounts; a read that Google answers with 429
+  or 5xx is tried again after 0.5, 1.5 and 3 s, a write never is).
 - E-mail: `inbox.ts` (`fatura@`), `statement.ts` and `pdf.ts` (the bank's PDF bill).
 - Messages: `push.ts` (what to say), `notices.ts` (getting it to the browser and the phone).
 - Mia: `mia.ts` (Mia 1, Messages API), `mia2.ts` (Mia 2, managed agent), `mcp.ts` (her tools),
