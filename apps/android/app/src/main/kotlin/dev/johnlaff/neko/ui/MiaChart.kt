@@ -116,8 +116,8 @@ fun MiaChart(g: Mia2Grafico) {
     var table by remember(g) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(g.titulo, color = l.text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
-            g.nota?.let { Text(it, color = l.muted, style = MaterialTheme.typography.bodySmall) }
+            Text(Format.maskMoney(g.titulo), color = l.text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
+            g.nota?.let { Text(Format.maskMoney(it), color = l.muted, style = MaterialTheme.typography.bodySmall) }
             if (series.size > 1) {
                 FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     series.forEachIndexed { k, s ->

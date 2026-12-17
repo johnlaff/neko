@@ -9,8 +9,6 @@ const HEIGHT = 200;
 const PAD = { top: 12, right: 8, bottom: 26 } as const;
 /** About one label character at 11px Geist, to size the gutter to its longest label. */
 const CHAR_PX = 6.2;
-/** Beside the dashed rule: from there on, the spending is assumed. */
-const FROM_TEXT = "Com o dia a dia →";
 /** "20 mil", "−5 mil", "0": an axis reads in thousands of reais, never in cents. */
 const axisMoney = (cents: number) => {
   if (valuesHidden()) return cents === 0 ? "0" : "";
@@ -93,6 +91,7 @@ export const SimChart = ({
   mark,
   fit = false,
   from = null,
+  fromText = "Com o dia a dia →",
 }: {
   days: readonly ScenarioDay[];
   /** What the chart says, for screen readers. */
@@ -108,6 +107,8 @@ export const SimChart = ({
   fit?: boolean;
   /** The first day the pace counts; null for the sheet as it is. */
   from?: string | null;
+  /** Beside the dashed rule, named as the chip picked: from there on, that spending is assumed. */
+  fromText?: string;
 }) => {
   const id = useId();
   // useId's colons are not welcome in a url(#…) reference.
@@ -202,7 +203,7 @@ export const SimChart = ({
       {/* Always in its place, only fading, so the plot never slides while the line moves. */}
       <figcaption className="sim-legend" aria-hidden={same || undefined}>
         <span className="sim-legend-in">
-          <span className="sheet">Planilha</span>
+          <span className="sheet">Sem simular</span>
           <span className="sim">Simulação</span>
         </span>
       </figcaption>
@@ -268,10 +269,10 @@ export const SimChart = ({
                 {/* Right of the rule the day to day is an assumption: said on the plot, not apart. */}
                 <text
                   className="from"
-                  x={Math.min(X(i) + 5, width - PAD.right - FROM_TEXT.length * CHAR_PX)}
+                  x={Math.min(X(i) + 5, width - PAD.right - fromText.length * CHAR_PX)}
                   y={bottom - 6}
                 >
-                  {FROM_TEXT}
+                  {fromText}
                 </text>
               </g>
             ) : null,

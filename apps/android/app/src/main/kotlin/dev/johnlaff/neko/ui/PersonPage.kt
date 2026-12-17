@@ -130,8 +130,9 @@ internal fun PersonHead(o: Owed, month: String) {
         TextAction("Ver a mensagem", { preview = !preview }, open = preview)
         Reveal(preview) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // The amounts stay hidden on screen; the share sheet still gets them.
                 Text(
-                    messageOf(o, month),
+                    Format.maskMoney(messageOf(o, month)),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
                 )

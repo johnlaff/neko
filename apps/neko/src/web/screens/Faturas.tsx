@@ -502,10 +502,13 @@ export const Faturas = () => {
                     </details>
                   )}
                   {v.buyToday.some((g) => g.estimated) && (
-                    <Link className="text-link" to="/ajustes">
-                      Dias com ≈ são estimados. Corrigir em Ajustes{"\u00a0"}
-                      <span aria-hidden="true">›</span>
-                    </Link>
+                    <>
+                      <p className="hint">Dias com ≈ são estimados.</p>
+                      <Link className="text-link" to="/ajustes">
+                        Corrigir em Ajustes{"\u00a0"}
+                        <span aria-hidden="true">›</span>
+                      </Link>
+                    </>
                   )}
                 </section>
               ),

@@ -15,6 +15,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
@@ -705,7 +706,22 @@ fun TextAction(
     ) {
         // A trailing "›" is drawn, never read aloud (the site hides it the same way).
         val arrow = text.endsWith(" ›")
-        Text(text.removeSuffix(" ›"), color = color, style = style)
+        // A quiet underline under each line says it is a link, as on the site; a disclosure has its chevron.
+        val rule = LocalLedger.current.borderInput
+        var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+        Text(
+            text.removeSuffix(" ›"),
+            color = color,
+            style = style,
+            onTextLayout = { layout = it },
+            modifier = if (open != null) Modifier else Modifier.drawBehind {
+                val t = layout ?: return@drawBehind
+                for (i in 0 until t.lineCount) {
+                    val y = t.getLineBaseline(i) + 3.dp.toPx()
+                    drawLine(rule, Offset(t.getLineLeft(i), y), Offset(t.getLineRight(i), y), 1.dp.toPx())
+                }
+            },
+        )
         if (arrow) Text("›", Modifier.clearAndSetSemantics {}, color = color, style = style)
         // A disclosure points down when closed and turns up as it opens, as on the site.
         if (open != null) Disclosure(open, color)

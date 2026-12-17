@@ -817,7 +817,9 @@ test("Simular opens apart from Hoje, moves only copies of the balances and forge
   await expect(page.getByText("Use um valor como 1.500,00.")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { level: 1, name: "Simular" })).toBeFocused();
-  await expect(page.getByText("Esc de novo sai e apaga as mudanças.")).toBeVisible();
+  await expect(
+    page.getByText("Esc de novo sai e apaga as mudanças.", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("textbox", { name: /Entrada/ })).toHaveValue("1,500.50");
   await page.getByRole("button", { name: "Tirar entrada" }).click();
   await expect(page.getByRole("textbox", { name: /Saída/ })).toBeFocused();
@@ -829,7 +831,7 @@ test("Simular opens apart from Hoje, moves only copies of the balances and forge
   await expect(page.getByText("Entrada removida.")).toBeVisible();
   await expect(page.getByRole("figure").getByText("Simulação")).toBeVisible();
   await page.getByText("Mês a mês").click();
-  await expect(page.getByRole("columnheader", { name: "Planilha" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Sem simular" })).toBeVisible();
   await page.screenshot({ path: "test-results/simular.png", fullPage: true });
   // Voltar with what-ifs typed asks first: staying keeps them, Sair forgets them.
   await page.getByRole("button", { name: "Voltar" }).click();
@@ -882,7 +884,9 @@ test("Simular leaves on a second Esc without asking again, since the bar already
   await expect(page.getByRole("textbox", { name: /Saída/ })).toBeFocused();
   await page.keyboard.type("100");
   await page.keyboard.press("Escape");
-  await expect(page.getByText("Esc de novo sai e apaga as mudanças.")).toBeVisible();
+  await expect(
+    page.getByText("Esc de novo sai e apaga as mudanças.", { exact: true }),
+  ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { level: 1, name: "Hoje" })).toBeVisible();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);

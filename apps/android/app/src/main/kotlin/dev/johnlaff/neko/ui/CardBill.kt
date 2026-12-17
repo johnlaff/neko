@@ -92,7 +92,8 @@ internal fun CardHead(c: InvoiceRow, month: String, today: String, onPickMonth: 
             Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            LedgerLine("Fecha", (if (c.closingEstimated) "≈ " else "") + shortDate(c.closing))
+            // An estimated closing says so in words, as the header does ("Deve fechar em 3 dias").
+            LedgerLine(if (c.closingEstimated) "Deve fechar" else "Fecha", shortDate(c.closing))
             c.bank?.let { b ->
                 LedgerLine(if (b.closed) "No banco, fechada" else "No banco até agora", money(b.amount), color = if (b.disagrees) l.warn else l.text)
             }

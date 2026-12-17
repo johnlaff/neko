@@ -44,6 +44,13 @@ interface Row {
   readonly date: string;
 }
 
+/** Which of the chips on screen add the day to day: only those, so the text never names a missing one. */
+const adders = (paces: readonly Pace[]) => {
+  const on = paces.filter((k) => k !== "planilha").map((k) => PACE_LABEL[k]);
+  if (on.length === 0) return [];
+  return [`${on.join(" e ")} ${on.length > 1 ? "somam" : "soma"} esse gasto.`];
+};
+
 const PACE_LABEL: Record<Pace, string> = {
   planilha: "Só a planilha",
   teto: "Teto",
@@ -134,6 +141,9 @@ const changesOf = (rows: readonly Row[], today: string, card: boolean): Asked[] 
 
 /** Nothing moved: say it does not move it, never "tira R$ 0". Under a real the cents show. */
 const none = (d: number) => d === 0;
+/** The amount as roundMoney writes it, in cents: two effects that read the same are said once. */
+const asWritten = (d: number) =>
+  d !== 0 && Math.abs(d) < 100 ? d : Math.sign(d) * Math.round(Math.abs(d) / 100) * 100;
 
 /**
  * "As mudanças tiram R$ 300 do menor saldo e R$ 1.800 do saldo final", with no period, so the
@@ -143,10 +153,9 @@ const none = (d: number) => d === 0;
  */
 const deltaSentence = (e: Effect, who: string, plural: boolean) => {
   const verb = (pl: string, sg: string) => (plural ? pl : sg);
-  const low = Math.round(e.lowest / 100);
   if (none(e.lowest) && none(e.end)) return `${who} ${verb("não mexem", "não mexe")} no saldo`;
-  if (low === Math.round(e.end / 100))
-    return low < 0
+  if (!none(e.lowest) && !none(e.end) && asWritten(e.lowest) === asWritten(e.end))
+    return e.lowest < 0
       ? `${who} ${verb("tiram", "tira")} ${roundMoney(-e.lowest)} do menor saldo e do saldo final`
       : `${who} ${verb("somam", "soma")} ${roundMoney(e.lowest)} ao menor saldo e ao saldo final`;
   const part = (d: number, what: string, withVerb: boolean) =>
@@ -390,6 +399,7 @@ const Sandbox = ({
   const typed = useRef(0);
   typed.current = rows.filter((r) => r.typed.trim() !== "").length;
   const stay = useRef<HTMLButtonElement>(null);
+  const leaveText = useId();
   const leaving = useBlocker({
     shouldBlockFn: () => typed.current > 0 && !confirmed.current,
     enableBeforeUnload: () => typed.current > 0,
@@ -458,7 +468,7 @@ const Sandbox = ({
     : red && lowest
       ? `${lead}, ${best ? "mesmo sem o dia a dia de alguns meses, " : ""}fica negativo em ${dayOf(red.date, p.today)} e chega a ${roundMoney(lowest.balance)}${best ? "" : edge}.`
       : lowest
-        ? `${lead}, ${best ? "sem o dia a dia de alguns meses, " : ""}o menor saldo é ${roundMoney(lowest.balance)}, em ${dayOf(lowest.date, p.today)}${edge}.`
+        ? `${lead}, o menor saldo é ${roundMoney(lowest.balance)}, em ${dayOf(lowest.date, p.today)}${edge}.`
         : "";
   const single = used.length === 1 ? used[0] : undefined;
   // One quiet line under the answer: what the changes did to it. Parcels the pace holds leave the
@@ -524,10 +534,11 @@ const Sandbox = ({
       <p className="sim-lead">Planilha lida {readAtLabel(data.sheet.readAt)}. Nada aqui é salvo.</p>
       <p className="sr-only" role="status">
         {status}
+        {escaped && typed.current > 0 ? " Esc de novo sai e apaga as mudanças." : ""}
       </p>
       {peek &&
         rows.length > 0 &&
-        (escaped
+        (escaped && typed.current > 0
           ? createPortal(
               <p className="sim-peek-hint">Esc de novo sai e apaga as mudanças.</p>,
               peek,
@@ -538,8 +549,7 @@ const Sandbox = ({
                 <span className={red ? "neg" : undefined}>
                   {red
                     ? `Negativo em ${dayOf(red.date, p.today)}`
-                    : lowest &&
-                      `Menor saldo ${roundMoney(lowest.balance)}${best ? ", sem parte do dia a dia" : ""}`}
+                    : lowest && `Menor saldo ${roundMoney(lowest.balance)}`}
                 </span>
                 {effect && !none(effect.lowest) && (
                   <span className="faint">
@@ -585,7 +595,7 @@ const Sandbox = ({
                 <Count cents={endMonth.endSim} />
               </dd>
               {r.pace !== "planilha" && endMonth.endSim !== endMonth.endSheet && (
-                <dd className="fig-note swap">Planilha: {roundMoney(endMonth.endSheet)}</dd>
+                <dd className="fig-note swap">Sem simular: {roundMoney(endMonth.endSheet)}</dd>
               )}
             </div>
           )}
@@ -628,6 +638,7 @@ const Sandbox = ({
           mark={red ?? lowest}
           fit={r.pace !== "planilha"}
           from={r.paceFrom}
+          fromText={r.pace === "teto" ? "Com o teto →" : "Com a média →"}
           label={`Saldo de hoje até ${dayOf(r.end, p.today)}. ${verdict}`}
         />
         <MonthTable r={r} same={same} today={p.today} />
@@ -711,8 +722,9 @@ const Sandbox = ({
         onClose={() => leaving.reset?.()}
         alert
         initialFocus={stay}
+        describedBy={leaveText}
       >
-        <p className="muted">
+        <p className="muted" id={leaveText}>
           Nada foi salvo. Ao sair,{" "}
           {typed.current === 1 ? "a mudança some" : `as ${typed.current} mudanças somem`}.
         </p>
@@ -809,7 +821,7 @@ const PacePicker = ({
       ? [
           "Só entra o que já está lançado: salário, contas fixas, parcelas.",
           "Falta o gasto do dia a dia, então os meses parecem melhores do que vão ser.",
-          "Teto e Média somam esse gasto.",
+          ...adders(r.paces),
         ]
       : [
           pace === "teto"
@@ -1079,7 +1091,7 @@ const MonthTable = ({ r, same, today }: { r: ScenarioView; same: boolean; today:
       <thead>
         <tr>
           <th scope="col">Fim de</th>
-          {!same && <th scope="col">Planilha</th>}
+          {!same && <th scope="col">Sem simular</th>}
           <th scope="col">{same ? "Saldo" : "Simulação"}</th>
         </tr>
       </thead>

@@ -12,7 +12,7 @@ import type {
 } from "../shared/types.ts";
 import { ApiError, api, type ProjectionResponse } from "./api.ts";
 import { BrandMark } from "./BrandMark.tsx";
-import { HIDDEN_MONEY, money, monthName, shortDate } from "./format.ts";
+import { HIDDEN_MONEY, hideMoneyIn, maskMoney, money, monthName, shortDate } from "./format.ts";
 import { IconAlert, IconCheck, IconChevron, IconChevronLeft, IconClose } from "./icons.tsx";
 import {
   type MiaTopic,
@@ -464,7 +464,7 @@ const Inline = ({
   const money =
     keys.length > 0
       ? new RegExp(`(${keys.map(literal).join("|")})`, "g")
-      : /((?:[−-]\s?)?R\$\s?[−-]?\s?[\d.,]*\d)/g;
+      : /((?:[−+-]\s?)?R\$\s?[−+-]?\s?[\d.,]*\d)/g;
   // A word keeps its place (its key) as more words come after it, so only new words fade in.
   let at = 0;
   const pieces = (s: string, bold: boolean, key: string): ReactNode[] =>
@@ -472,7 +472,9 @@ const Inline = ({
       const k = `${key}-${i}`;
       const from = at;
       at += piece.length;
-      if (i % 2 === 0) return <Fragment key={k}>{fade ? words(piece, from) : piece}</Fragment>;
+      // Around the checked values, any other amount hides too while values are hidden.
+      const plain = hidden ? hideMoneyIn(piece) : piece;
+      if (i % 2 === 0) return <Fragment key={k}>{fade ? words(plain, from) : plain}</Fragment>;
       const v = valores?.[piece] ?? (stopped ? NOT_CHECKED : undefined);
       const node = <Value key={k} texto={piece} v={v} hidden={hidden} note={note} />;
       const value = bold ? <strong key={k}>{node}</strong> : node;
@@ -666,7 +668,7 @@ const Figure = ({ x, count, hidden }: { x: Mia2Numero; count: boolean; hidden: b
           </>
         )}
       </dd>
-      {x.nota && <dd className="fig-note">{x.nota}</dd>}
+      {x.nota && <dd className="fig-note">{maskMoney(x.nota)}</dd>}
     </div>
   );
 };
@@ -1197,9 +1199,9 @@ export const Mia2Screen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined })
                   className={here.has(t.n) ? "fresh" : undefined}
                 >
                   {t.rotina ? (
-                    <p className="mia-routine">{t.pergunta}</p>
+                    <p className="mia-routine">{maskMoney(t.pergunta)}</p>
                   ) : (
-                    <p className="mia-q">{t.pergunta}</p>
+                    <p className="mia-q">{maskMoney(t.pergunta)}</p>
                   )}
                   <Answer t={t} working={working} hidden={hidden} paced={here.has(t.n) && !still} />
                   {working && (

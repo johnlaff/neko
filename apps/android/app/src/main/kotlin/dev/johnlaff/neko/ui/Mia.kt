@@ -460,7 +460,7 @@ private fun MiaTurnItem(
     val l = LocalLedger.current
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            pergunta,
+            Format.maskMoney(pergunta),
             color = l.text,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier
@@ -507,13 +507,13 @@ fun MiaText(reply: MiaReply, onOpen: (String, String?) -> Unit) {
     val text = buildAnnotatedString {
         var at = 0
         REF.findAll(reply.texto).forEach { m ->
-            append(reply.texto.substring(at, m.range.first))
+            append(Format.maskMoney(reply.texto.substring(at, m.range.first)))
             val v = reply.valores[m.groupValues[1]]
             if (v == null) append("…")
             else withLink(LinkAnnotation.Clickable(v.rotulo, style) { onOpen(v.tela, v.mes) }) { append(miaShown(v)) }
             at = m.range.last + 1
         }
-        append(reply.texto.substring(at))
+        append(Format.maskMoney(reply.texto.substring(at)))
     }
     Text(text, color = l.text, style = MaterialTheme.typography.bodyLarge)
 }

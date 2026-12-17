@@ -11,6 +11,7 @@ import dev.johnlaff.neko.data.json
 import dev.johnlaff.neko.ui.Copy
 import dev.johnlaff.neko.ui.Format
 import dev.johnlaff.neko.ui.Learn
+import dev.johnlaff.neko.ui.readAtText
 import dev.johnlaff.neko.ui.readDayText
 import java.io.File
 import kotlinx.serialization.builtins.ListSerializer
@@ -104,6 +105,7 @@ class CopyContractTest {
         f.cases("roundMoney").forEach { (cents, want) -> assertEquals(want.s, Format.roundMoney(cents.jsonPrimitive.long)) }
         f.cases("hideMoneyIn").forEach { (t, want) -> assertEquals(want.s, Format.hideMoneyIn(t.s)) }
         f.cases("readDay").forEach { (iso, want) -> assertEquals(want.s, readDayText(iso.s)) }
+        f.cases("readAt").forEach { (iso, want) -> assertEquals(want.s, readAtText(iso.s)) }
         f.cases("bankText").forEach { (t, want) -> assertEquals(want.s, Format.bankText(t.s)) }
         f.cases("merchantName").forEach { (t, want) -> assertEquals(want.s, Format.merchantName(t.s)) }
         f.cases("billMove").forEach { (c, want) -> assertEquals(want.s, Format.billMove(c.jsonPrimitive.long)) }

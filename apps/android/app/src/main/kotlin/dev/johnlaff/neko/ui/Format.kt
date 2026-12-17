@@ -8,6 +8,7 @@ import dev.johnlaff.neko.data.StalledBank
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
+import kotlin.math.sign
 
 /**
  * The site's formatting (apps/neko/src/web/format.ts), so both show the same text: `R$ 1.234,56`
@@ -24,7 +25,7 @@ object Format {
     const val HIDDEN_MONEY = "R$\u00A0••••"
 
     /** Any amount written into a sentence by the Worker or Mia: `R$ 64,00`, `−R$ 1.234,56`, `R$ 5`. */
-    private val MONEY_IN_TEXT = Regex("""(?:[−-][\s\u00A0]?)?R\$[\s\u00A0]?[−-]?[\s\u00A0]?[\d.,]*\d""")
+    private val MONEY_IN_TEXT = Regex("""(?:[−+-][\s\u00A0]?)?R\$[\s\u00A0]?[−+-]?[\s\u00A0]?[\d.,]*\d""")
 
     /** A sentence with its amounts hidden, so text that comes ready (Mia's line) hides like the rest. */
     fun hideMoneyIn(text: String): String = MONEY_IN_TEXT.replace(text) { HIDDEN_MONEY }
@@ -54,7 +55,8 @@ object Format {
         if (hidden) return HIDDEN_MONEY
         // Under a real either way, whole reais would read R$ 0 or R$ 1 and lose what it is: the cents stay.
         if (cents != 0L && abs(cents) < 100) return money(cents)
-        val r = Math.round(cents / 100.0)
+        // Half a real rounds away from zero both ways, so +R$ 1,50 and −R$ 1,50 read R$ 2 and −R$ 2.
+        val r = cents.sign * Math.round(abs(cents) / 100.0)
         val reais = abs(r).toString().reversed().chunked(3).joinToString(".").reversed()
         return "${if (r < 0) "−" else ""}R$\u00A0$reais"
     }

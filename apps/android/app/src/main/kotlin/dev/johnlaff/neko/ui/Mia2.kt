@@ -495,7 +495,7 @@ fun mia2Blocks(texto: String): List<Mia2Block> {
 private val BOLD = Regex("""\*\*(.+?)\*\*""")
 /** Any R$ while the text is still coming: plain until its values are checked. */
 // Like the checked keys, it takes no space before it, so a value keeps its place when checked.
-private val LOOSE_MONEY = Regex("""(?:[−-]\s?)?R\$\s?[−-]?\s?[\d.,]*\d""")
+private val LOOSE_MONEY = Regex("""(?:[−+-][\s\u00A0]?)?R\$[\s\u00A0]?[−+-]?[\s\u00A0]?[\d.,]*\d""")
 private const val LOOSE = "loose"
 
 /**
@@ -532,7 +532,7 @@ private fun Mia2Figure(x: Mia2Numero, count: Boolean, modifier: Modifier) {
             style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
             modifier = Modifier.clearAndSetSemantics { contentDescription = Format.money(cents) },
         )
-        x.nota?.let { Text(it, color = l.faint, style = MaterialTheme.typography.labelMedium) }
+        x.nota?.let { Text(Format.maskMoney(it), color = l.faint, style = MaterialTheme.typography.labelMedium) }
     }
 }
 
@@ -900,11 +900,11 @@ private fun Mia2TurnItem(
         // Her routine stands where a question would: its name (which week, which month), on her
         // side, not a bubble.
         if (t.rotina != null) Text(
-            t.pergunta,
+            Format.maskMoney(t.pergunta),
             color = l.muted,
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
         ) else Text(
-            t.pergunta,
+            Format.maskMoney(t.pergunta),
             color = l.text,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier
@@ -1228,8 +1228,9 @@ private fun inline(line: String, valores: Map<String, Mia2Valor>?, open: (String
             val style = if (bold) SpanStyle(fontWeight = FontWeight.SemiBold) else SpanStyle()
             withStyle(style) {
                 var at = 0
+                // Around the checked values, any other amount hides too while values are hidden.
                 money.findAll(s).forEach { m ->
-                    append(s.substring(at, m.range.first))
+                    append(Format.maskMoney(s.substring(at, m.range.first)))
                     val v = valores?.get(m.value)
                     // An amount never breaks from its R$; hidden, it reads as every hidden amount does.
                     val shown = if (Format.hidden) Format.HIDDEN_MONEY else m.value.replace(' ', '\u00A0')
@@ -1243,7 +1244,7 @@ private fun inline(line: String, valores: Map<String, Mia2Valor>?, open: (String
                     }
                     at = m.range.last + 1
                 }
-                append(s.substring(at))
+                append(Format.maskMoney(s.substring(at)))
             }
         }
         var at = 0

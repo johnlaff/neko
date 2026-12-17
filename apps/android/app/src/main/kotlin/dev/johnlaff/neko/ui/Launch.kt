@@ -990,14 +990,14 @@ private fun QueueRow(
                     }
                     Small(
                         go, filled = true,
-                        enabled = canWrite && draft != null && (!busy || launching), spinning = launching,
+                        enabled = blind || (canWrite && draft != null && (!busy || launching)), spinning = launching,
                         modifier = Modifier.weight(2f).heightIn(min = 48.dp).named(go, name).focusRequester(first), answer = true,
                     ) {
-                        if (busy) return@Small
                         if (blind) {
                             dev.johnlaff.neko.security.Privacy.toggle(context)
                             return@Small
                         }
+                        if (busy) return@Small
                         val d = draft ?: return@Small
                         launching = true
                         run { onLaunched(it.launch(d, item.key), item.amount) }

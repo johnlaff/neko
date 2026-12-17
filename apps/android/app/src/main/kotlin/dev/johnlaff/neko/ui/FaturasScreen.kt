@@ -515,6 +515,9 @@ private fun BuyToday(groups: List<BuyGroup>, onAjustes: () -> Unit) {
             TextAction(if (all) "Ver menos" else "Ver todos", { all = !all }, open = all)
             Reveal(all) { groups.drop(1).forEach { BuyLine(it, best = false) } }
         }
-        if (groups.any { it.estimated }) TextAction("Dias com ≈ são estimados. Corrigir em Ajustes ›", onAjustes)
+        if (groups.any { it.estimated }) {
+            Text("Dias com ≈ são estimados.", color = l.muted, style = MaterialTheme.typography.bodySmall)
+            TextAction("Corrigir em Ajustes ›", onAjustes, color = l.text)
+        }
     }
 }

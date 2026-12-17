@@ -139,11 +139,9 @@ export const CardBill = ({
         <BigMoney cents={c.amount} tone="plain" />
       </div>
       <dl className="ledger">
-        <dt>Fecha</dt>
-        <dd>
-          {c.closingEstimated && "≈ "}
-          {shortDate(c.closing)}
-        </dd>
+        {/* An estimated closing says so in words, as the header does ("Deve fechar em 3 dias"). */}
+        <dt>{c.closingEstimated ? "Deve fechar" : "Fecha"}</dt>
+        <dd>{shortDate(c.closing)}</dd>
         {c.bank && (
           <>
             <dt>{c.bank.closed ? "No banco, fechada" : "No banco até agora"}</dt>

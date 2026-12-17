@@ -5,8 +5,8 @@ import { valuesHidden } from "./privacy.ts";
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 /** Shown in place of every amount while values are hidden. */
 export const HIDDEN_MONEY = "R$\u00a0••••";
-/** Any amount written into a sentence by the Worker or Mia: `R$ 64,00`, `−R$ 1.234,56`, `R$ 5`. */
-const MONEY_IN_TEXT = /(?:[−-]\s?)?R\$\s?[−-]?\s?[\d.,]*\d/g;
+/** Any amount written into a sentence by the Worker or Mia: `R$ 64,00`, `−R$ 1.234,56`, `R$ +5`. */
+const MONEY_IN_TEXT = /(?:[−+-]\s?)?R\$\s?[−+-]?\s?[\d.,]*\d/g;
 /** A sentence with its amounts hidden, so text that comes ready (Mia's line) hides like the rest. */
 export const hideMoneyIn = (text: string) => text.replace(MONEY_IN_TEXT, () => HIDDEN_MONEY);
 /** The sentence as it is, or with its amounts hidden while values are hidden. */
@@ -36,7 +36,9 @@ export const roundMoney = (cents: number) => {
   if (valuesHidden()) return HIDDEN_MONEY;
   // Under a real either way, whole reais would read R$ 0 or R$ 1 and lose what it is: the cents stay.
   if (cents !== 0 && Math.abs(cents) < 100) return money(cents);
-  return brlWhole.format(Math.round(cents / 100) || 0).replace("-", "−");
+  // Half a real rounds away from zero both ways, so +R$ 1,50 and −R$ 1,50 read R$ 2 and −R$ 2.
+  const reais = Math.sign(cents) * Math.round(Math.abs(cents) / 100);
+  return brlWhole.format(reais || 0).replace("-", "−");
 };
 
 const MONTHS = [
@@ -234,13 +236,18 @@ const SP_TIME = new Intl.DateTimeFormat("pt-BR", {
  * stays the day it says, and an unreadable one reads as nothing rather than breaking the screen.
  */
 export const readDayLabel = (iso: string) => {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return shortDate(iso);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    // A day that does not exist (30 fev) reads as nothing too, as on Android.
+    const day = new Date(`${iso}T12:00:00Z`);
+    return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(iso) ? shortDate(iso) : "";
+  }
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "" : shortDate(SP_DAY.format(d));
 };
 /** When the sheet was read, in the same date style as the rest of the app: `4 out, 21:11`. */
 export const readAtLabel = (iso: string) => {
   const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
   return `${shortDate(SP_DAY.format(d))}, ${SP_TIME.format(d)}`;
 };
 

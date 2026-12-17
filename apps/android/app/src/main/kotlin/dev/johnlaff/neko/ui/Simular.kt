@@ -149,6 +149,13 @@ private const val TYPING_PAUSE = 300L
 private val PT_MONEY = Regex("""^\d[\d.]*(,\d{0,2})?$""")
 
 private val PACE_LABEL = mapOf("planilha" to "Só a planilha", "teto" to "Teto", "media" to "Média")
+
+/** Which of the chips on screen add the day to day: only those, so the text never names a missing one. */
+private fun adders(paces: List<String>): List<String> {
+    val on = paces.filter { it != "planilha" }.map { PACE_LABEL[it] ?: it }
+    if (on.isEmpty()) return emptyList()
+    return listOf("${on.joinToString(" e ")} ${if (on.size > 1) "somam" else "soma"} esse gasto.")
+}
 /** How each answer starts, so the premise is never in another panel than the number. */
 private val PACE_LEAD = mapOf("planilha" to "Só com a planilha", "teto" to "Gastando o teto", "media" to "Gastando a média")
 private val KIND_LABEL = mapOf("compra" to "Compra", "entrada" to "Entrada", "saida" to "Saída")
@@ -205,6 +212,9 @@ private fun changesOf(rows: List<SimRow>, today: String?, card: Boolean): List<A
 /** Nothing moved: say it does not move it, never "tira R$ 0". Under a real the cents show. */
 private fun none(d: Long) = d == 0L
 
+/** The amount as roundMoney writes it, in cents: two effects that read the same are said once. */
+private fun asWritten(d: Long): Long = if (d != 0L && abs(d) < 100) d else d.sign * Math.round(abs(d) / 100.0) * 100
+
 /**
  * "As mudanças tiram R$ 300 do menor saldo e R$ 1.800 do saldo final", with no period, so the
  * caller goes on. With one change it is that change, in the singular ("A compra tira…"), and
@@ -214,9 +224,8 @@ private fun none(d: Long) = d == 0L
 internal fun deltaSentence(lowest: Long, end: Long, who: String = "As mudanças", plural: Boolean = true): String {
     fun verb(pl: String, sg: String) = if (plural) pl else sg
     if (none(lowest) && none(end)) return "$who ${verb("não mexem", "não mexe")} no saldo"
-    val low = (lowest / 100.0).roundToLong()
-    if (low == (end / 100.0).roundToLong()) {
-        return if (low < 0) "$who ${verb("tiram", "tira")} ${roundMoney(-lowest)} do menor saldo e do saldo final"
+    if (!none(lowest) && !none(end) && asWritten(lowest) == asWritten(end)) {
+        return if (lowest < 0) "$who ${verb("tiram", "tira")} ${roundMoney(-lowest)} do menor saldo e do saldo final"
         else "$who ${verb("somam", "soma")} ${roundMoney(lowest)} ao menor saldo e ao saldo final"
     }
     fun part(d: Long, what: String, withVerb: Boolean) = when {
@@ -255,7 +264,7 @@ internal fun verdictOf(v: ScenarioView): String {
         return "$lead, ${if (best) "mesmo sem o dia a dia de alguns meses, " else ""}fica negativo em ${dayOf(it.date, v.today)} " +
             "e chega a ${roundMoney(lo.balance)}${if (best) "" else edge}."
     }
-    return "$lead, ${if (best) "sem o dia a dia de alguns meses, " else ""}o menor saldo é ${roundMoney(lo.balance)}, em ${dayOf(lo.date, v.today)}$edge."
+    return "$lead, o menor saldo é ${roundMoney(lo.balance)}, em ${dayOf(lo.date, v.today)}$edge."
 }
 
 /**
@@ -562,7 +571,7 @@ private fun Peek(v: ScenarioView, onClick: () -> Unit) {
     ) {
         Text(
             red?.let { "Negativo em ${dayOf(it.date, v.today)}" }
-                ?: v.lowest?.let { "Menor saldo ${roundMoney(it.balance)}${if (v.full.isNotEmpty()) ", sem parte do dia a dia" else ""}" }
+                ?: v.lowest?.let { "Menor saldo ${roundMoney(it.balance)}" }
                 ?: "",
             color = if (red != null) l.neg else l.text,
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
@@ -608,7 +617,7 @@ private fun Answer(v: ScenarioView, failed: Boolean, single: String?, onAjustes:
                     Figure(
                         "Fim de $endLabel",
                         end.endSim,
-                        listOfNotNull(if (v.pace != "planilha" && end.endSim != end.endSheet) "Planilha: ${roundMoney(end.endSheet)}" else null),
+                        listOfNotNull(if (v.pace != "planilha" && end.endSim != end.endSheet) "Sem simular: ${roundMoney(end.endSheet)}" else null),
                         Modifier.weight(1f),
                     )
                 }
@@ -639,6 +648,7 @@ private fun Answer(v: ScenarioView, failed: Boolean, single: String?, onAjustes:
             "Saldo de hoje até ${dayOf(v.end, v.today)}. $verdict",
             fit = v.pace != "planilha",
             from = v.paceFrom,
+            fromText = if (v.pace == "teto") "Com o teto →" else "Com a média →",
         )
         TextAction("Mês a mês", { table = !table }, open = table)
         if (table) MonthTable(v, same)
@@ -696,7 +706,7 @@ private fun Legend(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        listOf("Planilha" to l.borderInput, "Simulação" to l.text).forEach { (name, color) ->
+        listOf("Sem simular" to l.borderInput, "Simulação" to l.text).forEach { (name, color) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.size(width = 14.dp, height = 2.dp).background(color))
                 Text(name, color = l.muted, style = MaterialTheme.typography.labelMedium)
@@ -712,7 +722,7 @@ private fun MonthTable(v: ScenarioView, same: Boolean) {
     Column {
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
             Text("Fim de", Modifier.weight(1f), color = l.faint, style = MaterialTheme.typography.labelMedium)
-            if (!same) Text("Planilha", Modifier.weight(1f), color = l.faint, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End)
+            if (!same) Text("Sem simular", Modifier.weight(1f), color = l.faint, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End)
             Text(if (same) "Saldo" else "Simulação", Modifier.weight(1f), color = l.faint, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End)
         }
         v.months.forEach { m ->
@@ -750,8 +760,7 @@ internal fun howOf(v: ScenarioView, pace: String): List<String> {
         return listOf(
             "Só entra o que já está lançado: salário, contas fixas, parcelas.",
             "Falta o gasto do dia a dia, então os meses parecem melhores do que vão ser.",
-            "Teto e Média somam esse gasto.",
-        )
+        ) + adders(v.paces)
     }
     val now = v.today.substring(5, 7).toInt()
     return listOfNotNull(
@@ -1076,6 +1085,8 @@ private fun SimChart(
     label: String,
     fit: Boolean = false,
     from: String? = null,
+    // Beside the dashed rule, named as the chip picked: from there on, that spending is assumed.
+    fromText: String = "Com o dia a dia →",
 ) {
     val l = LocalLedger.current
     // The grid's labels of two answers at once, while one fades into the other.
@@ -1184,7 +1195,7 @@ private fun SimChart(
             // color where a line runs through it.
             fades(was.fromAt, goal.fromAt, p).forEach { (i, a) ->
                 if (i <= 0 || a <= 0.01f) return@forEach
-                val text = measurer.measure("Com o dia a dia →", small.copy(color = l.muted))
+                val text = measurer.measure(fromText, small.copy(color = l.muted))
                 val tx = min(x(i) + 5.dp.toPx(), size.width - padRight - text.size.width)
                 val ty = bottom - 6.dp.toPx() - text.firstBaseline
                 val pad = 2.dp.toPx()

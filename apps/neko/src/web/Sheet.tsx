@@ -16,6 +16,7 @@ export const Sheet = ({
   children,
   alert = false,
   initialFocus,
+  describedBy,
 }: {
   open: boolean;
   /** Read out when it opens, and shown on top beside the close button. */
@@ -26,6 +27,8 @@ export const Sheet = ({
   alert?: boolean;
   /** What takes the focus when it opens, the safe answer of an alert; else the first control. */
   initialFocus?: RefObject<HTMLElement | null>;
+  /** The id of the text an alert asks about, read out with its title. */
+  describedBy?: string;
 }) => {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -44,6 +47,7 @@ export const Sheet = ({
       className={alert ? "sheet sheet-alert" : "sheet"}
       role={alert ? "alertdialog" : undefined}
       aria-label={title}
+      aria-describedby={describedBy}
       onClose={onClose}
       onClick={(e) => {
         // The backdrop is the dialog itself, and so is the sheet's empty space around its body: only

@@ -1537,13 +1537,17 @@ button.setting.danger:hover {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  /* Ink, not jade: jade only ever means "good". */
+  /* Ink, not jade: jade only ever means "good". A quiet underline says it is a link even where
+     no pointer hovers (a phone); it darkens under the pointer. */
   color: var(--text);
   font-weight: 500;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: var(--border-input);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 .text-link:hover {
-  text-decoration: underline;
+  text-decoration-color: currentColor;
 }
 button.text-link {
   padding: 0;
