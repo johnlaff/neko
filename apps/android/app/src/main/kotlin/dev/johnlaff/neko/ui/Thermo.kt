@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.Color
@@ -57,22 +59,23 @@ private val BANDS = listOf(
 private val WEEK = listOf("D", "S", "T", "Q", "Q", "S", "S")
 
 /** The sheet's band as a color, the same mapping as the site's termômetro. */
-@Composable
-private fun bandColor(band: String): Color {
-    val l = LocalLedger.current
-    return when (band) {
-        "negative" -> l.neg
-        "attention" -> l.warn
-        "healthy" -> lerp(l.accent, l.warn, 0.45f)
-        else -> l.accent
-    }
+internal fun bandColor(band: String, l: Ledger): Color = when (band) {
+    "negative" -> l.neg
+    "attention" -> l.warn
+    "healthy" -> lerp(l.accent, l.warn, 0.45f)
+    else -> l.accent
 }
+
+@Composable
+private fun bandColor(band: String): Color = bandColor(band, LocalLedger.current)
 
 /**
  * The site's termômetro (web/Thermo.tsx): the month as a calendar, one neutral tile per day with
- * the band of its balance as a stroke under the number. Days ahead are outlined because they are
- * a forecast; today is ringed. Tap a day to read what moved it. In the month of the next payday
- * its legend also says how much the flow lets you set aside that day.
+ * the band of its balance as a stroke under the number. One mark per day, as Material's date
+ * picker: the day the head reads is filled in ink (today until another is tapped), today alone is
+ * ringed, and days ahead have no tile and a dashed stroke at full tone, because they are a
+ * forecast (never faded: every mark keeps 3:1). Tap a day to read what moved it. In the month of
+ * the next payday its legend also says how much the flow lets you set aside that day.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -81,6 +84,7 @@ fun Thermo(m: MonthItem, today: String, saving: Saving?) {
     val monthKey = m.key
     val todayDay = if (today.take(7) == monthKey) today.drop(8).toIntOrNull() else null
     var picked by remember(monthKey) { mutableStateOf<Int?>(null) }
+    val haptics = LocalHapticFeedback.current
     val shown = m.days.find { it.day == (picked ?: todayDay) }
     val mon = monthName(m.month).take(3)
     val save = saving?.takeIf { it.date.take(7) == monthKey }
@@ -93,7 +97,9 @@ fun Thermo(m: MonthItem, today: String, saving: Saving?) {
         PanelHead("Saldo dia a dia") {
             if (shown != null) {
                 Row {
-                    Text("${shown.day} $mon · ", color = l.faint, style = MaterialTheme.typography.labelMedium)
+                    // Filled, today loses its ring: the head says "Hoje" instead.
+                    val whenText = if (shown.day == todayDay) "Hoje" else "${shown.day} $mon"
+                    Text("$whenText · ", color = l.faint, style = MaterialTheme.typography.labelMedium)
                     Text(
                         money(shown.balance),
                         color = bandColor(shown.band),
@@ -127,8 +133,13 @@ fun Thermo(m: MonthItem, today: String, saving: Saving?) {
                                     description = "${d.day} $mon: ${money(d.balance)}, " +
                                         BANDS.first { it.first == d.band }.second.lowercase() +
                                         (if (d.future) ", previsão" else "") +
-                                        (if (d.day == payday) ", dia de guardar" else ""),
-                                ) { picked = d.day }
+                                        (if (d.day == payday) ", dia de guardar" else "") +
+                                        (if (d.day == todayDay) ", hoje" else ""),
+                                ) {
+                                    // A tick whenever the tap changes what is open, today included.
+                                    if (picked != d.day) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                                    picked = d.day
+                                }
                             }
                         }
                     }
@@ -143,6 +154,13 @@ fun Thermo(m: MonthItem, today: String, saving: Saving?) {
                     Box(Modifier.width(12.dp).height(3.dp).background(bandColor(band), RoundedCornerShape(2.dp)))
                     Spacer(Modifier.width(6.dp))
                     Text(label, color = l.faint, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            if (m.days.any { it.future }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Dashes(l.muted)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Previsão", color = l.faint, style = MaterialTheme.typography.labelSmall)
                 }
             }
             if (save != null) {
@@ -169,27 +187,36 @@ private fun DayTile(
     onClick: () -> Unit,
 ) {
     val l = LocalLedger.current
-    val haptics = LocalHapticFeedback.current
     val shape = RoundedCornerShape(10.dp)
+    // On the filled tile, the number, the stroke and the dot take the panel's colour.
+    val ink = when {
+        picked -> l.surface
+        future -> l.muted
+        else -> l.text
+    }
     Box(
         Modifier
             .fillMaxWidth()
             // Square: as tall as the column allows, closer to a finger's size than a wide strip.
             .aspectRatio(1f)
-            .then(if (picked) Modifier.border(2.dp, l.muted, shape) else Modifier)
-            .padding(if (picked) 3.dp else 0.dp)
-            .background(if (future) Color.Transparent else lerp(l.surface, l.text, 0.05f), shape)
-            .then(
+            .background(
                 when {
-                    today -> Modifier.border(2.dp, l.text, shape)
+                    picked -> l.text
                     // Days still ahead are plain numbers: no box, so the month reads as one calm grid.
-                    else -> Modifier
+                    future -> Color.Transparent
+                    else -> lerp(l.surface, l.text, 0.05f)
                 },
+                shape,
             )
-            .clickable(role = Role.Button) {
-                if (!picked) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
-                onClick()
-            }
+            .then(if (today && !picked) Modifier.border(2.dp, l.text, shape) else Modifier)
+            .clip(shape)
+            // The ripple in the tile's own ink, so it shows on the filled day too.
+            .clickable(
+                interactionSource = null,
+                indication = ripple(color = if (picked) l.surface else l.text),
+                role = Role.Button,
+                onClick = onClick,
+            )
             .semantics(mergeDescendants = true) {
                 contentDescription = description
                 selected = picked
@@ -198,27 +225,33 @@ private fun DayTile(
     ) {
         Text(
             "$day",
-            color = if (future) l.muted else l.text,
-            style = MaterialTheme.typography.labelMedium,
+            color = ink,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = if (picked || today) FontWeight.SemiBold else FontWeight.Medium,
+            ),
             modifier = Modifier.padding(bottom = 4.dp),
         )
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 5.dp)
-                .width(14.dp)
-                .height(3.dp)
-                .background(bandColor(band).copy(alpha = if (future) 0.4f else 1f), RoundedCornerShape(2.dp)),
-        )
+        val tone = if (picked) l.surface else bandColor(band)
+        val stroke = Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp)
+        if (future) Dashes(tone, stroke)
+        else Box(stroke.width(14.dp).height(3.dp).background(tone, RoundedCornerShape(2.dp)))
         if (payday) {
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = 5.dp, end = 6.dp)
                     .size(4.dp)
-                    .background(if (future) l.muted else l.text, CircleShape),
+                    .background(ink, CircleShape),
             )
         }
+    }
+}
+
+/** A forecast's band: two 5-wide dashes with a 4 gap, in the same 14×3 as a day's stroke (the site's gradient). */
+@Composable
+private fun Dashes(color: Color, modifier: Modifier = Modifier) {
+    Row(modifier.width(14.dp).height(3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        repeat(2) { Box(Modifier.width(5.dp).height(3.dp).background(color)) }
     }
 }
 

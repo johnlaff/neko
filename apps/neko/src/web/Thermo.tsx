@@ -67,9 +67,11 @@ const WEEK = [
 ] as const;
 
 /**
- * The method's termômetro as a month calendar: each day painted in the band of its balance, the
- * days ahead lighter because they are a forecast. Tap a day to read it. In the month of the next
- * payday it also says how much the flow lets you set aside that day, as the method advises.
+ * The method's termômetro as a month calendar: each day marked with the band of its balance, the
+ * days ahead dashed because they are a forecast. The day the head reads is filled (today until
+ * another is tapped), today alone is ringed: one mark per day. Tap a day to read it. In the month
+ * of the next payday it also says how much the flow lets you set aside that day, as the method
+ * advises.
  */
 export const Thermo = ({
   days,
@@ -131,7 +133,7 @@ export const Thermo = ({
         <h2>Saldo dia a dia</h2>
         {shown ? (
           <span className="meta" aria-live="polite">
-            {shown.day} {mon} ·{" "}
+            {shown.day === todayDay ? "Hoje" : `${shown.day} ${mon}`} ·{" "}
             <strong className={`band-text ${shown.band}`}>{money(shown.balance)}</strong>
           </span>
         ) : (
@@ -160,6 +162,7 @@ export const Thermo = ({
               } as CSSProperties
             }
             aria-pressed={shown?.day === d.day}
+            aria-current={d.day === todayDay ? "date" : undefined}
             aria-label={`${d.day} ${mon}: ${money(d.balance)}, ${BAND_LABEL[d.band].toLowerCase()}${d.future ? ", previsão" : ""}${d.day === payday ? ", dia de guardar" : ""}`}
             data-day={d.day}
             tabIndex={d.day === focusDay ? 0 : -1}
@@ -181,6 +184,12 @@ export const Thermo = ({
               {BAND_LABEL[b]}
             </li>
           ))}
+        {days.some((d) => d.future) && (
+          <li>
+            <i className="swatch ahead" />
+            Previsão
+          </li>
+        )}
         {save && (
           <li>
             <i className="swatch dot" />
