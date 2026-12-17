@@ -141,8 +141,8 @@ export const CardBill = ({
       <dl className="ledger">
         <dt>Fecha</dt>
         <dd>
+          {c.closingEstimated && "≈ "}
           {shortDate(c.closing)}
-          {c.closingEstimated && " (estimado)"}
         </dd>
         {c.bank && (
           <>
@@ -257,7 +257,7 @@ export const CardBill = ({
               </Link>
             </div>
           )}
-          <p className="hint">Toque numa compra para dizer de quem é, ou para dividir.</p>
+          <p className="hint">Escolha uma compra para dizer de quem é, ou para dividir.</p>
           {groups.map((g) => (
             <div key={g.key} className="day-group">
               {/* Under the Parcelas filter, its chip and total already name the group. */}

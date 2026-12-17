@@ -194,7 +194,7 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   // Nothing on it adds up to the rise: its newest purchases wait behind a tap.
   await next.click();
   await expect(queue).toContainText(
-    "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de 12 nov é R$ 2.000,00. Se não for, toque em Outro valor.",
+    "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de 12 nov é R$ 2.000,00. Se não for, use Outro valor.",
   );
   await expect(queue.getByRole("button", { name: "Lançar R$ 2.000,00" })).toBeVisible();
   await expect(queue.getByRole("button", { name: "Outro valor" })).toBeVisible();
@@ -769,7 +769,7 @@ test("with the month's ceiling, Hoje shows what still fits for cards and Pix", a
   await expect(page.getByText("Dentro do teto")).toBeVisible();
   await expect(page.getByText("Cartões R$ 450,00")).toBeVisible();
   await expect(page.getByText("Pix R$ 150,00")).toBeVisible();
-  await page.getByText("Como calculei").click();
+  await page.getByText("Como é calculado").click();
   await expect(page.getByText(/2\.500,00 de teto no mês menos R\$\s450,00/)).toBeVisible();
   await page.screenshot({ path: "test-results/teto-cartoes.png", fullPage: true });
   expect(errors).toEqual([]);
@@ -785,7 +785,8 @@ test("Simular opens apart from Hoje, moves only copies of the balances and forge
   // No ceiling in Ajustes: the sheet as it is, or the last months' average.
   await expect(page.getByRole("radio", { name: "Só a planilha" })).toBeChecked();
   await expect(page.getByRole("radio", { name: "Teto" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Ajustes" }).first()).toBeVisible();
+  // The Diário previsto is on, so Ajustes has no ceiling to set: no pointer to a hidden field.
+  await expect(page.getByText(/Defina um teto/)).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: /^Só com a planilha, o menor saldo é/ }),
   ).toBeVisible();
@@ -830,8 +831,16 @@ test("Simular opens apart from Hoje, moves only copies of the balances and forge
   await page.getByText("Mês a mês").click();
   await expect(page.getByRole("columnheader", { name: "Planilha" })).toBeVisible();
   await page.screenshot({ path: "test-results/simular.png", fullPage: true });
-  // Leaving forgets it: back on Hoje, and a new visit starts clean.
+  // Voltar with what-ifs typed asks first: staying keeps them, Sair forgets them.
   await page.getByRole("button", { name: "Voltar" }).click();
+  const leave = page.getByRole("dialog", { name: "Sair e apagar as mudanças?" });
+  await expect(leave).toContainText("Ao sair, as 2 mudanças somem.");
+  await leave.getByRole("button", { name: "Continuar aqui" }).click();
+  await expect(leave).toBeHidden();
+  await expect(page.getByRole("textbox", { name: /Saída/ })).toBeVisible();
+  await page.getByRole("button", { name: "Voltar" }).click();
+  await leave.getByRole("button", { name: "Sair" }).click();
+  // Leaving forgets it: back on Hoje, and a new visit starts clean.
   await expect(page.getByRole("heading", { level: 1, name: "Hoje" })).toBeVisible();
   await page.getByRole("link", { name: "Simular" }).click();
   await expect(
@@ -861,6 +870,24 @@ test("Lançar à mão asks the value, how it was paid and the name, then offers 
   expect(errors).toEqual([]);
 });
 
+test("Simular leaves on a second Esc without asking again, since the bar already warned", async ({
+  page,
+}) => {
+  const errors = await open(page, "/simular");
+  await expect(
+    page.getByRole("heading", { name: /^Só com a planilha, o menor saldo é/ }),
+  ).toBeVisible();
+  await page.keyboard.press("s");
+  await expect(page.getByRole("textbox", { name: /Saída/ })).toBeFocused();
+  await page.keyboard.type("100");
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("Esc de novo sai e apaga as mudanças.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { level: 1, name: "Hoje" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("Simular keeps the what-ifs while Ajustes is read again, and lands on the new answer", async ({
   page,
 }) => {
@@ -874,7 +901,7 @@ test("Simular keeps the what-ifs while Ajustes is read again, and lands on the n
     return route.fulfill({ status: 500, json: { error: "indisponível" } });
   });
   await page.goto("/simular");
-  await expect(page.getByText("Não consegui ler o teto em Ajustes")).toBeVisible();
+  await expect(page.getByText("O teto de Ajustes não foi lido.")).toBeVisible();
   await page.keyboard.press("c");
   await page.keyboard.type("600");
   // Failing again keeps the row, and the keys stay on the button.

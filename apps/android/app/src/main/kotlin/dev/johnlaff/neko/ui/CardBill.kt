@@ -92,7 +92,7 @@ internal fun CardHead(c: InvoiceRow, month: String, today: String, onPickMonth: 
             Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            LedgerLine("Fecha", shortDate(c.closing) + if (c.closingEstimated) " (estimado)" else "")
+            LedgerLine("Fecha", (if (c.closingEstimated) "≈ " else "") + shortDate(c.closing))
             c.bank?.let { b ->
                 LedgerLine(if (b.closed) "No banco, fechada" else "No banco até agora", money(b.amount), color = if (b.disagrees) l.warn else l.text)
             }
@@ -189,7 +189,7 @@ internal fun CardLines(
         c.bank?.takeIf { filter == "parcels" && it.parcels > 0 && onParcels != null }?.let { b ->
             ParcelsSum(b.parcels, b.parcelsUntil) { onParcels?.invoke() }
         }
-        Text("Toque numa compra para dizer de quem é, ou para dividir.", color = l.muted, style = MaterialTheme.typography.bodySmall)
+        Text("Escolha uma compra para dizer de quem é, ou para dividir.", color = l.muted, style = MaterialTheme.typography.bodySmall)
         groups.forEach { (day, items) ->
             key(day) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

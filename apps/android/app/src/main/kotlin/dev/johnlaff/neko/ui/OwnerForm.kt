@@ -217,6 +217,6 @@ internal fun OwnerForm(
             }
         }
         Small(if (saving) "Salvando…" else "Salvar", filled = true, enabled = valid && !saving, modifier = Modifier.fillMaxWidth(), spinning = saving, onClick = submit)
-        if (failed) Failed("Não salvou. Toque em Salvar de novo.")
+        if (failed) Failed("Não salvou. Tente Salvar de novo.")
     }
 }

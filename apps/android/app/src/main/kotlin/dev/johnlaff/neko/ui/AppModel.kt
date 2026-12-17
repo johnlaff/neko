@@ -179,7 +179,7 @@ class AppModel(
         side { neko.api.seeNote(id) }
     }
 
-    /** The evening message's hour, for the account (Ajustes › Neste celular). */
+    /** The evening message's hour, for the account (Ajustes › Neste aparelho). */
     fun saveEveningHour(hour: Int) = side { neko.api.saveEveningHour(hour) }
 
     /**

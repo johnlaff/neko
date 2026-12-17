@@ -106,7 +106,7 @@ internal fun ParcelsPanel(side: ParcelSide, month: String, onOpen: () -> Unit) {
                 Text("Última em ${monthYear(side.last)}", color = l.faint, style = MaterialTheme.typography.labelMedium)
             }
         }
-        TextAction("Ver todas ›", onOpen, color = l.accent)
+        TextAction("Ver todas ›", onOpen, color = l.text)
     }
 }
 
@@ -186,12 +186,12 @@ internal fun ParcelsHero(side: ParcelSide, view: Parcels, hasPage: Boolean, onHo
                 style = MaterialTheme.typography.bodySmall,
             )
             // Para lançar has the change: nothing is written without a tap.
-            TextAction("Corrigir em Para lançar ›", onHoje, color = l.accent)
+            TextAction("Corrigir em Para lançar ›", onHoje, color = l.text)
         }
         if (view.leftOut.isNotEmpty()) {
             Text("Sem detalhe do banco, ficam de fora: ${view.leftOut.joinToString(", ")}.", color = l.faint, style = MaterialTheme.typography.bodySmall)
         }
-        if (!own && hasPage) TextAction("Ver o mês de ${side.person} ›", { onPerson(side.person) }, color = l.accent)
+        if (!own && hasPage) TextAction("Ver o mês de ${side.person} ›", { onPerson(side.person) }, color = l.text)
     }
 }
 
@@ -422,7 +422,7 @@ internal fun ParcelDetail(
             )
         }
     }
-    if (p.installment > 0) TextAction("Ver na fatura de ${monthWord(month)} ›", onCard, color = l.accent)
+    if (p.installment > 0) TextAction("Ver na fatura de ${monthWord(month)} ›", onCard, color = l.text)
 }
 
 /** A card's Parcelas filter: what they add up to on this bill, when the last ends, and all of them. */
@@ -438,6 +438,6 @@ internal fun ParcelsSum(total: Long, until: String?, onAll: () -> Unit) {
             Text(money(total), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
         }
         until?.let { Text("A última acaba em ${monthYear(it)}", color = l.faint, style = MaterialTheme.typography.bodySmall) }
-        TextAction("Ver todas as parcelas ›", onAll, color = l.accent)
+        TextAction("Ver todas as parcelas ›", onAll, color = l.text)
     }
 }

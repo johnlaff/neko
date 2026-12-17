@@ -305,7 +305,7 @@ fun MiaScreen(
         chat.pending != null -> miaWaiting(seconds)
         // Reached while asking: said where the wait was, so TalkBack reads it.
         chat.limited -> "A Mia descansa até o mês que vem. Os números seguem nas telas."
-        chat.failed != null -> "Não consegui falar com a Mia agora."
+        chat.failed != null -> "A Mia não respondeu agora."
         else -> null
     }
     // A question that just failed waits in "Tentar de novo", not again among the chips.
@@ -329,7 +329,7 @@ fun MiaScreen(
                 Text("Mia", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics { heading() })
                 // Stays put while an answer is on its way, so the bar does not jump; usable again after.
                 if (talk.isNotEmpty()) {
-                    TextAction("Nova conversa", enabled = chat.pending == null, color = if (chat.pending == null) l.accent else l.faint, onClick = {
+                    TextAction("Nova conversa", enabled = chat.pending == null, color = if (chat.pending == null) l.text else l.faint, onClick = {
                         chat.clear()
                         // The action goes away with the conversation; the focus lands where the next one starts.
                         if (on && !resting) runCatching { input.requestFocus() }
@@ -371,7 +371,7 @@ fun MiaScreen(
                         }
                         val retry = chat.failed
                         if (retry != null && chat.pending == null && !chat.limited) {
-                            TextAction("Tentar de novo", { send(retry) }, color = l.accent)
+                            TextAction("Tentar de novo", { send(retry) }, color = l.text)
                         }
                     }
                 }
@@ -476,7 +476,7 @@ private fun MiaTurnItem(
         // Only the newest answer offers its screens, so older ones stay plain text.
         if (sources.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                sources.forEach { src -> TextAction(src.label, { open(src.tela, src.mes) }, color = l.accent) }
+                sources.forEach { src -> TextAction(src.label, { open(src.tela, src.mes) }, color = l.text) }
             }
         }
     }

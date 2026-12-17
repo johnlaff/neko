@@ -28,7 +28,9 @@ import {
   morePurchases,
   paybackFollows,
   purchasesText,
+  readDayLabel,
   relativeDay,
+  roundMoney,
   shortDate,
   signed,
   stalledText,
@@ -170,6 +172,12 @@ const contract = () => ({
       ],
     ].map((b) => [b, stalledText(b)]),
     closesIn: [1, 2, 4].map((n) => [n, closesIn(n)]),
+    // An estimated closing day carries "≈".
+    closesInEstimated: [1, 2, 4].map((n) => [n, closesIn(n, true)]),
+    // Whole reais, but under a real the cents stay so the sign is not lost.
+    roundMoney: [0, 30, -30, 49, -49, 150, 12_345, -1_234_567].map((c) => [c, roundMoney(c)]),
+    // The bank-read day is São Paulo's day, not UTC's.
+    readDay: ["2026-10-05T01:00:00Z", "2026-10-05T15:00:00.000Z"].map((d) => [d, readDayLabel(d)]),
     bankText: [
       "PIX FEIRA DO BAIRRO",
       "PIX RECEBIDO ANA",

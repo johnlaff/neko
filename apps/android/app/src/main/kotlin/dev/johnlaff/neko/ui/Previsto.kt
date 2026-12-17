@@ -80,7 +80,7 @@ internal fun PrevistoForm(
     var left by rememberSaveable { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
     val bad = left && typed.isNotBlank() && (amount == null || amount <= 0)
-    // The form grows (Como calculei, a wrong value, a failure): once it has, keep its buttons in sight and clear
+    // The form grows (Como é calculado, a wrong value, a failure): once it has, keep its buttons in sight and clear
     // of the floating dock.
     val buttons = remember { BringIntoViewRequester() }
     var buttonsSize by remember { mutableStateOf(IntSize.Zero) }
@@ -110,7 +110,7 @@ internal fun PrevistoForm(
             p.suggestion?.let { s ->
                 Text("Pelo banco, um dia seu custa ${money(s.perDay)}.")
                 Column {
-                    TextAction("Como calculei", { formula = !formula }, open = formula)
+                    TextAction("Como é calculado", { formula = !formula }, open = formula)
                     Reveal(formula) {
                         Text(
                             "Desde ${shortDate(s.from)}: ${money(s.cards)} em compras nos seus cartões e ${money(s.pix)} em Pix e " +

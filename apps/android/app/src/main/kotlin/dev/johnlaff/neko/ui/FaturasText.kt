@@ -51,7 +51,7 @@ private fun billState(c: InvoiceRow, today: String): String {
     if (c.state == "closed" || c.bank?.closed == true) return "Fechada · $due"
     if (c.state == "future") return capitalize(due)
     val open = if (c.bank?.onlyParcels == true) "Só parcelas por enquanto"
-    else Format.closesIn(c.closesInDays) + if (c.closingEstimated) " (estimado)" else ""
+    else Format.closesIn(c.closesInDays, c.closingEstimated)
     return "$open · $due"
 }
 

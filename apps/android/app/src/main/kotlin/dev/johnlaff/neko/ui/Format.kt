@@ -1,5 +1,8 @@
 package dev.johnlaff.neko.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.johnlaff.neko.data.SaldoWaiting
 import dev.johnlaff.neko.data.StalledBank
 import java.time.LocalDate
@@ -17,7 +20,18 @@ object Format {
     )
     private val WEEKDAYS = listOf("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
 
+    /** Shown in place of every amount while values are hidden, as on the site. */
+    const val HIDDEN_MONEY = "R$\u00A0••••"
+
+    /**
+     * The "Esconder valores" switch of this phone (security/Privacy), read while drawing: every
+     * amount on screen and on the widget follows it at once. Every amount reads the same while
+     * hidden, so nothing leaks through its length.
+     */
+    var hidden by mutableStateOf(false)
+
     fun money(cents: Long): String {
+        if (hidden) return HIDDEN_MONEY
         val a = abs(cents)
         val reais = (a / 100).toString().reversed().chunked(3).joinToString(".").reversed()
         val sign = if (cents < 0) "−" else ""
@@ -26,7 +40,10 @@ object Format {
 
     /** Whole reais, for what has not happened (Simular): `R$ 12.400`, rounded as the site does. */
     fun roundMoney(cents: Long): String {
+        if (hidden) return HIDDEN_MONEY
         val r = Math.round(cents / 100.0)
+        // Under a real either way, whole reais would read R$ 0 and lose the sign: the cents stay.
+        if (r == 0L && cents != 0L) return money(cents)
         val reais = abs(r).toString().reversed().chunked(3).joinToString(".").reversed()
         return "${if (r < 0) "−" else ""}R$\u00A0$reais"
     }
@@ -100,7 +117,7 @@ object Format {
 
     /** When the bank's purchases explain none of a bill's change: the figure to check, and what if it is not (web/format.ts unmatchedText). */
     fun unmatchedText(due: String, bill: Long, other: Boolean): String =
-        "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de ${shortDate(due)} é ${money(bill)}. Se não for, toque em ${if (other) "Outro valor" else "Ignorar"}."
+        "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de ${shortDate(due)} é ${money(bill)}. Se não for, use ${if (other) "Outro valor" else "Ignorar"}."
 
     /** Outro valor's field: what the bank said (web/format.ts bankSaid). */
     fun bankSaid(bill: Long): String = "O banco informou ${money(bill)}"
@@ -157,10 +174,14 @@ object Format {
      * The usual card's closing, from the API's `closesInDays`, which counts today: 1 is today,
      * 2 tomorrow.
      */
-    fun closesIn(closesInDays: Int): String = when {
-        closesInDays <= 1 -> "Fecha hoje"
-        closesInDays == 2 -> "Fecha amanhã"
-        else -> "Fecha em ${days(closesInDays - 1)}"
+    /** An estimated closing day carries "≈", as every estimated day in the app does. */
+    fun closesIn(closesInDays: Int, estimated: Boolean = false): String {
+        val about = if (estimated) "≈ " else ""
+        return when {
+            closesInDays <= 1 -> "Fecha ${about}hoje"
+            closesInDays == 2 -> "Fecha ${about}amanhã"
+            else -> "Fecha em $about${days(closesInDays - 1)}"
+        }
     }
 
     /** `Hoje`, `Amanhã` or `Quinta, 9 out`, relative to the sheet's today. */

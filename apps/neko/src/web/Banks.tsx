@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type BanksResponse, reasonOf, type UserSettings } from "./api.ts";
-import { shortDate } from "./format.ts";
+import { readDayLabel } from "./format.ts";
 
 const MAX_BANKS = 5;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -13,7 +13,7 @@ const status = (i: Item) =>
   i.error
     ? "Não leu da última vez"
     : i.syncedAt
-      ? `Lido ${shortDate(i.syncedAt.slice(0, 10))}`
+      ? `Lido ${readDayLabel(i.syncedAt)}`
       : "Ainda não lido";
 
 /** The sheet's name for a bank card, or for one physical card on it; "" when not tied. */

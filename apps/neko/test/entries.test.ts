@@ -186,7 +186,7 @@ describe("Outro valor on a card bill", () => {
     expect(adjustQuiet(bill, { due, amount: 150000 }, "e1")).toBeNull();
     // The sheet already holds the value typed: nothing to write, Ignorar says the bank is wrong.
     expect(() => adjustedLaunch([item], item.key, bill, { due, amount: 100000 }, "e")).toThrow(
-      "toque em Ignorar",
+      "use Ignorar",
     );
   });
 });

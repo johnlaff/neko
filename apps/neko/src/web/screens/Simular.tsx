@@ -8,7 +8,7 @@ import {
   type Pace,
 } from "@neko/engine";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
+import { Link, useBlocker, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type ScenarioView, scenarioView } from "../../shared/screens.ts";
@@ -16,6 +16,7 @@ import { api, type ProjectionResponse } from "../api.ts";
 import { capitalize, dayLabel, monthName, readAtLabel, roundMoney, toCents } from "../format.ts";
 import { IconChevron, IconChevronLeft, IconClose, IconPlus } from "../icons.tsx";
 import { simFigure } from "../Pace.tsx";
+import { Sheet } from "../Sheet.tsx";
 import { SimChart } from "../SimChart.tsx";
 import { mixNumber, reducedMotion, useGlide, useMorph } from "../useMorph.ts";
 import { WithProjection } from "../useProjection.tsx";
@@ -368,6 +369,16 @@ const Sandbox = ({
   const p = data.projection;
   const [chosen, setChosen] = useState<Pace | null>(null);
   const [rows, setRows] = useState<readonly Row[]>([]);
+  // Leaving with lines typed asks first, as on the phone: a stray tap on Voltar or a tab never
+  // wipes them. The second Esc already answered "Esc de novo sai e apaga as mudanças", so it leaves.
+  const typed = useRef(0);
+  typed.current = rows.length;
+  const warned = useRef(false);
+  warned.current = escaped;
+  const leaving = useBlocker({
+    shouldBlockFn: () => typed.current > 0 && !warned.current,
+    withResolver: true,
+  });
   const next = useRef(0);
   const focusKey = useRef<number | null>(null);
   const changesTitle = useRef<HTMLHeadingElement>(null);
@@ -423,15 +434,15 @@ const Sandbox = ({
   // A lowest day in the sheet's last month may not be the bottom: past it nothing is known.
   const atEdge = !!(r && lowest && lowest.date.slice(0, 7) === r.end.slice(0, 7));
   const edge = atEdge ? ", no último mês da planilha" : "";
-  // Months whose bills take the whole pace leave the day to day out: the answer says it is the best.
+  // Months whose bills take the whole pace leave the day to day out: the answer says so.
   const best = !!r && r.full.length > 0;
   // In the red the answer is when, and how deep; otherwise the lowest balance and its day.
   const verdict = !r
     ? ""
     : red && lowest
-      ? `${lead}, ${best ? "mesmo no melhor caso " : ""}fica negativo em ${dayOf(red.date, p.today)} e chega a ${roundMoney(lowest.balance)}${best ? "" : edge}.`
+      ? `${lead}, ${best ? "mesmo sem o dia a dia de alguns meses, " : ""}fica negativo em ${dayOf(red.date, p.today)} e chega a ${roundMoney(lowest.balance)}${best ? "" : edge}.`
       : lowest
-        ? `${lead}, ${best ? "no melhor caso " : ""}o menor saldo é ${roundMoney(lowest.balance)}, em ${dayOf(lowest.date, p.today)}${edge}.`
+        ? `${lead}, ${best ? "sem o dia a dia de alguns meses, " : ""}o menor saldo é ${roundMoney(lowest.balance)}, em ${dayOf(lowest.date, p.today)}${edge}.`
         : "";
   const single = used.length === 1 ? used[0] : undefined;
   // One quiet line under the answer: what the changes did to it. Parcels the pace holds leave the
@@ -512,7 +523,7 @@ const Sandbox = ({
                   {red
                     ? `Negativo em ${dayOf(red.date, p.today)}`
                     : lowest &&
-                      `Menor saldo ${roundMoney(lowest.balance)}${best ? " no melhor caso" : ""}`}
+                      `Menor saldo ${roundMoney(lowest.balance)}${best ? ", sem parte do dia a dia" : ""}`}
                 </span>
                 {effect && !none(effect.lowest) && (
                   <span className="faint">
@@ -678,6 +689,24 @@ const Sandbox = ({
           )
         )}
       </section>
+      <Sheet
+        open={leaving.status === "blocked"}
+        title="Sair e apagar as mudanças?"
+        onClose={() => leaving.reset?.()}
+      >
+        <p className="muted">
+          Nada foi salvo. Ao sair,{" "}
+          {rows.length === 1 ? "a mudança some" : `as ${rows.length} mudanças somem`}.
+        </p>
+        <div className="actions">
+          <button type="button" onClick={() => leaving.reset?.()}>
+            Continuar aqui
+          </button>
+          <button type="button" className="ghost danger" onClick={() => leaving.proceed?.()}>
+            Sair
+          </button>
+        </div>
+      </Sheet>
     </>
   );
 };
@@ -753,7 +782,7 @@ const PacePicker = ({
   // Where the bills alone already take the pace, the answer counts nothing else that month.
   const bare =
     monthly !== null && full.length > 0
-      ? `Melhor caso: ${monthsSpan(full, today)}, só as faturas já usam ${PACE_ALL[pace]}, sem sobrar nada para o dia a dia.`
+      ? `${capitalize(monthsSpan(full, today))}, só as faturas já usam ${PACE_ALL[pace]}. O dia a dia desses meses fica fora da conta, então o real tende a ser pior.`
       : "";
   // One short idea a line, so the formula reads at a glance even open.
   const current = `${capitalize(monthName(now))} segue só a planilha.`;
@@ -807,7 +836,7 @@ const PacePicker = ({
       <Reveal id={`${id}-bare`} className="hint sim-bare" text={bare} />
       {settingsFailed ? (
         <p className="hint">
-          Não consegui ler o teto em Ajustes.{" "}
+          O teto de Ajustes não foi lido.{" "}
           <button
             type="button"
             className="text-link"
@@ -821,7 +850,9 @@ const PacePicker = ({
           </button>
         </p>
       ) : (
-        teto === null && (
+        // With the Diário previsto on, Ajustes has no Teto do mês to fill: the pointer would lead nowhere.
+        teto === null &&
+        r.canSpend?.mode !== "month" && (
           <p className="hint">
             Defina um teto em <Link to="/ajustes">Ajustes</Link> para simular com ele.
           </p>
@@ -830,7 +861,7 @@ const PacePicker = ({
       <details className="formula sim-how">
         <summary>
           <IconChevron />
-          Como calculei
+          Como é calculado
         </summary>
         {how.map((h) => (
           <p key={h}>{h}</p>

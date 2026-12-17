@@ -1111,7 +1111,7 @@ private fun Refresh(syncedAt: String?, launcher: Launcher?) {
                 reading -> "Atualizando os bancos…"
                 signedIn == true -> "Pronto, o Neko entrou no Meu Pluggy. Os bancos já estão sendo lidos."
                 signedIn == false -> "O Meu Pluggy não confirmou a entrada. Tente Entrar de novo."
-                openFailed -> "Não consegui abrir o Meu Pluggy. Tente mais tarde."
+                openFailed -> "O Meu Pluggy não abriu. Tente mais tarde."
                 needsSignIn -> "Para atualizar os bancos na hora, entre no Meu Pluggy."
                 answer == Banks.Failed -> "Algum banco não respondeu. Tente mais tarde."
                 syncedAt != null -> "Bancos atualizados ${readAtText(syncedAt).replace(' ', '\u00a0')}"

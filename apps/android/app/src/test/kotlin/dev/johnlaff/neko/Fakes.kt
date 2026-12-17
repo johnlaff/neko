@@ -42,7 +42,7 @@ object Fakes {
         taps = listOf(
             UsageCount("lancar", "Lançar", 9),
             UsageCount("simular", "Simular", 0),
-            UsageCount("calculo", "Como calculei", 1),
+            UsageCount("calculo", "Como é calculado", 1),
             UsageCount("ler", "Ler a planilha de novo", 4),
         ),
         notices = listOf(

@@ -70,7 +70,7 @@ export const WithProjection = ({
     const structure = q.error instanceof ApiError && q.error.code === "sheet-structure";
     return (
       <ErrorBlock
-        title={structure ? "A planilha mudou de formato" : "Não consegui ler a planilha"}
+        title={structure ? "A planilha mudou de formato" : "A planilha não foi lida"}
         text={
           structure
             ? `${q.error.message} Fora do formato esperado, nada foi calculado.`

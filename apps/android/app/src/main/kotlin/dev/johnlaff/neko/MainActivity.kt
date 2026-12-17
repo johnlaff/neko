@@ -91,6 +91,7 @@ class MainActivity : ComponentActivity() {
         else queuePending = savedInstanceState.getBoolean(QUEUE_PENDING)
         lockOn = AppLock.enabled(this)
         AppLock.guardWindow(this, lockOn)
+        dev.johnlaff.neko.security.Privacy.load(this)
         setContent {
             NekoTheme {
                 val session by model.session.collectAsStateWithLifecycle()

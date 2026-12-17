@@ -247,15 +247,15 @@ internal fun headOf(v: ScenarioView, single: String?): String {
  */
 internal fun verdictOf(v: ScenarioView): String {
     val lead = PACE_LEAD[v.pace] ?: ""
-    // Months whose bills take the whole pace leave the day to day out: the answer is the best case.
+    // Months whose bills take the whole pace leave the day to day out: the answer says so.
     val best = v.full.isNotEmpty()
     val lo = v.lowest ?: return v.firstNegative?.let { "$lead, fica negativo em ${dayOf(it.date, v.today)}." } ?: ""
     val edge = if (lo.date.take(7) == v.end.take(7)) ", no último mês da planilha" else ""
     v.firstNegative?.let {
-        return "$lead, ${if (best) "mesmo no melhor caso " else ""}fica negativo em ${dayOf(it.date, v.today)} " +
+        return "$lead, ${if (best) "mesmo sem o dia a dia de alguns meses, " else ""}fica negativo em ${dayOf(it.date, v.today)} " +
             "e chega a ${roundMoney(lo.balance)}${if (best) "" else edge}."
     }
-    return "$lead, ${if (best) "no melhor caso " else ""}o menor saldo é ${roundMoney(lo.balance)}, em ${dayOf(lo.date, v.today)}$edge."
+    return "$lead, ${if (best) "sem o dia a dia de alguns meses, " else ""}o menor saldo é ${roundMoney(lo.balance)}, em ${dayOf(lo.date, v.today)}$edge."
 }
 
 /**
@@ -275,7 +275,7 @@ private fun monthsSpan(months: List<String>, today: String): String {
 /** Where the bills alone already take the pace, the answer counts nothing else that month. */
 internal fun bareOf(v: ScenarioView): String =
     if (v.monthly == null || v.full.isEmpty()) ""
-    else "Melhor caso: ${monthsSpan(v.full, v.today)}, só as faturas já usam ${PACE_ALL[v.pace] ?: ""}, sem sobrar nada para o dia a dia."
+    else "${capitalize(monthsSpan(v.full, v.today))}, só as faturas já usam ${PACE_ALL[v.pace] ?: ""}. O dia a dia desses meses fica fora da conta, então o real tende a ser pior."
 
 /**
  * What a purchase leaves of the plan it lands on, said as Simular says it: "Ainda cabem R$ 900 no
@@ -374,7 +374,7 @@ fun SimularScreen(
                 TextButton(onClick = {
                     leaving = false
                     onBack()
-                }) { Text("Sair", color = l.accent) }
+                }) { Text("Sair", color = l.neg) }
             },
             dismissButton = { TextButton(onClick = { leaving = false }) { Text("Continuar aqui", color = l.text) } },
             containerColor = l.surface,
@@ -435,7 +435,7 @@ fun SimularScreen(
                                 color = l.muted,
                                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                             )
-                            if (failed) TextAction("Tentar de novo", { attempt++ }, color = l.accent)
+                            if (failed) TextAction("Tentar de novo", { attempt++ }, color = l.text)
                         }
                     }
                     return@LazyColumn
@@ -496,7 +496,7 @@ fun SimularScreen(
                                     focusKey = row.key
                                     removed = null
                                     rows = rows.take(at) + row + rows.drop(at)
-                                }, color = l.accent)
+                                }, color = l.text)
                             }
                         }
                         if (refused.isNotEmpty()) {
@@ -556,7 +556,7 @@ private fun Peek(v: ScenarioView, onClick: () -> Unit) {
     ) {
         Text(
             red?.let { "Negativo em ${dayOf(it.date, v.today)}" }
-                ?: v.lowest?.let { "Menor saldo ${roundMoney(it.balance)}${if (v.full.isNotEmpty()) " no melhor caso" else ""}" }
+                ?: v.lowest?.let { "Menor saldo ${roundMoney(it.balance)}${if (v.full.isNotEmpty()) ", sem parte do dia a dia" else ""}" }
                 ?: "",
             color = if (red != null) l.neg else l.text,
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
@@ -793,10 +793,11 @@ private fun PaceBlock(v: ScenarioView, onAjustes: () -> Unit, onPick: (String) -
                 }
             }
         }
-        if (v.spends.teto == null) {
+        // With the Diário previsto on, Ajustes has no Teto do mês to fill: the pointer would lead nowhere.
+        if (v.spends.teto == null && v.canSpend?.mode != "month") {
             TextAction("Defina um teto em Ajustes para simular com ele ›", onAjustes, style = MaterialTheme.typography.bodyMedium)
         }
-        TextAction("Como calculei", { how = !how }, open = how)
+        TextAction("Como é calculado", { how = !how }, open = how)
         if (how) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 howOf(v, v.pace).forEach { Text(it, color = l.muted, style = MaterialTheme.typography.bodyMedium) }
@@ -984,6 +985,8 @@ private fun AddButton(text: String, enabled: Boolean, modifier: Modifier, onClic
 /** "20 mil", "−5 mil", "0": an axis reads in thousands of reais, never in cents. */
 private fun axisMoney(cents: Long): String {
     if (cents == 0L) return "0"
+    // While values are hidden the axis keeps only its zero, as on the site.
+    if (Format.hidden) return ""
     val k = (abs(cents) / 100_000.0).roundToInt()
     val thousands = k.toString().reversed().chunked(3).joinToString(".").reversed()
     return "${if (cents < 0) "−" else ""}$thousands mil"

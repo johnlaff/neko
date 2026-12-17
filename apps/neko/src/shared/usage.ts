@@ -14,7 +14,7 @@ export const USAGE_SCREENS = {
 export const USAGE_TAPS = {
   lancar: "Lançar",
   simular: "Simular",
-  calculo: "Como calculei",
+  calculo: "Como é calculado",
   ler: "Ler a planilha de novo",
   nota: "Linha da Mia",
 } as const;

@@ -83,8 +83,8 @@ internal fun BackRow(label: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = null, tint = l.accent, modifier = Modifier.size(18.dp))
-        Text(label, color = l.accent, style = MaterialTheme.typography.labelLarge)
+        Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = null, tint = l.text, modifier = Modifier.size(18.dp))
+        Text(label, color = l.text, style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -156,6 +156,6 @@ internal fun FailedRetry(text: String, onRetry: () -> Unit) {
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Failed(text)
-        TextAction("Tentar de novo", onRetry, color = l.accent)
+        TextAction("Tentar de novo", onRetry, color = l.text)
     }
 }

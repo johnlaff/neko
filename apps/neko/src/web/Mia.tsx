@@ -444,7 +444,7 @@ const Mia1Screen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined }) => {
                   : limited
                     ? "A Mia descansa até o mês que vem. Os números seguem nas telas."
                     : failed
-                      ? "Não consegui falar com a Mia agora."
+                      ? "A Mia não respondeu agora."
                       : ""}
               </p>
               {failed && !pending && !limited && (

@@ -971,7 +971,7 @@ private fun Mia2TurnItem(
         if (t.end == "parou") {
             Column(Modifier.rise(on = fresh), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Note(if (mia2StoppedValues(t)) "Você parou esta resposta. Os valores não foram conferidos." else "Você parou esta resposta.")
-                onRetry?.let { TextAction("Perguntar de novo", it, color = l.accent) }
+                onRetry?.let { TextAction("Perguntar de novo", it, color = l.text) }
             }
         }
         if (t.end == "descansa") {
@@ -990,16 +990,16 @@ private fun Mia2TurnItem(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                onRetry?.let { TextAction("Tentar de novo", it, color = l.accent) }
+                onRetry?.let { TextAction("Tentar de novo", it, color = l.text) }
             }
         }
         if (t.end == "cheia") {
             Note("Esta conversa ficou longa demais. Comece uma nova para continuar.")
-            onNew?.let { TextAction("Nova conversa", it, color = l.accent) }
+            onNew?.let { TextAction("Nova conversa", it, color = l.text) }
         }
         if (sources.isNotEmpty()) {
             Row(Modifier.rise(on = fresh), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                sources.forEach { src -> TextAction("${src.label} ›", { open(src.tela, src.mes) }, color = l.accent) }
+                sources.forEach { src -> TextAction("${src.label} ›", { open(src.tela, src.mes) }, color = l.text) }
             }
         }
     }

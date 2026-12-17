@@ -50,6 +50,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -205,6 +206,7 @@ fun <T> ScreenFrame(
                     }
                     // Mia beside the title on the tabs she can talk about, as in the site's head.
                     if (miaTopic != null) MiaHead(miaTopic)
+                    HideValues()
                     trailing()
                 }
         }
@@ -281,6 +283,11 @@ private fun Skeleton() {
     }
 }
 
+/** `2026-10-05T01:00:00Z` → `4 out`: the day of a moment in São Paulo, like the site. */
+fun readDayText(iso: String): String = runCatching {
+    shortDate(java.time.Instant.parse(iso).atZone(java.time.ZoneId.of("America/Sao_Paulo")).toLocalDate().toString())
+}.getOrDefault(shortDate(iso.take(10)))
+
 /** `2026-10-05T11:00:00Z` → `5 out, 08:00`, in São Paulo time like the site. */
 fun readAtText(iso: String): String = runCatching {
     val t = java.time.Instant.parse(iso).atZone(java.time.ZoneId.of("America/Sao_Paulo"))
@@ -303,7 +310,7 @@ private fun ErrorPanel(state: ScreenState<*>, onRetry: () -> Unit) {
             color = l.muted,
         )
         TextButton(onClick = onRetry, enabled = !state.loading) {
-            Text(if (state.loading) "Tentando…" else "Tentar de novo", color = l.accent)
+            Text(if (state.loading) "Tentando…" else "Tentar de novo", color = l.text)
         }
     }
 }
@@ -714,5 +721,31 @@ fun Disclosure(open: Boolean, color: Color, modifier: Modifier = Modifier) {
             lineTo(18 * u, 9 * u)
         }
         drawPath(path, color, style = Stroke(width = 1.75f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/**
+ * "Esconder valores" in every screen's head, as in the site's: every amount reads R$ •••• until
+ * it is tapped again, here and on the widget. A setting of this phone (security/Privacy).
+ */
+@Composable
+fun HideValues() {
+    val l = LocalLedger.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val hidden = Format.hidden
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .toggleable(value = hidden, role = Role.Switch) { dev.johnlaff.neko.security.Privacy.toggle(context) }
+            .semantics { contentDescription = "Esconder valores" }
+            .size(48.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.material3.Icon(
+            androidx.compose.ui.res.painterResource(if (hidden) dev.johnlaff.neko.R.drawable.ic_eye_off else dev.johnlaff.neko.R.drawable.ic_eye),
+            contentDescription = null,
+            tint = l.muted,
+            modifier = Modifier.size(22.dp),
+        )
     }
 }

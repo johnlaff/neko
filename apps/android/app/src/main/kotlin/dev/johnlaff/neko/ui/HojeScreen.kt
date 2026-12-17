@@ -273,7 +273,7 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit) {
             }
         // The toggle and what it opens sit together: closed, the panel spends no gap on it.
         Column {
-            TextAction("Como calculei", {
+            TextAction("Como é calculado", {
                 formula = !formula
                 if (formula) onUse("calculo")
             }, open = formula)
@@ -552,7 +552,7 @@ private fun SaveCard(s: Saving, step: SavingStep?, onMonth: () -> Unit) {
             step?.let { Text(Learn.saveStepText(it), color = l.text, style = MaterialTheme.typography.bodyMedium) }
             Text("Depois de guardar, menor saldo até ${shortDate(s.until)}: ${money(s.leftAtLowest)}", color = l.muted, style = MaterialTheme.typography.bodyMedium)
         }
-        TextAction("Ver no mês ›", onMonth, color = l.accent)
+        TextAction("Ver no mês ›", onMonth, color = l.text)
     }
 }
 
@@ -689,7 +689,7 @@ private fun Conference(v: TodayView, review: Review?, justHid: List<String>?, se
                         }
                     }
                 },
-                l.accent,
+                l.text,
             )
         }
         val hid = justHid
@@ -714,7 +714,7 @@ private fun Conference(v: TodayView, review: Review?, justHid: List<String>?, se
                             busy = null
                         }
                     }
-                }, l.accent)
+                }, l.text)
             }
         }
         if (failed) SaveFailed()

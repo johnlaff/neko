@@ -87,6 +87,8 @@ internal fun miaTicks(lo: Double, hi: Double): List<Double> {
 /** "12 mil" when the steps are thousands, "2.500" below that; never cents on an axis. */
 internal fun miaAxis(reais: Double, step: Double): String {
     if (reais == 0.0) return "0"
+    // While values are hidden the axis keeps only its zero, as on the site.
+    if (Format.hidden) return ""
     val sign = if (reais < 0) "−" else ""
     val a = abs(reais)
     if (step >= 1000) return "$sign${NumberFormat.getNumberInstance(PT).apply { maximumFractionDigits = 1 }.format(a / 1000)} mil"

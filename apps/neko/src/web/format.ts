@@ -26,8 +26,13 @@ const brlWhole = new Intl.NumberFormat("pt-BR", {
  * Whole reais, for what has not happened (Simular): a simulation is a direction, not a value to
  * the cent, and it should not read like one.
  */
-export const roundMoney = (cents: number) =>
-  valuesHidden() ? HIDDEN_MONEY : brlWhole.format(Math.round(cents / 100) || 0).replace("-", "−");
+export const roundMoney = (cents: number) => {
+  if (valuesHidden()) return HIDDEN_MONEY;
+  const whole = Math.round(cents / 100) || 0;
+  // Under a real either way, whole reais would read R$ 0 and lose the sign: the cents stay.
+  if (whole === 0 && cents !== 0) return money(cents);
+  return brlWhole.format(whole).replace("-", "−");
+};
 
 const MONTHS = [
   "janeiro",
@@ -127,7 +132,7 @@ export const latestPurchases = (n: number, to: string | null) => {
  * bill), or leave the item.
  */
 export const unmatchedText = (due: string, bill: number, other: boolean) =>
-  `As compras do banco não somam essa diferença. Confira no app do banco se a fatura de ${shortDate(due)} é ${money(bill)}. Se não for, toque em ${other ? "Outro valor" : "Ignorar"}.`;
+  `As compras do banco não somam essa diferença. Confira no app do banco se a fatura de ${shortDate(due)} é ${money(bill)}. Se não for, use ${other ? "Outro valor" : "Ignorar"}.`;
 
 /** Outro valor's field: what the bank said, so the owner compares it with the bank's app. */
 export const bankSaid = (bill: number) => `O banco informou ${money(bill)}`;
@@ -159,12 +164,15 @@ export const detailsLabel = (bank: number, days: readonly string[]) =>
 export { bankText };
 
 /** The usual card's closing, from `closesInDays`, which counts today: 1 is today, 2 tomorrow. */
-export const closesIn = (closesInDays: number) =>
-  closesInDays <= 1
-    ? "Fecha hoje"
+export const closesIn = (closesInDays: number, estimated = false) => {
+  // An estimated closing day carries "≈", as every estimated day in the app does.
+  const about = estimated ? "≈ " : "";
+  return closesInDays <= 1
+    ? `Fecha ${about}hoje`
     : closesInDays === 2
-      ? "Fecha amanhã"
-      : `Fecha em ${days(closesInDays - 1)}`;
+      ? `Fecha ${about}amanhã`
+      : `Fecha em ${about}${days(closesInDays - 1)}`;
+};
 
 export { sheetCellUrl } from "../shared/sheet.ts";
 
@@ -215,6 +223,8 @@ const SP_TIME = new Intl.DateTimeFormat("pt-BR", {
   hour: "2-digit",
   minute: "2-digit",
 });
+/** The day of a moment, in São Paulo: `2026-10-05T01:00:00Z` is still `4 out` there. */
+export const readDayLabel = (iso: string) => shortDate(SP_DAY.format(new Date(iso)));
 /** When the sheet was read, in the same date style as the rest of the app: `4 out, 21:11`. */
 export const readAtLabel = (iso: string) => {
   const d = new Date(iso);
