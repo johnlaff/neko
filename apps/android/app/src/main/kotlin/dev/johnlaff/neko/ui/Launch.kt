@@ -121,6 +121,7 @@ import dev.johnlaff.neko.data.IgnoredItem
 import dev.johnlaff.neko.data.QueueItem
 import dev.johnlaff.neko.data.QueueLine
 import dev.johnlaff.neko.data.SaldoView
+import dev.johnlaff.neko.data.StalledBank
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.ui.Format.fromCents
 import dev.johnlaff.neko.ui.Format.money
@@ -491,30 +492,29 @@ fun EntryForm(
     var count by rememberSaveable { mutableStateOf(1) }
     var name by rememberSaveable { mutableStateOf(field("description")?.content ?: "") }
     val start = field("date")?.content ?: today
-    var date by rememberSaveable { mutableStateOf(typedDate(start)) }
+    var date by rememberSaveable { mutableStateOf(start) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val amount = toCents(typed)?.takeIf { it > 0 }
-    val iso = isoDate(date, start.take(4))
+    val iso = date
     // A sentence that left the way of paying open asks the owner to pick one.
-    val ok = amount != null && iso != null && name.isNotBlank() && (draft != null || how.isNotEmpty())
+    val ok = amount != null && name.isNotBlank() && (draft != null || how.isNotEmpty())
     // What still keeps Lançar off, said beside it; and a day outside this month, said before it goes (as on the site).
     val missing = when {
         amount == null -> if (typed.isBlank()) "Falta o valor" else "Escreva o valor como 42,50"
         name.isBlank() -> "Falta o nome"
         draft == null && how.isEmpty() -> "Escolha o tipo"
-        iso == null -> "Falta o dia"
         else -> null
     }
     val away = when {
-        missing != null || iso == null -> null
+        missing != null -> null
         iso > today -> "Vai para ${shortDate(iso)}, um dia que ainda não chegou"
         iso.take(7) != today.take(7) -> "Vai para ${shortDate(iso)}, fora deste mês"
         else -> null
     }
 
     fun build(): JsonObject? {
-        if (amount == null || iso == null || name.isBlank()) return null
+        if (amount == null || name.isBlank()) return null
         if (draft != null) return JsonObject(draft + mapOf(
             "amount" to JsonPrimitive(amount),
             "date" to JsonPrimitive(iso),
@@ -541,7 +541,7 @@ fun EntryForm(
             typed = e.amount?.let(::fromCents) ?: ""
             how = if (e.kind == "cartao" && e.card != null) "card:${e.card}" else e.kind ?: ""
             count = if (e.kind == "cartao") e.installments ?: 1 else 1
-            date = typedDate(e.date ?: today)
+            date = e.date ?: today
             name = e.description?.take(80) ?: ""
         }
         OutlinedTextField(
@@ -578,16 +578,8 @@ fun EntryForm(
             colors = colors,
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
-            value = date,
-            onValueChange = { date = it },
-            label = { Text("Dia") },
-            singleLine = true,
-            isError = iso == null,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            colors = colors,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        // Picked, not typed: Hoje and Ontem a tap each, any other day in the picker.
+        DayChips(date, today) { date = it }
         error?.let { Failed(it) }
         (missing ?: away)?.let {
             Text(it, color = l.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -1108,7 +1100,7 @@ private fun Saldo(s: SaldoView, v: TodayView, launcher: Launcher?, onLaunched: (
  * Pluggy's login in the app (MeuPluggyLogin), and the session it ends with goes to Neko.
  */
 @Composable
-private fun Refresh(syncedAt: String?, launcher: Launcher?) {
+private fun Refresh(syncedAt: String?, stalled: List<StalledBank>, launcher: Launcher?) {
     val l = LocalLedger.current
     val scope = rememberCoroutineScope()
     var reading by remember { mutableStateOf(false) }
@@ -1133,7 +1125,9 @@ private fun Refresh(syncedAt: String?, launcher: Launcher?) {
                 openFailed -> "O Meu Pluggy não abriu. Tente mais tarde."
                 needsSignIn -> "Para atualizar os bancos na hora, entre no Meu Pluggy."
                 answer == Banks.Failed -> "Algum banco não respondeu ao Meu Pluggy. O que foi lido antes continua aqui; tente mais tarde."
-                syncedAt != null -> "Bancos lidos ${readAtText(syncedAt).replace(' ', '\u00a0')}"
+                // A stalled bank is named here too, so the line never reads as every bank read today.
+                syncedAt != null -> "Bancos lidos ${readAtText(syncedAt).replace(' ', '\u00a0')}" +
+                    if (stalled.isNotEmpty()) " · ${Format.stalledShort(stalled)}" else ""
                 else -> "Bancos ainda não lidos"
             },
             Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, color = l.faint, style = MaterialTheme.typography.bodySmall,
@@ -1154,7 +1148,7 @@ private fun Refresh(syncedAt: String?, launcher: Launcher?) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text("Entrar", color = l.muted, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodySmall)
+            RuledText("Entrar", l.muted, MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium))
             Icon(ExternalIcon, contentDescription = null, tint = l.muted, modifier = Modifier.size(14.dp))
         }
         else Row(
@@ -1173,7 +1167,7 @@ private fun Refresh(syncedAt: String?, launcher: Launcher?) {
         ) {
             if (reading) Turning { Icon(RefreshIcon, contentDescription = null, tint = l.muted, modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = it() }) }
             else Icon(RefreshIcon, contentDescription = null, tint = l.muted, modifier = Modifier.size(14.dp))
-            Text("Atualizar", color = l.muted, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodySmall)
+            RuledText("Atualizar", l.muted, MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium))
         }
     }
 }
@@ -1446,7 +1440,7 @@ fun ParaLancar(
                 Text(Format.stalledText(v.stalled), color = l.muted, style = MaterialTheme.typography.bodyMedium)
             Column {
                 Box(Modifier.bleed(16.dp).height(1.dp).background(l.border))
-                Refresh(v.bankSyncedAt, launcher)
+                Refresh(v.bankSyncedAt, v.stalled, launcher)
                 if (launcher != null) History(if (v.writing) v.launched else emptyList(), v.ignored, launcher) { onToast(it); onLaunched(NOTICE) }
             }
         }

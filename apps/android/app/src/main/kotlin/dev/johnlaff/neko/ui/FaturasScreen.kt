@@ -215,7 +215,7 @@ fun FaturasScreen(
         }
     }
     plan?.let { x ->
-        Sheet(planName(x.description), onClose = { plan = null }) {
+        Sheet(planName(x.description), onClose = { plan = null }, named = true) {
             val pv = v.parcels
             ParcelDetail(
                 p = x,
@@ -242,6 +242,7 @@ fun FaturasScreen(
                 avatarVector = categoryIcon(t.description),
                 purchase = true,
                 meta = t.meta,
+                nameStyle = MaterialTheme.typography.headlineSmall,
             )
             OwnerForm(
                 amount = t.amount,

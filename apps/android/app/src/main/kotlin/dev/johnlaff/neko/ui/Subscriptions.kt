@@ -253,6 +253,7 @@ internal fun SubscriptionDetail(
             avatarVector = categoryIcon(r.description),
             avatarIcon = R.drawable.ic_repeat,
             meta = "${r.card} · cobra no dia ${dayOf(r)}",
+            nameStyle = MaterialTheme.typography.headlineSmall,
         )
         // The chips beside the figure, as on the site; they wrap under it when there is no room.
         FlowRow(

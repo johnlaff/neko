@@ -473,7 +473,7 @@ private fun QuickTile() {
         "Lançar nas configurações rápidas",
         "Um atalho na barra de notificações",
         modifier = Modifier.clickable(onClickLabel = "adicionar") { dev.johnlaff.neko.tile.LancarTile.ask(context) },
-    ) { Text("Adicionar", color = l.text, style = MaterialTheme.typography.labelLarge) }
+    ) { RuledText("Adicionar", l.text, MaterialTheme.typography.labelLarge) }
 }
 
 /** The phone's app lock, also a setting of this device only. */
@@ -547,7 +547,7 @@ private fun Banks(b: BanksView, sheetCards: List<String>, list: BanksList) {
                 TextButton(
                     onClick = { asking = true },
                     modifier = Modifier.semantics { contentDescription = "Desligar ${i.label}" },
-                ) { Text("Desligar", color = l.muted) }
+                ) { RuledText("Desligar", l.muted, MaterialTheme.typography.labelLarge) }
                 if (asking) {
                     androidx.compose.material3.AlertDialog(
                         onDismissRequest = { asking = false },
@@ -718,7 +718,7 @@ private fun Devices(d: DevicesList) {
                     TextButton(
                         onClick = { d.onEnd(device.id) },
                         modifier = Modifier.semantics { contentDescription = "Sair do ${device.device}" },
-                    ) { Text("Sair", color = l.muted) }
+                    ) { RuledText("Sair", l.muted, MaterialTheme.typography.labelLarge) }
                 }
             }
         }
@@ -1063,7 +1063,8 @@ private val PRIVACY_URL = "${dev.johnlaff.neko.BuildConfig.NEKO_URL}/privacidade
 private fun ConfirmAction(action: String, question: String, detail: String, onConfirm: () -> Unit) {
     val l = LocalLedger.current
     var asking by remember { mutableStateOf(false) }
-    TextAction(action, { asking = true }, l.neg)
+    // Ink, as any text action: coral is for money, and the dialog already guards it.
+    TextAction(action, { asking = true }, l.text)
     if (asking) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { asking = false },

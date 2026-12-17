@@ -35,6 +35,7 @@ import {
   roundMoney,
   shortDate,
   signed,
+  stalledShort,
   stalledText,
   toCents,
   undoneText,
@@ -173,6 +174,18 @@ const contract = () => ({
         { label: "Itaú", since: "2026-11-12" },
       ],
     ].map((b) => [b, stalledText(b)]),
+    stalledShort: [
+      [{ label: "Inter", since: "2026-11-12" }],
+      [
+        { label: "Inter", since: "2026-11-12" },
+        { label: "Itaú", since: "2026-11-12" },
+      ],
+      [
+        { label: "Bradesco", since: "2026-11-09" },
+        { label: "Inter", since: "2026-11-12" },
+        { label: "Itaú", since: "2026-11-12" },
+      ],
+    ].map((b) => [b, stalledShort(b)]),
     closesIn: [1, 2, 4].map((n) => [n, closesIn(n)]),
     // An estimated closing day is said in words: "Deve fechar".
     closesInEstimated: [1, 2, 4].map((n) => [n, closesIn(n, true)]),

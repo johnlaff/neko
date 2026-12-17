@@ -1095,6 +1095,22 @@ export const Mia2Screen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined })
   const fill = fillOf(typed);
   const hint = fill && hintFor(fill, lastPurchase(turns), hidden);
   const composing = Boolean(s?.ligada && !resting && !full);
+  // Desfazer after Nova conversa: at the bottom, over the field, where the launch toasts sit; in
+  // the conversation's place only when there is no field.
+  const clearedToast = cleared && (
+    <div className="toast inline" role="status">
+      <span>
+        {turns.length === 0
+          ? "Conversa apagada"
+          : cleared.turns[0]?.rotina
+            ? "Resumo da Mia fechado"
+            : "Conversa anterior apagada"}
+      </span>
+      <button type="button" className="ghost small" onClick={undo}>
+        Desfazer
+      </button>
+    </div>
+  );
   // The question Mia's line on Hoje left starts a new conversation (one open goes to Desfazer).
   // While she rests it waits in the field.
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the screen opens
@@ -1150,20 +1166,7 @@ export const Mia2Screen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined })
             A Mia descansa até {shortDate(s.pausadaAte)}. Os números seguem nas telas.
           </p>
         )}
-        {cleared && (
-          <div className="toast inline" role="status">
-            <span>
-              {turns.length === 0
-                ? "Conversa apagada"
-                : cleared.turns[0]?.rotina
-                  ? "Resumo da Mia fechado"
-                  : "Conversa anterior apagada"}
-            </span>
-            <button type="button" className="ghost small" onClick={undo}>
-              Desfazer
-            </button>
-          </div>
-        )}
+        {!composing && clearedToast}
         {turns.length === 0 && !pending && (
           <div className="mia-empty">
             <h2>{miaTitle(topic)}</h2>
@@ -1297,6 +1300,7 @@ export const Mia2Screen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined })
       </div>
       {composing && (
         <div className="mia-composer">
+          {clearedToast}
           {held && pending && <p className="mia-held">Sua pergunta vai quando ela terminar.</p>}
           {hint && (
             <p className="mia-held" id="mia-fill-hint">

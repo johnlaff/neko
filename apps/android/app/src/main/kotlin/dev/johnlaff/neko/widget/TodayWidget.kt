@@ -193,12 +193,23 @@ class TodayWidget : GlanceAppWidget() {
             }
             if (tall) {
                 Spacer(GlanceModifier.defaultWeight())
-                // With items waiting, this line opens Hoje on Para lançar; the rest opens Hoje.
-                val toQueue = Intent(LocalContext.current, MainActivity::class.java).setAction(PARA_LANCAR)
-                // Taller than its text, so a thumb finds it.
-                val row = GlanceModifier.fillMaxWidth().padding(vertical = 8.dp)
-                    .let { if (t.toLaunch != null) it.clickable(androidx.glance.appwidget.action.actionStartActivity(toQueue)) else it }
-                Row(row, verticalAlignment = Alignment.CenterVertically) {
+                // Items waiting have a line of their own that opens Hoje on Para lançar (taller than
+                // its text, so a thumb finds it); the rest opens Hoje. The week's marks go only with
+                // the streak's words: beside a count they read as a pager or as the items.
+                if (t.toLaunch != null) {
+                    val toQueue = Intent(LocalContext.current, MainActivity::class.java).setAction(PARA_LANCAR)
+                    Row(
+                        GlanceModifier.fillMaxWidth().padding(vertical = 8.dp)
+                            .clickable(androidx.glance.appwidget.action.actionStartActivity(toQueue)),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(t.toLaunch, style = TextStyle(color = pair { it.text }, fontSize = 12.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+                    }
+                }
+                Row(
+                    GlanceModifier.fillMaxWidth().padding(top = if (t.toLaunch != null) 0.dp else 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     // TalkBack reads the week so far as one sentence, not seven circles.
                     val logged = t.week.count { it == "edited" }
                     val sofar = t.week.count { it != "future" }
@@ -226,11 +237,7 @@ class TodayWidget : GlanceAppWidget() {
                             )
                         }
                     }
-                    // Items waiting take the streak's place: they are what keeps it going today.
-                    if (t.toLaunch != null) {
-                        Spacer(GlanceModifier.width(8.dp))
-                        Text(t.toLaunch, style = TextStyle(color = pair { it.text }, fontSize = 12.sp, fontWeight = FontWeight.Medium), maxLines = 1)
-                    } else if (t.streak != null) {
+                    if (t.streak != null) {
                         Spacer(GlanceModifier.width(8.dp))
                         Text(t.streak, style = TextStyle(color = pair { it.muted }, fontSize = 12.sp), maxLines = 1)
                     }

@@ -92,6 +92,27 @@ const SCREENS: Screen[] = [
     path: "/mes",
     reach: (page) => page.emulateMedia({ forcedColors: "active" }),
   },
+  {
+    name: "hoje-cores-forcadas",
+    path: "/",
+    reach: (page) => page.emulateMedia({ forcedColors: "active" }),
+  },
+  {
+    name: "hoje-passou-do-teto-cores-forcadas",
+    path: "/",
+    data: ceiling(290_000),
+    reach: (page) => page.emulateMedia({ forcedColors: "active" }),
+  },
+  {
+    name: "faturas-cores-forcadas",
+    path: "/faturas",
+    reach: (page) => page.emulateMedia({ forcedColors: "active" }),
+  },
+  {
+    name: "faturas-parcelas-cores-forcadas",
+    path: "/faturas?parcelas=true",
+    reach: (page) => page.emulateMedia({ forcedColors: "active" }),
+  },
   { name: "simular", path: "/simular" },
   { name: "ajustes", path: "/ajustes" },
   { name: "mia", path: "/mia" },

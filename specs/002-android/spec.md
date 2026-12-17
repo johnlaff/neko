@@ -49,9 +49,10 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
   rede na thread principal ao abrir (StrictMode nas builds de debug); o código do app é compilado
   na instalação por um baseline profile.
 - Widget responsivo em três formas, como a tela inicial o dimensiona: só o número; o número com a
-  fatura aberta e o plano ao lado; e, mais alto, os próximos dias com algo na planilha e quantos
-  itens esperam em Para lançar (o toque abre Hoje em Para lançar). A prévia do seletor usa números
-  inventados.
+  fatura aberta e o plano ao lado; e, mais alto, os próximos dias com algo na planilha, quantos
+  itens esperam em Para lançar, numa linha própria (o toque abre Hoje em Para lançar), e a semana
+  em pontos só ao lado da sequência ("Planilha em dia · 12 dias"), para não ser lida como uma
+  contagem. A prévia do seletor usa números inventados.
 - `GET /api/today`: o que o Hoje e o widget mostram, já calculado (quanto ainda cabe, próximos dias
   agrupados com o saldo de cada dia, pontos de conferência abertos, avisos, link da linha de hoje).
 - `GET /api/invoices`, `GET /api/months` e `GET /api/ajustes` (`apps/neko/src/shared/screens.ts`):

@@ -202,7 +202,7 @@ class ScreenshotTest {
     }
 
     /** Scrolled down to the what-ifs: the answer stays in one line under the bar. */
-    @Test fun simularPeekDark() = shot("simular-peek-dark", night = true, scrollTo = "Todo dia 20, 2 meses seguidos.") {
+    @Test fun simularPeekDark() = shot("simular-peek-dark", night = true, scrollTo = "Todo dia 20, 3 meses seguidos.") {
         SimularScreen(Fakes.askScenarios, {}, start = Fakes.scenario, startRows = Fakes.scenarioRows)
     }
 

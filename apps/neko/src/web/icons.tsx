@@ -67,6 +67,20 @@ export const IconRefresh = () => (
     <path d="M20 4v5h-5" />
   </Svg>
 );
+/**
+ * The sheet read again: a sheet with the refresh arrow in its corner, so the head's action is not
+ * the same glyph as Para lançar's bank Atualizar. Only the arrow turns while it reads.
+ */
+export const IconSheetRefresh = () => (
+  <Svg>
+    <path d="M10.5 20H5.5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v4.5" />
+    <path d="M3.5 9h15M9 9v11" />
+    <g className="turn">
+      <path d="M21.5 16.5a4.5 4.5 0 1 1-1.32-3.18" />
+      <path d="M21.5 11.7v2.6h-2.6" />
+    </g>
+  </Svg>
+);
 export const IconPlus = () => (
   <Svg>
     <path d="M12 5v14M5 12h14" />

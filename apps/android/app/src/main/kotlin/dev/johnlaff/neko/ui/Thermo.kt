@@ -70,10 +70,10 @@ internal fun bandColor(band: String, l: Ledger): Color = when (band) {
 private fun bandColor(band: String): Color = bandColor(band, LocalLedger.current)
 
 /**
- * The site's termômetro (web/Thermo.tsx): the month as a calendar, one neutral tile per day with
- * the band of its balance as a stroke under the number. One mark per day, as Material's date
- * picker: the day the head reads is filled in ink (today until another is tapped), today alone is
- * ringed, and days ahead have no tile and a dashed stroke at full tone, because they are a
+ * The site's termômetro (web/Thermo.tsx): the month as a calendar, one plain number per day with
+ * the band of its balance as a stroke under it. One mark per day, as Material's date picker: no
+ * tiles, the day the head reads is filled in ink (today until another is tapped), today alone is
+ * ringed, and days ahead have a muted number and a dashed stroke at full tone, because they are a
  * forecast (never faded: every mark keeps 3:1). Tap a day to read what moved it. In the month of
  * the next payday its legend also says how much the flow lets you set aside that day.
  */
@@ -199,15 +199,8 @@ private fun DayTile(
             .fillMaxWidth()
             // Square: as tall as the column allows, closer to a finger's size than a wide strip.
             .aspectRatio(1f)
-            .background(
-                when {
-                    picked -> l.text
-                    // Days still ahead are plain numbers: no box, so the month reads as one calm grid.
-                    future -> Color.Transparent
-                    else -> lerp(l.surface, l.text, 0.05f)
-                },
-                shape,
-            )
+            // Only the day the head reads is filled: the rest are plain numbers, one calm grid.
+            .background(if (picked) l.text else Color.Transparent, shape)
             .then(if (today && !picked) Modifier.border(2.dp, l.text, shape) else Modifier)
             .clip(shape)
             // The ripple in the tile's own ink, so it shows on the filled day too.

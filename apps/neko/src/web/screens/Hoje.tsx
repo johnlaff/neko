@@ -407,8 +407,10 @@ export const Hoje = () => (
                     pace={cards ? undefined : cs.paceExpected}
                   />
                   <p className="ruler-legend">
+                    {/* A swatch names only the stretch it paints: with amber or coral on the
+                    ruler, the ink is not all of Gasto, so Gasto is said in words alone. */}
                     <span>
-                      <i className="sw" />
+                      {!over && !(!cards && cs.paceGap < 0) && <i className="sw" />}
                       Gasto {money(cs.accumulated)}
                     </span>
                     <span>
@@ -423,6 +425,12 @@ export const Hoje = () => (
                       <span>
                         <i className="sw ahead" />
                         Acima {money(-cs.paceGap)}
+                      </span>
+                    )}
+                    {over && (
+                      <span>
+                        <i className="sw over" />
+                        Passou {money(cs.overBy)}
                       </span>
                     )}
                   </p>

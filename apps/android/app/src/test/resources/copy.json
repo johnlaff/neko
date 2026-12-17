@@ -266,6 +266,47 @@
         "Sem atualizar: Bradesco desde 9 nov, Inter desde 12 nov e Itaú desde 12 nov. O que mudou depois ainda não aparece aqui."
       ]
     ],
+    "stalledShort": [
+      [
+        [
+          {
+            "label": "Inter",
+            "since": "2026-11-12"
+          }
+        ],
+        "Inter parado desde 12 nov"
+      ],
+      [
+        [
+          {
+            "label": "Inter",
+            "since": "2026-11-12"
+          },
+          {
+            "label": "Itaú",
+            "since": "2026-11-12"
+          }
+        ],
+        "Inter e Itaú parados"
+      ],
+      [
+        [
+          {
+            "label": "Bradesco",
+            "since": "2026-11-09"
+          },
+          {
+            "label": "Inter",
+            "since": "2026-11-12"
+          },
+          {
+            "label": "Itaú",
+            "since": "2026-11-12"
+          }
+        ],
+        "Bradesco, Inter e Itaú parados"
+      ]
+    ],
     "closesIn": [
       [
         1,

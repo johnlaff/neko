@@ -28,6 +28,7 @@ export const Sheet = ({
   alert = false,
   initialFocus,
   describedBy,
+  named = false,
 }: {
   open: boolean;
   /** Read out when it opens, and shown on top beside the close button. */
@@ -40,6 +41,8 @@ export const Sheet = ({
   initialFocus?: RefObject<HTMLElement | null>;
   /** The id of the text an alert asks about, read out with its title. */
   describedBy?: string;
+  /** The title is the name of the one thing the sheet is about: set in the serif (DESIGN.md). */
+  named?: boolean;
 }) => {
   const ref = useRef<HTMLDialogElement>(null);
   // What it held on its way out: callers clear their own state on close, so the last open's title
@@ -105,7 +108,7 @@ export const Sheet = ({
       {(open || leaving) && (
         <div key={opens} className="sheet-body">
           <div className="sheet-head">
-            <h2>{shown.title}</h2>
+            <h2 className={named ? "named" : undefined}>{shown.title}</h2>
             <button type="button" className="icon" aria-label="Fechar" onClick={onClose}>
               <IconClose />
             </button>

@@ -28,6 +28,7 @@ import {
   purchasesText,
   readAtLabel,
   shortDate,
+  stalledShort,
   stalledText,
   toCents,
   undoneText,
@@ -1210,7 +1211,13 @@ const Saldo = ({
  * minute) and the screen shows the news. With no session there, the owner signs in from the
  * Android app, whose WebView can hand Neko the session; a browser tab cannot.
  */
-const Refresh = ({ syncedAt }: { syncedAt: string | null }) => {
+const Refresh = ({
+  syncedAt,
+  stalled,
+}: {
+  syncedAt: string | null;
+  stalled: NonNullable<BankView["stalled"]>;
+}) => {
   const queryClient = useQueryClient();
   const refresh = useMutation({
     mutationFn: api.refreshBanks,
@@ -1224,7 +1231,7 @@ const Refresh = ({ syncedAt }: { syncedAt: string | null }) => {
       : refresh.isError || refresh.data?.ok === false
         ? "Algum banco não respondeu ao Meu Pluggy. O que foi lido antes continua aqui; tente mais tarde."
         : syncedAt
-          ? `Bancos lidos ${readAtLabel(syncedAt).replaceAll(" ", "\u00a0")}`
+          ? `Bancos lidos ${readAtLabel(syncedAt).replaceAll(" ", "\u00a0")}${stalled.length > 0 ? ` · ${stalledShort(stalled)}` : ""}`
           : "Bancos ainda não lidos";
   return (
     <p className="q-sync">
@@ -1592,7 +1599,7 @@ export const ParaLancar = ({
         <p className="hint">{stalledText(stalled)}</p>
       )}
       <div className="q-tail">
-        <Refresh syncedAt={bank.syncedAt} />
+        <Refresh syncedAt={bank.syncedAt} stalled={stalled} />
         <History launched={writing ? (bank.launched ?? []) : []} ignored={bank.ignored ?? []} />
       </div>
     </section>

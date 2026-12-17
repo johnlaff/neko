@@ -101,6 +101,9 @@ class CopyContractTest {
         f.cases("stalled").forEach { (b, want) ->
             assertEquals(want.s, Format.stalledText(json.decodeFromJsonElement(ListSerializer(StalledBank.serializer()), b)))
         }
+        f.cases("stalledShort").forEach { (b, want) ->
+            assertEquals(want.s, Format.stalledShort(json.decodeFromJsonElement(ListSerializer(StalledBank.serializer()), b)))
+        }
         f.cases("closesIn").forEach { (n, want) -> assertEquals(want.s, Format.closesIn(n.jsonPrimitive.int)) }
         f.cases("closesInEstimated").forEach { (n, want) -> assertEquals(want.s, Format.closesIn(n.jsonPrimitive.int, true)) }
         f.cases("roundMoney").forEach { (cents, want) -> assertEquals(want.s, Format.roundMoney(cents.jsonPrimitive.long)) }

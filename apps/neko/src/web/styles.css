@@ -969,7 +969,7 @@ input.switch:checked::after {
   height: 20px;
 }
 /* The head's icons say their names where the window has room for them (desktop). A phone keeps
-   the eye and the circling arrow alone: a word each pushed "Planilha lida" onto two lines. */
+   the eye and the sheet alone: a word each pushed "Planilha lida" onto two lines. */
 .masthead .icon-label {
   display: none;
 }
@@ -987,7 +987,8 @@ input.switch:checked::after {
     display: inline;
   }
 }
-.masthead button.spinning svg {
+.masthead button.spinning svg .turn {
+  transform-origin: 17px 16.5px;
   animation: spin 900ms linear infinite;
 }
 @keyframes spin {
@@ -997,12 +998,13 @@ input.switch:checked::after {
 }
 
 /* The figure: small currency, big integer, small cents */
+/* The tracking sits on the digits, so it resolves on their own size and reads the same on every
+   screen (DESIGN.md money-int), and R$ keeps one gap. */
 .big-money {
   display: inline-flex;
   align-items: baseline;
-  gap: 0.12em;
+  gap: 6px;
   font-weight: 500;
-  letter-spacing: -0.04em;
   line-height: 1;
   color: var(--accent);
   white-space: nowrap;
@@ -1016,6 +1018,7 @@ input.switch:checked::after {
 .big-money .int {
   /* Capped by the screen so a large system text size cannot push it past the edge */
   font-size: min(3.25rem, 14vw);
+  letter-spacing: -0.04em;
 }
 .big-money .dec {
   font-size: 1.5rem;
@@ -1305,7 +1308,7 @@ fieldset.panel > legend {
   font-weight: 600;
 }
 @media (prefers-reduced-motion: reduce) {
-  .masthead button.spinning svg,
+  .masthead button.spinning svg .turn,
   .q-sync > button.refresh:disabled > svg {
     animation: none;
   }
@@ -1479,7 +1482,7 @@ button.setting.danger {
   padding: 0;
   border-radius: 0;
   background: transparent;
-  color: var(--neg);
+  color: var(--text);
   font-weight: 500;
 }
 /* A second tap in place, for what is hard to get back (a bank's link, this device's session). */
@@ -1970,6 +1973,10 @@ button.mia-line-open {
   text-align: left;
   border-radius: 11px 0 0 11px;
 }
+/* Its ring is a focus ring like any other: round 8 on every corner, not half the panel's shape. */
+button.mia-line-open:focus-visible {
+  border-radius: 8px;
+}
 button.mia-line-open > svg {
   margin-top: 2px;
 }
@@ -2138,10 +2145,10 @@ button.ghost.small::before {
   color: var(--accent);
 }
 
-/* Termômetro: one neutral tile per day, the sheet's band as a stroke under the number. One mark
-   per day, as Material's date picker: the day the head reads is filled in ink, today alone is
-   ringed, and days ahead are a forecast, so their stroke is dashed at full tone (never faded:
-   every mark keeps 3:1, WCAG 1.4.11). */
+/* Termômetro: one plain number per day, the sheet's band as a stroke under it. One mark per day,
+   as Material's date picker: no tiles, the day the head reads is filled in ink, today alone is
+   ringed, and days ahead are a forecast, so their number is muted and their stroke dashed at full
+   tone (never faded: every mark keeps 3:1, WCAG 1.4.11). */
 .thermo .negative,
 .thermo-legend .negative {
   --tone: var(--neg);
@@ -2179,7 +2186,7 @@ button.ghost.small::before {
   min-width: 0;
   padding: 0 0 4px;
   border-radius: 10px;
-  background: color-mix(in oklch, var(--text) 5%, var(--surface));
+  background: transparent;
   color: var(--text);
   font-size: 0.75rem;
   font-weight: 500;
@@ -2196,9 +2203,8 @@ button.ghost.small::before {
   border-radius: 2px;
   background: var(--tone);
 }
-/* Days still ahead are plain numbers: no box, so the month reads as one calm grid */
+/* Days still ahead: a muted number over a dashed stroke */
 .thermo-grid > button.day.future {
-  background: transparent;
   color: var(--muted);
 }
 .thermo-grid > button.day.future::before,
@@ -5168,13 +5174,11 @@ dl.mia-numbers + p.mia-sources {
   grid-row: span 2;
   align-self: start;
 }
+/* The name of the one thing a sheet or a page head is about: the serif, at the answer size. */
 .sheet-item > .name {
   min-width: 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.sheet-item > h2.name {
   font: 400 1.375rem / 1.2 var(--serif);
+  overflow-wrap: anywhere;
 }
 .sheet-item > h2.name:focus {
   outline: none;
@@ -5248,6 +5252,9 @@ dialog.sheet:not([open]) {
 }
 .sheet-head > h2 {
   font-size: 1rem;
+}
+.sheet-head > h2.named {
+  font: 400 1.375rem / 1.2 var(--serif);
 }
 @media (min-width: 48rem) {
   dialog.sheet {
@@ -6029,9 +6036,6 @@ fieldset.chip-radios.person-when {
   gap: 4px;
   margin: 2px 0 0;
 }
-.hero-figure .big-money {
-  font-size: clamp(2.6rem, 11vw, 3.25rem);
-}
 .ruler {
   position: relative;
   height: 10px;
@@ -6098,6 +6102,9 @@ fieldset.chip-radios.person-when {
 .ruler-legend .sw.ahead {
   background: var(--warn);
 }
+.ruler-legend .sw.over {
+  background: var(--neg);
+}
 .ruler-legend .sw.tick {
   width: 2px;
   height: 1.08em;
@@ -6129,4 +6136,122 @@ fieldset.chip-radios.person-when {
   -webkit-line-clamp: 3;
   line-clamp: 3;
   overflow: hidden;
+}
+
+/* Windows high contrast paints every background as Canvas, so marks drawn as a fill would vanish:
+   they come back in system colours, and what is past a mark (amber or coral elsewhere) is striped,
+   since a hue means nothing here. Buttons get the border their fill used to be. Last in the file,
+   so it wins over the rules it changes. */
+@media (forced-colors: active) {
+  .ruler,
+  .ruler > span,
+  .ruler-legend .sw,
+  .columns .bar,
+  .columns-key .swatch,
+  .meter,
+  .meter > span {
+    forced-color-adjust: none;
+  }
+  .ruler,
+  .meter {
+    background: Canvas;
+    box-shadow: inset 0 0 0 1px CanvasText;
+  }
+  .ruler-fill,
+  .ruler-tick,
+  .ruler-legend .sw,
+  .columns .bar,
+  .columns .bar.accent,
+  .meter > span,
+  .reserve > .meter > span {
+    background: CanvasText;
+  }
+  .ruler-tick {
+    box-shadow: 0 0 0 2px Canvas;
+  }
+  .ruler-ahead,
+  .ruler-over,
+  .ruler-legend .sw.ahead,
+  .ruler-legend .sw.over {
+    background: repeating-linear-gradient(135deg, CanvasText 0 2px, Canvas 2px 4px);
+    box-shadow: inset 0 0 0 1px CanvasText;
+  }
+  .columns .bar.faint,
+  .columns-key .swatch {
+    background: Canvas;
+    box-shadow: inset 0 0 0 1.5px CanvasText;
+  }
+  .columns .bar.ink {
+    background: Highlight;
+  }
+  .columns .bar.outline {
+    background: Canvas;
+    box-shadow: inset 0 0 0 2px Highlight;
+  }
+  .split-bar > i,
+  .plan-dots > i,
+  .plan-line > span > i,
+  .timeline::before,
+  .timeline > li.step::before {
+    forced-color-adjust: none;
+  }
+  .plan-dots > i,
+  .plan-line > span > i,
+  .timeline > li.step::before {
+    background: Canvas;
+    box-shadow: inset 0 0 0 1.5px CanvasText;
+  }
+  .split-bar > i,
+  .plan-dots > i.on,
+  .plan-line > span.now > i,
+  .timeline::before,
+  .timeline > li.step.now::before {
+    background: CanvasText;
+    box-shadow: none;
+  }
+  .split-bar > i.them,
+  .plan-line > span.paid > i {
+    background: repeating-linear-gradient(135deg, CanvasText 0 2px, Canvas 2px 4px);
+    box-shadow: inset 0 0 0 1px CanvasText;
+  }
+  button:not([class]),
+  .button,
+  button.ghost,
+  button.q-go,
+  button.send,
+  button.add,
+  button.small,
+  button.chip-button,
+  .chip-radio,
+  input.switch {
+    border: 1px solid ButtonText;
+  }
+  /* The chosen chip and a switch that is on keep their fill, in the system's selection colour. */
+  button.chip-button[aria-pressed="true"],
+  .chip-radio:has(> input:checked),
+  input.switch,
+  input.switch::after {
+    forced-color-adjust: none;
+  }
+  button.chip-button[aria-pressed="true"],
+  .chip-radio:has(> input:checked) {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  input.switch {
+    background: Canvas;
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+  input.switch::after {
+    background: CanvasText;
+  }
+  input.switch:checked {
+    background: Highlight;
+    border-color: Highlight;
+  }
+  input.switch:checked::after {
+    background: HighlightText;
+  }
 }

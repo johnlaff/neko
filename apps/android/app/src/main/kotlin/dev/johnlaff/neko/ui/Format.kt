@@ -86,6 +86,16 @@ object Format {
     }
 
     /**
+     * The same banks, short, after "Bancos lidos …" at the foot of Para lançar: "Banco Azul parado
+     * desde 28 set", "Inter e Itaú parados". Word for word with the site (web/format.ts stalledShort).
+     */
+    fun stalledShort(stalled: List<StalledBank>): String = when (stalled.size) {
+        0 -> ""
+        1 -> "${stalled[0].label} parado desde ${shortDate(stalled[0].since)}"
+        else -> stalled.map { it.label }.let { "${it.dropLast(1).joinToString(", ")} e ${it.last()} parados" }
+    }
+
+    /**
      * Under the Saldo, the planned lines the bank does not show yet: "Aulas Inglês (R$ 199,00, 29
      * out) ainda não aparece no banco." Word for word with the site (web/format.ts waitingText).
      */
