@@ -92,13 +92,13 @@ fun HojeScreen(
     onScreen: (String) -> Unit = {},
     /** Opens Mês on a month ("2025-10"), or on the current one for null, as the site's alerts do. */
     onMonth: (String?) -> Unit = { onScreen("mes") },
-    /** Past the plan, "Ver para onde foi": the current month's Para onde foi, on Mês. */
-    onWhereItWent: () -> Unit = { onMonth(null) },
+    /** Past the plan, "Ver as faturas": the bills, where the purchases that took it past are. */
+    onWhereItWent: () -> Unit = { onScreen("faturas") },
     review: Review? = null,
     launcher: Launcher? = null,
     /** Opens Lançar à mão, as the "Lançar" shortcut and the prints do. */
     launchOpen: Boolean = false,
-    /** Counts a tap for Ajustes › Uso do Neko: "lancar", "calculo", "para_onde_foi". */
+    /** Counts a tap for Ajustes › Uso do Neko: "lancar", "calculo", "ver_faturas". */
     onUse: (String) -> Unit = {},
     /** Para lançar says "Tudo lançado" and today does not count yet: count it (AppModel.checkDay). */
     onDayChecked: () -> Unit = {},
@@ -108,6 +108,8 @@ fun HojeScreen(
     onNoteGone: (String) -> Unit = {},
 ) {
     var launching by rememberSaveable { mutableStateOf(launchOpen) }
+    // Each opening is a new form: the list keeps a closed item's saved fields under its key.
+    var forms by rememberSaveable { mutableIntStateOf(0) }
     // What Conferência's last tap hid: kept here, so the panel stays to bring them back.
     var hidPoints by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var undo by remember { mutableStateOf<String?>(null) }
@@ -137,16 +139,20 @@ fun HojeScreen(
         // what to save (pay yourself first). What to know follows.
         if (v.queue != null) item("queue") { ParaLancar(v, launcher, bringQueue, onQueueShown, onToast = { undoText = it }) { undo = it } }
         // One filled button per screen: with items waiting, it is the queue's Lançar and launching by
-        // hand is the quiet way in, after the queue; with none, this one. Writing on, it opens the
+        // hand is the quiet way in, after the queue; so it is while the sheet's balance is off from the
+        // bank's (Lançar a diferença is the next step then); with neither, this one. Writing on, it opens the
         // form here; off, today's row in the sheet. Simular lives on Mês, beside the balance it plays with.
         val writes = v.writing && launcher != null
         if (writes) item("lancar") {
-            LancarButton(filled = v.queue.isNullOrEmpty(), open = launching) {
+            LancarButton(filled = v.queue.isNullOrEmpty() && v.saldo?.draft == null, open = launching) {
                 launching = !launching
-                if (launching) onUse("lancar")
+                if (launching) {
+                    forms++
+                    onUse("lancar")
+                }
             }
         } else v.todayUrl?.let { url -> item("lancar") { SheetButton(url) { onUse("lancar") } } }
-        if (writes && launching && launcher != null) item("form") {
+        if (writes && launching && launcher != null) item("form-$forms") {
             // Opened from the button or the shortcut, the form comes into view.
             val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
             LaunchedEffect(Unit) { bring.bringIntoView() }
@@ -203,7 +209,7 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
             // ceiling there is no even pace: the chip warns from 75% of it (as on the site).
             if (!over && !cards && !behind)
                 if (cs.pace == "on-pace") Chip("No ritmo", ChipTone.Ok) else Chip("Acima do ritmo", ChipTone.Warn)
-            if (!over && cards && cs.used >= 75) Chip(if (cs.used == 100) "No teto" else "75% do teto", ChipTone.Warn)
+            if (!over && cards && cs.used >= 75) Chip(if (cs.used == 100) "No teto" else "75% ou mais", ChipTone.Warn)
         }
         // The answer first, read in a glance and as one sentence: "Ainda cabem, R$ 1.480,00, de
         // R$ 3.500,00 de teto · faltam 12 dias". The ruler under it, its legend always there. What
@@ -225,7 +231,8 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
                 } + when {
                     cs.daysLeft <= 1 -> " · último dia"
                     // A card's cycle closes on its own day: the date says which bill a purchase lands on.
-                    !month && !cards -> " · fecha ${shortDate(cs.closing)}"
+                    // A guessed closing day is marked, as everywhere else ("≈ 5 nov").
+                    !month && !cards -> " · fecha ${if (cs.closingEstimated) "≈ " else ""}${shortDate(cs.closing)}"
                     else -> " · faltam ${days(cs.daysLeft)}"
                 },
                 color = l.muted,
@@ -243,7 +250,9 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
             if (cards)
                 Text("Cartões ${money(cs.bills)} · Pix ${money(cs.pix)}", color = l.muted, style = MaterialTheme.typography.bodySmall)
         }
-        Hint("hoje", if (over) Learn.HOJE_PASSOU else if (month) Learn.HOJE_MES else if (cards) Learn.HOJE_CARTOES else Learn.HOJE)
+        // The coral has its own tip: one seen on a calm day never hides it.
+        if (over) Hint("hojePassou", Learn.HOJE_PASSOU)
+        else Hint("hoje", if (month) Learn.HOJE_MES else if (cards) Learn.HOJE_CARTOES else Learn.HOJE)
         // How far ahead of the Diário the month went, in days without spending.
         if (behind)
             Text(
@@ -255,7 +264,7 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
         Column {
             // Past it, one next step and no daily goal: a screen that scolds is the one people stop
             // opening (the ostrich effect). Where the month went is on Mês.
-            if (over) TextAction("Ver para onde foi ›", { onUse("para_onde_foi"); onWhereItWent() }, color = l.text)
+            if (over) TextAction("Ver as faturas ›", { onUse("ver_faturas"); onWhereItWent() }, color = l.text)
             TextAction("Como é calculado", {
                 formula = !formula
                 if (formula) onUse("calculo")
@@ -447,7 +456,8 @@ internal fun MiaLine(nota: MiaNote, onOpen: () -> Unit, onGone: () -> Unit) {
                 Text(
                     Format.maskMoney(nota.texto),
                     style = MaterialTheme.typography.bodyLarge,
-                    maxLines = if (large) Int.MAX_VALUE else 2,
+                    // When the tap only opens Faturas (Mia off), nothing would show the rest: all of it.
+                    maxLines = if (large || nota.abre == "faturas") Int.MAX_VALUE else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

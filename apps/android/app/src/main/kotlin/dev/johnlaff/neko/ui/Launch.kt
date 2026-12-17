@@ -1086,7 +1086,7 @@ private fun Saldo(s: SaldoView, v: TodayView, launcher: Launcher?, onLaunched: (
         val draft = s.draft
         if (draft != null && launcher != null && v.writing) {
             if (fixing) EntryForm(launcher, v.today, { fixing = false }, onLaunched, draft = draft)
-            else Small("Lançar a diferença", filled = false, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), answer = true) { fixing = true }
+            else Small("Lançar a diferença", filled = true, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), answer = true) { fixing = true }
         }
     }
 }

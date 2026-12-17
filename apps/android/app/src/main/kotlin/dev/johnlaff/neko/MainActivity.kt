@@ -50,7 +50,6 @@ import dev.johnlaff.neko.ui.FaturasActions
 import dev.johnlaff.neko.ui.FaturasScreen
 import dev.johnlaff.neko.ui.HojeScreen
 import dev.johnlaff.neko.ui.MonthAsk
-import dev.johnlaff.neko.ui.OUTFLOWS
 import dev.johnlaff.neko.ui.LocalLedger
 import dev.johnlaff.neko.ui.LockScreen
 import dev.johnlaff.neko.ui.LockSwitch
@@ -263,10 +262,6 @@ class MainActivity : ComponentActivity() {
                                             launcher = model.launcher,
                                             onScreen = toScreen,
                                             onMonth = toMonth,
-                                            onWhereItWent = {
-                                                monthAsk = MonthAsk(null, OUTFLOWS)
-                                                go(Tab.Mes)
-                                            },
                                             onUse = model::used,
                                             onDayChecked = model::checkDay,
                                             // A tap asks Mia (her routine opens as it is); without her, Faturas.

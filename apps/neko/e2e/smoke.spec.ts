@@ -683,10 +683,10 @@ test("past the month's ceiling, Hoje shows only the excess and where the money w
   await expect(page.locator(".ruler-over")).toHaveCount(1);
   await expect(page.locator(".ruler-ahead")).toHaveCount(0);
   await expect(page.locator(".ruler-legend")).toHaveText("Gasto R$ 2.900,00Teto R$ 2.500,00");
-  // One next step, no daily goal: where the money went, on Mês.
-  await page.getByRole("link", { name: "Ver para onde foi" }).click();
-  await expect(page).toHaveURL(/\/mes#para-onde-foi$/);
-  await expect(page.getByRole("heading", { name: "Para onde foi" })).toBeFocused();
+  // One next step, no daily goal: the bills, where the purchases that took it past are.
+  await page.getByRole("link", { name: "Ver as faturas" }).click();
+  await expect(page).toHaveURL(/\/faturas$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Faturas" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

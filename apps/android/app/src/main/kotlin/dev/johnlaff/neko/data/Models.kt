@@ -310,6 +310,8 @@ data class CanSpend(
     /** In cards mode, `accumulated` in its two parts: next month's bills and this month's Pix. */
     val bills: Long = 0,
     val pix: Long = 0,
+    /** In cycle mode, the usual card's closing day is a guess (due day − 7): its date is marked. */
+    val closingEstimated: Boolean = false,
 )
 
 @Serializable

@@ -57,10 +57,7 @@ import dev.johnlaff.neko.ui.Format.shortDate
 import dev.johnlaff.neko.ui.Format.signed
 
 /** A request to open Mês on a month, from a warning on Hoje; each tap is a new one, even for the same month. */
-class MonthAsk(val key: String?, /** A panel to scroll to: [OUTFLOWS] for Hoje's "Ver para onde foi". */ val section: String? = null)
-
-/** Para onde foi's key: Hoje's "Ver para onde foi" lands there, as the site's #para-onde-foi. */
-const val OUTFLOWS = "para-onde-foi"
+class MonthAsk(val key: String?)
 
 /** Lines shown before "Ver mais", as on the site. */
 private const val OUTFLOWS_SHOWN = 5
@@ -79,16 +76,13 @@ fun MesScreen(
     onRefresh: () -> Unit,
 ) {
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
-    // The panel the ask named, kept until the screen has scrolled to it.
-    var section by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(open) {
         if (open != null) {
             picked = open.key
-            section = open.section
             onOpened()
         }
     }
-    ScreenFrame("Mês", state, { it.readAt }, onRefresh, miaTopic = "mes", bring = section, onBrought = { section = null }) { v ->
+    ScreenFrame("Mês", state, { it.readAt }, onRefresh, miaTopic = "mes") { v ->
         val idx = v.months.indexOfFirst { it.key == (picked ?: v.current) }.takeIf { it >= 0 }
             ?: v.months.indexOfFirst { it.key == v.current }.coerceAtLeast(0)
         val m = v.months.getOrNull(idx)
@@ -114,7 +108,7 @@ fun MesScreen(
         if (warnings.isNotEmpty()) item { Warnings(warnings, m.key, v.current) { picked = it } }
         if (m.days.isNotEmpty()) item { Thermo(m, v.today, v.saving) }
         column()
-        if (m.outflows.isNotEmpty()) item(OUTFLOWS) { Outflows(m) }
+        if (m.outflows.isNotEmpty()) item { Outflows(m) }
         v.reserve?.let { r -> v.steps?.let { st -> item { ReservePanel(r, st, v.years.firstOrNull { it.year == m.year }) } } }
     }
 }

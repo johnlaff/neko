@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 
 /** A hairline-bordered panel, the site's `.panel`. */
 @Composable
@@ -237,13 +238,18 @@ fun Ruler(spent: Long, budget: Long, pace: Long?, modifier: Modifier = Modifier)
     }
 }
 
-/** The site's negative margins: takes less room than it draws, its target stays whole. */
+/**
+ * The site's negative margins: takes less room than it draws, its target stays whole. What it takes
+ * is the room a 48 target leaves around normal text, so it shrinks as the text grows and is gone at
+ * 200%, where the text fills the target (the site's `1lh`).
+ */
 internal fun Modifier.trim(
     top: androidx.compose.ui.unit.Dp = 0.dp,
     bottom: androidx.compose.ui.unit.Dp = 0.dp,
     end: androidx.compose.ui.unit.Dp = 0.dp,
 ) = layout { m, c ->
-    val t = top.roundToPx()
+    val k = (2f - fontScale).coerceIn(0f, 1f)
+    val t = (top.toPx() * k).roundToInt()
     val p = m.measure(c.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
-    layout((p.width - end.roundToPx()).coerceAtLeast(0), (p.height - t - bottom.roundToPx()).coerceAtLeast(0)) { p.place(0, -t) }
+    layout((p.width - end.roundToPx()).coerceAtLeast(0), (p.height - t - (bottom.toPx() * k).roundToInt()).coerceAtLeast(0)) { p.place(0, -t) }
 }

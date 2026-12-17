@@ -150,6 +150,11 @@ class StressScreensTest {
         MesScreen(ScreenState(months), Fakes.history, onSimular = {}) {}
     }
 
+    // At 200% the "Simular ›" link beside the balance takes its full height: nothing overlaps it.
+    @Test fun mesHugeText() = compose.shot(path("mes-200"), night = true, Device.HugeText, Tab.Mes) {
+        MesScreen(ScreenState(months), Fakes.history, onSimular = {}) {}
+    }
+
     // A wide window: the rail level with the title and the panels in two columns, as on the site.
     @Test fun hojeTablet() = compose.shot(path("hoje-tablet"), night = true, Device.Tablet, Tab.Hoje) {
         HojeScreen(ScreenState(today), {}, {})

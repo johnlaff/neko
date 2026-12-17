@@ -1937,6 +1937,8 @@ fieldset.chip-radios {
 .panel.save > .text-link,
 .panel-head > .text-link {
   margin: -10px 0;
+  /* Only the room the 44px target adds around the text: with large text there is none to take. */
+  margin-block: min(0px, calc((1lh - 44px) / 2));
 }
 /* Color only where it informs: one small dot carries the tone, as on Android. */
 .alert-dot {
@@ -6043,7 +6045,7 @@ fieldset.chip-radios.person-when {
 }
 /* Mia's line on Hoje: her title, then at most two lines of what she found (a watch note says the
    store and the amount in its first words); the whole note is a tap away, in Mia. */
-.mia-line-says {
+.mia-line-says.clamp {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

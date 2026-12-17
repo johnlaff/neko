@@ -57,8 +57,8 @@
       "count": 0
     },
     {
-      "event": "para_onde_foi",
-      "label": "Ver para onde foi",
+      "event": "ver_faturas",
+      "label": "Ver as faturas",
       "count": 0
     }
   ],

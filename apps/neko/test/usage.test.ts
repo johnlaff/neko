@@ -35,7 +35,7 @@ describe("usage", () => {
       "calculo",
       "ler",
       "nota",
-      "para_onde_foi",
+      "ver_faturas",
     ]);
     expect(s.notices.map((e) => e.event)).toEqual([
       "notificacao_manha",

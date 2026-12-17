@@ -11,6 +11,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { saldoView } from "../../shared/queue.ts";
 import { HEALTH_DAYS, inMes, issueKey, saveStep, saveToday } from "../../shared/today.ts";
 import { AlertList, insightView, issueText } from "../Alerts.tsx";
 import { api, type ProjectionResponse, used } from "../api.ts";
@@ -19,16 +20,7 @@ import { BrandMark } from "../BrandMark.tsx";
 import { RowAvatar } from "../CardAvatar.tsx";
 import { CategoryIcon } from "../CategoryIcon.tsx";
 import { BigMoney, ItemName, Ruler } from "../Figures.tsx";
-import {
-  capitalize,
-  days,
-  money,
-  monthName,
-  relativeDay,
-  sheetCellUrl,
-  shortDate,
-  signed,
-} from "../format.ts";
+import { days, money, monthName, relativeDay, sheetCellUrl, shortDate, signed } from "../format.ts";
 import { Hint } from "../Hint.tsx";
 import {
   IconCard,
@@ -316,6 +308,9 @@ export const Hoje = () => (
       const monthTitle = monthName(Number(p.today.slice(5, 7)));
       const billsTitle = cs ? monthName(Number(cs.due.slice(5, 7))) : "";
       const save = saveToday(p.saving, p.today);
+      // The sheet's balance off from the bank's: Lançar a diferença is the next step, so launching
+      // by hand stays quiet, as while items wait.
+      const gap = saldoView(bank?.saldo)?.draft != null;
       const [shown, rest] = splitDays(groupUpcomingByDay(p.upcoming));
       return (
         <>
@@ -342,7 +337,7 @@ export const Hoje = () => (
                     )}
                     {!over && cards && (cs.used ?? 0) >= 75 && (
                       <span className="chip warn">
-                        {cs.used === 100 ? "No teto" : "75% do teto"}
+                        {cs.used === 100 ? "No teto" : "75% ou mais"}
                       </span>
                     )}
                   </div>
@@ -376,8 +371,9 @@ export const Hoje = () => (
                         ? " · último dia"
                         : // A card's cycle closes on its own day: the date says which bill a
                           // purchase lands on.
+                          // A guessed closing day is marked, as everywhere else ("≈ 5 nov").
                           !month && !cards
-                          ? ` · fecha ${shortDate(cs.closing)}`
+                          ? ` · fecha ${cs.closingEstimated ? "≈ " : ""}${shortDate(cs.closing)}`
                           : ` · faltam ${days(cs.daysLeft)}`}
                     </span>
                   </p>
@@ -404,15 +400,14 @@ export const Hoje = () => (
                       Cartões {money(cs.bills ?? 0)} · Pix {money(cs.pix ?? 0)}
                     </p>
                   )}
-                  <Hint id="hoje">
-                    {over
-                      ? HINTS.hojePassou
-                      : month
-                        ? HINTS.hojeMes
-                        : cards
-                          ? HINTS.hojeCartoes
-                          : HINTS.hoje}
-                  </Hint>
+                  {/* The coral has its own tip: one seen on a calm day never hides it. */}
+                  {over ? (
+                    <Hint id="hojePassou">{HINTS.hojePassou}</Hint>
+                  ) : (
+                    <Hint id="hoje">
+                      {month ? HINTS.hojeMes : cards ? HINTS.hojeCartoes : HINTS.hoje}
+                    </Hint>
+                  )}
                   {behind && (
                     <p className="behind">
                       {money(-cs.paceGap)} acima do previsto até ontem. Uns {days(cs.daysBehind)}{" "}
@@ -420,15 +415,11 @@ export const Hoje = () => (
                     </p>
                   )}
                   {/* Past it, one next step and no daily goal: a screen that scolds is the one
-                  people stop opening (the ostrich effect). */}
+                  people stop opening (the ostrich effect). The purchases that took it past are
+                  on the bills (Mês's "Para onde foi" lists the sheet's Saída, not them). */}
                   {over && (
-                    <Link
-                      to="/mes"
-                      hash="para-onde-foi"
-                      className="text-link"
-                      onClick={() => used("para_onde_foi")}
-                    >
-                      Ver para onde foi{"\u00a0"}
+                    <Link to="/faturas" className="text-link" onClick={() => used("ver_faturas")}>
+                      Ver as faturas{"\u00a0"}
                       <span aria-hidden="true">›</span>
                     </Link>
                   )}
@@ -502,7 +493,7 @@ export const Hoje = () => (
               // lives on Mês, beside the balance it plays with.
               quick: (writing || todayUrl) && (
                 <div
-                  className={`quick one${writing && (bank?.queue?.length ?? 0) > 0 ? " quiet" : ""}`}
+                  className={`quick one${writing && ((bank?.queue?.length ?? 0) > 0 || gap) ? " quiet" : ""}`}
                 >
                   {writing ? (
                     <ManualLaunch

@@ -33,14 +33,15 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   contra o Diário (005, Fase 3); `cards`, com o teto do mês em Ajustes, as faturas do dono do mês
   que vem mais o Pix contra o teto (006).
 - Hoje mostra a resposta primeiro (quanto ainda cabe, ou quanto passou, e os dias que faltam; no
-  ciclo do cartão, o dia em que ele fecha) e, embaixo, uma régua com legenda: tinta até o gasto,
-  âmbar onde passou do ritmo e coral depois do teto, com um traço no ritmo (no previsto até ontem
-  com o Diário) ou no teto (com o teto do mês, que não tem ritmo igual, e depois de passar). Depois
-  de passar não há âmbar: só tinta até o teto e o coral do que passou. A escala cresce além do teto,
-  então o que passou aparece no tamanho real. Com o teto do mês, uma linha diz quanto é de cartões e
-  quanto de Pix, e um chip avisa em 75% e 100%. Passou do teto: só o quanto e "Ver para onde foi",
-  que abre o Mês já em Para onde foi, sem meta por dia. Depois do número vêm Para lançar e Lançar à
-  mão (cheio quando não há nada para lançar, discreto quando há); Simular fica no Mês.
+  ciclo do cartão, o dia em que ele fecha, com "≈" quando o fechamento é estimado) e, embaixo, uma
+  régua com legenda: tinta até o gasto, âmbar onde passou do ritmo e coral depois do teto, com um
+  traço no ritmo (no previsto até ontem com o Diário) ou no teto (com o teto do mês, que não tem
+  ritmo igual, e depois de passar). Depois de passar não há âmbar: só tinta até o teto e o coral do
+  que passou. A escala cresce além do teto, então o que passou aparece no tamanho real. Com o teto
+  do mês, uma linha diz quanto é de cartões e quanto de Pix, e um chip avisa de 75% em diante e em
+  100%. Passou do teto: só o quanto e "Ver as faturas", onde estão as compras, sem meta por dia, e
+  uma dica própria explica o coral. Depois do número vêm Para lançar e Lançar à mão (cheio quando
+  não há nada para lançar nem diferença de saldo, discreto quando há); Simular fica no Mês.
 - Reembolso: linha de cartão com `#reembolso` ou com Entrada de mesmo valor em até 15 dias não
   conta como gasto seu; cartões marcados como "de outra pessoa" também ficam fora do ritmo.
 - Saúde: data vazia, nota que não soma com a célula, saldo que não bate, linha de nota ilegível e

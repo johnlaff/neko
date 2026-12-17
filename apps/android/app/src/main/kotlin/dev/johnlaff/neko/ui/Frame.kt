@@ -25,7 +25,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -113,7 +112,7 @@ class Panels {
     internal val above = mutableListOf<Panel>()
     internal val columns = mutableListOf(mutableListOf<Panel>())
 
-    /** `key` names a panel that holds what is being typed or that [ScreenFrame]'s `bring` can scroll to. */
+    /** `key` names a panel that holds state (what is being typed): it keeps it when others come or go. */
     fun item(key: String? = null, content: @Composable () -> Unit) {
         columns.last() += Panel(key, content)
     }
@@ -143,9 +142,6 @@ fun <T> ScreenFrame(
     trailing: @Composable () -> Unit = {},
     /** The screen Mia's mark in the head asks her about; null leaves the mark out. */
     miaTopic: String? = null,
-    /** A panel's key to scroll to once it is drawn (Hoje's "Ver para onde foi"), then `onBrought`. */
-    bring: String? = null,
-    onBrought: () -> Unit = {},
     content: Panels.(T) -> Unit,
 ) {
     val l = LocalLedger.current
@@ -218,20 +214,6 @@ fun <T> ScreenFrame(
                     trailing()
                 }
         }
-        val list = androidx.compose.foundation.lazy.rememberLazyListState()
-        val keys = panels?.let { p -> (p.above + p.columns.flatten()).map { it.key } }
-        // The panel asked for comes into view once the screen is drawn: on a phone the list scrolls to
-        // it (after the head, item 0); in a wide window it brings itself (WidePanel). A month without
-        // it ends the ask.
-        LaunchedEffect(bring, keys, rail) {
-            if (bring == null || keys == null) return@LaunchedEffect
-            val at = keys.indexOf(bring)
-            if (at < 0) onBrought()
-            else if (!rail) {
-                list.animateScrollToItem(at + 1)
-                onBrought()
-            }
-        }
         if (rail && panels != null) {
             // A wide window: the head and the full-width panels, then the columns side by side, each
             // stacking its own panels so a short one leaves no hole beside a tall one.
@@ -246,7 +228,7 @@ fun <T> ScreenFrame(
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
                     panels.columns.forEach { col ->
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            col.forEach { p -> if (p.key == null) p.content() else androidx.compose.runtime.key(p.key) { WidePanel(p, bring, onBrought) } }
+                            col.forEach { p -> if (p.key == null) p.content() else androidx.compose.runtime.key(p.key) { p.content() } }
                         }
                     }
                 }
@@ -259,7 +241,6 @@ fun <T> ScreenFrame(
                 .widthIn(max = MAX_WIDTH).fillMaxWidth().align(Alignment.TopCenter).safeDrawingPadding(),
             contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = if (rail) 16.dp else DOCK_ROOM),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            state = list,
         ) {
             item { head() }
             when {
@@ -269,19 +250,6 @@ fun <T> ScreenFrame(
             }
         }
     }
-}
-
-/** A keyed panel in a wide window's column: every panel is drawn, so the one asked for just comes into view. */
-@Composable
-private fun WidePanel(p: Panels.Panel, bring: String?, onBrought: () -> Unit) {
-    val requester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-    LaunchedEffect(bring) {
-        if (bring != null && bring == p.key) {
-            requester.bringIntoView()
-            onBrought()
-        }
-    }
-    Box(Modifier.bringIntoViewRequester(requester)) { p.content() }
 }
 
 /**
