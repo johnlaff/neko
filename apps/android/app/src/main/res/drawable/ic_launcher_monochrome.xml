@@ -1,15 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Themed icon: the brand mark in one color (ic_launcher_foreground without the green eyes). -->
+<!--
+  Themed icon (Android 13+): the brand mark in one colour, contained. On a tinted circle a line
+  cut by the mask reads as a stray stroke, so here it is the in-app mark (web/BrandMark.tsx, the
+  line stopping short of the edges) drawn at 0.7, all of it inside the 66 dp safe circle (its
+  farthest point, the left end, 32 dp from the centre with its round cap). The stroke is widened
+  so it still reads 6 dp.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:translateY="-3">
+    <group
+        android:pivotX="54"
+        android:pivotY="57.5"
+        android:scaleX="0.7"
+        android:scaleY="0.7"
+        android:translateY="-3.5">
         <path
-            android:pathData="M-10,78 L30,78 L35,37 L48,50 L58,50 L71,37 L76,66 L118,66"
+            android:pathData="M18,78 L30,78 L35,37 L48,50 L58,50 L71,37 L76,66 L90,66"
             android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="6"
+            android:strokeWidth="8.5"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
         <path
