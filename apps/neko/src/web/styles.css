@@ -1161,6 +1161,14 @@ fieldset.columns {
 /* Mês's totals: the label over what it counts, the figure on the right */
 .figure-line.total-line {
   align-items: center;
+  flex-wrap: nowrap;
+}
+/* A longer caption wraps under its label; the figure keeps its place in the right-hand column. */
+.figure-line.total-line > span {
+  min-width: 0;
+}
+.figure-line.total-line > strong {
+  flex: none;
 }
 .figure-line.total-line > span > small {
   display: block;
@@ -2657,6 +2665,10 @@ a.icon.mia-head {
 }
 .banks .setting.nested .label {
   font-weight: 400;
+}
+/* "Conta como Cartão Azul" in full: where it doesn't fit beside the number, it goes under it. */
+.banks .setting.nested > select {
+  max-width: 15rem;
 }
 form.setting.bank-add > p.bank-add-title {
   flex-basis: 100%;
@@ -5880,6 +5892,11 @@ fieldset.chip-radios.person-when {
 .parcels-head > h2:focus {
   outline: none;
 }
+/* On the page, the chips bleed to the page's gutter, not to a panel's 18px. */
+.parcels-head > fieldset.bill-filters {
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+}
 .chips.parcel-weight {
   justify-content: start;
 }
@@ -6304,8 +6321,20 @@ fieldset.chip-radios.person-when {
   .chip {
     border: 1px solid CanvasText;
   }
-  .chip::before {
+  .chip::before,
+  .chip.ok::before,
+  .chip.warn::before,
+  .chip.bad::before {
     forced-color-adjust: none;
     background: CanvasText;
+  }
+  /* The count on a chosen chip keeps the user's own colour pair, at full strength. */
+  .bill-filters .chip-radio:has(> input:checked) > small {
+    opacity: 1;
+  }
+  /* What Lançar writes keeps its box: its fill is gone here. */
+  .q-impact {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
   }
 }
