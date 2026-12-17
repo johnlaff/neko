@@ -167,7 +167,7 @@ object Fakes {
                         listOf(
                             dev.johnlaff.neko.data.Mia2Numero("Faturas de dez", 3904.32, "com a parcela", "simular", "2026-12"),
                             dev.johnlaff.neko.data.Mia2Numero("Parcela", 200.0, "3x, última em dez", "simular"),
-                            dev.johnlaff.neko.data.Mia2Numero("Ainda cabe", 2012.8, "este mês, com a compra", "simular"),
+                            dev.johnlaff.neko.data.Mia2Numero("Ainda cabem", 2012.8, "este mês, com a compra", "simular"),
                         ),
                     ),
                 ),
@@ -191,7 +191,7 @@ object Fakes {
                     dev.johnlaff.neko.ui.Mia2Numeros(
                         "n1",
                         listOf(
-                            dev.johnlaff.neko.data.Mia2Numero("Ainda cabe", 2212.8, "este mês, sem a compra", "simular"),
+                            dev.johnlaff.neko.data.Mia2Numero("Ainda cabem", 2212.8, "este mês, sem a compra", "simular"),
                             dev.johnlaff.neko.data.Mia2Numero("Teto do mês", 3600.0, "cartões e Pix", "simular"),
                         ),
                     ),
