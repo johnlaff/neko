@@ -51,8 +51,26 @@ export const accessToken = async (
   return body.access_token;
 };
 
-const getJson = async (url: string, token: string): Promise<unknown> => {
-  const res = await fetch(url, { headers: { authorization: `Bearer ${token}` } });
+/**
+ * Google sometimes answers 429 or 5xx for a moment ("The service is currently unavailable"); its
+ * advice is to try again after a growing wait. Anything else is a real error and fails at once.
+ * Reads only: a write to the sheet is never repeated here (writer.ts).
+ */
+const TRANSIENT_GOOGLE = new Set([429, 500, 502, 503, 504]);
+
+export const getJson = async (
+  url: string,
+  token: string,
+  waits: number[] = [500, 1500, 3000],
+): Promise<unknown> => {
+  const read = () => fetch(url, { headers: { authorization: `Bearer ${token}` } });
+  let res = await read();
+  for (const wait of waits) {
+    if (res.ok || !TRANSIENT_GOOGLE.has(res.status)) break;
+    await res.body?.cancel();
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    res = await read();
+  }
   if (!res.ok)
     throw new Error(`Google ${new URL(url).pathname}: ${res.status} ${await res.text()}`);
   return res.json();
