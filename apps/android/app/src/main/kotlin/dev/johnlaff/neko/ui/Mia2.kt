@@ -524,7 +524,7 @@ private fun Mia2Figure(x: Mia2Numero, count: Boolean, modifier: Modifier) {
     val cents = Math.round(x.valor * 100)
     val shown = counted(cents, fromZero = count)
     Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(x.rotulo, color = l.faint, style = MaterialTheme.typography.labelMedium)
+        Text(Format.maskMoney(x.rotulo), color = l.faint, style = MaterialTheme.typography.labelMedium)
         Text(
             Format.money(shown),
             // Hidden, a value says nothing, not even its sign, as on the site.

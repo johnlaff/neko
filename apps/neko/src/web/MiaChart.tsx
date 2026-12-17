@@ -184,7 +184,7 @@ export const MiaChart = ({ grafico }: { grafico: Mia2Grafico }) => {
         ref={box}
         className="mia-chart-plot"
         role="group"
-        aria-label={`${grafico.titulo}. Setas para ler ponto a ponto.`}
+        aria-label={`${maskMoney(grafico.titulo)}. Setas para ler ponto a ponto.`}
         aria-describedby={`${id}-read`}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: arrow keys move from point to point
         tabIndex={0}

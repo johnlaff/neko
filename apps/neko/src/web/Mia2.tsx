@@ -657,7 +657,7 @@ const Figure = ({ x, count, hidden }: { x: Mia2Numero; count: boolean; hidden: b
   // Hidden, a value says nothing, not even its sign. A screen reader hears the value, never the count.
   return (
     <div>
-      <dt>{x.rotulo}</dt>
+      <dt>{maskMoney(x.rotulo)}</dt>
       <dd className={cents < 0 && !hidden ? "neg" : undefined}>
         {hidden ? (
           HIDDEN_MONEY

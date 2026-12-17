@@ -183,7 +183,7 @@ private fun Plot(g: Mia2Grafico, bars: Boolean, colorOf: (Int) -> Color) {
             Modifier
                 .fillMaxWidth()
                 .height(with(density) { (px(158f) + labelH).toDp() })
-                .semantics { contentDescription = "${g.titulo}. Os valores estão em Ver em tabela." }
+                .semantics { contentDescription = "${Format.maskMoney(g.titulo)}. Os valores estão em Ver em tabela." }
                 .pointerInput(g, width) { detectTapGestures { at = if (at == pick(it.x)) null else pick(it.x) } }
                 .pointerInput(g, width) {
                     detectHorizontalDragGestures(onDragStart = { at = pick(it.x) }) { change, _ -> at = pick(change.position.x) }
