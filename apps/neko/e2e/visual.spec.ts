@@ -48,6 +48,24 @@ const SCREENS: Screen[] = [
   { name: "hoje-teto", path: "/", data: ceiling(60_000) },
   { name: "hoje-passou-do-teto", path: "/", data: ceiling(290_000) },
   {
+    // A bank not read for days: said once, next to the figure it leaves behind.
+    name: "hoje-banco-parado",
+    path: "/",
+    data: (d) => {
+      d.bank.stalled = [{ label: "Banco Azul", since: "2026-09-28" }];
+    },
+  },
+  {
+    // What was launched and ignored today, opened from the foot of Para lançar.
+    name: "hoje-lancados-hoje",
+    path: "/",
+    reach: (page) =>
+      page
+        .getByRole("region", { name: "Para lançar" })
+        .getByText(/^2 lançados hoje/)
+        .click(),
+  },
+  {
     name: "hoje-lancar-a-mao",
     path: "/",
     // A card takes purchases once its closing day is set in Ajustes.
