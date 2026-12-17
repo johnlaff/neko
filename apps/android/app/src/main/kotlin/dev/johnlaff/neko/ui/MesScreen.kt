@@ -71,6 +71,8 @@ fun MesScreen(
     open: MonthAsk? = null,
     /** The ask was taken: coming back to Mês later keeps whatever month was picked then. */
     onOpened: () -> Unit = {},
+    /** Opens Simular, its own screen; null hides the link. */
+    onSimular: (() -> Unit)? = null,
     onRefresh: () -> Unit,
 ) {
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
@@ -100,7 +102,7 @@ fun MesScreen(
                 next = v.months.getOrNull(idx + 1)?.let { n -> { picked = n.key } },
             )
         }
-        item { Hero(m, v.months.filter { it.year == m.year }, history.takeIf { m.key == v.current }) { picked = it } }
+        item { Hero(m, v.months.filter { it.year == m.year }, history.takeIf { m.key == v.current }, onSimular) { picked = it } }
         // The warnings Hoje leaves to Mês: all of them on today's month, each also on its own (as on the site).
         val warnings = v.warnings.filter { m.key == v.current || warningMonth(it, v.current) == m.key }
         if (warnings.isNotEmpty()) item { Warnings(warnings, m.key, v.current) { picked = it } }
@@ -239,14 +241,16 @@ private fun MonthArrow(icon: Int, label: String, go: (() -> Unit)?) {
 }
 
 @Composable
-private fun Hero(m: MonthItem, year: List<MonthItem>, history: HistoryView?, onPick: (String) -> Unit) {
+private fun Hero(m: MonthItem, year: List<MonthItem>, history: HistoryView?, onSimular: (() -> Unit)?, onPick: (String) -> Unit) {
     val l = LocalLedger.current
     var ledger by remember(m.key) { mutableStateOf(false) }
     // The sheet's own balance on the month's last day: a date, not a guess (as on the site).
     val ends = if (m.past) "Terminou com"
     else "Saldo em ${shortDate(java.time.YearMonth.of(m.year, m.month).atEndOfMonth().toString())}"
     Panel {
-        PanelHead(ends)
+        // The what-if lives beside the balance it plays with (it left Hoje), as on the site.
+        // Its 48 target reaches into the panel's padding and gap, as on the site: the head keeps its height.
+        PanelHead(ends) { onSimular?.let { Box(Modifier.trim(top = 12.dp, bottom = 12.dp)) { TextAction("Simular ›", it, color = l.text) } } }
         BigMoney(m.endSheet, if (m.endSheet < 0) l.neg else l.text)
         history?.let { Evolution(it) }
         Columns(

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -67,7 +68,9 @@ fun MiaMark(width: Dp, modifier: Modifier = Modifier) = BrandMark(modifier.width
 @Composable
 fun TipMark(modifier: Modifier = Modifier) {
     val muted = LocalLedger.current.muted
-    Box(modifier.size(20.dp).border(1.dp, muted, CircleShape), contentAlignment = Alignment.Center) {
+    // In sp, so the ring grows with its glyph and with the tip's text: at 200% the "i" never clips.
+    val ring = with(LocalDensity.current) { 20.sp.toDp() }
+    Box(modifier.size(ring).border(1.dp, muted, CircleShape), contentAlignment = Alignment.Center) {
         Text("i", color = muted, fontFamily = Faustina, fontStyle = FontStyle.Italic, fontSize = 13.sp, lineHeight = 13.sp)
     }
 }

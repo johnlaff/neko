@@ -1086,7 +1086,7 @@ private fun Saldo(s: SaldoView, v: TodayView, launcher: Launcher?, onLaunched: (
         val draft = s.draft
         if (draft != null && launcher != null && v.writing) {
             if (fixing) EntryForm(launcher, v.today, { fixing = false }, onLaunched, draft = draft)
-            else Small("Lançar a diferença", filled = false, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), answer = true) { fixing = true }
+            else Small("Lançar a diferença", filled = true, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), answer = true) { fixing = true }
         }
     }
 }
@@ -1183,17 +1183,6 @@ private fun Modifier.bleed(by: androidx.compose.ui.unit.Dp) = layout { m, c ->
     val extra = by.roundToPx() * 2
     val p = m.measure(c.copy(minWidth = c.maxWidth + extra, maxWidth = c.maxWidth + extra))
     layout(c.maxWidth, p.height) { p.place(-extra / 2, 0) }
-}
-
-/** The site's negative margins: takes less room than it draws, its target stays whole. */
-private fun Modifier.trim(
-    top: androidx.compose.ui.unit.Dp = 0.dp,
-    bottom: androidx.compose.ui.unit.Dp = 0.dp,
-    end: androidx.compose.ui.unit.Dp = 0.dp,
-) = layout { m, c ->
-    val t = top.roundToPx()
-    val p = m.measure(c.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
-    layout((p.width - end.roundToPx()).coerceAtLeast(0), (p.height - t - bottom.roundToPx()).coerceAtLeast(0)) { p.place(0, -t) }
 }
 
 /**

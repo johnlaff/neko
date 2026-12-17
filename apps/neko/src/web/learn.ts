@@ -7,9 +7,10 @@ import { roundMoney } from "./format.ts";
  * full list in Ajustes › Como funciona. The Android app (ui/Learn.kt) says the same, word for word.
  */
 export const HINTS = {
-  hoje: "O arco enche com a fatura aberta. O ponto é o ritmo de hoje.",
-  hojeMes: "O arco enche com o gasto do mês. O ponto é o previsto até ontem.",
-  hojeCartoes: "O arco é o quanto os cartões e o Pix do mês já ocupam do teto.",
+  hoje: "A régua enche com a fatura aberta. O traço é o ritmo de hoje.",
+  hojeMes: "A régua enche com o gasto do mês. O traço é o previsto até ontem.",
+  hojeCartoes: "A régua enche com os cartões e o Pix do mês. O traço é o teto.",
+  hojePassou: "O coral é o quanto passou do traço.",
   faturas: "Compra no cartão entra na planilha só uma vez: na fatura, no vencimento.",
   mes: "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista.",
 } as const;

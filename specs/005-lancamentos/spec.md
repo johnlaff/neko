@@ -209,7 +209,8 @@ com valores diferentes, valor negativo.
      é escrito na planilha.
    O app manda um rascunho (`Draft`), nunca células: o Worker transforma em lançamentos
    (`placeDraft`), mostra a prévia e grava (`/api/entries`, um por vez, trava no D1), com Desfazer
-   e o interruptor em Ajustes. Lançar à mão no botão Lançar da tela Hoje. O aviso da noite (na hora
+   e o interruptor em Ajustes. Lançar à mão no botão de mesmo nome da tela Hoje, logo abaixo de Para lançar (cheio quando
+   não há nada para lançar). O aviso da noite (na hora
    escolhida em Ajustes, 21h por padrão) abre o Neko em Para lançar.
    - Um item por vez ("5 de 6"): cada item guarda o número com que apareceu, e o que foi
      respondido nesta visita continua na conta, mesmo quando Hoje lê de novo sem ele; só volta com

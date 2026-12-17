@@ -730,7 +730,7 @@ export const ManualLaunch = ({ cards, today }: { cards: readonly string[]; today
         }}
       >
         <IconPlus />
-        Lançar
+        Lançar à mão
       </button>
       {open && <EntryForm cards={cards} today={today} onClose={() => setOpen(false)} />}
     </>
@@ -1175,7 +1175,8 @@ const Saldo = ({ bank, writing }: { bank: BankView; writing: boolean }) => {
         ) : (
           writing && (
             <div className="q-actions">
-              <button type="button" className="ghost" onClick={() => setFixing(true)}>
+              {/* The screen's one filled button: Lançar à mão waits quiet under it. */}
+              <button type="button" className="q-go" onClick={() => setFixing(true)}>
                 Lançar a diferença
               </button>
             </div>

@@ -16,8 +16,37 @@ interface Screen {
   reach?: (page: Page) => Promise<unknown>;
 }
 
+/** Hoje with the month's ceiling for cards and Pix: R$ 2.500, of which `spent` is used. */
+const ceiling = (spent: number) => (d: ReturnType<typeof JSON.parse>) => {
+  const over = Math.max(0, spent - 250_000);
+  d.previsto.on = false;
+  d.projection.canSpend = {
+    ...d.projection.canSpend,
+    mode: "cards",
+    card: "",
+    budget: 250_000,
+    budgetSource: "configured",
+    accumulated: spent,
+    bills: Math.round(spent * 0.75),
+    pix: spent - Math.round(spent * 0.75),
+    daysLeft: 27,
+    perDay: over ? 0 : Math.floor((250_000 - spent) / 27),
+    closing: "2026-10-31",
+    due: "2026-11-30",
+    cycleDays: 31,
+    paceExpected: spent,
+    paceGap: 0,
+    overBy: over,
+    daysBehind: 0,
+    left: Math.max(0, 250_000 - spent),
+    used: over ? 100 : 0,
+  };
+};
+
 const SCREENS: Screen[] = [
   { name: "hoje", path: "/" },
+  { name: "hoje-teto", path: "/", data: ceiling(60_000) },
+  { name: "hoje-passou-do-teto", path: "/", data: ceiling(290_000) },
   {
     name: "hoje-lancar-a-mao",
     path: "/",

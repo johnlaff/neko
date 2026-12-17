@@ -256,7 +256,6 @@ class MainActivity : ComponentActivity() {
                                         val today by model.today.collectAsStateWithLifecycle()
                                         HojeScreen(
                                             today, model::refresh, { go(Tab.Ajustes) },
-                                            onSimular = { simOpen = true },
                                             bringQueue = queuePending,
                                             onQueueShown = { queuePending = false },
                                             review = model::review,
@@ -291,7 +290,13 @@ class MainActivity : ComponentActivity() {
                                     Tab.Mes -> {
                                         val months by model.months.collectAsStateWithLifecycle()
                                         val history by model.history.collectAsStateWithLifecycle()
-                                        MesScreen(months, history, monthAsk, { monthAsk = null }) { model.refresh(Tab.Mes) }
+                                        MesScreen(
+                                            months, history, monthAsk, { monthAsk = null },
+                                            onSimular = {
+                                                model.used("simular")
+                                                simOpen = true
+                                            },
+                                        ) { model.refresh(Tab.Mes) }
                                     }
                                     Tab.Ajustes -> {
                                         val ajustes by model.ajustes.collectAsStateWithLifecycle()

@@ -14,11 +14,11 @@ import {
   type YearTotals,
 } from "@neko/engine";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { inMes, warningMonth } from "../../shared/today.ts";
 import { AlertList } from "../Alerts.tsx";
-import { api } from "../api.ts";
+import { api, used } from "../api.ts";
 import { Board } from "../Board.tsx";
 import { BrandMark } from "../BrandMark.tsx";
 import { RowAvatar } from "../CardAvatar.tsx";
@@ -404,6 +404,17 @@ export const Mes = () => {
                   >
                     <div className="panel-head">
                       <h2>{endLabel}</h2>
+                      {/* The what-if lives beside the balance it plays with (it left Hoje). */}
+                      <Link
+                        to="/simular"
+                        className="text-link"
+                        onClick={() => used("simular")}
+                        aria-keyshortcuts="S"
+                        title="Simular (S)"
+                      >
+                        Simular{"\u00a0"}
+                        <span aria-hidden="true">›</span>
+                      </Link>
                     </div>
                     <div className="figure-stack">
                       <BigMoney cents={m.endSheet} tone={m.endSheet < 0 ? "neg" : "plain"} />

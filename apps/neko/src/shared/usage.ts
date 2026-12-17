@@ -17,6 +17,7 @@ export const USAGE_TAPS = {
   calculo: "Como é calculado",
   ler: "Ler a planilha de novo",
   nota: "Linha da Mia",
+  ver_faturas: "Ver as faturas",
 } as const;
 
 /** Taps on each kind of notification (worker/push.ts tags), to see which ones earn their place. */

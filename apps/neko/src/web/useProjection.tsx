@@ -11,16 +11,12 @@ export const Skeleton = () => (
     <span className="sr-only">Carregando</span>
     <div className="panel">
       <i className="line short" />
-      <i className="arc" />
+      <i className="figure" />
+      <i className="ruler-shape" />
       <div className="sk-row">
         <i className="line" />
         <i className="line" />
-        <i className="line" />
       </div>
-    </div>
-    <div className="sk-row">
-      <i className="pill" />
-      <i className="pill" />
     </div>
     <div className="panel">
       <i className="line short" />
@@ -31,6 +27,7 @@ export const Skeleton = () => (
         </div>
       ))}
     </div>
+    <i className="pill" />
   </div>
 );
 

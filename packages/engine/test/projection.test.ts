@@ -58,6 +58,12 @@ describe("credit mode projection", () => {
     expect(p.canSpend).not.toHaveProperty("perDay");
   });
 
+  it("says when the cycle's closing day is only estimated, so Hoje marks the date", () => {
+    expect(p.canSpend?.closingEstimated).toBe(false);
+    const guessed = settings({ cards: [{ ...visa, closingEstimated: true }] });
+    expect(project(base(), today, guessed).canSpend?.closingEstimated).toBe(true);
+  });
+
   it("tells whether today's diário is already logged", () => {
     expect(p.todayLogged).toBe(false);
     const l = ledger("2026-10-01", 92, 10_000_00, { "2026-10-20": { diario: cell(42_00) } });

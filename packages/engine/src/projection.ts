@@ -109,6 +109,8 @@ export interface CanSpend {
   /** `cards`: `accumulated` in its two parts, next month's bills and this month's Pix. */
   readonly bills?: Cents;
   readonly pix?: Cents;
+  /** `cycle`: the usual card's closing day is a guess (due day − 7), so its date is marked. */
+  readonly closingEstimated?: boolean;
 }
 
 /** The last of 50%, 75% and 100% of the ceiling that the spending reached; 0 below half. */
@@ -602,6 +604,7 @@ export const project = (ledger: Ledger, today: LocalDate, settings: Settings): P
       ...standing(budget, usualView.onSheet),
       daysLeft,
       closing: usualView.cycle.closing,
+      closingEstimated: usualView.card.closingEstimated,
       due: usualView.cycle.due,
       cycleDays,
       paceExpected: divFloor(mul(budget, daysIn), cycleDays),

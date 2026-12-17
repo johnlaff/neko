@@ -136,7 +136,7 @@ class ScreenshotTest {
 
     @Test fun faturasLight() = shot("faturas-light", night = false) { FaturasScreen(ScreenState(invoices), {}, {}) }
 
-    @Test fun mesDark() = shot("mes-dark", night = true) { MesScreen(ScreenState(months), Fakes.history) {} }
+    @Test fun mesDark() = shot("mes-dark", night = true) { MesScreen(ScreenState(months), Fakes.history, onSimular = {}) {} }
 
     /** On the way, "Como funciona" opened: the steps, the cost of living and the method's rule. */
     @Test fun mesReserva() = shot("mes-reserva-dark", night = true, tap = "Como funciona") {
@@ -187,7 +187,7 @@ class ScreenshotTest {
         dev.johnlaff.neko.ui.Trend(months.months.first { it.key == "2025-09" }.outflows.first().trend)
     }
 
-    @Test fun mesLight() = shot("mes-light", night = false) { MesScreen(ScreenState(months), Fakes.history) {} }
+    @Test fun mesLight() = shot("mes-light", night = false) { MesScreen(ScreenState(months), Fakes.history, onSimular = {}) {} }
 
     // No line typed yet: nothing to compare with.
     @Test fun simularDark() = shot("simular-dark", night = true) {
@@ -229,13 +229,23 @@ class ScreenshotTest {
     }
 
     @Test fun cicloHojeDark() = shot("ciclo-hoje-dark", night = true) {
-        // The open bill R$ 300 past its plan: the arc full, the figure in red.
+        // The open bill R$ 300 past its plan: the ruler runs past the plan in coral, the figure in red.
         val plan = view.canSpend!!.budget
         val cycle = view.canSpend!!.copy(
             mode = "cycle", pace = "over", accumulated = plan + 30_000, left = 0, overBy = 30_000,
             paceGap = -(plan + 30_000 - view.canSpend!!.paceExpected), budgetSource = "configured",
         )
         HojeScreen(TodayState(view.copy(canSpend = cycle, previsto = null)), {}, {})
+    }
+
+    @Test fun tetoPassouHojeDark() = shot("teto-passou-hoje-dark", night = true) {
+        // Past the month's ceiling: the overflow in coral at its true size, the tick on the ceiling,
+        // and one next step instead of a daily goal.
+        val teto = view.canSpend!!.copy(
+            mode = "cards", pace = "over", budget = 250_000, budgetSource = "configured",
+            accumulated = 290_000, bills = 230_000, pix = 60_000, left = 0, overBy = 40_000, used = 100, due = "2026-11-30",
+        )
+        HojeScreen(TodayState(view.copy(canSpend = teto, previsto = null)), {}, {})
     }
 
     @Test fun tetoHojeLight() = shot("teto-hoje-light", night = false) {
@@ -352,12 +362,12 @@ class ScreenshotTest {
         HojeScreen(TodayState(view.copy(queue = emptyList(), stalled = stalled)), {}, {}, launcher = Fakes.launcher)
     }
 
-    @Test fun lancarDark() = shot("lancar-dark", night = true) {
+    @Test fun lancarDark() = shot("lancar-dark", night = true, scrollTo = "Lançar à mão") {
         HojeScreen(TodayState(view.copy(entryCards = listOf("Cartão Azul"))), {}, {}, launcher = Fakes.launcher, launchOpen = true)
     }
 
     // Lançar com a Mia: the sentence above the fields it fills.
-    @Test fun lancarMiaLight() = shot("lancar-mia-light", night = false) {
+    @Test fun lancarMiaLight() = shot("lancar-mia-light", night = false, scrollTo = "Lançar à mão") {
         HojeScreen(TodayState(view.copy(entryCards = listOf("Cartão Azul"))), {}, {}, launcher = Fakes.miaLauncher, launchOpen = true)
     }
 

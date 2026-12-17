@@ -232,7 +232,7 @@ const Reveal = ({
   );
 };
 
-/** Back where Simular was opened from: its button on Hoje takes the focus again. */
+/** Back where Simular was opened from: its link on Mês takes the focus again. */
 const refocusOpener = () => {
   let tries = 20;
   const look = () => {

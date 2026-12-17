@@ -55,6 +55,11 @@
       "event": "nota",
       "label": "Linha da Mia",
       "count": 0
+    },
+    {
+      "event": "ver_faturas",
+      "label": "Ver as faturas",
+      "count": 0
     }
   ],
   "notices": [

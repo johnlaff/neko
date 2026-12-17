@@ -163,12 +163,15 @@ test("the Diário previsto paces the month, closes the day and asks for its revi
   const errors = await open(page, "/");
   await expect(page.getByRole("heading", { name: "Diário de outubro" })).toBeVisible();
   // What still fits in the month, never split by the days left: the diário is an average.
-  await expect(page.locator(".dial-label")).toContainText("Ainda cabem");
-  await expect(page.locator(".dial-label")).toContainText("de R$ 2.945,00 no mês");
+  await expect(page.locator(".hero-figure")).toContainText("Ainda cabem");
+  await expect(page.locator(".hero-figure")).toContainText("de R$ 2.945,00 no mês · faltam");
   await expect(page.locator(".behind")).toHaveText(
-    "R$ 352,20 acima do previsto até ontem. Uns 4 dias sem gastar e você volta ao previsto.",
+    "R$ 352,20 acima do previsto até ontem. Uns 4 dias sem gastar e você volta a ele.",
   );
-  await expect(page.locator(".dial-label")).not.toContainText("por dia");
+  await expect(page.locator(".hero-figure")).not.toContainText("por dia");
+  // The ruler's legend says in words what the ruler draws: spent, and the pace up to yesterday.
+  await expect(page.locator(".ruler-legend")).toContainText("Gasto R$ 732,20");
+  await expect(page.locator(".ruler-legend")).toContainText("Previsto até ontem R$ 380,00");
   const queue = page.getByRole("region", { name: "Para lançar" });
   await queue.getByRole("button", { name: "Próximo" }).click();
   await queue.getByRole("button", { name: "Próximo" }).click();
@@ -635,19 +638,63 @@ test("with the month's ceiling, Hoje shows what still fits for cards and Pix", a
   const errors = await open(page, "/", JSON.stringify(data));
   await expect(page.getByRole("heading", { name: "Teto de outubro" })).toBeVisible();
   await expect(page.getByText("Ainda cabem")).toBeVisible();
-  await expect(page.getByText("Dentro do teto")).toBeVisible();
-  await expect(page.getByText("Cartões R$ 450,00")).toBeVisible();
-  await expect(page.getByText("Pix R$ 150,00")).toBeVisible();
+  await expect(page.locator(".hero-figure")).toContainText("de R$ 2.500,00 de teto");
+  // No even pace with the month's ceiling: parcels sit on the bill from day one, so the mark is
+  // the ceiling, at the ruler's end, and what it adds up is said under it.
+  await expect(page.locator(".ruler-legend")).toHaveText("Gasto R$ 600,00Teto R$ 2.500,00");
+  await expect(page.locator(".ruler-tick")).toHaveAttribute("style", "left: 100%;");
+  await expect(page.locator(".ruler-split")).toHaveText("Cartões R$ 450,00 · Pix R$ 150,00");
   await page.getByText("Como é calculado").click();
   await expect(page.getByText(/2\.500,00 de teto no mês menos R\$\s450,00/)).toBeVisible();
   await page.screenshot({ path: "test-results/teto-cartoes.png", fullPage: true });
   expect(errors).toEqual([]);
 });
 
+test("past the month's ceiling, Hoje shows only the excess and where the money went", async ({
+  page,
+}) => {
+  const data = JSON.parse(projection);
+  data.previsto.on = false;
+  data.projection.canSpend = {
+    ...data.projection.canSpend,
+    mode: "cards",
+    card: "",
+    budget: 250_000,
+    budgetSource: "configured",
+    accumulated: 290_000,
+    bills: 230_000,
+    pix: 60_000,
+    daysLeft: 27,
+    perDay: 0,
+    closing: "2026-10-31",
+    due: "2026-11-30",
+    cycleDays: 31,
+    paceExpected: 290_000,
+    paceGap: 0,
+    overBy: 40_000,
+    daysBehind: 0,
+    left: 0,
+    used: 100,
+  };
+  const errors = await open(page, "/", JSON.stringify(data));
+  await expect(page.getByText("Passou do teto")).toBeVisible();
+  await expect(page.locator(".hero-figure")).toContainText("em cartões e Pix · faltam 27 dias");
+  // Over, only the part past the ceiling is coloured, and the mark stands on the ceiling.
+  await expect(page.locator(".ruler-over")).toHaveCount(1);
+  await expect(page.locator(".ruler-ahead")).toHaveCount(0);
+  await expect(page.locator(".ruler-legend")).toHaveText("Gasto R$ 2.900,00Teto R$ 2.500,00");
+  // One next step, no daily goal: the bills, where the purchases that took it past are.
+  await page.getByRole("link", { name: "Ver as faturas" }).click();
+  await expect(page).toHaveURL(/\/faturas$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Faturas" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("Simular opens apart from Hoje, moves only copies of the balances and forgets them", async ({
   page,
 }) => {
-  const errors = await open(page, "/");
+  // Simular lives on Mês, beside the balance it plays with.
+  const errors = await open(page, "/mes");
   await page.getByRole("link", { name: "Simular" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Simular" })).toBeFocused();
   await expect(page.getByText("Nada aqui é salvo")).toBeVisible();
@@ -712,8 +759,8 @@ test("Simular opens apart from Hoje, moves only copies of the balances and forge
   await page.getByRole("button", { name: "Voltar" }).click();
   await expect(leave.getByRole("button", { name: "Continuar aqui" })).toBeFocused();
   await leave.getByRole("button", { name: "Sair e apagar" }).click();
-  // Leaving forgets it: back on Hoje, and a new visit starts clean.
-  await expect(page.getByRole("heading", { level: 1, name: "Hoje" })).toBeVisible();
+  // Leaving forgets it: back on Mês, where it was opened, and a new visit starts clean.
+  await expect(page.getByRole("heading", { level: 1, name: "Mês" })).toBeVisible();
   await page.getByRole("link", { name: "Simular" }).click();
   await expect(
     page.getByRole("heading", { name: /^Só com a planilha, o menor saldo é/ }),
@@ -729,7 +776,7 @@ test("Lançar à mão asks the value, how it was paid and the name, then offers 
   const data = JSON.parse(projection);
   data.cardsKnown[0].closingEstimated = false;
   const errors = await open(page, "/", JSON.stringify(data));
-  await page.getByRole("button", { name: "Lançar", exact: true }).first().click();
+  await page.getByRole("button", { name: "Lançar à mão" }).click();
   const form = page.getByRole("form", { name: "Lançar à mão" });
   await form.getByLabel("Valor").fill("18,90");
   await form.getByRole("button", { name: "Cartão Azul" }).click();
@@ -799,7 +846,7 @@ test("Lançar com a Mia fills the form from one sentence, and only Lançar write
   const data = JSON.parse(projection);
   data.cardsKnown[0].closingEstimated = false;
   const errors = await open(page, "/", JSON.stringify(data));
-  await page.getByRole("button", { name: "Lançar", exact: true }).first().click();
+  await page.getByRole("button", { name: "Lançar à mão" }).click();
   const form = page.getByRole("form", { name: "Lançar à mão" });
   await form.getByLabel("Numa frase").fill("farmácia 120 no azul em 4x ontem");
   // Enter fills; it does not launch.
