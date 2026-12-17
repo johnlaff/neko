@@ -46,24 +46,24 @@
     },
     {
       "src": "/screenshots/phone-1-hoje.webp",
-      "sizes": "540x960",
+      "sizes": "1080x1920",
       "type": "image/webp",
       "form_factor": "narrow",
       "label": "Quanto ainda cabe no mês"
     },
     {
       "src": "/screenshots/phone-2-faturas.webp",
-      "sizes": "540x960",
+      "sizes": "1080x1920",
       "type": "image/webp",
       "form_factor": "narrow",
       "label": "Cada fatura antes de chegar"
     },
     {
       "src": "/screenshots/phone-3-mes.webp",
-      "sizes": "540x960",
+      "sizes": "1080x1920",
       "type": "image/webp",
       "form_factor": "narrow",
-      "label": "O mês, dia a dia"
+      "label": "O saldo no fim de cada mês"
     }
   ]
 }

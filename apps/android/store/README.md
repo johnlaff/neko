@@ -5,7 +5,9 @@ Todas usam dados inventados das capturas do Roborazzi; nenhuma tem números reai
 
 As capturas do telefone saem do Roborazzi (`./gradlew testDebugUnitTest
 -Proborazzi.test.record=true` desenha em `app/screenshots/`, fora do Git), com o título em Faustina
-por cima e a tela recortada num cartão; refaça-as quando uma dessas telas mudar.
+400 por cima e a tela inteira num cartão, terminada no último espaço entre painéis (nada cortado no
+meio); refaça-as quando uma dessas telas mudar. Mostram o estado de todo dia: sem a dica da primeira
+vez nem a nota da Mia no Hoje. Faturas vai no tema escuro (o padrão do app); as outras, no claro.
 
 | Arquivo | Uso | Tamanho |
 |---|---|---|
@@ -23,6 +25,15 @@ Os textos ficam no Play Console (não há automação para eles); quando mudarem
   quanto ainda cabe no mês, as faturas antes de chegarem e como os próximos meses estão. Com o
   banco ligado, ele aponta o que ainda falta lançar e lança na planilha com um toque seu, do jeito
   que você escreveria. A planilha continua sendo a fonte da verdade: nada muda nela sem você.
+
+### Textos alternativos (Play Console, até 140 caracteres)
+
+- `phone-1-hoje`: Hoje com quanto ainda cabe no Diário do mês, a régua do ritmo e o próximo item para lançar na planilha.
+- `phone-2-faturas`: Faturas no tema escuro: quanto sai da conta no mês, cada cartão com fechamento e vencimento, e as parcelas.
+- `phone-3-mes`: Mês com o saldo previsto no fim do mês, os meses do ano em barras e quanto foi guardado.
+- `phone-4-simular`: Simular mostra o menor saldo dos próximos meses gastando o teto, sem mudar nada na planilha.
+- `phone-5-mia`: A Mia responde se uma compra parcelada cabe, com as faturas e o que ainda cabe no mês.
+- `feature-graphic`: A marca do Neko, uma linha de saldo que vira gato, ao lado do nome e de "Sua planilha, lida todo dia".
 
 ## Marca
 

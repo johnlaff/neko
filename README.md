@@ -9,7 +9,7 @@ writes to the sheet only when the owner taps Lançar, exactly as the owner would
 Neko is built for one person and one sheet. The code is public; it holds no real data (tests and
 screenshots use invented numbers, and everything that identifies the owner is a secret).
 
-<p align="center"><img src="docs/img/screens.webp" alt="Three Neko Android screens with invented numbers: Hoje shows how much of the month's daily spending still fits, with the pace ruler and the next item to launch; Faturas shows each card bill before it arrives; Mês shows the month day by day." width="900"></p>
+<p align="center"><img src="docs/img/screens.webp" alt="Three Neko Android screens with invented numbers: Hoje shows how much of the month's daily spending still fits, with the pace ruler and the next item to launch; Faturas, in the dark theme, shows each card bill before it arrives; Mês shows where the balance ends each month." width="900"></p>
 
 ## What it does
 
