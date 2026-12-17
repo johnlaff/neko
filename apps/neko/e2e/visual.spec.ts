@@ -81,7 +81,9 @@ const SCREENS: Screen[] = [
     reach: async (page) => {
       const queue = page.getByRole("region", { name: "Para lançar" });
       for (let i = 0; i < 4; i++) await queue.getByRole("button", { name: "Próximo" }).click();
-      await queue.getByText("Como é calculado").click();
+      // The base drawn before this PR has no help under the choice: draw it as it was.
+      const how = queue.getByText("Como é calculado");
+      if ((await how.count()) > 0) await how.click();
     },
   },
   {
