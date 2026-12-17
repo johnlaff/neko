@@ -14,10 +14,13 @@ números, e nada do que se faz ali fica salvo.
 ## Regras que não mudam
 
 - Nada é salvo e a planilha nunca é tocada: os saldos dela ficam como estão, e o cenário só mexe em
-  cópias. Sair da tela esquece tudo.
+  cópias. Sair da tela esquece tudo. Com mudanças digitadas, sair pergunta antes ("Sair e apagar
+  as mudanças?"), na web e no Android; na web, o segundo Esc sai sem perguntar de novo, porque a
+  barra já avisou "Esc de novo sai e apaga as mudanças".
 - Sem previsão própria além do ritmo escolhido pelo dono: nenhum gasto mínimo é inventado. Num mês
   em que as faturas já levam o ritmo inteiro, o cenário supõe que nada mais é gasto, a resposta diz
-  que é o melhor caso e não oferece "dá para guardar".
+  que o dia a dia desses meses ficou fora da conta (o real tende a ser pior) e não oferece "dá para
+  guardar".
 - Regras no motor (`packages/engine/src/scenario.ts`, `simulate`) e uma só visão para site, Android
   e Mia (`scenarioView` em `apps/neko/src/shared/screens.ts`).
 
@@ -37,8 +40,10 @@ números, e nada do que se faz ali fica salvo.
   responde todos de uma vez, e o Android usa esta para a troca de ritmo nunca esperar a rede. O corpo
   pode vir vazio (`{}`): sem ritmo vale o padrão, sem "e se" fica a planilha sob o ritmo.
 - **Tela:** a frase de cima diz só a mudança, o gráfico e os números trocam de ritmo com movimento
-  (`useMorph.ts` no site), remover uma linha pode ser desfeito, e "Como calculei" explica em frases
-  curtas. Atalhos C, E e S no site.
+  (`useMorph.ts` no site), remover uma linha pode ser desfeito, e "Como é calculado" explica em frases
+  curtas. Atalhos C, E e S no site. O gráfico e a tabela "Mês a mês" chamam a linha de base de
+  "Sem simular" (a planilha como está, sem ritmo e sem mudanças), para "planilha" só nomear o ritmo;
+  a marca tracejada diz o ritmo escolhido ("Com o teto →", "Com a média →").
 - **Posso comprar?** (004) lê o mesmo cenário com e sem a compra.
 
 ## Fora do escopo

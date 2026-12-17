@@ -898,6 +898,9 @@ private fun QueueRow(
     // A bill whose purchases don't add up to the change: Lançar says the bank's figure it writes (web unsure).
     val unsureBill = item.purchases.firstOrNull { !it.exact && it.lines.isNotEmpty() }
     val unsure = unsureBill != null
+    // A total to check is never launched blind: with values hidden, the button shows them first.
+    val blind = unsure && Format.hidden
+    val context = LocalContext.current
     val oneBill = (draft?.get("bills") as? kotlinx.serialization.json.JsonArray)?.size == 1
     val name = Format.bankText(item.title)
     // Cancelar on Outro valor gives the focus back to the button that opened it (web).
@@ -980,15 +983,20 @@ private fun QueueRow(
                 } else {
                     val go = when {
                         launching -> "Lançando…"
+                        blind -> "Mostrar valores para conferir"
                         unsureBill == null -> "Lançar"
                         oneBill -> "Lançar ${money(unsureBill.bill)}"
                         else -> "Lançar o total do banco"
                     }
                     Small(
                         go, filled = true,
-                        enabled = canWrite && draft != null && (!busy || launching), spinning = launching,
+                        enabled = blind || (canWrite && draft != null && (!busy || launching)), spinning = launching,
                         modifier = Modifier.weight(2f).heightIn(min = 48.dp).named(go, name).focusRequester(first), answer = true,
                     ) {
+                        if (blind) {
+                            dev.johnlaff.neko.security.Privacy.toggle(context)
+                            return@Small
+                        }
                         if (busy) return@Small
                         val d = draft ?: return@Small
                         launching = true
@@ -1111,7 +1119,7 @@ private fun Refresh(syncedAt: String?, launcher: Launcher?) {
                 reading -> "Atualizando os bancos…"
                 signedIn == true -> "Pronto, o Neko entrou no Meu Pluggy. Os bancos já estão sendo lidos."
                 signedIn == false -> "O Meu Pluggy não confirmou a entrada. Tente Entrar de novo."
-                openFailed -> "Não consegui abrir o Meu Pluggy. Tente mais tarde."
+                openFailed -> "O Meu Pluggy não abriu. Tente mais tarde."
                 needsSignIn -> "Para atualizar os bancos na hora, entre no Meu Pluggy."
                 answer == Banks.Failed -> "Algum banco não respondeu. Tente mais tarde."
                 syncedAt != null -> "Bancos atualizados ${readAtText(syncedAt).replace(' ', '\u00a0')}"
@@ -1368,7 +1376,7 @@ fun ParaLancar(
                                     modifier = Modifier
                                         .padding(horizontal = 6.dp)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .then(if (now) Modifier.background(l.accent.copy(alpha = 0.12f)) else Modifier)
+                                        .then(if (now) Modifier.background(l.pill) else Modifier)
                                         .semantics { selected = now },
                                 )
                             }

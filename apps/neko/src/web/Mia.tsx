@@ -3,7 +3,7 @@ import { Link, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-rout
 import { Fragment, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ApiError, api, type MiaReply } from "./api.ts";
 import { BrandMark } from "./BrandMark.tsx";
-import { money, monthName, shortDate } from "./format.ts";
+import { maskMoney, money, monthName, shortDate } from "./format.ts";
 import { IconChevron, IconChevronLeft } from "./icons.tsx";
 import { Mia2Screen, useMia2Open } from "./Mia2.tsx";
 
@@ -81,7 +81,7 @@ export const MiaText = ({ reply }: { reply: MiaReply }) => {
     <p className="mia-text">
       {parts.map((part, i) => {
         const key = `${i}-${part}`;
-        if (i % 2 === 0) return <Fragment key={key}>{part}</Fragment>;
+        if (i % 2 === 0) return <Fragment key={key}>{maskMoney(part)}</Fragment>;
         const v = reply.valores[part];
         if (!v) return <Fragment key={key}>…</Fragment>;
         return (
@@ -414,7 +414,7 @@ const Mia1Screen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined }) => {
                       ref={i === talk.length - 1 ? last : undefined}
                       tabIndex={i === talk.length - 1 ? -1 : undefined}
                     >
-                      <p className="mia-q">{x.pergunta}</p>
+                      <p className="mia-q">{maskMoney(x.pergunta)}</p>
                       <MiaText reply={x.reply} />
                       {sources.length > 0 && (
                         <p className="mia-sources">
@@ -444,7 +444,7 @@ const Mia1Screen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined }) => {
                   : limited
                     ? "A Mia descansa até o mês que vem. Os números seguem nas telas."
                     : failed
-                      ? "Não consegui falar com a Mia agora."
+                      ? "A Mia não respondeu agora."
                       : ""}
               </p>
               {failed && !pending && !limited && (

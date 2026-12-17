@@ -329,7 +329,7 @@ button.add > svg {
   flex: none;
 }
 
-/* "Como calculei": the formula, one tap away */
+/* "Como é calculado": the formula, one tap away */
 details.formula summary {
   cursor: pointer;
   color: var(--faint);
@@ -1537,12 +1537,17 @@ button.setting.danger:hover {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--accent);
+  /* Ink, not jade: jade only ever means "good". A quiet underline says it is a link even where
+     no pointer hovers (a phone); it darkens under the pointer. */
+  color: var(--text);
   font-weight: 500;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: var(--border-input);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 .text-link:hover {
-  text-decoration: underline;
+  text-decoration-color: currentColor;
 }
 button.text-link {
   padding: 0;
@@ -2199,7 +2204,7 @@ button.icon.mia-line-close svg {
   height: 20px;
 }
 .setting .sub.here {
-  color: var(--accent);
+  color: var(--text);
 }
 button.ghost.small {
   position: relative;
@@ -2444,10 +2449,10 @@ button.setting.quiet {
   border-radius: 0;
   border-top: 1px solid var(--border);
   background: transparent;
-  color: var(--accent);
+  color: var(--text);
   font-weight: 500;
 }
-/* An action reads as one, in the links' green; only once done does it go quiet */
+/* An action reads as one, in ink like the links (jade only means "good"); once done it goes quiet */
 button.setting.quiet:hover {
   background: transparent;
   opacity: 0.8;
@@ -2885,7 +2890,7 @@ a.mia-value {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-decoration: underline;
-  text-decoration-color: var(--accent);
+  text-decoration-color: var(--muted);
   text-underline-offset: 3px;
 }
 .mia-status {
@@ -3026,7 +3031,7 @@ a.mia-source {
   align-items: center;
   gap: 2px;
   min-height: 44px;
-  color: var(--accent);
+  color: var(--text);
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
@@ -3152,7 +3157,7 @@ main.mia-page form.mia-form > input {
 }
 @media (hover: hover) {
   .mia-rich a.mia-value:hover {
-    text-decoration-color: var(--accent);
+    text-decoration-color: currentColor;
   }
 }
 .mia-value.unchecked {
@@ -3766,7 +3771,7 @@ details.mia-chart-table th[scope="row"] {
 }
 /* The item in front, marked as a choice already made */
 .q-jump-list button[aria-current="true"] {
-  background: color-mix(in oklch, var(--accent) 12%, transparent);
+  background: var(--pill-active);
   font-weight: 600;
 }
 .q-jump-list .num {
@@ -4608,8 +4613,9 @@ details.bank-lines summary {
 }
 
 /* Simular: how the months ahead would look, on demand. Its own page like Mia's, nothing saved.
-   The sheet is the quiet line, the simulation the accent one: two scenarios side by side, both
-   solid, since a dashed line over a year of daily balances reads as noise. */
+   The sheet is the quiet line, the simulation the ink one (jade only means "good", and a what-if
+   is not good by itself): two scenarios side by side, told apart by weight of tone, both solid,
+   since a dashed line over a year of daily balances reads as noise. */
 .sim-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -4802,7 +4808,7 @@ button.sim-peek > .faint {
 }
 .sim-legend-in > span.sim::before,
 .sim-tip > span.sim::before {
-  border-top-color: var(--accent);
+  border-top-color: var(--text);
 }
 /* The plot takes the column's width and the drawing follows it, never the other way round. */
 .sim-plot {
@@ -4876,7 +4882,7 @@ button.sim-peek > .faint {
   stroke: var(--muted);
 }
 .sim-plot .line.sim {
-  stroke: var(--accent);
+  stroke: var(--text);
 }
 /* Below zero the line itself turns red, not only the wash behind it. */
 .sim-plot .line.below-zero {
@@ -4884,7 +4890,7 @@ button.sim-peek > .faint {
 }
 /* The day the answer names: a dot on the line itself, so a one-day dip still reaches it. */
 .sim-plot .mark {
-  fill: var(--accent);
+  fill: var(--text);
 }
 .sim-chart.same .mark {
   fill: var(--muted);
@@ -4904,7 +4910,7 @@ button.sim-peek > .faint {
   fill: var(--muted);
 }
 .sim-plot .cross > circle.sim {
-  fill: var(--accent);
+  fill: var(--text);
 }
 .sim-tip {
   position: absolute;
@@ -5297,6 +5303,18 @@ dialog.sheet::backdrop {
     display: none;
   }
 }
+/* An alert on a wide screen: a yes or no is no drawer, so it sits small in the middle. */
+@media (min-width: 48rem) {
+  dialog.sheet-alert {
+    inset: 0;
+    width: min(26rem, calc(100% - 48px));
+    height: fit-content;
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    border-radius: 16px;
+    box-shadow: 0 0 0 1px var(--border);
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   dialog.sheet[open] {
     animation: sheet-up 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -5307,6 +5325,9 @@ dialog.sheet::backdrop {
   @media (min-width: 48rem) {
     dialog.sheet[open] {
       animation-name: sheet-side;
+    }
+    dialog.sheet-alert[open] {
+      animation: fade-in 160ms ease-out;
     }
   }
 }

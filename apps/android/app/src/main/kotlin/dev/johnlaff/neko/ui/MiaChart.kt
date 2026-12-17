@@ -87,6 +87,8 @@ internal fun miaTicks(lo: Double, hi: Double): List<Double> {
 /** "12 mil" when the steps are thousands, "2.500" below that; never cents on an axis. */
 internal fun miaAxis(reais: Double, step: Double): String {
     if (reais == 0.0) return "0"
+    // While values are hidden the axis keeps only its zero, as on the site.
+    if (Format.hidden) return ""
     val sign = if (reais < 0) "−" else ""
     val a = abs(reais)
     if (step >= 1000) return "$sign${NumberFormat.getNumberInstance(PT).apply { maximumFractionDigits = 1 }.format(a / 1000)} mil"
@@ -114,8 +116,8 @@ fun MiaChart(g: Mia2Grafico) {
     var table by remember(g) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(g.titulo, color = l.text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
-            g.nota?.let { Text(it, color = l.muted, style = MaterialTheme.typography.bodySmall) }
+            Text(Format.maskMoney(g.titulo), color = l.text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
+            g.nota?.let { Text(Format.maskMoney(it), color = l.muted, style = MaterialTheme.typography.bodySmall) }
             if (series.size > 1) {
                 FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     series.forEachIndexed { k, s ->
@@ -181,7 +183,7 @@ private fun Plot(g: Mia2Grafico, bars: Boolean, colorOf: (Int) -> Color) {
             Modifier
                 .fillMaxWidth()
                 .height(with(density) { (px(158f) + labelH).toDp() })
-                .semantics { contentDescription = "${g.titulo}. Os valores estão em Ver em tabela." }
+                .semantics { contentDescription = "${Format.maskMoney(g.titulo)}. Os valores estão em Ver em tabela." }
                 .pointerInput(g, width) { detectTapGestures { at = if (at == pick(it.x)) null else pick(it.x) } }
                 .pointerInput(g, width) {
                     detectHorizontalDragGestures(onDragStart = { at = pick(it.x) }) { change, _ -> at = pick(change.position.x) }

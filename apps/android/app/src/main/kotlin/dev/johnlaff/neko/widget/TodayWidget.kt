@@ -138,6 +138,8 @@ class TodayWidget : GlanceAppWidget() {
     override val previewSizeMode = SizeMode.Responsive(setOf(SMALL, WIDE, TALL))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        // "Esconder valores" covers the home screen too: the amounts read R$ •••• there as well.
+        dev.johnlaff.neko.security.Privacy.load(context)
         val view = (context.applicationContext as NekoApp).today.cachedNow()
         provideContent { Content(widgetText(view)) }
     }

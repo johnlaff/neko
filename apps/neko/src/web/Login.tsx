@@ -69,7 +69,9 @@ const GoogleButton = ({
           locale: "pt-BR",
         });
       })
-      .catch(() => onError("Não consegui carregar o login do Google."));
+      .catch(() =>
+        onError("O login do Google não carregou. Confira a internet e recarregue a página."),
+      );
   }, [clientId, queryClient, onError]);
   return <div ref={button} />;
 };
@@ -143,7 +145,9 @@ export const Login = () => {
           {error}
         </p>
       )}
-      <p className="footnote">Só leitura: o Neko nunca altera a sua planilha.</p>
+      <p className="footnote">
+        O Neko só escreve na sua planilha quando você aprova um lançamento.
+      </p>
     </main>
   );
 };

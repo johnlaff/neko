@@ -8,14 +8,15 @@ import {
   type Pace,
 } from "@neko/engine";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
-import { useEffect, useId, useRef, useState } from "react";
+import { Link, useBlocker, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type ScenarioView, scenarioView } from "../../shared/screens.ts";
 import { api, type ProjectionResponse } from "../api.ts";
 import { capitalize, dayLabel, monthName, readAtLabel, roundMoney, toCents } from "../format.ts";
 import { IconChevron, IconChevronLeft, IconClose, IconPlus } from "../icons.tsx";
 import { simFigure } from "../Pace.tsx";
+import { Sheet } from "../Sheet.tsx";
 import { SimChart } from "../SimChart.tsx";
 import { mixNumber, reducedMotion, useGlide, useMorph } from "../useMorph.ts";
 import { WithProjection } from "../useProjection.tsx";
@@ -42,6 +43,13 @@ interface Row {
   readonly count: number;
   readonly date: string;
 }
+
+/** Which of the chips on screen add the day to day: only those, so the text never names a missing one. */
+const adders = (paces: readonly Pace[]) => {
+  const on = paces.filter((k) => k !== "planilha").map((k) => PACE_LABEL[k]);
+  if (on.length === 0) return [];
+  return [`${on.join(" e ")} ${on.length > 1 ? "somam" : "soma"} esse gasto.`];
+};
 
 const PACE_LABEL: Record<Pace, string> = {
   planilha: "Só a planilha",
@@ -131,8 +139,11 @@ const changesOf = (rows: readonly Row[], today: string, card: boolean): Asked[] 
     ];
   });
 
-/** Under a real, the amount reads R$ 0: say it does not move it, never "tira R$ 0". */
-const none = (d: number) => Math.round(d / 100) === 0;
+/** Nothing moved: say it does not move it, never "tira R$ 0". Under a real the cents show. */
+const none = (d: number) => d === 0;
+/** The amount as roundMoney writes it, in cents: two effects that read the same are said once. */
+const asWritten = (d: number) =>
+  d !== 0 && Math.abs(d) < 100 ? d : Math.sign(d) * Math.round(Math.abs(d) / 100) * 100;
 
 /**
  * "As mudanças tiram R$ 300 do menor saldo e R$ 1.800 do saldo final", with no period, so the
@@ -142,10 +153,9 @@ const none = (d: number) => Math.round(d / 100) === 0;
  */
 const deltaSentence = (e: Effect, who: string, plural: boolean) => {
   const verb = (pl: string, sg: string) => (plural ? pl : sg);
-  const low = Math.round(e.lowest / 100);
   if (none(e.lowest) && none(e.end)) return `${who} ${verb("não mexem", "não mexe")} no saldo`;
-  if (low === Math.round(e.end / 100))
-    return low < 0
+  if (!none(e.lowest) && !none(e.end) && asWritten(e.lowest) === asWritten(e.end))
+    return e.lowest < 0
       ? `${who} ${verb("tiram", "tira")} ${roundMoney(-e.lowest)} do menor saldo e do saldo final`
       : `${who} ${verb("somam", "soma")} ${roundMoney(e.lowest)} ao menor saldo e ao saldo final`;
   const part = (d: number, what: string, withVerb: boolean) =>
@@ -248,11 +258,17 @@ export const Simular = () => {
   const [peek, setPeek] = useState<HTMLDivElement | null>(null);
   // Esc inside the screen stepped out to the title: one more leaves, and the bar says so.
   const [escaped, setEscaped] = useState(false);
+  // Voltar pressed by that second Esc: the bar already asked, so the sheet does not ask again.
+  const confirmed = useRef(false);
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
     return refocusOpener;
   }, []);
-  const back = () => (canGoBack ? router.history.back() : navigate({ to: "/" }));
+  const back = () => {
+    confirmed.current = escaped;
+    if (canGoBack) router.history.back();
+    else navigate({ to: "/" });
+  };
   return (
     <>
       <header className="sim-bar">
@@ -275,14 +291,16 @@ export const Simular = () => {
       <div
         className="sim-body"
         onKeyDown={(e) => {
+          // Esc inside the leave sheet belongs to the sheet: it closes it and stays here.
           if (e.key !== "Escape" || e.defaultPrevented) return;
+          if (e.target instanceof Element && e.target.closest("dialog")) return;
           e.preventDefault();
           setEscaped(true);
           title.current?.focus();
         }}
       >
         <WithProjection loading={<SimSkeleton />}>
-          {(data) => <Settled data={data} peek={peek} escaped={escaped} />}
+          {(data) => <Settled data={data} peek={peek} escaped={escaped} confirmed={confirmed} />}
         </WithProjection>
       </div>
     </>
@@ -320,10 +338,12 @@ const Settled = ({
   data,
   peek,
   escaped,
+  confirmed,
 }: {
   data: ProjectionResponse;
   peek: HTMLElement | null;
   escaped: boolean;
+  confirmed: RefObject<boolean>;
 }) => {
   const settings = useQuery({ queryKey: ["settings"], queryFn: api.settings });
   // A retry of a failed read is pending again: the what-ifs stay on screen while it runs, and only
@@ -341,6 +361,7 @@ const Settled = ({
       }
       peek={peek}
       escaped={escaped}
+      confirmed={confirmed}
     />
   );
 };
@@ -357,6 +378,7 @@ const Sandbox = ({
   settingsFailed,
   peek,
   escaped,
+  confirmed,
 }: {
   data: ProjectionResponse;
   ceiling: Cents | null;
@@ -364,10 +386,25 @@ const Sandbox = ({
   peek: HTMLElement | null;
   /** Esc took the focus to the title: the bar warns what one more press does. */
   escaped: boolean;
+  /** Voltar came from that second Esc, which the bar already warned about. */
+  confirmed: RefObject<boolean>;
 }) => {
   const p = data.projection;
   const [chosen, setChosen] = useState<Pace | null>(null);
   const [rows, setRows] = useState<readonly Row[]>([]);
+  // Leaving with lines typed asks first, as on the phone: a stray tap on Voltar, a tab or the
+  // browser's back never wipes them. Only the second Esc leaves at once: the bar already said
+  // "Esc de novo sai e apaga as mudanças". A reload asks too, and only with lines typed.
+  // Only what was typed counts: a line added and left empty loses nothing.
+  const typed = useRef(0);
+  typed.current = rows.filter((r) => r.typed.trim() !== "").length;
+  const stay = useRef<HTMLButtonElement>(null);
+  const leaveText = useId();
+  const leaving = useBlocker({
+    shouldBlockFn: () => typed.current > 0 && !confirmed.current,
+    enableBeforeUnload: () => typed.current > 0,
+    withResolver: true,
+  });
   const next = useRef(0);
   const focusKey = useRef<number | null>(null);
   const changesTitle = useRef<HTMLHeadingElement>(null);
@@ -423,15 +460,15 @@ const Sandbox = ({
   // A lowest day in the sheet's last month may not be the bottom: past it nothing is known.
   const atEdge = !!(r && lowest && lowest.date.slice(0, 7) === r.end.slice(0, 7));
   const edge = atEdge ? ", no último mês da planilha" : "";
-  // Months whose bills take the whole pace leave the day to day out: the answer says it is the best.
+  // Months whose bills take the whole pace leave the day to day out: the answer says so.
   const best = !!r && r.full.length > 0;
   // In the red the answer is when, and how deep; otherwise the lowest balance and its day.
   const verdict = !r
     ? ""
     : red && lowest
-      ? `${lead}, ${best ? "mesmo no melhor caso " : ""}fica negativo em ${dayOf(red.date, p.today)} e chega a ${roundMoney(lowest.balance)}${best ? "" : edge}.`
+      ? `${lead}, ${best ? "mesmo sem o dia a dia de alguns meses, " : ""}fica negativo em ${dayOf(red.date, p.today)} e chega a ${roundMoney(lowest.balance)}${best ? "" : edge}.`
       : lowest
-        ? `${lead}, ${best ? "no melhor caso " : ""}o menor saldo é ${roundMoney(lowest.balance)}, em ${dayOf(lowest.date, p.today)}${edge}.`
+        ? `${lead}, o menor saldo é ${roundMoney(lowest.balance)}, em ${dayOf(lowest.date, p.today)}${edge}.`
         : "";
   const single = used.length === 1 ? used[0] : undefined;
   // One quiet line under the answer: what the changes did to it. Parcels the pace holds leave the
@@ -497,10 +534,11 @@ const Sandbox = ({
       <p className="sim-lead">Planilha lida {readAtLabel(data.sheet.readAt)}. Nada aqui é salvo.</p>
       <p className="sr-only" role="status">
         {status}
+        {escaped && typed.current > 0 ? " Esc de novo sai e apaga as mudanças." : ""}
       </p>
       {peek &&
         rows.length > 0 &&
-        (escaped
+        (escaped && typed.current > 0
           ? createPortal(
               <p className="sim-peek-hint">Esc de novo sai e apaga as mudanças.</p>,
               peek,
@@ -511,8 +549,7 @@ const Sandbox = ({
                 <span className={red ? "neg" : undefined}>
                   {red
                     ? `Negativo em ${dayOf(red.date, p.today)}`
-                    : lowest &&
-                      `Menor saldo ${roundMoney(lowest.balance)}${best ? " no melhor caso" : ""}`}
+                    : lowest && `Menor saldo ${roundMoney(lowest.balance)}`}
                 </span>
                 {effect && !none(effect.lowest) && (
                   <span className="faint">
@@ -558,7 +595,7 @@ const Sandbox = ({
                 <Count cents={endMonth.endSim} />
               </dd>
               {r.pace !== "planilha" && endMonth.endSim !== endMonth.endSheet && (
-                <dd className="fig-note swap">Planilha: {roundMoney(endMonth.endSheet)}</dd>
+                <dd className="fig-note swap">Sem simular: {roundMoney(endMonth.endSheet)}</dd>
               )}
             </div>
           )}
@@ -576,13 +613,13 @@ const Sandbox = ({
             <dd className="fig-note">
               {saving
                 ? saving.date === p.today
-                  ? "hoje"
-                  : `em ${dayOf(saving.date, p.today)}`
+                  ? "Hoje"
+                  : `Em ${dayOf(saving.date, p.today)}`
                 : best
-                  ? `as faturas usam ${r.pace === "teto" ? "o teto" : "a média"}`
+                  ? `As faturas usam ${r.pace === "teto" ? "o teto" : "a média"}`
                   : red
-                    ? "o saldo fica negativo"
-                    : "sobra pouco no menor saldo"}
+                    ? "O saldo fica negativo"
+                    : "Sobra pouco no menor saldo"}
             </dd>
           </div>
         </dl>
@@ -591,7 +628,7 @@ const Sandbox = ({
           className="hint"
           text={
             saving
-              ? `Guardando esse valor, o menor saldo fica em ${roundMoney(saving.leftAtLowest)}.`
+              ? `Se guardar ${roundMoney(saving.amount)}, o menor saldo passa a ${roundMoney(saving.leftAtLowest)}.`
               : ""
           }
         />
@@ -601,6 +638,7 @@ const Sandbox = ({
           mark={red ?? lowest}
           fit={r.pace !== "planilha"}
           from={r.paceFrom}
+          fromText={r.pace === "teto" ? "Com o teto →" : "Com a média →"}
           label={`Saldo de hoje até ${dayOf(r.end, p.today)}. ${verdict}`}
         />
         <MonthTable r={r} same={same} today={p.today} />
@@ -678,6 +716,27 @@ const Sandbox = ({
           )
         )}
       </section>
+      <Sheet
+        open={leaving.status === "blocked"}
+        title="Sair e apagar as mudanças?"
+        onClose={() => leaving.reset?.()}
+        alert
+        initialFocus={stay}
+        describedBy={leaveText}
+      >
+        <p className="muted" id={leaveText}>
+          Nada foi salvo. Ao sair,{" "}
+          {typed.current === 1 ? "a mudança some" : `as ${typed.current} mudanças somem`}.
+        </p>
+        <div className="actions">
+          <button ref={stay} type="button" onClick={() => leaving.reset?.()}>
+            Continuar aqui
+          </button>
+          <button type="button" className="ghost danger" onClick={() => leaving.proceed?.()}>
+            Sair e apagar
+          </button>
+        </div>
+      </Sheet>
     </>
   );
 };
@@ -753,7 +812,7 @@ const PacePicker = ({
   // Where the bills alone already take the pace, the answer counts nothing else that month.
   const bare =
     monthly !== null && full.length > 0
-      ? `Melhor caso: ${monthsSpan(full, today)}, só as faturas já usam ${PACE_ALL[pace]}, sem sobrar nada para o dia a dia.`
+      ? `${capitalize(monthsSpan(full, today))}, só as faturas já usam ${PACE_ALL[pace]}. O dia a dia desses meses fica fora da conta, então o real tende a ser pior.`
       : "";
   // One short idea a line, so the formula reads at a glance even open.
   const current = `${capitalize(monthName(now))} segue só a planilha.`;
@@ -762,7 +821,7 @@ const PacePicker = ({
       ? [
           "Só entra o que já está lançado: salário, contas fixas, parcelas.",
           "Falta o gasto do dia a dia, então os meses parecem melhores do que vão ser.",
-          "Teto e Média somam esse gasto.",
+          ...adders(r.paces),
         ]
       : [
           pace === "teto"
@@ -807,7 +866,7 @@ const PacePicker = ({
       <Reveal id={`${id}-bare`} className="hint sim-bare" text={bare} />
       {settingsFailed ? (
         <p className="hint">
-          Não consegui ler o teto em Ajustes.{" "}
+          O teto de Ajustes não foi lido.{" "}
           <button
             type="button"
             className="text-link"
@@ -821,7 +880,9 @@ const PacePicker = ({
           </button>
         </p>
       ) : (
-        teto === null && (
+        // With the Diário previsto on, Ajustes has no Teto do mês to fill: the pointer would lead nowhere.
+        teto === null &&
+        r.canSpend?.mode !== "month" && (
           <p className="hint">
             Defina um teto em <Link to="/ajustes">Ajustes</Link> para simular com ele.
           </p>
@@ -830,7 +891,7 @@ const PacePicker = ({
       <details className="formula sim-how">
         <summary>
           <IconChevron />
-          Como calculei
+          Como é calculado
         </summary>
         {how.map((h) => (
           <p key={h}>{h}</p>
@@ -1030,7 +1091,7 @@ const MonthTable = ({ r, same, today }: { r: ScenarioView; same: boolean; today:
       <thead>
         <tr>
           <th scope="col">Fim de</th>
-          {!same && <th scope="col">Planilha</th>}
+          {!same && <th scope="col">Sem simular</th>}
           <th scope="col">{same ? "Saldo" : "Simulação"}</th>
         </tr>
       </thead>

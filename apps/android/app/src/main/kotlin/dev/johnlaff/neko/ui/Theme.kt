@@ -89,9 +89,12 @@ fun NekoTheme(content: @Composable () -> Unit) {
     )
     // Tabular figures everywhere, as on the site: amounts line up in columns and do not jiggle.
     val base = TextStyle(fontFamily = Geist, color = l.text, fontFeatureSettings = "tnum")
+    // Titles in the serif read as sentences, numbers in them too ("R$ 8.110, em 31 dez"): its
+    // tabular figures leave gaps around the 1s, so the serif keeps proportional ones, as on the site.
+    val serif = base.copy(fontFamily = Faustina, fontFeatureSettings = "pnum")
     val type = Typography(
-        displayLarge = base.copy(fontFamily = Faustina, fontSize = 30.sp, lineHeight = 34.sp),
-        headlineSmall = base.copy(fontFamily = Faustina, fontSize = 22.sp, lineHeight = 26.sp),
+        displayLarge = serif.copy(fontSize = 30.sp, lineHeight = 34.sp),
+        headlineSmall = serif.copy(fontSize = 22.sp, lineHeight = 26.sp),
         titleMedium = base.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium, lineHeight = 22.sp),
         bodyLarge = base.copy(fontSize = 15.sp, lineHeight = 22.sp),
         bodyMedium = base.copy(fontSize = 14.sp, lineHeight = 20.sp),

@@ -234,7 +234,7 @@ fun AjustesScreen(
             }
         }
         item {
-            Group("Neste celular") {
+            Group("Neste aparelho") {
                 Reminders(reminders)
                 Purchases(purchases, view.phone)
                 Lock(lock)
@@ -326,7 +326,7 @@ private fun Purchases(p: PurchasesSwitch, trust: List<PhoneTrust>) {
         "Avisos de compra",
         when {
             !p.on -> "O Neko aprende como cada banco avisa"
-            p.last != null -> "Último lido: ${p.last}$banks"
+            p.last != null -> "Último lido: ${Format.maskMoney(p.last)}$banks"
             else -> "Esperando o próximo aviso de compra$banks"
         },
         modifier = Modifier.toggleable(
@@ -356,7 +356,7 @@ private fun Purchases(p: PurchasesSwitch, trust: List<PhoneTrust>) {
                 TextButton(onClick = {
                     asking = false
                     p.onOpen()
-                }) { Text("Continuar", color = l.accent) }
+                }) { Text("Continuar", color = l.text) }
             },
             dismissButton = { TextButton(onClick = { asking = false }) { Text("Agora não", color = l.text) } },
             containerColor = l.surface,
@@ -444,7 +444,7 @@ private fun Previsto(
     ) {
         Switch(checked = p.on, onCheckedChange = null, enabled = can, colors = switchColors())
     }
-    if (p.on && can && open == null) TextAction("Trocar o valor", { open = "on" }, color = LocalLedger.current.accent)
+    if (p.on && can && open == null) TextAction("Trocar o valor", { open = "on" }, color = LocalLedger.current.text)
     val go = launcher ?: return
     open?.let { mode ->
         PrevistoForm(
@@ -472,7 +472,7 @@ private fun QuickTile() {
         "Lançar nas configurações rápidas",
         "Um atalho na barra de notificações",
         modifier = Modifier.clickable(onClickLabel = "adicionar") { dev.johnlaff.neko.tile.LancarTile.ask(context) },
-    ) { Text("Adicionar", color = l.accent, style = MaterialTheme.typography.labelLarge) }
+    ) { Text("Adicionar", color = l.text, style = MaterialTheme.typography.labelLarge) }
 }
 
 /** The phone's app lock, also a setting of this device only. */
@@ -491,7 +491,7 @@ private fun Lock(s: LockSwitch) {
         when {
             s.on -> "Pede a digital ao abrir e após 5 min fora"
             s.unavailable != null -> s.unavailable
-            else -> "Digital ou senha do celular para abrir"
+            else -> "Digital ou senha do aparelho para abrir"
         },
         modifier = Modifier.toggleable(
             s.on,
@@ -524,7 +524,7 @@ private val UUID = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA
 
 private fun bankStatus(i: BankItem) = when {
     i.error != null -> "Não leu da última vez"
-    i.syncedAt != null -> "Lido ${Format.shortDate(i.syncedAt.take(10))}"
+    i.syncedAt != null -> "Lido ${readDayText(i.syncedAt)}"
     else -> "Ainda não lido"
 }
 
@@ -637,7 +637,7 @@ private fun Banks(b: BanksView, sheetCards: List<String>, list: BanksList) {
                     label = ""
                     itemId = ""
                 },
-            ) { Text("Ligar banco") }
+            ) { Text("Ligar banco", color = LocalLedger.current.text) }
         }
     }
 }
@@ -1096,7 +1096,7 @@ private fun HowItWorks(reviewed: Int, restore: (suspend () -> Boolean)?) {
             Hints.reset(context)
             reset = true
         }
-    }, color = if (reset) l.muted else l.accent)
+    }, color = if (reset) l.muted else l.text)
     // Conferência points set aside on Hoje come back here, all at once, whenever wanted.
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -1120,6 +1120,8 @@ private fun HowItWorks(reviewed: Int, restore: (suspend () -> Boolean)?) {
                     }
                 }
             },
+            // Ink like Rever dicas above it, as the site's quiet setting buttons.
+            color = LocalLedger.current.text,
             enabled = !restored,
         )
     }

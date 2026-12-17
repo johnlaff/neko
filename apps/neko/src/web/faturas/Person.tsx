@@ -147,7 +147,10 @@ export const Person = ({
           Ver a mensagem
           <IconChevron />
         </summary>
-        <pre className="message">{messageOf(o, month, money)}</pre>
+        {/* Hidden values stay hidden here, unless the share failed and the text is to copy by hand. */}
+        <pre className="message">
+          {messageOf(o, month, sent === "by-hand" ? plainMoney : money)}
+        </pre>
         <p>O Neko não manda nada sozinho: você escolhe para onde a mensagem vai.</p>
       </details>
     </section>

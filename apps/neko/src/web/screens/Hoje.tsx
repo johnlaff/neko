@@ -423,7 +423,7 @@ export const Hoje = () => (
                   >
                     <summary>
                       <IconChevron />
-                      Como calculei
+                      Como é calculado
                     </summary>
                     {cards ? (
                       <p>

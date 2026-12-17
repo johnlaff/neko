@@ -149,6 +149,13 @@ private const val TYPING_PAUSE = 300L
 private val PT_MONEY = Regex("""^\d[\d.]*(,\d{0,2})?$""")
 
 private val PACE_LABEL = mapOf("planilha" to "Só a planilha", "teto" to "Teto", "media" to "Média")
+
+/** Which of the chips on screen add the day to day: only those, so the text never names a missing one. */
+private fun adders(paces: List<String>): List<String> {
+    val on = paces.filter { it != "planilha" }.map { PACE_LABEL[it] ?: it }
+    if (on.isEmpty()) return emptyList()
+    return listOf("${on.joinToString(" e ")} ${if (on.size > 1) "somam" else "soma"} esse gasto.")
+}
 /** How each answer starts, so the premise is never in another panel than the number. */
 private val PACE_LEAD = mapOf("planilha" to "Só com a planilha", "teto" to "Gastando o teto", "media" to "Gastando a média")
 private val KIND_LABEL = mapOf("compra" to "Compra", "entrada" to "Entrada", "saida" to "Saída")
@@ -202,8 +209,11 @@ private fun changesOf(rows: List<SimRow>, today: String?, card: Boolean): List<A
         }
     }
 
-/** Under a real the amount reads R$ 0: say it does not move it, never "tira R$ 0". */
-private fun none(d: Long) = (d / 100.0).roundToLong() == 0L
+/** Nothing moved: say it does not move it, never "tira R$ 0". Under a real the cents show. */
+private fun none(d: Long) = d == 0L
+
+/** The amount as roundMoney writes it, in cents: two effects that read the same are said once. */
+private fun asWritten(d: Long): Long = if (d != 0L && abs(d) < 100) d else d.sign * Math.round(abs(d) / 100.0) * 100
 
 /**
  * "As mudanças tiram R$ 300 do menor saldo e R$ 1.800 do saldo final", with no period, so the
@@ -214,9 +224,8 @@ private fun none(d: Long) = (d / 100.0).roundToLong() == 0L
 internal fun deltaSentence(lowest: Long, end: Long, who: String = "As mudanças", plural: Boolean = true): String {
     fun verb(pl: String, sg: String) = if (plural) pl else sg
     if (none(lowest) && none(end)) return "$who ${verb("não mexem", "não mexe")} no saldo"
-    val low = (lowest / 100.0).roundToLong()
-    if (low == (end / 100.0).roundToLong()) {
-        return if (low < 0) "$who ${verb("tiram", "tira")} ${roundMoney(-lowest)} do menor saldo e do saldo final"
+    if (!none(lowest) && !none(end) && asWritten(lowest) == asWritten(end)) {
+        return if (lowest < 0) "$who ${verb("tiram", "tira")} ${roundMoney(-lowest)} do menor saldo e do saldo final"
         else "$who ${verb("somam", "soma")} ${roundMoney(lowest)} ao menor saldo e ao saldo final"
     }
     fun part(d: Long, what: String, withVerb: Boolean) = when {
@@ -247,15 +256,15 @@ internal fun headOf(v: ScenarioView, single: String?): String {
  */
 internal fun verdictOf(v: ScenarioView): String {
     val lead = PACE_LEAD[v.pace] ?: ""
-    // Months whose bills take the whole pace leave the day to day out: the answer is the best case.
+    // Months whose bills take the whole pace leave the day to day out: the answer says so.
     val best = v.full.isNotEmpty()
     val lo = v.lowest ?: return v.firstNegative?.let { "$lead, fica negativo em ${dayOf(it.date, v.today)}." } ?: ""
     val edge = if (lo.date.take(7) == v.end.take(7)) ", no último mês da planilha" else ""
     v.firstNegative?.let {
-        return "$lead, ${if (best) "mesmo no melhor caso " else ""}fica negativo em ${dayOf(it.date, v.today)} " +
+        return "$lead, ${if (best) "mesmo sem o dia a dia de alguns meses, " else ""}fica negativo em ${dayOf(it.date, v.today)} " +
             "e chega a ${roundMoney(lo.balance)}${if (best) "" else edge}."
     }
-    return "$lead, ${if (best) "no melhor caso " else ""}o menor saldo é ${roundMoney(lo.balance)}, em ${dayOf(lo.date, v.today)}$edge."
+    return "$lead, o menor saldo é ${roundMoney(lo.balance)}, em ${dayOf(lo.date, v.today)}$edge."
 }
 
 /**
@@ -275,7 +284,7 @@ private fun monthsSpan(months: List<String>, today: String): String {
 /** Where the bills alone already take the pace, the answer counts nothing else that month. */
 internal fun bareOf(v: ScenarioView): String =
     if (v.monthly == null || v.full.isEmpty()) ""
-    else "Melhor caso: ${monthsSpan(v.full, v.today)}, só as faturas já usam ${PACE_ALL[v.pace] ?: ""}, sem sobrar nada para o dia a dia."
+    else "${capitalize(monthsSpan(v.full, v.today))}, só as faturas já usam ${PACE_ALL[v.pace] ?: ""}. O dia a dia desses meses fica fora da conta, então o real tende a ser pior."
 
 /**
  * What a purchase leaves of the plan it lands on, said as Simular says it: "Ainda cabem R$ 900 no
@@ -315,7 +324,8 @@ fun SimularScreen(
     var removed by remember { mutableStateOf<Pair<SimRow, Int>?>(null) }
     // The lines the answer on screen was asked for: its effects follow them, in order.
     var answered by remember { mutableStateOf<List<Asked>?>(null) }
-    var leaving by remember { mutableStateOf(false) }
+    // Where a confirmed leave goes: back, or Ajustes. Null while nothing asks.
+    var leaving by remember { mutableStateOf<(() -> Unit)?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf(0) }
     // Only typing waits for a pause; a line added or taken out asks at once.
@@ -357,26 +367,31 @@ fun SimularScreen(
     val used = (answered ?: emptyList()).filterIndexed { i, _ -> v == null || i !in v.refused }
     val refused = (answered ?: emptyList()).filterIndexed { i, _ -> v != null && i in v.refused }
     val effectOf = { key: Int -> used.indexOfFirst { it.key == key }.takeIf { it >= 0 }?.let { v?.effects?.getOrNull(it) } }
-    // Leaving with lines typed asks first: a stray back gesture never wipes them.
-    val back = { if (rows.isEmpty()) onBack() else leaving = true }
-    BackHandler(enabled = rows.isNotEmpty()) { leaving = true }
-    if (leaving) {
+    // Leaving with lines typed asks first, wherever it goes (back, Voltar or Ajustes): a stray
+    // gesture or link never wipes them. The answer remembers where the person was going.
+    // Only what was typed counts: a line added and left empty loses nothing.
+    val typedRows = rows.count { it.typed.isNotBlank() }
+    val leave = { to: () -> Unit -> if (typedRows == 0) to() else leaving = to }
+    val back = { leave(onBack) }
+    val toAjustes = { leave(onAjustes) }
+    BackHandler(enabled = typedRows > 0) { leaving = onBack }
+    leaving?.let { go ->
         AlertDialog(
-            onDismissRequest = { leaving = false },
+            onDismissRequest = { leaving = null },
             title = { Text("Sair e apagar as mudanças?", style = MaterialTheme.typography.headlineSmall) },
             text = {
                 Text(
-                    "Nada foi salvo. Ao sair, ${if (rows.size == 1) "a mudança some" else "as ${rows.size} mudanças somem"}.",
+                    "Nada foi salvo. Ao sair, ${if (typedRows == 1) "a mudança some" else "as $typedRows mudanças somem"}.",
                     color = l.muted,
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
-                    leaving = false
-                    onBack()
-                }) { Text("Sair", color = l.accent) }
+                    leaving = null
+                    go()
+                }) { Text("Sair e apagar", color = l.neg) }
             },
-            dismissButton = { TextButton(onClick = { leaving = false }) { Text("Continuar aqui", color = l.text) } },
+            dismissButton = { TextButton(onClick = { leaving = null }) { Text("Continuar aqui", color = l.text) } },
             containerColor = l.surface,
         )
     }
@@ -431,11 +446,11 @@ fun SimularScreen(
                     item(key = "wait") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                if (failed) "Não consegui simular agora. A planilha não foi alterada." else "Simulando…",
+                                if (failed) "A simulação não abriu. A planilha não foi alterada." else "Simulando…",
                                 color = l.muted,
                                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                             )
-                            if (failed) TextAction("Tentar de novo", { attempt++ }, color = l.accent)
+                            if (failed) TextAction("Tentar de novo", { attempt++ }, color = l.text)
                         }
                     }
                     return@LazyColumn
@@ -450,7 +465,7 @@ fun SimularScreen(
                     return@LazyColumn
                 }
                 item(key = "answer") {
-                    Answer(v, failed, single = used.singleOrNull()?.kind, onAjustes = onAjustes) { pace = it }
+                    Answer(v, failed, single = used.singleOrNull()?.kind, onAjustes = toAjustes) { pace = it }
                 }
                 item(key = "changes") {
                     Panel(Modifier.animateContentSize(tween(220, easing = Motion.Settle))) {
@@ -496,7 +511,7 @@ fun SimularScreen(
                                     focusKey = row.key
                                     removed = null
                                     rows = rows.take(at) + row + rows.drop(at)
-                                }, color = l.accent)
+                                }, color = l.text)
                             }
                         }
                         if (refused.isNotEmpty()) {
@@ -513,7 +528,7 @@ fun SimularScreen(
                             rows.size >= MAX_CHANGES ->
                                 Text("Até $MAX_CHANGES mudanças de cada vez.", color = l.faint, style = MaterialTheme.typography.bodyMedium)
                             v.card == null ->
-                                TextAction("Para simular uma compra, escolha o cartão principal em Ajustes ›", onAjustes, style = MaterialTheme.typography.bodyMedium)
+                                TextAction("Para simular uma compra, escolha o cartão principal em Ajustes ›", toAjustes, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
@@ -556,7 +571,7 @@ private fun Peek(v: ScenarioView, onClick: () -> Unit) {
     ) {
         Text(
             red?.let { "Negativo em ${dayOf(it.date, v.today)}" }
-                ?: v.lowest?.let { "Menor saldo ${roundMoney(it.balance)}${if (v.full.isNotEmpty()) " no melhor caso" else ""}" }
+                ?: v.lowest?.let { "Menor saldo ${roundMoney(it.balance)}" }
                 ?: "",
             color = if (red != null) l.neg else l.text,
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
@@ -602,7 +617,7 @@ private fun Answer(v: ScenarioView, failed: Boolean, single: String?, onAjustes:
                     Figure(
                         "Fim de $endLabel",
                         end.endSim,
-                        listOfNotNull(if (v.pace != "planilha" && end.endSim != end.endSheet) "Planilha: ${roundMoney(end.endSheet)}" else null),
+                        listOfNotNull(if (v.pace != "planilha" && end.endSim != end.endSheet) "Sem simular: ${roundMoney(end.endSheet)}" else null),
                         Modifier.weight(1f),
                     )
                 }
@@ -612,10 +627,10 @@ private fun Answer(v: ScenarioView, failed: Boolean, single: String?, onAjustes:
                     s?.amount,
                     listOf(
                         when {
-                            s != null -> if (s.date == v.today) "hoje" else "em ${dayOf(s.date, v.today)}"
-                            v.full.isNotEmpty() -> "as faturas usam ${if (v.pace == "teto") "o teto" else "a média"}"
-                            v.firstNegative != null -> "o saldo fica negativo"
-                            else -> "sobra pouco no menor saldo"
+                            s != null -> if (s.date == v.today) "Hoje" else "Em ${dayOf(s.date, v.today)}"
+                            v.full.isNotEmpty() -> "As faturas usam ${if (v.pace == "teto") "o teto" else "a média"}"
+                            v.firstNegative != null -> "O saldo fica negativo"
+                            else -> "Sobra pouco no menor saldo"
                         },
                     ),
                     Modifier.weight(1f),
@@ -623,7 +638,7 @@ private fun Answer(v: ScenarioView, failed: Boolean, single: String?, onAjustes:
                 )
             }
             // What saving does to the lowest day, under both figures rather than under one.
-            Line(v.saving?.let { "Guardando esse valor, o menor saldo fica em ${roundMoney(it.leftAtLowest)}." } ?: "", top = 6.dp) {
+            Line(v.saving?.let { "Se guardar ${roundMoney(it.amount)}, o menor saldo passa a ${roundMoney(it.leftAtLowest)}." } ?: "", top = 6.dp) {
                 Text(it, color = l.faint, style = MaterialTheme.typography.labelMedium)
             }
         }
@@ -633,6 +648,7 @@ private fun Answer(v: ScenarioView, failed: Boolean, single: String?, onAjustes:
             "Saldo de hoje até ${dayOf(v.end, v.today)}. $verdict",
             fit = v.pace != "planilha",
             from = v.paceFrom,
+            fromText = if (v.pace == "teto") "Com o teto →" else "Com a média →",
         )
         TextAction("Mês a mês", { table = !table }, open = table)
         if (table) MonthTable(v, same)
@@ -690,7 +706,7 @@ private fun Legend(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        listOf("Planilha" to l.borderInput, "Simulação" to l.accent).forEach { (name, color) ->
+        listOf("Sem simular" to l.borderInput, "Simulação" to l.text).forEach { (name, color) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.size(width = 14.dp, height = 2.dp).background(color))
                 Text(name, color = l.muted, style = MaterialTheme.typography.labelMedium)
@@ -706,7 +722,7 @@ private fun MonthTable(v: ScenarioView, same: Boolean) {
     Column {
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
             Text("Fim de", Modifier.weight(1f), color = l.faint, style = MaterialTheme.typography.labelMedium)
-            if (!same) Text("Planilha", Modifier.weight(1f), color = l.faint, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End)
+            if (!same) Text("Sem simular", Modifier.weight(1f), color = l.faint, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End)
             Text(if (same) "Saldo" else "Simulação", Modifier.weight(1f), color = l.faint, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End)
         }
         v.months.forEach { m ->
@@ -744,8 +760,7 @@ internal fun howOf(v: ScenarioView, pace: String): List<String> {
         return listOf(
             "Só entra o que já está lançado: salário, contas fixas, parcelas.",
             "Falta o gasto do dia a dia, então os meses parecem melhores do que vão ser.",
-            "Teto e Média somam esse gasto.",
-        )
+        ) + adders(v.paces)
     }
     val now = v.today.substring(5, 7).toInt()
     return listOfNotNull(
@@ -793,10 +808,11 @@ private fun PaceBlock(v: ScenarioView, onAjustes: () -> Unit, onPick: (String) -
                 }
             }
         }
-        if (v.spends.teto == null) {
+        // With the Diário previsto on, Ajustes has no Teto do mês to fill: the pointer would lead nowhere.
+        if (v.spends.teto == null && v.canSpend?.mode != "month") {
             TextAction("Defina um teto em Ajustes para simular com ele ›", onAjustes, style = MaterialTheme.typography.bodyMedium)
         }
-        TextAction("Como calculei", { how = !how }, open = how)
+        TextAction("Como é calculado", { how = !how }, open = how)
         if (how) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 howOf(v, v.pace).forEach { Text(it, color = l.muted, style = MaterialTheme.typography.bodyMedium) }
@@ -984,6 +1000,8 @@ private fun AddButton(text: String, enabled: Boolean, modifier: Modifier, onClic
 /** "20 mil", "−5 mil", "0": an axis reads in thousands of reais, never in cents. */
 private fun axisMoney(cents: Long): String {
     if (cents == 0L) return "0"
+    // While values are hidden the axis keeps only its zero, as on the site.
+    if (Format.hidden) return ""
     val k = (abs(cents) / 100_000.0).roundToInt()
     val thousands = k.toString().reversed().chunked(3).joinToString(".").reversed()
     return "${if (cents < 0) "−" else ""}$thousands mil"
@@ -1067,6 +1085,8 @@ private fun SimChart(
     label: String,
     fit: Boolean = false,
     from: String? = null,
+    // Beside the dashed rule, named as the chip picked: from there on, that spending is assumed.
+    fromText: String = "Com o dia a dia →",
 ) {
     val l = LocalLedger.current
     // The grid's labels of two answers at once, while one fades into the other.
@@ -1169,13 +1189,13 @@ private fun SimChart(
             // Below zero the line itself turns red, not only the wash behind it; alone, the sheet
             // is the answer and reads in full ink, taking the accent as the simulation leaves it.
             val sim = path(now.sim, x, y)
-            clipRect(top = 0f, bottom = zero) { drawPath(sim, lerp(l.muted, l.accent, now.sheet), style = line) }
+            clipRect(top = 0f, bottom = zero) { drawPath(sim, lerp(l.muted, l.text, now.sheet), style = line) }
             clipRect(top = zero, bottom = size.height) { drawPath(sim, l.neg, style = line) }
             // Right of the rule the day to day is an assumption: said on the plot, on the panel's
             // color where a line runs through it.
             fades(was.fromAt, goal.fromAt, p).forEach { (i, a) ->
                 if (i <= 0 || a <= 0.01f) return@forEach
-                val text = measurer.measure("previsão →", small.copy(color = l.muted))
+                val text = measurer.measure(fromText, small.copy(color = l.muted))
                 val tx = min(x(i) + 5.dp.toPx(), size.width - padRight - text.size.width)
                 val ty = bottom - 6.dp.toPx() - text.firstBaseline
                 val pad = 2.dp.toPx()
@@ -1187,7 +1207,7 @@ private fun SimChart(
             }
             val ring = 2.dp.toPx()
             val simAt = { i: Int -> now.sim.getOrElse(i) { 0f } }
-            val dot = { v: Float -> if (v < 0) l.neg else lerp(l.muted, l.accent, now.sheet) }
+            val dot = { v: Float -> if (v < 0) l.neg else lerp(l.muted, l.text, now.sheet) }
             // The day the answer names: a dot on the line itself, so a one-day dip still reaches it.
             // It rides the moving line, or hands over to the new day.
             fades(was.markAt, goal.markAt, p).forEach { (i, a) ->

@@ -166,7 +166,7 @@ export const adjustedLaunch = (
     throw new WriteError("a fatura mudou no banco agora há pouco; confira e lance de novo");
   const amount = cents(adjust.amount);
   if (amount === bill.was)
-    throw new WriteError("a planilha já tem esse valor; se o banco está errado, toque em Ignorar");
+    throw new WriteError("a planilha já tem esse valor; se o banco está errado, use Ignorar");
   return {
     draft: adjustCardDraft(draft, adjust.due, amount, item.adjust.ahead),
     quiet: adjustQuiet(draft, adjust, entryId),

@@ -279,6 +279,132 @@
         "Fecha em 3 dias"
       ]
     ],
+    "closesInEstimated": [
+      [
+        1,
+        "Deve fechar hoje"
+      ],
+      [
+        2,
+        "Deve fechar amanhã"
+      ],
+      [
+        4,
+        "Deve fechar em 3 dias"
+      ]
+    ],
+    "roundMoney": [
+      [
+        0,
+        "R$ 0"
+      ],
+      [
+        30,
+        "R$ 0,30"
+      ],
+      [
+        -30,
+        "−R$ 0,30"
+      ],
+      [
+        50,
+        "R$ 0,50"
+      ],
+      [
+        -50,
+        "−R$ 0,50"
+      ],
+      [
+        99,
+        "R$ 0,99"
+      ],
+      [
+        -99,
+        "−R$ 0,99"
+      ],
+      [
+        100,
+        "R$ 1"
+      ],
+      [
+        150,
+        "R$ 2"
+      ],
+      [
+        -150,
+        "−R$ 2"
+      ],
+      [
+        250,
+        "R$ 3"
+      ],
+      [
+        -250,
+        "−R$ 3"
+      ],
+      [
+        12345,
+        "R$ 123"
+      ],
+      [
+        -1234567,
+        "−R$ 12.346"
+      ]
+    ],
+    "hideMoneyIn": [
+      [
+        "Cinema Estrela cobrou R$ 64,00 duas vezes, em 3 e 4 out.",
+        "Cinema Estrela cobrou R$ •••• duas vezes, em 3 e 4 out."
+      ],
+      [
+        "Saíram −R$ 1.234,56 e entraram R$ 5.",
+        "Saíram R$ •••• e entraram R$ ••••."
+      ],
+      [
+        "Um ajuste de R$ +10,00 e outro de - R$ 3,20.",
+        "Um ajuste de R$ •••• e outro de R$ ••••."
+      ],
+      [
+        "Nada aqui tem valor.",
+        "Nada aqui tem valor."
+      ]
+    ],
+    "readDay": [
+      [
+        "2026-10-05T01:00:00Z",
+        "4 out"
+      ],
+      [
+        "2026-10-05T15:00:00.000Z",
+        "5 out"
+      ],
+      [
+        "2026-10-05",
+        "5 out"
+      ],
+      [
+        "2026-02-30",
+        ""
+      ],
+      [
+        "2026-13-45",
+        ""
+      ],
+      [
+        "não é data",
+        ""
+      ]
+    ],
+    "readAt": [
+      [
+        "2026-10-05T11:00:00Z",
+        "5 out, 08:00"
+      ],
+      [
+        "não é data",
+        ""
+      ]
+    ],
     "bankText": [
       [
         "PIX FEIRA DO BAIRRO",
@@ -417,13 +543,13 @@
         "2027-01-12",
         331254,
         true,
-        "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de 12 jan é R$ 3.312,54. Se não for, toque em Outro valor."
+        "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de 12 jan é R$ 3.312,54. Se não for, use Outro valor."
       ],
       [
         "2026-11-12",
         200000,
         false,
-        "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de 12 nov é R$ 2.000,00. Se não for, toque em Ignorar."
+        "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de 12 nov é R$ 2.000,00. Se não for, use Ignorar."
       ]
     ],
     "bankSaid": [

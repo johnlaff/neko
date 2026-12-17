@@ -15,6 +15,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
@@ -50,6 +51,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -205,6 +207,7 @@ fun <T> ScreenFrame(
                     }
                     // Mia beside the title on the tabs she can talk about, as in the site's head.
                     if (miaTopic != null) MiaHead(miaTopic)
+                    HideValues()
                     trailing()
                 }
         }
@@ -281,6 +284,15 @@ private fun Skeleton() {
     }
 }
 
+/**
+ * `2026-10-05T01:00:00Z` → `4 out`: the day of a moment in São Paulo, like the site. A civil date
+ * stays the day it says, and an unreadable one reads as nothing rather than breaking the screen.
+ */
+fun readDayText(iso: String): String = runCatching {
+    if (Regex("\\d{4}-\\d{2}-\\d{2}").matches(iso)) shortDate(iso)
+    else shortDate(java.time.Instant.parse(iso).atZone(java.time.ZoneId.of("America/Sao_Paulo")).toLocalDate().toString())
+}.getOrDefault("")
+
 /** `2026-10-05T11:00:00Z` → `5 out, 08:00`, in São Paulo time like the site. */
 fun readAtText(iso: String): String = runCatching {
     val t = java.time.Instant.parse(iso).atZone(java.time.ZoneId.of("America/Sao_Paulo"))
@@ -294,7 +306,7 @@ private fun ErrorPanel(state: ScreenState<*>, onRetry: () -> Unit) {
         val structure = state.error == ReadError.SheetStructure
         QuietMark(64.dp)
         Text(
-            if (structure) "A planilha mudou de formato" else "Não consegui ler a planilha",
+            if (structure) "A planilha mudou de formato" else "A planilha não foi lida",
             style = MaterialTheme.typography.headlineSmall,
         )
         Text(
@@ -303,7 +315,7 @@ private fun ErrorPanel(state: ScreenState<*>, onRetry: () -> Unit) {
             color = l.muted,
         )
         TextButton(onClick = onRetry, enabled = !state.loading) {
-            Text(if (state.loading) "Tentando…" else "Tentar de novo", color = l.accent)
+            Text(if (state.loading) "Tentando…" else "Tentar de novo", color = l.text)
         }
     }
 }
@@ -694,7 +706,22 @@ fun TextAction(
     ) {
         // A trailing "›" is drawn, never read aloud (the site hides it the same way).
         val arrow = text.endsWith(" ›")
-        Text(text.removeSuffix(" ›"), color = color, style = style)
+        // A quiet underline under each line says it is a link, as on the site; a disclosure has its chevron.
+        val rule = LocalLedger.current.borderInput
+        var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+        Text(
+            text.removeSuffix(" ›"),
+            color = color,
+            style = style,
+            onTextLayout = { layout = it },
+            modifier = if (open != null) Modifier else Modifier.drawBehind {
+                val t = layout ?: return@drawBehind
+                for (i in 0 until t.lineCount) {
+                    val y = t.getLineBaseline(i) + 3.dp.toPx()
+                    drawLine(rule, Offset(t.getLineLeft(i), y), Offset(t.getLineRight(i), y), 1.dp.toPx())
+                }
+            },
+        )
         if (arrow) Text("›", Modifier.clearAndSetSemantics {}, color = color, style = style)
         // A disclosure points down when closed and turns up as it opens, as on the site.
         if (open != null) Disclosure(open, color)
@@ -714,5 +741,31 @@ fun Disclosure(open: Boolean, color: Color, modifier: Modifier = Modifier) {
             lineTo(18 * u, 9 * u)
         }
         drawPath(path, color, style = Stroke(width = 1.75f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/**
+ * "Esconder valores" in every screen's head, as in the site's: every amount reads R$ •••• until
+ * it is tapped again, here and on the widget. A setting of this phone (security/Privacy).
+ */
+@Composable
+fun HideValues() {
+    val l = LocalLedger.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val hidden = Format.hidden
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .toggleable(value = hidden, role = Role.Switch) { dev.johnlaff.neko.security.Privacy.toggle(context) }
+            .semantics { contentDescription = "Esconder valores" }
+            .size(48.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.material3.Icon(
+            androidx.compose.ui.res.painterResource(if (hidden) dev.johnlaff.neko.R.drawable.ic_eye_off else dev.johnlaff.neko.R.drawable.ic_eye),
+            contentDescription = null,
+            tint = l.muted,
+            modifier = Modifier.size(22.dp),
+        )
     }
 }

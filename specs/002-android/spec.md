@@ -19,9 +19,12 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
   certificado do app e aceita a origem `android:apk-key-hash:…` desse certificado.
 - Sessão: o mesmo cookie `__Host-` do site, guardado no armazenamento privado do app e fora do
   backup do Android, cifrado com AES-GCM por uma chave do Android Keystore (o cache do Hoje também).
-- Bloqueio opcional (Ajustes › Neste celular): digital forte ou a senha do celular ao abrir o app e
+- Bloqueio opcional (Ajustes › Neste aparelho): digital forte ou a senha do celular ao abrir o app e
   ao voltar depois de 5 minutos fora. Ligado, a prévia em Recentes some. Os lembretes mostram só o
   título na tela bloqueada.
+- Esconder valores, como no site: o olho no topo de cada tela troca todo valor em reais por
+  "R$ ••••" (e tira os números dos eixos dos gráficos), também no widget. A escolha fica guardada
+  neste aparelho e vale até ser desligada.
 - Integração com o Android: tela de abertura do sistema até a sessão ser conhecida; atalhos no ícone
   (Simular, Faturas, Mês e "Lançar", que abre a linha de hoje na planilha e muda todo dia); o bloco
   "Lançar" nas Configurações rápidas, aceso até o dia ser lançado, que abre a mesma linha; prévia
@@ -30,7 +33,7 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
 - Conquistas de um mês fechado viram uma imagem para compartilhar (1080×1350, com a marca e sem
   nenhum valor), no site (`web/Wins.tsx`) e no app (`share/WinCard.kt`).
 - Movimento igual ao do site (`styles.css`, "Motion"): o arco e as colunas desenham uma vez, o número
-  grande roda como odômetro, avisos aparecem, "Como calculei" e o extrato abrem pela altura, a troca
+  grande roda como odômetro, avisos aparecem, "Como é calculado" e o extrato abrem pela altura, a troca
   de aba desliza para o lado da aba, e o carregamento é um esqueleto com brilho. "Remover animações"
   do Android zera tudo.
 - Acessibilidade (WCAG 2.2 AA): títulos marcados como cabeçalho, figuras e linhas lidas como uma
@@ -93,7 +96,7 @@ ação clara, só com números da planilha e do banco (nada de previsão, nada d
   Pluggy, Atualizar), se Cartões e Pix passaram de 75% ou de 100% do teto, sai um aviso (uma vez no
   mês cada marca, guardado em `setting.ceiling_said`; tabela `notice`, `teto-75`/`teto-100`). O
   navegador recebe por push na hora; o celular, na próxima busca, no canal Contas e teto.
-- **Avisos de compra** (só no app, Ajustes › Neste celular): com a permissão de ler notificações do
+- **Avisos de compra** (só no app, Ajustes › Neste aparelho): com a permissão de ler notificações do
   Android, o app olha só os avisos dos apps do Bradesco, Itaú, Inter e Mercado Pago (bancos ligados
   por Open Finance; um cartão fora dele contaria duas vezes ao lado da fatura por e-mail). De uma
   compra aprovada à vista e em reais que não fale de débito, Pix nem cashback (`PurchaseText`; no

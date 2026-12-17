@@ -25,7 +25,7 @@ const billState = (c: InvoiceRow, today: string) => {
   if (c.state === "future") return capitalize(due);
   const open = c.bank?.onlyParcels
     ? "Só parcelas por enquanto"
-    : `${closesIn(c.closesInDays)}${c.closingEstimated ? " (estimado)" : ""}`;
+    : closesIn(c.closesInDays, c.closingEstimated);
   return `${open} · ${due}`;
 };
 

@@ -47,6 +47,7 @@ import {
   IconRepeat,
   IconToday,
 } from "./icons.tsx";
+import { toggleValues, valuesHidden } from "./privacy.ts";
 
 /**
  * Para lançar and Lançar à mão (specs/005-lancamentos, Fase 2). The screen sends drafts the
@@ -878,6 +879,7 @@ const Row = ({
   onChoice,
   onGone,
   onTyping,
+  onReveal,
 }: {
   item: QueueItemView;
   writing: boolean;
@@ -888,6 +890,8 @@ const Row = ({
   onGone: (key: string) => void;
   /** Outro valor open: the deck holds still, so a page never drops what is being typed. */
   onTyping: (typing: boolean) => void;
+  /** Shows the hidden values to check a total, keeping the deck on this item. */
+  onReveal: () => void;
 }) => {
   const id = useId();
   const [adjusting, setAdjusting] = useState(false);
@@ -919,6 +923,8 @@ const Row = ({
   const question = item.options.every((o) => o.draft === null);
   // A bill whose purchases don't add up to the change: Lançar says the bank's figure it writes.
   const unsureBill = item.purchases.find((g) => !g.exact && g.lines.length > 0);
+  // A total to check is never launched blind: with values hidden, the button shows them first.
+  const blind = unsureBill !== undefined && valuesHidden();
   const unsure = unsureBill !== undefined;
   const name = bankText(item.title);
   // The toast says what and how much: "Lançado: Fatura Cartão Azul, R$ 3.259,11".
@@ -1032,27 +1038,31 @@ const Row = ({
                 className="q-go"
                 // A total to check first never takes the focus by itself (see onGone).
                 data-check={unsure || undefined}
-                disabled={!writing || !draft || (busy && !launch.isPending)}
+                disabled={!blind && (!writing || !draft || (busy && !launch.isPending))}
                 aria-disabled={launch.isPending || undefined}
                 aria-busy={launch.isPending || undefined}
                 aria-describedby={`${id}-name`}
                 onClick={() =>
-                  !busy &&
-                  draft &&
-                  launch.mutate(
-                    { draft, key: item.key, name: said(item.amount) },
-                    { onSuccess: leave },
-                  )
+                  blind
+                    ? onReveal()
+                    : !busy &&
+                      draft &&
+                      launch.mutate(
+                        { draft, key: item.key, name: said(item.amount) },
+                        { onSuccess: leave },
+                      )
                 }
               >
                 {launch.isPending && <span className="q-spinner" aria-hidden="true" />}
                 {launch.isPending
                   ? "Lançando…"
-                  : !unsureBill
-                    ? "Lançar"
-                    : draft?.type === "card" && draft.bills.length === 1
-                      ? `Lançar ${money(unsureBill.bill)}`
-                      : "Lançar o total do banco"}
+                  : blind
+                    ? "Mostrar valores para conferir"
+                    : !unsureBill
+                      ? "Lançar"
+                      : draft?.type === "card" && draft.bills.length === 1
+                        ? `Lançar ${money(unsureBill.bill)}`
+                        : "Lançar o total do banco"}
               </button>
               {item.adjust && draft?.type === "card" && (
                 <button
@@ -1235,6 +1245,18 @@ const useCheckDay = (due: boolean, reading: BankView) => {
   }, [due, reading, mutate]);
 };
 
+/**
+ * The deck as it was when "Mostrar valores para conferir" was tapped. Showing the values draws the
+ * page again (App.tsx), so the deck comes back on the same item, with what this visit answered and
+ * picked, and the focus on its button.
+ */
+let resume: {
+  at: number;
+  answered: ReadonlyMap<string, unknown>;
+  choices: Readonly<Record<string, number>>;
+  seen: string[];
+} | null = null;
+
 /** Where the evening notification lands (worker/push.ts PARA_LANCAR). */
 const PARA_LANCAR_ID = "para-lancar";
 
@@ -1259,7 +1281,10 @@ export const ParaLancar = ({
   // What this visit answered, each with the read of the queue it was answered on. It stays out
   // of that read; a later read leaves it out by itself, or lists it again after Desfazer and it is
   // back. Answered items count as done, so "5 de 6" never moves when Hoje is read again.
-  const [answered, setAnswered] = useState<ReadonlyMap<string, unknown>>(new Map());
+  const [kept] = useState(() => resume);
+  const [answered, setAnswered] = useState<ReadonlyMap<string, unknown>>(
+    () => kept?.answered ?? new Map(),
+  );
   // Desfazer brings an item back even when the next read is the very one it was answered on.
   const undone = useToast()?.back;
   useEffect(() => {
@@ -1275,7 +1300,7 @@ export const ParaLancar = ({
   const gone = new Set(
     [...answered].filter(([k, of]) => of === queue || !listed.has(k)).map(([k]) => k),
   );
-  const [at, setAt] = useState(0);
+  const [at, setAt] = useState(() => kept?.at ?? 0);
   const [back, setBack] = useState(false);
   // "5 de 6" opens the list of items, to go straight to one.
   const [jumping, setJumping] = useState(false);
@@ -1295,15 +1320,21 @@ export const ParaLancar = ({
     return () => document.removeEventListener("pointerdown", away);
   }, [jumping]);
   // Each item's picked option ("Só a fatura"), so a peek at the next item never undoes it.
-  const [choices, setChoices] = useState<Readonly<Record<string, number>>>({});
+  const [choices, setChoices] = useState<Readonly<Record<string, number>>>(
+    () => kept?.choices ?? {},
+  );
   const deck = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (kept) deck.current?.querySelector<HTMLElement>(".q-go")?.focus({ preventScroll: true });
+    resume = null;
+  }, [kept]);
   // A finger's sideways swipe pages the deck, as on Android (64px, mostly sideways). The tap a
   // swipe can end in is dropped, so a swipe across Lançar never writes.
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
   // Each item keeps the number it first showed up with, so skipping one and answering the next
   // never renumbers it. One that arrives later takes its place after the item before it.
-  const seen = useRef<string[]>([]);
+  const seen = useRef<string[]>(kept?.seen ?? []);
   (queue ?? []).forEach((i, n) => {
     const order = seen.current;
     if (order.includes(i.key)) return;
@@ -1501,6 +1532,10 @@ export const ParaLancar = ({
             choice={choices[item.key] ?? 0}
             onChoice={(c) => setChoices({ ...choices, [item.key]: c })}
             onTyping={setTyping}
+            onReveal={() => {
+              resume = { at: index, answered, choices, seen: seen.current };
+              toggleValues();
+            }}
             onGone={(k) => {
               // Drawn at once, so the next item is there to take the focus.
               flushSync(() => {

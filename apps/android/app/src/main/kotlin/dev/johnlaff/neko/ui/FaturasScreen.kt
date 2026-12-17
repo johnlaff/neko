@@ -304,7 +304,7 @@ private fun MonthsPanel(v: InvoicesView, m: InvoiceMonth, onHoje: () -> Unit, on
     val l = LocalLedger.current
     Panel {
         PanelHead("Por mês") {
-            v.bank?.syncedAt?.let { Text("Banco lido ${shortDate(it.take(10))}", color = l.faint, style = MaterialTheme.typography.labelMedium) }
+            v.bank?.syncedAt?.let { Text("Banco lido ${readDayText(it)}", color = l.faint, style = MaterialTheme.typography.labelMedium) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("${if (m.past) "Saiu da conta" else "Sai da conta"} em ${monthWord(m.key)}", color = l.muted)
@@ -317,7 +317,7 @@ private fun MonthsPanel(v: InvoicesView, m: InvoiceMonth, onHoje: () -> Unit, on
                         color = l.warn,
                     )
                     // Para lançar has the change for each one: nothing is written without a tap.
-                    TextAction("Corrigir em Para lançar ›", onHoje, color = l.accent)
+                    TextAction("Corrigir em Para lançar ›", onHoje, color = l.text)
                 }
             }
         }
@@ -423,9 +423,9 @@ internal fun statementText(a: StatementAnswer): String {
         a.reason == "mismatch" -> "As somas do PDF não fecharam" +
             (a.problems.firstNotNullOfOrNull { it.card }?.let { " no cartão final\u00a0$it" } ?: "") +
             ", então nada foi guardado. Envie de novo para outra leitura."
-        a.reason == "account" -> "Não achei esses cartões nos bancos ligados. Confira os cartões em Ajustes › Bancos."
+        a.reason == "account" -> "Esses cartões não aparecem nos bancos ligados. Confira os cartões em Ajustes › Bancos."
         a.reason == "paused" -> "O limite de IA do mês acabou. Volta em ${shortDate(a.pausedUntil ?: "")}."
-        else -> "Não consegui ler esse PDF. Se ele pede senha, salve uma cópia sem senha e envie de novo."
+        else -> "Esse PDF não pôde ser lido. Se ele pede senha, salve uma cópia sem senha e envie de novo."
     }
 }
 
@@ -454,7 +454,7 @@ private fun StatementUpload(s: StatementRead, month: String, onRead: (String) ->
             }.getOrNull()
             if (bytes == null) {
                 s.answer = null
-                s.failed = "Não consegui abrir esse arquivo. Tente de novo."
+                s.failed = "Esse arquivo não abriu. Tente de novo."
             } else onRead(Base64.encodeToString(bytes, Base64.NO_WRAP))
         }
     }
@@ -462,7 +462,7 @@ private fun StatementUpload(s: StatementRead, month: String, onRead: (String) ->
         TextAction(
             "Ler a fatura do banco (PDF)",
             { pick.launch(arrayOf("application/pdf")) },
-            color = if (s.reading) l.muted else l.accent,
+            color = if (s.reading) l.muted else l.text,
             enabled = !s.reading,
         )
         Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -482,7 +482,7 @@ private fun StatementUpload(s: StatementRead, month: String, onRead: (String) ->
                 // The lines landed on the bill's own month, which may not be the one on screen.
                 val due = a.due?.take(7)
                 if (a.read && a.added.isNotEmpty() && due != null && due != month) {
-                    TextAction("Ver ${monthWord(due)}", { onPick(due) }, color = l.accent)
+                    TextAction("Ver ${monthWord(due)}", { onPick(due) }, color = l.text)
                 }
             }
             s.failed?.let { Text(it, color = l.warn, style = MaterialTheme.typography.bodySmall) }
@@ -515,6 +515,9 @@ private fun BuyToday(groups: List<BuyGroup>, onAjustes: () -> Unit) {
             TextAction(if (all) "Ver menos" else "Ver todos", { all = !all }, open = all)
             Reveal(all) { groups.drop(1).forEach { BuyLine(it, best = false) } }
         }
-        if (groups.any { it.estimated }) TextAction("Dias com ≈ são estimados. Corrigir em Ajustes", onAjustes)
+        if (groups.any { it.estimated }) {
+            Text("Dias com ≈ são estimados.", color = l.muted, style = MaterialTheme.typography.bodySmall)
+            TextAction("Corrigir em Ajustes ›", onAjustes, color = l.text)
+        }
     }
 }

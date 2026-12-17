@@ -20,6 +20,7 @@ import {
   closesIn,
   days,
   detailsLabel,
+  hideMoneyIn,
   jumpLabel,
   latestPurchases,
   launchedCount,
@@ -28,7 +29,10 @@ import {
   morePurchases,
   paybackFollows,
   purchasesText,
+  readAtLabel,
+  readDayLabel,
   relativeDay,
+  roundMoney,
   shortDate,
   signed,
   stalledText,
@@ -170,6 +174,31 @@ const contract = () => ({
       ],
     ].map((b) => [b, stalledText(b)]),
     closesIn: [1, 2, 4].map((n) => [n, closesIn(n)]),
+    // An estimated closing day is said in words: "Deve fechar".
+    closesInEstimated: [1, 2, 4].map((n) => [n, closesIn(n, true)]),
+    // Whole reais, but under a real the cents stay so the sign is not lost; half a real rounds
+    // away from zero both ways.
+    roundMoney: [0, 30, -30, 50, -50, 99, -99, 100, 150, -150, 250, -250, 12_345, -1_234_567].map(
+      (c) => [c, roundMoney(c)],
+    ),
+    // Text that comes ready (Mia's line) hides its amounts like the rest.
+    hideMoneyIn: [
+      "Cinema Estrela cobrou R$\u00a064,00 duas vezes, em 3 e 4 out.",
+      "Saíram −R$ 1.234,56 e entraram R$ 5.",
+      "Um ajuste de R$ +10,00 e outro de - R$ 3,20.",
+      "Nada aqui tem valor.",
+    ].map((t) => [t, hideMoneyIn(t)]),
+    // The bank-read day is São Paulo's day, not UTC's.
+    // A day that does not exist reads as nothing, never "30 fev" or "45 ".
+    readDay: [
+      "2026-10-05T01:00:00Z",
+      "2026-10-05T15:00:00.000Z",
+      "2026-10-05",
+      "2026-02-30",
+      "2026-13-45",
+      "não é data",
+    ].map((d) => [d, readDayLabel(d)]),
+    readAt: ["2026-10-05T11:00:00Z", "não é data"].map((d) => [d, readAtLabel(d)]),
     bankText: [
       "PIX FEIRA DO BAIRRO",
       "PIX RECEBIDO ANA",

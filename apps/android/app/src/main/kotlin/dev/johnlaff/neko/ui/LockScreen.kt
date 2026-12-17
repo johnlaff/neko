@@ -28,12 +28,12 @@ fun LockScreen(onUnlock: () -> Unit) {
     ) {
         Text("Neko", style = MaterialTheme.typography.displayLarge, modifier = Modifier.semantics { heading() })
         Spacer(Modifier.height(8.dp))
-        Text("Bloqueado neste celular.", color = l.muted, style = MaterialTheme.typography.bodyLarge)
+        Text("Bloqueado neste aparelho.", color = l.muted, style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.height(32.dp))
         Button(
             onClick = onUnlock,
             modifier = Modifier.fillMaxWidth().height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = l.accent, contentColor = l.bg),
+            colors = ButtonDefaults.buttonColors(containerColor = l.text, contentColor = l.bg),
         ) {
             Text("Desbloquear", color = l.bg, style = MaterialTheme.typography.labelLarge)
         }

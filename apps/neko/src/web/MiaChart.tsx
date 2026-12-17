@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { Mia2Grafico } from "../shared/types.ts";
-import { money } from "./format.ts";
+import { maskMoney, money } from "./format.ts";
 import { IconChevron } from "./icons.tsx";
 import { valuesHidden } from "./privacy.ts";
 
@@ -167,8 +167,8 @@ export const MiaChart = ({ grafico }: { grafico: Mia2Grafico }) => {
   return (
     <figure className={`mia-chart${bars ? " bars" : ""}${series.length === 1 ? " one" : ""}`}>
       <figcaption>
-        <span className="mia-chart-title">{grafico.titulo}</span>
-        {grafico.nota && <span className="mia-chart-note">{grafico.nota}</span>}
+        <span className="mia-chart-title">{maskMoney(grafico.titulo)}</span>
+        {grafico.nota && <span className="mia-chart-note">{maskMoney(grafico.nota)}</span>}
         {series.length > 1 && (
           <span className="mia-chart-legend">
             {series.map((s, k) => (
@@ -184,7 +184,7 @@ export const MiaChart = ({ grafico }: { grafico: Mia2Grafico }) => {
         ref={box}
         className="mia-chart-plot"
         role="group"
-        aria-label={`${grafico.titulo}. Setas para ler ponto a ponto.`}
+        aria-label={`${maskMoney(grafico.titulo)}. Setas para ler ponto a ponto.`}
         aria-describedby={`${id}-read`}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: arrow keys move from point to point
         tabIndex={0}

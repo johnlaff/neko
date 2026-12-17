@@ -60,7 +60,7 @@ export const PrevistoSetting = ({
   const [left, setLeft] = useState(false);
   const bad = left && typed.trim() !== "" && (amount === null || amount <= 0);
   const actions = useRef<HTMLDivElement>(null);
-  // The form or the off confirmation opens below the switch and grows (Como calculei opening, a
+  // The form or the off confirmation opens below the switch and grows (Como é calculado opening, a
   // wrong value, a failure): whenever its size changes, keep its buttons above the dock.
   const form = useRef<HTMLFormElement>(null);
   const off = useRef<HTMLElement>(null);
@@ -166,7 +166,7 @@ export const PrevistoSetting = ({
               <details className="formula">
                 <summary>
                   <IconChevron />
-                  Como calculei
+                  Como é calculado
                 </summary>
                 <p>
                   Desde {shortDate(s.from)}: {money(s.cards)} em compras nos seus cartões e{" "}

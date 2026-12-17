@@ -70,20 +70,20 @@ internal fun itemWhen(i: OwedItem): String? {
 
 /**
  * What the owner sends the person, word for word with the site: each line of the month with its
- * value, and the total.
+ * value, and the total. Plain amounts even while the screen hides them: he chose to send it.
  */
 internal fun messageOf(o: Owed, month: String): String = (
     listOf("Oi, ${o.person}! Sua parte nas faturas de ${monthWord(month)}:") +
-        listOfNotNull(o.card?.let { "• ${it.card}: ${money(it.amount)} (vence ${slashDate(it.due)})" }) +
+        listOfNotNull(o.card?.let { "• ${it.card}: ${Format.plainMoney(it.amount)} (vence ${slashDate(it.due)})" }) +
         o.items.map { i ->
             val what = when {
                 i.installment != null && (i.installments ?: 1) > 1 -> " (parcela ${i.installment} de ${i.installments})"
-                i.part < i.amount -> " (sua parte de ${money(i.amount)})"
+                i.part < i.amount -> " (sua parte de ${Format.plainMoney(i.amount)})"
                 else -> ""
             }
-            "• ${bankLineName(itemLine(i))}$what: ${money(i.part)}"
+            "• ${bankLineName(itemLine(i))}$what: ${Format.plainMoney(i.part)}"
         } +
-        "Total: ${money(o.total)}"
+        "Total: ${Format.plainMoney(o.total)}"
     ).joinToString("\n")
 
 /**
@@ -130,8 +130,9 @@ internal fun PersonHead(o: Owed, month: String) {
         TextAction("Ver a mensagem", { preview = !preview }, open = preview)
         Reveal(preview) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // The amounts stay hidden on screen; the share sheet still gets them.
                 Text(
-                    messageOf(o, month),
+                    Format.maskMoney(messageOf(o, month)),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
                 )

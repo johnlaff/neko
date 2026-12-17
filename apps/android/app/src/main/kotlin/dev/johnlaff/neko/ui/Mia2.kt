@@ -495,7 +495,7 @@ fun mia2Blocks(texto: String): List<Mia2Block> {
 private val BOLD = Regex("""\*\*(.+?)\*\*""")
 /** Any R$ while the text is still coming: plain until its values are checked. */
 // Like the checked keys, it takes no space before it, so a value keeps its place when checked.
-private val LOOSE_MONEY = Regex("""(?:[−-]\s?)?R\$\s?[−-]?\s?[\d.,]*\d""")
+private val LOOSE_MONEY = Regex("""(?:[−+-][\s\u00A0]?)?R\$[\s\u00A0]?[−+-]?[\s\u00A0]?[\d.,]*\d""")
 private const val LOOSE = "loose"
 
 /**
@@ -524,14 +524,15 @@ private fun Mia2Figure(x: Mia2Numero, count: Boolean, modifier: Modifier) {
     val cents = Math.round(x.valor * 100)
     val shown = counted(cents, fromZero = count)
     Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(x.rotulo, color = l.faint, style = MaterialTheme.typography.labelMedium)
+        Text(Format.maskMoney(x.rotulo), color = l.faint, style = MaterialTheme.typography.labelMedium)
         Text(
             Format.money(shown),
-            color = if (cents < 0) l.neg else l.text,
+            // Hidden, a value says nothing, not even its sign, as on the site.
+            color = if (cents < 0 && !Format.hidden) l.neg else l.text,
             style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
             modifier = Modifier.clearAndSetSemantics { contentDescription = Format.money(cents) },
         )
-        x.nota?.let { Text(it, color = l.faint, style = MaterialTheme.typography.labelMedium) }
+        x.nota?.let { Text(Format.maskMoney(it), color = l.faint, style = MaterialTheme.typography.labelMedium) }
     }
 }
 
@@ -899,11 +900,11 @@ private fun Mia2TurnItem(
         // Her routine stands where a question would: its name (which week, which month), on her
         // side, not a bubble.
         if (t.rotina != null) Text(
-            t.pergunta,
+            Format.maskMoney(t.pergunta),
             color = l.muted,
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
         ) else Text(
-            t.pergunta,
+            Format.maskMoney(t.pergunta),
             color = l.text,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier
@@ -971,7 +972,7 @@ private fun Mia2TurnItem(
         if (t.end == "parou") {
             Column(Modifier.rise(on = fresh), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Note(if (mia2StoppedValues(t)) "Você parou esta resposta. Os valores não foram conferidos." else "Você parou esta resposta.")
-                onRetry?.let { TextAction("Perguntar de novo", it, color = l.accent) }
+                onRetry?.let { TextAction("Perguntar de novo", it, color = l.text) }
             }
         }
         if (t.end == "descansa") {
@@ -990,16 +991,16 @@ private fun Mia2TurnItem(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                onRetry?.let { TextAction("Tentar de novo", it, color = l.accent) }
+                onRetry?.let { TextAction("Tentar de novo", it, color = l.text) }
             }
         }
         if (t.end == "cheia") {
             Note("Esta conversa ficou longa demais. Comece uma nova para continuar.")
-            onNew?.let { TextAction("Nova conversa", it, color = l.accent) }
+            onNew?.let { TextAction("Nova conversa", it, color = l.text) }
         }
         if (sources.isNotEmpty()) {
             Row(Modifier.rise(on = fresh), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                sources.forEach { src -> TextAction("${src.label} ›", { open(src.tela, src.mes) }, color = l.accent) }
+                sources.forEach { src -> TextAction("${src.label} ›", { open(src.tela, src.mes) }, color = l.text) }
             }
         }
     }
@@ -1070,11 +1071,15 @@ private fun Mia2Verdict(v: Mia2Veredicto) {
 @Composable
 private fun LooseNote(loose: List<String>) {
     val text = buildAnnotatedString {
-        loose.forEachIndexed { i, v ->
-            if (i > 0) append(", ")
-            withAnnotation(LOOSE, v) { append(v.replace(' ', '\u00A0')) }
+        // Hidden, the note names no value, as on the site.
+        if (Format.hidden) append(if (loose.size > 1) "Alguns valores não estão" else "Um valor não está")
+        else {
+            loose.forEachIndexed { i, v ->
+                if (i > 0) append(", ")
+                withAnnotation(LOOSE, v) { append(v.replace(' ', '\u00A0')) }
+            }
+            append(if (loose.size > 1) " não estão" else " não está")
         }
-        append(if (loose.size > 1) " não estão" else " não está")
         append(" nos números do Neko. Confira antes de usar.")
     }
     ValueText(text, MaterialTheme.typography.bodyMedium)
@@ -1223,11 +1228,12 @@ private fun inline(line: String, valores: Map<String, Mia2Valor>?, open: (String
             val style = if (bold) SpanStyle(fontWeight = FontWeight.SemiBold) else SpanStyle()
             withStyle(style) {
                 var at = 0
+                // Around the checked values, any other amount hides too while values are hidden.
                 money.findAll(s).forEach { m ->
-                    append(s.substring(at, m.range.first))
+                    append(Format.maskMoney(s.substring(at, m.range.first)))
                     val v = valores?.get(m.value)
-                    // An amount never breaks from its R$.
-                    val shown = m.value.replace(' ', '\u00A0')
+                    // An amount never breaks from its R$; hidden, it reads as every hidden amount does.
+                    val shown = if (Format.hidden) Format.HIDDEN_MONEY else m.value.replace(' ', '\u00A0')
                     when {
                         // A stopped answer's values were never checked: dotted like any loose value.
                         v == null -> if (stopped) withAnnotation(LOOSE, m.value) { append(shown) } else append(shown)
@@ -1238,7 +1244,7 @@ private fun inline(line: String, valores: Map<String, Mia2Valor>?, open: (String
                     }
                     at = m.range.last + 1
                 }
-                append(s.substring(at))
+                append(Format.maskMoney(s.substring(at)))
             }
         }
         var at = 0

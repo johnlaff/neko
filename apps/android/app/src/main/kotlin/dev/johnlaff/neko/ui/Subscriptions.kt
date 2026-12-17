@@ -147,7 +147,7 @@ internal fun SubscriptionsPanel(
         }
         if (order.size > SHOWN) {
             val more = order.size - SHOWN
-            TextAction(if (all) "Ver menos" else if (more == 1) "Ver mais uma" else "Ver mais $more", { all = !all }, color = l.accent)
+            TextAction(if (all) "Ver menos" else if (more == 1) "Ver mais uma" else "Ver mais $more", { all = !all }, color = l.text)
         }
         // Desfazer and its failure are announced; one column with the foot, so an empty one adds no gap.
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -155,7 +155,7 @@ internal fun SubscriptionsPanel(
                 gone?.let { g ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("${nameOf(g.description)} saiu da lista.", color = l.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f, fill = false))
-                        TextAction("Desfazer", { unhide(g.key, onUndone) }, color = l.accent, enabled = !busy)
+                        TextAction("Desfazer", { unhide(g.key, onUndone) }, color = l.text, enabled = !busy)
                     }
                 }
                 if (unhideFailed) Failed("Não voltou para a lista. Tente de novo.")
@@ -467,7 +467,7 @@ internal fun Review(subs: Subscriptions, reading: Boolean, actions: FaturasActio
             modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            if (at > 0) TextAction("Voltar uma", { at -= 1 }, color = l.accent)
+            if (at > 0) TextAction("Voltar uma", { at -= 1 }, color = l.text)
             // On to the next without deciding: it stays without a decision, for another day.
             TextAction("Pular", { at += 1 })
         }

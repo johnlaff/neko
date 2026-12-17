@@ -100,7 +100,7 @@ returns the new formula and note exactly as the owner would type them.
 Kotlin, Jetpack Compose and Glance, package `dev.johnlaff.neko`. `data/` talks to the API and
 keeps an encrypted cache, `ui/` has one file per screen (Faturas' pages in `CardBill.kt`,
 `PersonPage.kt`, `Subscriptions.kt`, `Parcels.kt` and `OwnerForm.kt`), and `widget/`, `tile/`, `shortcuts/`,
-`reminders/`, `purchases/` (purchase notices), `security/` (app lock) and `share/` hold the
+`reminders/`, `purchases/` (purchase notices), `security/` (app lock, hidden values) and `share/` hold the
 Android-only parts. The app formats and draws; any figure it shows comes ready from the API.
 
 The contract between the two apps is checked on both sides: TypeScript tests write JSON fixtures

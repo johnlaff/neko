@@ -1,10 +1,14 @@
 package dev.johnlaff.neko.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.johnlaff.neko.data.SaldoWaiting
 import dev.johnlaff.neko.data.StalledBank
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
+import kotlin.math.sign
 
 /**
  * The site's formatting (apps/neko/src/web/format.ts), so both show the same text: `R$ 1.234,56`
@@ -17,7 +21,29 @@ object Format {
     )
     private val WEEKDAYS = listOf("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
 
-    fun money(cents: Long): String {
+    /** Shown in place of every amount while values are hidden, as on the site. */
+    const val HIDDEN_MONEY = "R$\u00A0••••"
+
+    /** Any amount written into a sentence by the Worker or Mia: `R$ 64,00`, `−R$ 1.234,56`, `R$ 5`. */
+    private val MONEY_IN_TEXT = Regex("""(?:[−+-][\s\u00A0]?)?R\$[\s\u00A0]?[−+-]?[\s\u00A0]?[\d.,]*\d""")
+
+    /** A sentence with its amounts hidden, so text that comes ready (Mia's line) hides like the rest. */
+    fun hideMoneyIn(text: String): String = MONEY_IN_TEXT.replace(text) { HIDDEN_MONEY }
+
+    /** The sentence as it is, or with its amounts hidden while values are hidden. */
+    fun maskMoney(text: String): String = if (hidden) hideMoneyIn(text) else text
+
+    /**
+     * The "Esconder valores" switch of this phone (security/Privacy), read while drawing: every
+     * amount on screen and on the widget follows it at once. Every amount reads the same while
+     * hidden, so nothing leaks through its length.
+     */
+    var hidden by mutableStateOf(false)
+
+    fun money(cents: Long): String = if (hidden) HIDDEN_MONEY else plainMoney(cents)
+
+    /** The amount even while values are hidden: for what the owner chose to send (a message). */
+    fun plainMoney(cents: Long): String {
         val a = abs(cents)
         val reais = (a / 100).toString().reversed().chunked(3).joinToString(".").reversed()
         val sign = if (cents < 0) "−" else ""
@@ -26,7 +52,11 @@ object Format {
 
     /** Whole reais, for what has not happened (Simular): `R$ 12.400`, rounded as the site does. */
     fun roundMoney(cents: Long): String {
-        val r = Math.round(cents / 100.0)
+        if (hidden) return HIDDEN_MONEY
+        // Under a real either way, whole reais would read R$ 0 or R$ 1 and lose what it is: the cents stay.
+        if (cents != 0L && abs(cents) < 100) return money(cents)
+        // Half a real rounds away from zero both ways, so +R$ 1,50 and −R$ 1,50 read R$ 2 and −R$ 2.
+        val r = cents.sign * Math.round(abs(cents) / 100.0)
         val reais = abs(r).toString().reversed().chunked(3).joinToString(".").reversed()
         return "${if (r < 0) "−" else ""}R$\u00A0$reais"
     }
@@ -100,7 +130,7 @@ object Format {
 
     /** When the bank's purchases explain none of a bill's change: the figure to check, and what if it is not (web/format.ts unmatchedText). */
     fun unmatchedText(due: String, bill: Long, other: Boolean): String =
-        "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de ${shortDate(due)} é ${money(bill)}. Se não for, toque em ${if (other) "Outro valor" else "Ignorar"}."
+        "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de ${shortDate(due)} é ${money(bill)}. Se não for, use ${if (other) "Outro valor" else "Ignorar"}."
 
     /** Outro valor's field: what the bank said (web/format.ts bankSaid). */
     fun bankSaid(bill: Long): String = "O banco informou ${money(bill)}"
@@ -157,10 +187,15 @@ object Format {
      * The usual card's closing, from the API's `closesInDays`, which counts today: 1 is today,
      * 2 tomorrow.
      */
-    fun closesIn(closesInDays: Int): String = when {
-        closesInDays <= 1 -> "Fecha hoje"
-        closesInDays == 2 -> "Fecha amanhã"
-        else -> "Fecha em ${days(closesInDays - 1)}"
+    /** An estimated closing day carries "≈", as every estimated day in the app does. */
+    fun closesIn(closesInDays: Int, estimated: Boolean = false): String {
+        // An estimated closing day says so in words, as on the site: "≈" reads well before a date only.
+        val verb = if (estimated) "Deve fechar" else "Fecha"
+        return when {
+            closesInDays <= 1 -> "$verb hoje"
+            closesInDays == 2 -> "$verb amanhã"
+            else -> "$verb em ${days(closesInDays - 1)}"
+        }
     }
 
     /** `Hoje`, `Amanhã` or `Quinta, 9 out`, relative to the sheet's today. */

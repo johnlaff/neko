@@ -125,10 +125,11 @@ com valores diferentes, valor negativo.
      diferença, um aviso com triângulo diz que as compras do banco não somam essa diferença e
      manda conferir no app do banco se a fatura é o valor novo, em negrito ("se a fatura de 12 jan
      é R$ 3.312,54", `bill` em `BillPurchases`), e diz o que fazer se não for ("toque em Outro
-     valor", ou "toque em Ignorar" quando a fatura já fechou, `closed`); o botão diz o valor que
+     valor", ou "use Ignorar" quando a fatura já fechou, `closed`); o botão diz o valor que
      grava ("Lançar R$ 3.312,54", ou "Lançar o total do banco" com mais de uma fatura) e as
      compras recentes ("3 compras recentes, até 4 out") ficam atrás de um toque, para ninguém
-     tentar somá-las.
+     tentar somá-las. Com os valores escondidos, esse botão vira "Mostrar valores para conferir":
+     um total a conferir nunca é lançado às cegas.
    - **Outro valor** (fatura aberta que não bate, como o ajuste de conciliação do YNAB): um campo
      vazio "Valor da fatura no app do banco", com "O banco informou R$ X" embaixo e, com reembolso,
      "O reembolso segue o valor que você escrever" (ou "…, menos R$ Y que já voltou"). O app manda o rascunho

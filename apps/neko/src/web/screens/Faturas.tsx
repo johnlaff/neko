@@ -25,7 +25,15 @@ import { Person } from "../faturas/Person.tsx";
 import { Review, Subscriptions } from "../faturas/Subscriptions.tsx";
 import type { FaturasSearch } from "../faturas/search.ts";
 import { monthOf, plural, shortMonth, stateLine } from "../faturas/text.ts";
-import { bankText, capitalize, days, merchantName, money, shortDate } from "../format.ts";
+import {
+  bankText,
+  capitalize,
+  days,
+  merchantName,
+  money,
+  readDayLabel,
+  shortDate,
+} from "../format.ts";
 import { Hint } from "../Hint.tsx";
 import { IconChevron, IconChevronLeft } from "../icons.tsx";
 import { CARDS_COME_FROM, HINTS } from "../learn.ts";
@@ -139,10 +147,10 @@ const statementText = (a: StatementAnswer): string => {
     return `As somas do PDF não fecharam${card ? ` no cartão final\u00a0${card}` : ""}, então nada foi guardado. Envie de novo para outra leitura.`;
   }
   if (a.reason === "account")
-    return "Não achei esses cartões nos bancos ligados. Confira os cartões em Ajustes › Bancos.";
+    return "Esses cartões não aparecem nos bancos ligados. Confira os cartões em Ajustes › Bancos.";
   if (a.reason === "paused")
     return `O limite de IA do mês acabou. Volta em ${shortDate(a.pausedUntil ?? "")}.`;
-  return "Não consegui ler esse PDF. Se ele pede senha, salve uma cópia sem senha e envie de novo.";
+  return "Esse PDF não pôde ser lido. Se ele pede senha, salve uma cópia sem senha e envie de novo.";
 };
 
 /** A file the browser could not open: its own words, not "the connection dropped". */
@@ -233,7 +241,7 @@ const StatementUpload = ({ month, onPick }: { month: string; onPick: (month: str
         {last?.status === "error" && (
           <p className="warn">
             {last.error instanceof Unopened
-              ? "Não consegui abrir esse arquivo. Tente de novo."
+              ? "Esse arquivo não abriu. Tente de novo."
               : reasonOf(last.error)}
           </p>
         )}
@@ -385,9 +393,7 @@ export const Faturas = () => {
                   <div className="panel-head">
                     <h2>Por mês</h2>
                     {v.bank?.syncedAt && (
-                      <span className="meta">
-                        Banco lido {shortDate(v.bank.syncedAt.slice(0, 10))}
-                      </span>
+                      <span className="meta">Banco lido {readDayLabel(v.bank.syncedAt)}</span>
                     )}
                   </div>
                   <div className="figure-stack">
@@ -496,9 +502,13 @@ export const Faturas = () => {
                     </details>
                   )}
                   {v.buyToday.some((g) => g.estimated) && (
-                    <Link className="text-link" to="/ajustes">
-                      Dias com ≈ são estimados. Corrigir em Ajustes
-                    </Link>
+                    <>
+                      <p className="hint">Dias com ≈ são estimados.</p>
+                      <Link className="text-link" to="/ajustes">
+                        Corrigir em Ajustes{"\u00a0"}
+                        <span aria-hidden="true">›</span>
+                      </Link>
+                    </>
                   )}
                 </section>
               ),

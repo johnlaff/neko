@@ -57,7 +57,7 @@ private suspend fun signIn(activity: Activity): String? {
     } catch (_: GetCredentialCancellationException) {
         "Cancelado. Tente de novo quando quiser."
     } catch (_: NoCredentialException) {
-        "Nenhuma passkey do Neko neste celular. Crie uma no site com o convite e volte aqui."
+        "Nenhuma passkey do Neko neste aparelho. Crie uma no site com o convite e volte aqui."
     } catch (e: ApiException) {
         if (e.status == 403) "Esta passkey não tem acesso ao Neko." else "Não deu para entrar agora. Tente de novo."
     } catch (_: Exception) {
@@ -94,7 +94,7 @@ fun LoginScreen(onSignedIn: () -> Unit) {
             },
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = l.accent, contentColor = l.bg),
+            colors = ButtonDefaults.buttonColors(containerColor = l.text, contentColor = l.bg),
         ) {
             // The theme's text styles carry a color, which would win over the button's content color.
             Text(
@@ -115,7 +115,7 @@ fun LoginScreen(onSignedIn: () -> Unit) {
         }
         Spacer(Modifier.height(24.dp))
         Text(
-            "Só leitura: o Neko nunca altera a sua planilha.",
+            "O Neko só escreve na sua planilha quando você aprova um lançamento.",
             color = l.faint,
             style = MaterialTheme.typography.labelMedium,
         )

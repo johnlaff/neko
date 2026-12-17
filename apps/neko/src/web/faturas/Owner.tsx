@@ -237,7 +237,7 @@ export const OwnerForm = ({
       </button>
       {save.isError && (
         <p className="warn" role="alert">
-          Não salvou. Toque em Salvar de novo.
+          Não salvou. Tente Salvar de novo.
         </p>
       )}
     </form>

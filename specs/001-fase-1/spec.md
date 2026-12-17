@@ -16,7 +16,7 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
 - Fatura de cartão = linha da nota de Saída sob `CARTÕES`/`FATURAS` na data de vencimento.
   Fechamento no mesmo mês se o dia de fechamento < dia de vencimento; senão, no mês anterior.
   Compra no dia do fechamento entra nessa fatura. Fechamento desconhecido = vencimento − 7 dias
-  (marcado como estimado, ajustável).
+  (marcado como estimado, ajustável: "≈ 5 nov" numa data solta, "Deve fechar em 3 dias" numa frase, e "Deve fechar: 5 out" no lugar de "Fecha" na página do cartão).
 - Sem previsão própria: o saldo de cada dia é o da planilha. Um mês à frente sem diário e sem
   fatura do dono vira aviso ("ainda sem gastos previstos"), e o "dá para guardar" não olha além
   dele, porque ali o saldo está alto demais.

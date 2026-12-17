@@ -139,11 +139,9 @@ export const CardBill = ({
         <BigMoney cents={c.amount} tone="plain" />
       </div>
       <dl className="ledger">
-        <dt>Fecha</dt>
-        <dd>
-          {shortDate(c.closing)}
-          {c.closingEstimated && " (estimado)"}
-        </dd>
+        {/* An estimated closing says so in words, as the header does ("Deve fechar em 3 dias"). */}
+        <dt>{c.closingEstimated ? "Deve fechar" : "Fecha"}</dt>
+        <dd>{shortDate(c.closing)}</dd>
         {c.bank && (
           <>
             <dt>{c.bank.closed ? "No banco, fechada" : "No banco até agora"}</dt>
@@ -257,7 +255,7 @@ export const CardBill = ({
               </Link>
             </div>
           )}
-          <p className="hint">Toque numa compra para dizer de quem é, ou para dividir.</p>
+          <p className="hint">Escolha uma compra para dizer de quem é, ou para dividir.</p>
           {groups.map((g) => (
             <div key={g.key} className="day-group">
               {/* Under the Parcelas filter, its chip and total already name the group. */}

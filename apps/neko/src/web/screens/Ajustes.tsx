@@ -285,7 +285,7 @@ export const Ajustes = () => {
   if (settings.isError || projection.isError)
     return (
       <ErrorBlock
-        title="Não consegui abrir os ajustes"
+        title="Os ajustes não abriram"
         text="Pode ser a conexão. Nada foi alterado."
         retry={() => {
           settings.refetch();
