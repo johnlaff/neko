@@ -13,7 +13,9 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(SHELL)
-      .then((c) => c.addAll(["/", "/manifest.webmanifest", "/favicon.png", ...ASSETS]))
+      .then((c) =>
+        c.addAll(["/", "/manifest.webmanifest", "/favicon.png", "/favicon.svg", ...ASSETS]),
+      )
       .then(() => self.skipWaiting()),
   );
 });
