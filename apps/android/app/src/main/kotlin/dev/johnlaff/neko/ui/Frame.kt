@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -26,6 +25,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -107,21 +107,25 @@ private val WIDE_MAX_WIDTH = 1152.dp
  * as on the site: [column] starts the second one, and [full] panels go across above both.
  */
 class Panels {
-    internal val above = mutableListOf<@Composable () -> Unit>()
-    internal val columns = mutableListOf(mutableListOf<@Composable () -> Unit>())
+    /** A panel and its key: one that comes or goes above a keyed panel never takes its place (and state). */
+    internal class Panel(val key: String?, val content: @Composable () -> Unit)
 
-    fun item(content: @Composable () -> Unit) {
-        columns.last() += content
+    internal val above = mutableListOf<Panel>()
+    internal val columns = mutableListOf(mutableListOf<Panel>())
+
+    /** `key` names a panel that holds what is being typed or that [ScreenFrame]'s `bring` can scroll to. */
+    fun item(key: String? = null, content: @Composable () -> Unit) {
+        columns.last() += Panel(key, content)
     }
 
     /** Across the whole width, above the columns: the month's arrows on Mês. */
     fun full(content: @Composable () -> Unit) {
-        above += content
+        above += Panel(null, content)
     }
 
     /** The panels after this one go to the next column on a wide window. */
     fun column() {
-        if (columns.last().isNotEmpty()) columns += mutableListOf<@Composable () -> Unit>()
+        if (columns.last().isNotEmpty()) columns += mutableListOf<Panel>()
     }
 }
 
@@ -139,6 +143,9 @@ fun <T> ScreenFrame(
     trailing: @Composable () -> Unit = {},
     /** The screen Mia's mark in the head asks her about; null leaves the mark out. */
     miaTopic: String? = null,
+    /** A panel's key to scroll to once it is drawn (Hoje's "Ver para onde foi"), then `onBrought`. */
+    bring: String? = null,
+    onBrought: () -> Unit = {},
     content: Panels.(T) -> Unit,
 ) {
     val l = LocalLedger.current
@@ -211,6 +218,20 @@ fun <T> ScreenFrame(
                     trailing()
                 }
         }
+        val list = androidx.compose.foundation.lazy.rememberLazyListState()
+        val keys = panels?.let { p -> (p.above + p.columns.flatten()).map { it.key } }
+        // The panel asked for comes into view once the screen is drawn: on a phone the list scrolls to
+        // it (after the head, item 0); in a wide window it brings itself (WidePanel). A month without
+        // it ends the ask.
+        LaunchedEffect(bring, keys, rail) {
+            if (bring == null || keys == null) return@LaunchedEffect
+            val at = keys.indexOf(bring)
+            if (at < 0) onBrought()
+            else if (!rail) {
+                list.animateScrollToItem(at + 1)
+                onBrought()
+            }
+        }
         if (rail && panels != null) {
             // A wide window: the head and the full-width panels, then the columns side by side, each
             // stacking its own panels so a short one leaves no hole beside a tall one.
@@ -221,10 +242,12 @@ fun <T> ScreenFrame(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 head()
-                panels.above.forEach { it() }
+                panels.above.forEach { it.content() }
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
                     panels.columns.forEach { col ->
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { col.forEach { it() } }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            col.forEach { p -> if (p.key == null) p.content() else androidx.compose.runtime.key(p.key) { WidePanel(p, bring, onBrought) } }
+                        }
                     }
                 }
             }
@@ -236,19 +259,33 @@ fun <T> ScreenFrame(
                 .widthIn(max = MAX_WIDTH).fillMaxWidth().align(Alignment.TopCenter).safeDrawingPadding(),
             contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = if (rail) 16.dp else DOCK_ROOM),
             verticalArrangement = Arrangement.spacedBy(12.dp),
+            state = list,
         ) {
             item { head() }
             when {
                 v == null && state.error != null -> item { ErrorPanel(state, onRefresh) }
                 v == null -> item { Skeleton() }
-                else -> panels?.let { p -> (p.above + p.columns.flatten()).forEach { item { it() } } }
+                else -> panels?.let { p -> (p.above + p.columns.flatten()).forEach { panel -> item(key = panel.key) { panel.content() } } }
             }
         }
     }
 }
 
+/** A keyed panel in a wide window's column: every panel is drawn, so the one asked for just comes into view. */
+@Composable
+private fun WidePanel(p: Panels.Panel, bring: String?, onBrought: () -> Unit) {
+    val requester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    LaunchedEffect(bring) {
+        if (bring != null && bring == p.key) {
+            requester.bringIntoView()
+            onBrought()
+        }
+    }
+    Box(Modifier.bringIntoViewRequester(requester)) { p.content() }
+}
+
 /**
- * While the first read is on its way: the shape of a screen (an arc, lines, a button) with a soft
+ * While the first read is on its way: the shape of a screen (the figure, the ruler, lines, a button) with a soft
  * shimmer, the site's skeleton, instead of a sentence.
  */
 @Composable
@@ -269,16 +306,9 @@ private fun Skeleton() {
     }
     Panel(Modifier.semantics { contentDescription = "Lendo a planilha" }) {
         Box(Modifier.fillMaxWidth(0.4f).height(14.dp).clip(RoundedCornerShape(8.dp)).then(block))
-        Canvas(Modifier.fillMaxWidth(0.7f).aspectRatio(2f).align(Alignment.CenterHorizontally)) {
-            val stroke = size.width * 0.07f
-            val r = (size.width - stroke) / 2
-            drawArc(
-                l.surface2, 180f, 180f, false, Offset(stroke / 2, stroke / 2),
-                androidx.compose.ui.geometry.Size(r * 2, r * 2),
-                style = Stroke(stroke, cap = StrokeCap.Round),
-            )
-        }
-        Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(8.dp)).then(block))
+        // Hoje's answer: the figure, then the ruler and its legend.
+        Box(Modifier.fillMaxWidth(0.55f).height(48.dp).clip(RoundedCornerShape(8.dp)).then(block))
+        Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(3.dp)).then(block))
         Box(Modifier.fillMaxWidth(0.6f).height(14.dp).clip(RoundedCornerShape(8.dp)).then(block))
         Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(10.dp)).then(block))
     }

@@ -9,7 +9,8 @@ import { roundMoney } from "./format.ts";
 export const HINTS = {
   hoje: "A régua enche com a fatura aberta. O traço é o ritmo de hoje.",
   hojeMes: "A régua enche com o gasto do mês. O traço é o previsto até ontem.",
-  hojeCartoes: "A régua é o quanto os cartões e o Pix do mês já ocupam do teto.",
+  hojeCartoes: "A régua enche com os cartões e o Pix do mês. O traço é o teto.",
+  hojePassou: "O coral é o quanto passou do traço.",
   faturas: "Compra no cartão entra na planilha só uma vez: na fatura, no vencimento.",
   mes: "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista.",
 } as const;

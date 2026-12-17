@@ -867,14 +867,14 @@ input.switch:checked::after {
 .skeleton .line.short {
   width: 38%;
 }
-.skeleton .arc {
-  width: min(100%, 18rem);
-  aspect-ratio: 2 / 1;
-  margin: 8px auto 0;
-  border: 12px solid var(--skeleton);
-  border-bottom: 0;
-  border-radius: 999px 999px 0 0;
-  background: none;
+/* Hoje's answer: the figure, then the ruler. */
+.skeleton .figure {
+  width: 55%;
+  height: 48px;
+}
+.skeleton .ruler-shape {
+  height: 10px;
+  border-radius: 3px;
 }
 .skeleton .pill {
   height: 48px;
@@ -1934,7 +1934,8 @@ fieldset.chip-radios {
 .save-text > span {
   font-size: 0.875rem;
 }
-.panel.save > .text-link {
+.panel.save > .text-link,
+.panel-head > .text-link {
   margin: -10px 0;
 }
 /* Color only where it informs: one small dot carries the tone, as on Android. */
@@ -5968,6 +5969,8 @@ fieldset.chip-radios.person-when {
   margin: 6px 0 0;
   border-radius: 3px;
   background: var(--surface-2);
+  /* The empty part is room still left: its edge holds 3:1 against the panel (WCAG 1.4.11). */
+  box-shadow: inset 0 0 0 1px var(--border-input);
 }
 .ruler > span {
   position: absolute;
@@ -5986,8 +5989,7 @@ fieldset.chip-radios.person-when {
   background: var(--neg);
   border-radius: 0 3px 3px 0;
 }
-.ruler-pace,
-.ruler-cap {
+.ruler-tick {
   width: 2px;
   top: -5px !important;
   bottom: -5px !important;
@@ -6006,21 +6008,27 @@ fieldset.chip-radios.person-when {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+/* In em, so the marks grow with the text. */
 .ruler-legend .sw {
   display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: 6px;
-  vertical-align: -1px;
+  width: 0.77em;
+  height: 0.77em;
+  margin-right: 0.46em;
+  vertical-align: -0.08em;
   border-radius: 2px;
   background: var(--text);
 }
-.ruler-legend .sw.pace,
-.ruler-legend .sw.cap {
+.ruler-legend .sw.tick {
   width: 2px;
-  height: 14px;
-  vertical-align: -3px;
+  height: 1.08em;
+  vertical-align: -0.23em;
   border-radius: 1px;
+}
+.ruler-split {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 .hero.today .behind {
   text-align: left;
@@ -6028,30 +6036,17 @@ fieldset.chip-radios.person-when {
 .quick.one {
   grid-template-columns: 1fr;
 }
-.quick.one button.add {
+.quick.one.quiet button.add {
   background: transparent;
   color: var(--text);
   border: 1px solid var(--border-input);
 }
-/* Mia's line on Hoje is one line: the whole note is a tap away, in Mia. */
-.mia-line-text {
+/* Mia's line on Hoje: her title, then at most two lines of what she found (a watch note says the
+   store and the amount in its first words); the whole note is a tap away, in Mia. */
+.mia-line-says {
   display: -webkit-box;
-  max-width: 100%;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  line-clamp: 1;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-}
-.mia-line-title {
-  margin-right: 6px;
-}
-button.mia-line-open {
-  min-width: 0;
-  overflow: hidden;
-}
-.mia-line {
-  overflow: hidden;
-}
-.mia-line-text .sr-only {
-  white-space: normal;
 }

@@ -333,11 +333,16 @@ export const Hoje = () => (
                           ? `Teto de ${monthTitle}`
                           : cs.card}
                     </h2>
-                    {/* The ruler shows how full it is; the chip only says whether the pace holds.
-                    With the month's ceiling there is no even pace to hold: no chip. */}
-                    {!over && !cards && !behind && (
+                    {/* The ruler shows how full it is; the chip says whether the pace holds. With
+                    the month's ceiling there is no even pace: the chip warns from 75% of it. */}
+                    {!over && !behind && !cards && (
                       <span className={`chip ${cs.paceGap >= 0 ? "ok" : "warn"}`}>
                         {cs.paceGap >= 0 ? "No ritmo" : "Acima do ritmo"}
+                      </span>
+                    )}
+                    {!over && cards && (cs.used ?? 0) >= 75 && (
+                      <span className="chip warn">
+                        {cs.used === 100 ? "No teto" : "75% do teto"}
                       </span>
                     )}
                   </div>
@@ -367,7 +372,13 @@ export const Hoje = () => (
                           : month
                             ? `de ${money(cs.budget)} no mês`
                             : `de ${money(cs.budget)} no ciclo`}
-                      {cs.daysLeft > 1 ? ` · faltam ${days(cs.daysLeft)}` : " · último dia"}
+                      {cs.daysLeft <= 1
+                        ? " · último dia"
+                        : // A card's cycle closes on its own day: the date says which bill a
+                          // purchase lands on.
+                          !month && !cards
+                          ? ` · fecha ${shortDate(cs.closing)}`
+                          : ` · faltam ${days(cs.daysLeft)}`}
                     </span>
                   </p>
                   <Ruler
@@ -377,24 +388,31 @@ export const Hoje = () => (
                   />
                   <p className="ruler-legend">
                     <span>
-                      <i className="sw spent" />
+                      <i className="sw" />
                       Gasto {money(cs.accumulated)}
                     </span>
-                    {over ? (
-                      <span>
-                        <i className="sw cap" />
-                        {cards || (!month && cs.budgetSource !== "diario") ? "Teto" : "Previsto"}{" "}
-                        {money(cs.budget)}
-                      </span>
-                    ) : (
-                      !cards && (
-                        <span>
-                          <i className="sw pace" />
-                          {month ? "Previsto até ontem" : "Ritmo de hoje"} {money(cs.paceExpected)}
-                        </span>
-                      )
-                    )}
+                    <span>
+                      <i className="sw tick" />
+                      {over || cards
+                        ? `${cards ? "Teto" : month ? "Previsto do mês" : "Plano do ciclo"} ${money(cs.budget)}`
+                        : `${month ? "Previsto até ontem" : "Ritmo de hoje"} ${money(cs.paceExpected)}`}
+                    </span>
                   </p>
+                  {/* What the month's ceiling adds up, so the figure is never a mystery. */}
+                  {cards && (
+                    <p className="ruler-split">
+                      Cartões {money(cs.bills ?? 0)} · Pix {money(cs.pix ?? 0)}
+                    </p>
+                  )}
+                  <Hint id="hoje">
+                    {over
+                      ? HINTS.hojePassou
+                      : month
+                        ? HINTS.hojeMes
+                        : cards
+                          ? HINTS.hojeCartoes
+                          : HINTS.hoje}
+                  </Hint>
                   {behind && (
                     <p className="behind">
                       {money(-cs.paceGap)} acima do previsto até ontem. Uns {days(cs.daysBehind)}{" "}
@@ -404,7 +422,12 @@ export const Hoje = () => (
                   {/* Past it, one next step and no daily goal: a screen that scolds is the one
                   people stop opening (the ostrich effect). */}
                   {over && (
-                    <Link to="/mes" className="text-link" onClick={() => used("para_onde_foi")}>
+                    <Link
+                      to="/mes"
+                      hash="para-onde-foi"
+                      className="text-link"
+                      onClick={() => used("para_onde_foi")}
+                    >
                       Ver para onde foi{"\u00a0"}
                       <span aria-hidden="true">›</span>
                     </Link>
@@ -433,8 +456,9 @@ export const Hoje = () => (
                           Pix, como o banco mostra.
                         </p>
                         <p>
-                          O traço na régua é o previsto até ontem: o mês está{" "}
-                          {money(Math.abs(cs.paceGap))} {cs.paceGap >= 0 ? "abaixo" : "acima"} dele.
+                          {over
+                            ? "O traço na régua é o previsto do mês, e o coral é o quanto passou dele."
+                            : `O traço na régua é o previsto até ontem: o mês está ${money(Math.abs(cs.paceGap))} ${cs.paceGap >= 0 ? "abaixo" : "acima"} dele.`}
                         </p>
                       </>
                     ) : (
@@ -447,15 +471,13 @@ export const Hoje = () => (
                           menos {money(cs.accumulated)} na fatura.
                         </p>
                         <p>
-                          O traço na régua é o ritmo de hoje: a fatura está{" "}
-                          {money(Math.abs(cs.paceGap))} {cs.paceGap >= 0 ? "abaixo" : "acima"} dele.
+                          {over
+                            ? "O traço na régua é o plano do ciclo, e o coral é o quanto passou dele."
+                            : `O traço na régua é o ritmo de hoje: a fatura está ${money(Math.abs(cs.paceGap))} ${cs.paceGap >= 0 ? "abaixo" : "acima"} dele.`}
                         </p>
                       </>
                     )}
                   </details>
-                  <Hint id="hoje">
-                    {month ? HINTS.hojeMes : cards ? HINTS.hojeCartoes : HINTS.hoje}
-                  </Hint>
                 </section>
               ) : (
                 <section className="page-head empty-cards">
@@ -475,10 +497,13 @@ export const Hoje = () => (
                   counted={habit?.editedToday === true || habit?.checkedToday === true}
                 />
               ),
-              // One filled button per view, the queue's Lançar: launching by hand is the quiet way
-              // in, after the queue, and Simular lives on Mês, beside the balance it plays with.
+              // One filled button per view: with items waiting, it is the queue's Lançar and
+              // launching by hand is the quiet way in, after the queue; with none, this one. Simular
+              // lives on Mês, beside the balance it plays with.
               quick: (writing || todayUrl) && (
-                <div className="quick one">
+                <div
+                  className={`quick one${writing && (bank?.queue?.length ?? 0) > 0 ? " quiet" : ""}`}
+                >
                   {writing ? (
                     <ManualLaunch
                       cards={cardsKnown.filter((c) => !c.closingEstimated).map((c) => c.name)}
@@ -487,7 +512,7 @@ export const Hoje = () => (
                   ) : (
                     todayUrl && (
                       <a
-                        className="button ghost"
+                        className="button"
                         href={todayUrl}
                         target="_blank"
                         rel="noreferrer"

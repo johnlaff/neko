@@ -47,6 +47,7 @@ class CopyContractTest {
         assertEquals(hints.str("hoje"), Learn.HOJE)
         assertEquals(hints.str("hojeMes"), Learn.HOJE_MES)
         assertEquals(hints.str("hojeCartoes"), Learn.HOJE_CARTOES)
+        assertEquals(hints.str("hojePassou"), Learn.HOJE_PASSOU)
         assertEquals(hints.str("faturas"), Learn.FATURAS)
         assertEquals(hints.str("mes"), Learn.MES)
         assertEquals(l.str("intro"), Learn.INTRO)

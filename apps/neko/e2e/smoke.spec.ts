@@ -639,12 +639,54 @@ test("with the month's ceiling, Hoje shows what still fits for cards and Pix", a
   await expect(page.getByRole("heading", { name: "Teto de outubro" })).toBeVisible();
   await expect(page.getByText("Ainda cabem")).toBeVisible();
   await expect(page.locator(".hero-figure")).toContainText("de R$ 2.500,00 de teto");
-  // No even pace with the month's ceiling: parcels sit on the bill from day one, so no pace mark.
-  await expect(page.locator(".ruler-legend")).toHaveText("Gasto R$ 600,00");
-  await expect(page.locator(".ruler-pace")).toHaveCount(0);
+  // No even pace with the month's ceiling: parcels sit on the bill from day one, so the mark is
+  // the ceiling, at the ruler's end, and what it adds up is said under it.
+  await expect(page.locator(".ruler-legend")).toHaveText("Gasto R$ 600,00Teto R$ 2.500,00");
+  await expect(page.locator(".ruler-tick")).toHaveAttribute("style", "left: 100%;");
+  await expect(page.locator(".ruler-split")).toHaveText("Cartões R$ 450,00 · Pix R$ 150,00");
   await page.getByText("Como é calculado").click();
   await expect(page.getByText(/2\.500,00 de teto no mês menos R\$\s450,00/)).toBeVisible();
   await page.screenshot({ path: "test-results/teto-cartoes.png", fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+test("past the month's ceiling, Hoje shows only the excess and where the money went", async ({
+  page,
+}) => {
+  const data = JSON.parse(projection);
+  data.previsto.on = false;
+  data.projection.canSpend = {
+    ...data.projection.canSpend,
+    mode: "cards",
+    card: "",
+    budget: 250_000,
+    budgetSource: "configured",
+    accumulated: 290_000,
+    bills: 230_000,
+    pix: 60_000,
+    daysLeft: 27,
+    perDay: 0,
+    closing: "2026-10-31",
+    due: "2026-11-30",
+    cycleDays: 31,
+    paceExpected: 290_000,
+    paceGap: 0,
+    overBy: 40_000,
+    daysBehind: 0,
+    left: 0,
+    used: 100,
+  };
+  const errors = await open(page, "/", JSON.stringify(data));
+  await expect(page.getByText("Passou do teto")).toBeVisible();
+  await expect(page.locator(".hero-figure")).toContainText("em cartões e Pix · faltam 27 dias");
+  // Over, only the part past the ceiling is coloured, and the mark stands on the ceiling.
+  await expect(page.locator(".ruler-over")).toHaveCount(1);
+  await expect(page.locator(".ruler-ahead")).toHaveCount(0);
+  await expect(page.locator(".ruler-legend")).toHaveText("Gasto R$ 2.900,00Teto R$ 2.500,00");
+  // One next step, no daily goal: where the money went, on Mês.
+  await page.getByRole("link", { name: "Ver para onde foi" }).click();
+  await expect(page).toHaveURL(/\/mes#para-onde-foi$/);
+  await expect(page.getByRole("heading", { name: "Para onde foi" })).toBeFocused();
   expect(errors).toEqual([]);
 });
 

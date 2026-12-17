@@ -1185,17 +1185,6 @@ private fun Modifier.bleed(by: androidx.compose.ui.unit.Dp) = layout { m, c ->
     layout(c.maxWidth, p.height) { p.place(-extra / 2, 0) }
 }
 
-/** The site's negative margins: takes less room than it draws, its target stays whole. */
-private fun Modifier.trim(
-    top: androidx.compose.ui.unit.Dp = 0.dp,
-    bottom: androidx.compose.ui.unit.Dp = 0.dp,
-    end: androidx.compose.ui.unit.Dp = 0.dp,
-) = layout { m, c ->
-    val t = top.roundToPx()
-    val p = m.measure(c.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
-    layout((p.width - end.roundToPx()).coerceAtLeast(0), (p.height - t - bottom.roundToPx()).coerceAtLeast(0)) { p.place(0, -t) }
-}
-
 /**
  * Para lançar on Hoje: a deck, one item at a time (web ParaLancar). "4 de 6" between the arrows
  * says where in the whole queue, and the edges under the card say more are waiting.

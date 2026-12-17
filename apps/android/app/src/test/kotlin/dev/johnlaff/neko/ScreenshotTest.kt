@@ -189,6 +189,11 @@ class ScreenshotTest {
 
     @Test fun mesLight() = shot("mes-light", night = false) { MesScreen(ScreenState(months), Fakes.history, onSimular = {}) {} }
 
+    // Hoje's "Ver para onde foi": Mês opens on the current month, scrolled to where the money went.
+    @Test fun mesParaOndeFoiDark() = shot("mes-para-onde-foi-dark", night = true) {
+        MesScreen(ScreenState(months), Fakes.history, open = dev.johnlaff.neko.ui.MonthAsk(null, dev.johnlaff.neko.ui.OUTFLOWS), onSimular = {}) {}
+    }
+
     // No line typed yet: nothing to compare with.
     @Test fun simularDark() = shot("simular-dark", night = true) {
         // Opened, before any what-if: the bills leave room under the ceiling, so it is no best case.

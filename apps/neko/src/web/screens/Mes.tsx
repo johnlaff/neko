@@ -15,7 +15,7 @@ import {
 } from "@neko/engine";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { inMes, warningMonth } from "../../shared/today.ts";
 import { AlertList } from "../Alerts.tsx";
 import { api, used } from "../api.ts";
@@ -186,6 +186,9 @@ const OutflowRows = ({
   </ul>
 );
 
+/** Where Hoje's "Ver para onde foi" lands. */
+const OUTFLOWS_ID = "para-onde-foi";
+
 /** Where the month's Saída went, by description: the engine groups, the screen lists. */
 const Outflows = ({
   items,
@@ -205,10 +208,20 @@ const Outflows = ({
   const shown = items.slice(0, OUTFLOWS_SHOWN);
   const rest = items.slice(OUTFLOWS_SHOWN);
   const compared = items.some((o) => o.change != null && o.change !== 0);
+  const panel = useRef<HTMLElement>(null);
+  // Hoje's "Ver para onde foi" opens "/mes#para-onde-foi": the panel comes into view and its title
+  // takes the focus. The hash stays, as Para lançar's does: the router's own scroll would undo it.
+  useEffect(() => {
+    const at = panel.current;
+    if (window.location.hash !== `#${OUTFLOWS_ID}` || !at) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    at.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+    at.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+  }, []);
   return (
-    <section className="panel">
+    <section className="panel" id={OUTFLOWS_ID} ref={panel}>
       <div className="panel-head">
-        <h2>Para onde foi</h2>
+        <h2 tabIndex={-1}>Para onde foi</h2>
         <span className="meta">
           {/* The arrows' legend lives here, not in a line of its own under the list. */}
           {compared ? (

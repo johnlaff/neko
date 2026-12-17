@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -36,6 +37,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -195,41 +197,53 @@ private fun RowScope.Wheel(digit: Int, style: TextStyle, delay: Int) {
 /**
  * What was spent against the plan, on one line, as the site's Ruler (web/Figures.tsx): length reads
  * truer than an arc's angle. Ink up to what was spent, amber where it ran ahead of the pace, coral
- * past the ceiling; a tick marks the pace and, once over, the ceiling. The scale grows past the
- * ceiling, so the overflow keeps its true size instead of stopping at 100%. `pace` only where the
- * method has an even pace (Diário, the card cycle): with the month's ceiling, parcels and
- * subscriptions sit on the bill from the first day. The legend under it says the same in words, so
- * TalkBack skips the ruler.
+ * past the ceiling; a tick marks the pace, or the ceiling where there is no pace or once over. The
+ * scale grows past the ceiling, so the overflow keeps its true size instead of stopping at 100%; a
+ * tiny overflow still shows a sliver. Over, there is no amber: only the part past the ceiling
+ * counts, and the legend names it. `pace` only where the method has an even pace (Diário, the card
+ * cycle): with the month's ceiling, parcels and subscriptions sit on the bill from the first day.
+ * The legend under it says the same in words, so TalkBack skips the ruler.
  */
 @Composable
 fun Ruler(spent: Long, budget: Long, pace: Long?, modifier: Modifier = Modifier) {
     val l = LocalLedger.current
+    val over = spent > budget
     val scale = maxOf(budget, spent, 1L)
-    val inside = minOf(spent, budget)
-    val kept = if (pace == null) inside else minOf(inside, pace)
+    val kept = if (pace == null || over) minOf(spent, budget) else minOf(spent, pace)
     Canvas(modifier.fillMaxWidth().height(20.dp).clearAndSetSemantics {}) {
         fun x(n: Long) = n.coerceIn(0L, scale).toFloat() / scale * size.width
-        // The bar is 10 tall in the middle; the ticks reach 5 above and below it.
+        // Past the ceiling, its mark stops 8 short of the end, so the overflow never hides under it.
+        val cap = if (over) minOf(x(budget), size.width - 8.dp.toPx()) else x(budget)
+        // The bar is 10 tall in the middle; the tick reaches 5 above and below it.
         val top = 5.dp.toPx()
         val bar = 10.dp.toPx()
-        val track = Path().apply { addRoundRect(RoundRect(0f, top, size.width, top + bar, CornerRadius(3.dp.toPx()))) }
+        val round = CornerRadius(3.dp.toPx())
+        val track = Path().apply { addRoundRect(RoundRect(0f, top, size.width, top + bar, round)) }
         clipPath(track) {
             drawRect(l.surface2, Offset(0f, top), Size(size.width, bar))
-            drawRect(l.text, Offset(0f, top), Size(x(kept), bar))
-            if (pace != null && inside > pace) drawRect(l.warn, Offset(x(pace), top), Size(x(inside) - x(pace), bar))
-            if (spent > budget) drawRect(l.neg, Offset(x(budget), top), Size(x(spent) - x(budget), bar))
+            // The empty part is room still left: its edge holds 3:1 against the panel (WCAG 1.4.11).
+            val line = 1.dp.toPx()
+            drawRoundRect(l.borderInput, Offset(line / 2, top + line / 2), Size(size.width - line, bar - line), round, style = Stroke(line))
+            drawRect(l.text, Offset(0f, top), Size(if (over) cap else x(kept), bar))
+            if (pace != null && !over && spent > pace) drawRect(l.warn, Offset(x(pace), top), Size(x(spent) - x(pace), bar))
+            if (over) drawRect(l.neg, Offset(cap, top), Size(size.width - cap, bar))
         }
-        val mark = when {
-            spent > budget -> budget
-            else -> pace
-        }
-        if (mark != null) {
-            // A 2-wide ink tick with a ring of the panel's colour, so it reads on ink and on the track.
-            val at = x(mark)
-            val w = 2.dp.toPx()
-            val ring = 2.dp.toPx()
-            drawRoundRect(l.surface, Offset(at - w / 2 - ring, -ring), Size(w + ring * 2, size.height + ring * 2), CornerRadius(1.dp.toPx() + ring))
-            drawRoundRect(l.text, Offset(at - w / 2, 0f), Size(w, size.height), CornerRadius(1.dp.toPx()))
-        }
+        // A 2-wide ink tick with a ring of the panel's colour, so it reads on ink and on the track.
+        val at = if (pace == null || over) cap else x(pace)
+        val w = 2.dp.toPx()
+        val ring = 2.dp.toPx()
+        drawRoundRect(l.surface, Offset(at - w / 2 - ring, -ring), Size(w + ring * 2, size.height + ring * 2), CornerRadius(1.dp.toPx() + ring))
+        drawRoundRect(l.text, Offset(at - w / 2, 0f), Size(w, size.height), CornerRadius(1.dp.toPx()))
     }
+}
+
+/** The site's negative margins: takes less room than it draws, its target stays whole. */
+internal fun Modifier.trim(
+    top: androidx.compose.ui.unit.Dp = 0.dp,
+    bottom: androidx.compose.ui.unit.Dp = 0.dp,
+    end: androidx.compose.ui.unit.Dp = 0.dp,
+) = layout { m, c ->
+    val t = top.roundToPx()
+    val p = m.measure(c.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
+    layout((p.width - end.roundToPx()).coerceAtLeast(0), (p.height - t - bottom.roundToPx()).coerceAtLeast(0)) { p.place(0, -t) }
 }

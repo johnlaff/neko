@@ -61,11 +61,13 @@ export const BigMoney = ({
 
 /**
  * What was spent against the plan, on one line: length reads truer than an arc's angle. Ink up to
- * what was spent, amber where it ran ahead of the pace, coral past the ceiling; a tick marks the pace
- * and, once over, the ceiling. The scale grows past the ceiling, so the overflow keeps its true
- * size instead of stopping at 100%. `pace` only where the method has an even pace (Diário, the card
- * cycle): with the month's ceiling, parcels and subscriptions sit on the bill from the first day.
- * The legend under it says the same in words, so the ruler is hidden from screen readers.
+ * what was spent, amber where it ran ahead of the pace, coral past the ceiling; a tick marks the
+ * pace, or the ceiling where there is no pace or once over. The scale grows past the ceiling, so the
+ * overflow keeps its true size instead of stopping at 100%; a tiny overflow still shows a sliver.
+ * Over, there is no amber: only the part past the ceiling counts, and the legend names it. `pace`
+ * only where the method has an even pace (Diário, the card cycle): with the month's ceiling, parcels
+ * and subscriptions sit on the bill from the first day. The legend under it says the same in words,
+ * so the ruler is hidden from screen readers.
  */
 export const Ruler = ({
   spent,
@@ -76,23 +78,25 @@ export const Ruler = ({
   budget: number;
   pace?: number | undefined;
 }) => {
+  const over = spent > budget;
   const scale = Math.max(budget, spent, 1);
-  const at = (n: number) => `${(Math.max(0, Math.min(n, scale)) / scale) * 100}%`;
-  const inside = Math.min(spent, budget);
-  const kept = pace === undefined ? inside : Math.min(inside, pace);
+  const pct = (n: number) => (Math.max(0, Math.min(n, scale)) / scale) * 100;
+  // Past the ceiling, its mark stops 8px short of the end, so the overflow never hides under it.
+  const cap = over ? `min(${pct(budget)}%, calc(100% - 8px))` : `${pct(budget)}%`;
+  const kept = pace === undefined || over ? Math.min(spent, budget) : Math.min(spent, pace);
+  const ahead = pace !== undefined && !over && spent > pace;
+  const mark = over || pace === undefined ? null : pct(pace);
   return (
     <div className="ruler" aria-hidden="true">
-      <span className="ruler-fill" style={{ width: at(kept) }} />
-      {pace !== undefined && inside > pace && (
-        <span className="ruler-ahead" style={{ left: at(pace), width: at(inside - pace) }} />
+      <span className="ruler-fill" style={{ width: over ? cap : `${pct(kept)}%` }} />
+      {ahead && (
+        <span
+          className="ruler-ahead"
+          style={{ left: `${pct(pace)}%`, width: `${pct(spent) - pct(pace)}%` }}
+        />
       )}
-      {spent > budget && (
-        <span className="ruler-over" style={{ left: at(budget), width: at(spent - budget) }} />
-      )}
-      {pace !== undefined && spent <= budget && (
-        <span className="ruler-pace" style={{ left: at(pace) }} />
-      )}
-      {spent > budget && <span className="ruler-cap" style={{ left: at(budget) }} />}
+      {over && <span className="ruler-over" style={{ left: cap, right: 0 }} />}
+      <span className="ruler-tick" style={{ left: mark === null ? cap : `${mark}%` }} />
     </div>
   );
 };
