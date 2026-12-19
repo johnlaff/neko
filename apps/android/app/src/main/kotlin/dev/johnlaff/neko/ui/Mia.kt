@@ -436,7 +436,7 @@ fun MiaScreen(
 private fun MiaEmpty(title: String, starters: List<String>, onAsk: (String) -> Unit) {
     val l = LocalLedger.current
     Column(Modifier.padding(top = 56.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Geist, as every heading under the serif screen title (DESIGN rule 3).
+        // A heading under the screen's title, a step smaller (DESIGN rule 3).
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         Text(
             "A Mia responde com os números das telas do Neko, e cada um leva à tela de onde veio.",

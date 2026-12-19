@@ -403,9 +403,9 @@ private fun OwedPanel(m: InvoiceMonth, onOpen: (String) -> Unit) {
                     name = o.person,
                     value = money(o.total),
                     modifier = Modifier.clickable(onClickLabel = "abrir") { onOpen(o.person) },
-                    // A person, not a card: one initial, in the accent's tint (as on the site).
+                    // A person, not a card: one initial on a round tile (as on the site); green
+                    // stays for what is good.
                     avatar = o.person.take(1).uppercase(),
-                    accent = true,
                     meta = what.joinToString(" e ") + if (o.later > 0) " · mais ${money(o.later)} em parcelas" else "",
                     next = true,
                 )

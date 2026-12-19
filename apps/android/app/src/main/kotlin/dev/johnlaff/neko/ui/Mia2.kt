@@ -897,7 +897,7 @@ private fun Mia2TurnItem(
     seen: MutableSet<String> = remember { HashSet() },
 ) {
     val l = LocalLedger.current
-    // Her first paragraph is the answer, in the serif; under the Neko's verdict it is the reason.
+    // Her first paragraph is the answer, at the answer size; under the Neko's verdict it is the reason.
     val first = if (t.parts.any { it is Mia2Veredicto }) null else t.parts.firstOrNull { it is Mia2Texto }?.id
     // Her pieces come in order: a chart, or her next text, waits for the words before it.
     val at = t.parts.indexOfFirst { "${t.n}:${it.id}" in moving }
@@ -1043,7 +1043,7 @@ fun mia2PurchaseLabel(v: Mia2Veredicto): String {
 }
 
 /**
- * "Posso comprar?": the Neko's verdict, never her words, in the serif of every verdict here, its
+ * "Posso comprar?": the Neko's verdict, never her words, in the size of every verdict here, its
  * tone and an icon so it never rests on color alone; her text under it gives the reason.
  */
 @Composable
@@ -1206,7 +1206,7 @@ private fun Mia2Rich(p: Mia2Texto, open: (String, String?) -> Unit, lead: Boolea
                     }
                 }
             } else {
-                // Her first paragraph is the answer, set in the book serif like every verdict in the Neko.
+                // Her first paragraph is the answer, at the answer size like every verdict in the Neko.
                 val text = buildAnnotatedString {
                     b.lines.forEachIndexed { i, line ->
                         if (i > 0) append("\n")

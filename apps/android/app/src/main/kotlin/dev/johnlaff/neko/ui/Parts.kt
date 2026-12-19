@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -158,26 +162,44 @@ fun BigMoney(
         return
     }
     // Currency and cents stay muted whatever the tone, as on the site: only the integer takes it.
-    val small = base.copy(fontSize = 20.sp, color = LocalLedger.current.muted)
-    val cents = small.copy(fontSize = if (secondary) 20.sp else 26.sp)
-    val big = base.copy(fontSize = if (secondary) 40.sp else 58.sp, fontWeight = FontWeight.SemiBold)
+    val small = base.copy(fontSize = 20.sp, fontWeight = FontWeight.Medium, color = LocalLedger.current.muted)
+    val cents = small.copy(fontSize = if (secondary) 20.sp else 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em)
+    // The site's min(3.625rem, 15vw) (4rem on a wide window): capped by the screen's width, so a
+    // large system text never pushes the cents past the edge.
+    val window = LocalWindowInfo.current.containerSize.width
+    val density = LocalDensity.current
+    val widthDp = with(density) { window.toDp() }.value
+    val full = if (widthDp >= 768f) 64f else 58f
+    val bigSize = if (secondary) 40.sp else minOf(full, widthDp * 0.15f / density.fontScale).sp
+    val big = base.copy(fontSize = bigSize, fontWeight = FontWeight.SemiBold, lineHeight = bigSize)
+    // The site's −0.045em on the integer: each character is its own text here (the digits roll),
+    // so the tracking is taken from each one's box instead.
+    val track = with(density) { bigSize.toPx() * 0.045f }
     val int = m.groupValues[2]
     Row(describe) {
-        Text("${m.groupValues[1]}R$ ", style = small, modifier = Modifier.alignByBaseline())
+        // The site's gaps: 7 after R$ (its 4 and 3), 4 before the cents.
+        Text("${m.groupValues[1]}R$", style = small, modifier = Modifier.alignByBaseline().padding(end = 7.dp))
         int.forEach { ch ->
             if (ch.isDigit()) {
-                Wheel(ch.digitToInt(), big)
+                Wheel(ch.digitToInt(), big, track)
             } else {
-                Text(ch.toString(), style = big, modifier = Modifier.alignByBaseline())
+                Text(ch.toString(), style = big, modifier = Modifier.alignByBaseline().tracked(track))
             }
         }
-        Text(m.groupValues[3], style = cents, modifier = Modifier.alignByBaseline())
+        Text(m.groupValues[3], style = cents, modifier = Modifier.alignByBaseline().padding(start = 4.dp))
     }
+}
+
+/** Takes [px] off a character's box, half on each side: the tracking of a word set as single characters. */
+private fun Modifier.tracked(px: Float) = layout { measurable, constraints ->
+    val p = measurable.measure(constraints)
+    val cut = px.roundToInt()
+    layout((p.width - cut).coerceAtLeast(0), p.height) { p.place(-cut / 2, 0) }
 }
 
 /** One digit: an invisible face holds width and baseline; the strip 0–9 slides under a clip. */
 @Composable
-private fun RowScope.Wheel(digit: Int, style: TextStyle) {
+private fun RowScope.Wheel(digit: Int, style: TextStyle, track: Float) {
     // Starts at its digit: nothing counts up when a screen opens, only a change rolls.
     val roll = remember { Animatable(digit.toFloat()) }
     LaunchedEffect(digit) { roll.animateTo(digit.toFloat(), tween(Motion.CHANGE_MS, easing = Motion.Standard)) }
@@ -186,7 +208,7 @@ private fun RowScope.Wheel(digit: Int, style: TextStyle) {
     Text(
         digit.toString(),
         style = style.copy(color = Color.Transparent),
-        modifier = Modifier.alignByBaseline().drawWithContent {
+        modifier = Modifier.alignByBaseline().tracked(track).drawWithContent {
             val h = size.height
             clipRect {
                 (0..9).forEach { i ->
@@ -245,7 +267,7 @@ fun Ruler(spent: Long, budget: Long, pace: Long?, modifier: Modifier = Modifier)
         val at = if (pace == null || over) cap else x(paceAt)
         val w = 2.dp.toPx()
         val ring = 2.dp.toPx()
-        drawRoundRect(l.surface, Offset(at - w / 2 - ring, -ring), Size(w + ring * 2, size.height + ring * 2), CornerRadius(1.dp.toPx() + ring))
+        drawRoundRect(if (l.tickRing.isSpecified) l.tickRing else l.surface, Offset(at - w / 2 - ring, -ring), Size(w + ring * 2, size.height + ring * 2), CornerRadius(1.dp.toPx() + ring))
         drawRoundRect(l.text, Offset(at - w / 2, 0f), Size(w, size.height), CornerRadius(1.dp.toPx()))
     }
 }

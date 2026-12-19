@@ -36,7 +36,10 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
   Faturas e Mês (a atual com o nome num realce, as outras pelo ícone) e o botão redondo da Mia ao
   lado, quando ela está ligada. Ajustes não é aba: abre pela engrenagem no topo de Hoje, com
   Voltar antes do título e sem a barra de abas embaixo no celular; o voltar do sistema volta a
-  Hoje.
+  Hoje. Enquanto o topo colorido de Hoje está sob a barra de status, os ícones dela ficam brancos
+  (nos dois temas); os botões redondos do topo têm toque de 48 em volta do círculo de 44. Numa
+  barra de abas estreita (celular pequeno, letra grande) a aba atual fica só com o ícone e o
+  realce, e o nome vai para o leitor de tela.
 - Conquistas de um mês fechado viram uma imagem para compartilhar (1080×1350, com a marca e sem
   nenhum valor), no site (`web/Wins.tsx`) e no app (`share/WinCard.kt`).
 - Movimento igual ao do site (`styles.css`, "Motion"; `ui/Motion.kt`, as mesmas quatro medidas):

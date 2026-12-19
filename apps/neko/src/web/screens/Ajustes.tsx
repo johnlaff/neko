@@ -456,9 +456,10 @@ const HowItWorks = ({ reviewed: s }: { reviewed: UserSettings }) => {
         ))}
         {/* Only where there is a keyboard to press them. */}
         <p className="learn-text keys">
-          Atalhos: <kbd>1</kbd> a <kbd>4</kbd> trocam de tela, <kbd>R</kbd> lê a planilha,{" "}
-          <kbd>L</kbd> abre o lançamento, <kbd>←</kbd> <kbd>→</kbd> trocam o mês, <kbd>M</kbd> abre
-          a Mia, <kbd>/</kbd> leva ao campo dela e <kbd>Esc</kbd> volta dela.
+          Atalhos: <kbd>1</kbd> a <kbd>3</kbd> trocam de tela, <kbd>4</kbd> abre Ajustes em Hoje,{" "}
+          <kbd>R</kbd> lê a planilha, <kbd>L</kbd> abre o lançamento, <kbd>←</kbd> <kbd>→</kbd>{" "}
+          trocam o mês, <kbd>M</kbd> abre a Mia, <kbd>/</kbd> leva ao campo dela e <kbd>Esc</kbd>{" "}
+          volta dela.
         </p>
         <button
           type="button"

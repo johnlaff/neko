@@ -154,9 +154,9 @@ const Shell = () => {
       <Tabs wide={pushed} />
       <main className={pushed ? "page pushed" : "page"}>
         {/* Hoje draws its head inside its top, in the colour of the month's state, once the
-        sheet is read; until then (or if it cannot be read) the head stands alone, as on the
-        other screens. */}
-        {(path !== "/" || !q.data) && <Masthead />}
+        sheet is read; until then (or when a reading fails, which shows the error instead of the
+        top) the head stands alone, as on the other screens. */}
+        {(path !== "/" || !q.data || q.isError) && <Masthead />}
         <Fragment key={hidden ? "hidden" : "shown"}>
           <Outlet />
         </Fragment>

@@ -1,4 +1,4 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useCanGoBack, useRouter, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 import { used } from "./api.ts";
 import { readAtLabel } from "./format.ts";
@@ -17,10 +17,13 @@ const TITLES: Record<string, string> = {
  * The screen's name, when the sheet was read and a way to read it again: the same head as the
  * Android app, on every screen. Hoje's sits inside its top, in the colour of the month's state,
  * with the way to Ajustes (no longer a tab); Ajustes has the way back. Mia is the round button
- * beside the tabs, not part of the head.
+ * beside the tabs, not part of the head. In the top (inTop) the screen's name is for screen
+ * readers only and the line of when the sheet was read leads the row, as on the approved canvas.
  */
-export const Masthead = ({ screen }: { screen?: string }) => {
+export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: boolean }) => {
   const q = useProjection();
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
   const hidden = useValuesHidden();
   // Hoje names its own screen: while a tab change renders, its top never takes the next title.
   const current = useRouterState({ select: (s) => s.location.pathname });
@@ -40,6 +43,13 @@ export const Masthead = ({ screen }: { screen?: string }) => {
       {path === "/ajustes" && (
         <Link
           to="/"
+          // Back is a step back in history (Hoje's place and scroll come back with it); opened
+          // straight from an address, it goes to Hoje.
+          onClick={(e) => {
+            if (!canGoBack) return;
+            e.preventDefault();
+            router.history.back();
+          }}
           className="icon back"
           aria-label="Voltar"
           aria-keyshortcuts="Escape"
@@ -49,7 +59,7 @@ export const Masthead = ({ screen }: { screen?: string }) => {
         </Link>
       )}
       <div className="masthead-title">
-        <h1>{TITLES[path] ?? "Neko"}</h1>
+        <h1 className={inTop ? "sr-only" : undefined}>{TITLES[path] ?? "Neko"}</h1>
         {q.data && (
           <p className={q.data.offline ? "read warn" : "read"} role="status">
             {q.data.offline && <span className="read-dot" aria-hidden="true" />}

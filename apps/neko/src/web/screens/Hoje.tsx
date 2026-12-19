@@ -337,7 +337,7 @@ export const Hoje = () => (
       return (
         <>
           <div className="state-top" data-tone={tone}>
-            <Masthead screen="/" />
+            <Masthead screen="/" inTop />
             {cs ? (
               <section className="today" aria-labelledby="h-dial">
                 <div className="panel-head">
@@ -486,7 +486,7 @@ export const Hoje = () => (
                       </p>
                       <p>
                         {over
-                          ? "O traço na régua é o previsto do mês, e o coral é o quanto passou dele."
+                          ? "O traço na régua é o previsto do mês, e a parte depois dele é o quanto passou."
                           : `O traço na régua é o previsto até ontem: o mês está ${money(Math.abs(cs.paceGap))} ${cs.paceGap >= 0 ? "abaixo" : "acima"} dele.`}
                       </p>
                     </>
@@ -501,7 +501,7 @@ export const Hoje = () => (
                       </p>
                       <p>
                         {over
-                          ? "O traço na régua é o plano do ciclo, e o coral é o quanto passou dele."
+                          ? "O traço na régua é o plano do ciclo, e a parte depois dele é o quanto passou."
                           : `O traço na régua é o ritmo de hoje: a fatura está ${money(Math.abs(cs.paceGap))} ${cs.paceGap >= 0 ? "abaixo" : "acima"} dele.`}
                       </p>
                     </>

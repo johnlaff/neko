@@ -264,7 +264,9 @@ export const MiaTab = () => {
       : `Perguntar à Mia ${miaSubject(topic)}`;
   return (
     <Link
-      onClick={opened(".mia-tab")}
+      // On her own screen the button only marks where you are: a press would start over the
+      // topic and the way back.
+      onClick={path === "/mia" ? (e) => e.preventDefault() : opened(".mia-tab")}
       to="/mia"
       search={topic === "hoje" ? {} : { de: topic }}
       className="mia-tab"

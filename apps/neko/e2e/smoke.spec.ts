@@ -1081,7 +1081,9 @@ test("on a desktop the tabs stand on the left and the panels in three columns", 
   // The top in the month's colour goes across; Para lançar starts the first column under it, what
   // to know goes to the third.
   expect(top && queue && queue.y >= top.y + top.height && Math.abs(queue.x - top.x) < 2).toBe(true);
-  expect(top && next && next.x + 600 > top.x + top.width - 2 && next.y > top.y + top.height).toBe(true);
+  expect(top && next && next.x + 600 > top.x + top.width - 2 && next.y > top.y + top.height).toBe(
+    true,
+  );
   expect(queue && next && next.x > queue.x + 600).toBe(true);
   expect(errors).toEqual([]);
 });

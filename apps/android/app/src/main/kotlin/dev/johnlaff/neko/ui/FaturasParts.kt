@@ -57,7 +57,7 @@ import dev.johnlaff.neko.R
 internal fun Sheet(
     title: String,
     onClose: () -> Unit,
-    /** The title is the name of the one thing the sheet is about: the serif (DESIGN.md). */
+    /** The title is the name of the one thing the sheet is about, at the answer size (DESIGN.md). */
     named: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -67,6 +67,7 @@ internal fun Sheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = l.surface,
         contentColor = l.text,
+        shape = RoundedCornerShape(topStart = Radii.sheet, topEnd = Radii.sheet),
         dragHandle = { BottomSheetDefaults.DragHandle(color = l.borderInput) },
     ) {
         Column(

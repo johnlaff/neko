@@ -97,18 +97,18 @@
     --hero-good-side: #1c6c47;
     --hero-good-top: #1c6c47;
     --hero-good-bottom: #14543a;
-    --hero-attention-glow: #8a5a16;
-    --hero-attention-side: #7f421b;
-    --hero-attention-top: #34230c;
-    --hero-attention-bottom: #1d1409;
+    --hero-attention-glow: #8f5d13;
+    --hero-attention-side: #7f5214;
+    --hero-attention-top: #7f5214;
+    --hero-attention-bottom: #5e3c0e;
     --hero-negative-glow: #a33f2b;
     --hero-negative-side: #93351f;
     --hero-negative-top: #93351f;
     --hero-negative-bottom: #722316;
-    --hero-neutral-glow: #4a3a24;
-    --hero-neutral-side: #2b3a32;
-    --hero-neutral-top: #1e1a15;
-    --hero-neutral-bottom: #141210;
+    --hero-neutral-glow: #5e4c35;
+    --hero-neutral-side: #4d4134;
+    --hero-neutral-top: #4d4134;
+    --hero-neutral-bottom: #3a3129;
   }
 }
 
@@ -210,6 +210,7 @@ a.mia-tab {
     0 10px 30px -8px rgb(0 0 0 / 0.45);
 }
 .dock-tabs {
+  container: tabs / inline-size;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -260,6 +261,34 @@ a.icon svg {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+/* A bar too narrow for the current name beside two icons (a small phone, large text): it keeps
+   its icon and its pill, and the name stays for screen readers. */
+@container tabs (max-width: 15rem) {
+  .dock-tabs a[aria-current="page"] {
+    padding: 0 12px;
+  }
+  .dock-tabs a[aria-current="page"] > .tab-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* What scrolls under the bar fades out before it, so the bar never sits on a cut line. */
+.dock::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  bottom: calc(-1 * (env(safe-area-inset-bottom) + 16px));
+  translate: -50% 0;
+  width: 100vw;
+  height: calc(100% + env(safe-area-inset-bottom) + 40px);
+  background: linear-gradient(to top, var(--bg) 45%, transparent);
+  pointer-events: none;
 }
 a.mia-tab {
   flex: none;
@@ -316,11 +345,13 @@ a.mia-tab[aria-current="page"] {
   --border-input: rgb(255 255 255 / 0.5);
   --pill-active: rgb(255 255 255 / 0.14);
   --past: rgb(255 255 255 / 0.5);
+  /* The ruler sits low in the top: its tick's ring takes the wash's colour there. */
+  --tick-ring: color-mix(in srgb, var(--top) 40%, var(--bottom));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   margin: calc(-1 * (env(safe-area-inset-top) + 24px)) calc(-1 * var(--gutter)) 0;
-  padding: calc(env(safe-area-inset-top) + 24px) 20px 22px;
+  padding: calc(env(safe-area-inset-top) + 16px) 20px 22px;
   border-radius: 0 0 var(--radius-hero) var(--radius-hero);
   color: var(--text);
   background:
@@ -346,12 +377,18 @@ a.mia-tab[aria-current="page"] {
   --top: var(--hero-neutral-top);
   --bottom: var(--hero-neutral-bottom);
 }
-/* On a wide page the top is a block of its own over the columns, round on every corner. */
-@media (min-width: 48rem) {
+/* Once the page stops at its width and no longer reaches the screen's edges, the top is a block
+   of its own, round on every corner, over the column (or the columns, wider). */
+@media (min-width: 34rem) {
   .state-top {
     margin: 0;
-    padding: 20px 24px 24px;
+    padding: 16px 20px 22px;
     border-radius: var(--radius-hero);
+  }
+}
+@media (min-width: 48rem) {
+  .state-top {
+    padding: 20px 24px 24px;
   }
 }
 /* A page reached from a screen (Ajustes): no tabs under it on a phone. */
@@ -755,8 +792,7 @@ a.icon {
   justify-self: start;
 }
 
-/* The month between two plain arrows, as on Android: a heading, not a control panel. In Geist, so
-   the screen keeps one serif title (DESIGN.md rule 3). */
+/* The month between two plain arrows, as on Android: a heading, not a control panel. */
 .month-nav {
   display: grid;
   grid-template-columns: 44px 1fr 44px;
@@ -1036,6 +1072,7 @@ input.switch:checked::after {
 .skeleton .figure {
   width: 55%;
   height: 48px;
+  border-radius: var(--radius-inner);
 }
 .skeleton .ruler-shape {
   height: 10px;
@@ -1043,7 +1080,7 @@ input.switch:checked::after {
 }
 .skeleton .pill {
   height: 48px;
-  border-radius: 10px;
+  border-radius: 999px;
 }
 /* Simular's chart, before the answer lands. */
 .skeleton .block {
@@ -1052,7 +1089,7 @@ input.switch:checked::after {
 .skeleton .dot {
   width: 32px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: var(--radius-icon);
 }
 .sk-row {
   display: grid;
@@ -1170,7 +1207,7 @@ input.switch:checked::after {
 .big-money {
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 4px;
   font-weight: 600;
   line-height: 1;
   color: var(--accent);
@@ -1178,6 +1215,7 @@ input.switch:checked::after {
 }
 .big-money .cur {
   font-size: 1.25rem;
+  font-weight: 500;
   letter-spacing: 0;
   color: var(--muted);
   margin-right: 0.15em;
@@ -1365,11 +1403,15 @@ fieldset.columns {
   }
   .dock-tabs a,
   a.mia-tab,
+  a.icon,
   .button,
   button,
   .formula summary svg,
   .more-alerts > summary svg {
     transition: none;
+  }
+  a.mia-tab:active {
+    scale: none;
   }
 }
 
@@ -1467,12 +1509,15 @@ fieldset.columns {
   .dock.wide-only {
     display: flex;
   }
+  .dock::before {
+    display: none;
+  }
   .dock-tabs {
     flex: none;
     width: 100%;
     flex-direction: column;
     padding: 6px;
-    border-radius: 36px;
+    border-radius: 999px;
   }
   .dock-tabs a {
     flex-direction: column;
@@ -1480,7 +1525,7 @@ fieldset.columns {
     width: 100%;
     min-height: 60px;
     padding: 0;
-    border-radius: 30px;
+    border-radius: 999px;
     font-size: 0.75rem;
     font-weight: 500;
   }
@@ -1490,10 +1535,6 @@ fieldset.columns {
     height: auto;
     overflow: visible;
     clip-path: none;
-  }
-  .toast {
-    left: calc(50% + var(--rail) / 2);
-    bottom: 24px;
   }
 }
 fieldset.panel {
@@ -2257,6 +2298,25 @@ button.icon.mia-line-close svg {
     background: rgb(255 255 255 / 0.22);
   }
 }
+/* When the sheet was read leads the row, as on the approved canvas (the name is for screen
+   readers). */
+.state-top .masthead .read {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+/* With their names beside them (desktop) the buttons carry words: a darker glass keeps white
+   words at 4.5:1 over the brightest glow, where the light one gives 4.0. */
+@media (min-width: 52.5rem) {
+  .state-top .masthead .icon:has(.icon-label) {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+}
+@media (min-width: 52.5rem) and (hover: hover) {
+  .state-top .masthead .icon:has(.icon-label):hover {
+    background: var(--surface-3);
+  }
+}
 .state-top :focus-visible {
   outline-color: #fff;
 }
@@ -2982,7 +3042,7 @@ main.mia-page p.mia-routine {
   gap: 8px;
   padding-top: 12vh;
 }
-/* Geist, as every heading under the serif screen title (DESIGN rule 3). */
+/* A heading under the screen's title, a step smaller (DESIGN rule 3). */
 main.mia-page .mia-empty > h2 {
   font: 500 1.125rem / 1.3 var(--sans);
 }
@@ -3261,7 +3321,7 @@ main.mia-page form.mia-form > input {
 .mia-rich > ul > li::marker {
   color: var(--faint);
 }
-/* "Posso comprar?": the Neko's verdict over her words, in the serif and tone of every verdict here
+/* "Posso comprar?": the Neko's verdict over her words, in the size and tone of every verdict here
    (Lançar's .q-verdict), with an icon; the purchase checked under it, so an assumption shows. */
 .mia-verdict {
   display: grid;
@@ -3298,7 +3358,7 @@ main.mia-page form.mia-form > input {
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
-/* Her first paragraph is the answer, set in the book serif like every verdict in the Neko. */
+/* Her first paragraph is the answer, at the answer size like every verdict in the Neko. */
 .mia-rich > p.lead {
   font: 500 1.1875rem / 1.4 var(--sans);
 }
@@ -3756,7 +3816,8 @@ details.mia-chart-table th[scope="row"] {
 .panel-head > h2.with-mark > span.avatar {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  /* The icon tile's corner, to scale. */
+  border-radius: calc(var(--radius-icon) * 28 / 32);
 }
 .panel-head > h2.with-mark > span.avatar.brand > svg {
   width: 18px;
@@ -3860,7 +3921,7 @@ details.mia-chart-table th[scope="row"] {
   gap: 2px;
   padding: 0 6px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 999px;
   background: transparent;
   text-align: center;
   font: inherit;
@@ -3919,7 +3980,7 @@ details.mia-chart-table th[scope="row"] {
   gap: 12px;
   padding: 0 10px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-inner);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -4399,6 +4460,13 @@ fieldset.how > button.chip-button {
   border-radius: var(--radius-inner);
   background: var(--text);
   color: var(--bg);
+}
+/* Beside the rail on a wide screen, nothing under it: low and centred on the page. */
+@media (min-width: 52.5rem) {
+  .toast {
+    left: calc(50% + var(--rail) / 2);
+    bottom: 24px;
+  }
 }
 /* No tab bar under a page reached from Hoje: Desfazer sits at the bottom. */
 .page.pushed .toast {
@@ -5391,7 +5459,7 @@ dl.mia-numbers + p.mia-sources {
   grid-row: span 2;
   align-self: start;
 }
-/* The name of the one thing a sheet or a page head is about: the serif, at the answer size. */
+/* The name of the one thing a sheet or a page head is about, at the answer size. */
 .sheet-item > .name {
   min-width: 0;
   font: 600 1.25rem / 1.25 var(--sans);
@@ -6303,7 +6371,7 @@ fieldset.chip-radios.person-when {
   margin-left: -1px;
   background: var(--text);
   border-radius: 1px;
-  box-shadow: 0 0 0 2px var(--surface);
+  box-shadow: 0 0 0 2px var(--tick-ring, var(--surface));
 }
 .ruler-legend {
   display: flex;
@@ -6456,7 +6524,9 @@ fieldset.chip-radios.person-when {
     button.send,
     button.add,
     button.small,
-    button.chip-button
+    button.chip-button,
+    button.icon,
+    a.icon
   ):not(:focus-visible),
   .chip-radio:not(:has(> input:focus-visible)) {
     outline: 1px solid ButtonText;
@@ -6572,7 +6642,8 @@ fieldset.chip-radios.person-when {
      and the undo bar, drawn as shadows or fills elsewhere, and the panel rules. */
   .q-impact,
   .dock-tabs,
-  a.mia-tab,
+  a.mia-tab:not(:focus-visible),
+  .state-top,
   dialog.sheet,
   .toast {
     outline: 1px solid CanvasText;

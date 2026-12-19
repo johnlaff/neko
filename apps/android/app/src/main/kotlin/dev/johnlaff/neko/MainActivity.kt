@@ -229,7 +229,7 @@ class MainActivity : ComponentActivity() {
                                 label = "over",
                             ) { place ->
                             if (place == "simular") {
-                                SimularScreen(model::scenarios, onBack = { simOpen = false }, onAjustes = { simOpen = false; go(Tab.Ajustes) })
+                                SimularScreen(model::scenarios, onBack = { simOpen = false }, onAjustes = { simOpen = false; fromMia = false; go(Tab.Ajustes) })
                             } else if (place == "mia" && mia?.versao == 2) {
                                 Mia2Screen(
                                     mia, model.mia2Talk, model.mia2Chat, model.viewModelScope,
@@ -255,7 +255,7 @@ class MainActivity : ComponentActivity() {
                                     Tab.Hoje -> {
                                         val today by model.today.collectAsStateWithLifecycle()
                                         HojeScreen(
-                                            today, model::refresh, { go(Tab.Ajustes) },
+                                            today, model::refresh, { fromMia = false; go(Tab.Ajustes) },
                                             bringQueue = queuePending,
                                             onQueueShown = { queuePending = false },
                                             review = model::review,
@@ -285,7 +285,7 @@ class MainActivity : ComponentActivity() {
                                                 person = model::markPerson,
                                             )
                                         }
-                                        FaturasScreen(invoices, { model.refresh(Tab.Faturas) }, onAjustes = { go(Tab.Ajustes) }, onHoje = { go(Tab.Hoje) }, actions = actions, statement = model.statement, onStatement = model::readStatement)
+                                        FaturasScreen(invoices, { model.refresh(Tab.Faturas) }, onAjustes = { fromMia = false; go(Tab.Ajustes) }, onHoje = { go(Tab.Hoje) }, actions = actions, statement = model.statement, onStatement = model::readStatement)
                                     }
                                     Tab.Mes -> {
                                         val months by model.months.collectAsStateWithLifecycle()

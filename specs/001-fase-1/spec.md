@@ -34,15 +34,16 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   que vem mais o Pix contra o teto (006).
 - Hoje mostra a resposta primeiro, num topo na cor do estado do mês (verde no ritmo, âmbar atrás
   dele ou de 75% do teto em diante, coral depois de passar, marrom sem cartão), tudo em branco
-  sobre a cor, com o título, o olho e a engrenagem de Ajustes (quanto ainda cabe, ou quanto passou, e os dias que faltam; no
+  sobre a cor, com a hora em que a planilha foi lida, o olho, ler de novo e a engrenagem de Ajustes
+  (o nome da tela fica para leitores de tela) (quanto ainda cabe, ou quanto passou, e os dias que faltam; no
   ciclo do cartão, o dia em que ele fecha, com "≈" quando o fechamento é estimado) e, embaixo, uma
-  régua com legenda: tinta até o gasto, âmbar onde passou do ritmo e coral depois do teto, com um
+  régua com legenda: branco até o gasto e um branco mais claro onde passou do ritmo ou do teto, com um
   traço no ritmo (no previsto até ontem com o Diário) ou no teto (com o teto do mês, que não tem
-  ritmo igual, e depois de passar). Depois de passar não há âmbar: só tinta até o teto e o coral do
-  que passou. A escala cresce além do teto, então o que passou aparece no tamanho real. Com o teto
+  ritmo igual, e depois de passar). Depois de passar: só branco até o teto e o mais claro do que
+  passou. A escala cresce além do teto, então o que passou aparece no tamanho real. Com o teto
   do mês, uma linha diz quanto é de cartões e quanto de Pix, e um chip avisa de 75% em diante e em
   100%. Passou do teto: só o quanto e "Ver as faturas", onde estão as compras, sem meta por dia, e
-  uma dica própria explica o coral. Depois do número vêm Para lançar e Lançar à mão (cheio quando
+  uma dica própria explica o que passou. Depois do número vêm Para lançar e Lançar à mão (cheio quando
   não há nada para lançar nem diferença de saldo, discreto quando há); Simular fica no Mês.
 - Mês mostra o termômetro do método como calendário: cada dia com a faixa do saldo num traço sob
   o número. Uma marca por dia, como no seletor de data do Material: os dias são números soltos,

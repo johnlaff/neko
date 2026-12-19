@@ -63,18 +63,18 @@ colors:
     hero-good-side: "#1c6c47"
     hero-good-top: "#1c6c47"
     hero-good-bottom: "#14543a"
-    hero-attention-glow: "#8a5a16"
-    hero-attention-side: "#7f421b"
-    hero-attention-top: "#34230c"
-    hero-attention-bottom: "#1d1409"
+    hero-attention-glow: "#8f5d13"
+    hero-attention-side: "#7f5214"
+    hero-attention-top: "#7f5214"
+    hero-attention-bottom: "#5e3c0e"
     hero-negative-glow: "#a33f2b"
     hero-negative-side: "#93351f"
     hero-negative-top: "#93351f"
     hero-negative-bottom: "#722316"
-    hero-neutral-glow: "#4a3a24"
-    hero-neutral-side: "#2b3a32"
-    hero-neutral-top: "#1e1a15"
-    hero-neutral-bottom: "#141210"
+    hero-neutral-glow: "#5e4c35"
+    hero-neutral-side: "#4d4134"
+    hero-neutral-top: "#4d4134"
+    hero-neutral-bottom: "#3a3129"
 typography:
   screen-title:
     fontFamily: Geist
@@ -420,8 +420,11 @@ borrow a status colour.
   on the pace, amber behind it (or from 75% of the month's ceiling, which has no pace), coral past
   the plan or the ceiling, a quiet brown when there is no figure. A glow at the top left
   (`glow`), a second at the top right (`side`), over a wash from `top` to `bottom`; it bleeds to
-  the screen's edges and under the status bar on a phone, round 32 at its free edge, and stands as
-  a round card on a desk. Everything inside is white, secondary text white at 88%; status colours
+  the screen's edges and under the status bar on a phone, round 32 at its free edge (the status
+  bar's icons turn white while it is under them), and stands as a round card once the column no
+  longer reaches the screen's edges (from 34rem on the site, past 640 on Android) and on a desk.
+  In light the grounds are mid-tones of the same hues, so white still holds 4.5:1 and no state
+  turns into a black slab on a light page. Everything inside is white, secondary text white at 88%; status colours
   turn white too, because the ground already says the state. A box with words inside it is a dark
   glass (black at 18%, 28% raised): white on a white glass over the brightest glow is under 4.5:1.
   The ruler's stretch past the pace or the ceiling is white at 50% there, and its legend names it.
@@ -486,8 +489,9 @@ over a dimmed backdrop. Never a card inside a card.
 
 Cards (panels) round 24, inner boxes inside a card 16, logo and avatar tiles 14, sheets 28 at their
 free edge, the top 32 at its free edge. Buttons, chips, chip rows used as segmented choices, the
-tab bar and the round head buttons (values, Ajustes, the way back, 44 on a glass or `surface-2`)
-are pills or circles. Bars, ticks, swatches and keycaps round 1 to 4. A part set flush inside a
+tab bar and the round head buttons (values, Ajustes, the way back, a 44 tile on a glass or
+`surface-2`; Android's touch is 48 around it) are pills or circles. Material's own parts on Android
+(fields, menus, dialogs) take the same corners: 16, and 28 for dialogs and sheets. Bars, ticks, swatches and keycaps round 1 to 4. A part set flush inside a
 rounded box takes the box's radius minus the inset, so the corners stay concentric: Para lançar's
 choice inside a decision is a track round 24 with segments round 21 (24 − 1 border − 2 padding),
 and Mia's line on Hoje opens from a button round 15 inside its box. Mia's question bubble and her
@@ -526,11 +530,16 @@ scolds and never invents a daily target. "≈" marks an estimated date.
 
 ## Components
 
-- **Top (Hoje):** the head (title, when the sheet was read, the values and Ajustes buttons) and the
-  answer on the ground of the month's state, all white; Mia's line and the cards follow under it.
-- **Tab bar:** three tabs and Mia's round button, floating; on a wide window, a rail.
+- **Top (Hoje):** the head (when the sheet was read, leading the row; the values, read again and
+  Ajustes buttons; the screen's name for screen readers only) and the answer on the ground of the
+  month's state, all white; Mia's line and the cards follow under it.
+- **Tab bar:** three tabs and Mia's round button, floating; on a wide window, a rail 72 wide. What
+  scrolls under it fades into the page before it. A bar too narrow for the current tab's name
+  beside two icons (under 15rem: a small phone or large text) keeps the icon and the pill, and the
+  name for screen readers. On Mia's own screen her button only marks where you are.
 - **Ruler (Hoje):** spent in ink, the stretch ahead of the pace in amber, the overflow in coral past
-  the ceiling tick (white at 50% inside the top); its legend is always visible.
+  the ceiling tick (white at 50% inside the top, and the tick's ring in the wash's colour there);
+  its legend is always visible, and its words say "a parte depois dele", never a colour.
 - **Calendar (Mês):** one mark per day; the read day is filled in ink, today is ringed only when
   another day is open, days ahead are dashed ("Previsão da planilha").
 - **Year chart (Mês):** months ahead are outlined pills, named "Previsão da planilha" too.

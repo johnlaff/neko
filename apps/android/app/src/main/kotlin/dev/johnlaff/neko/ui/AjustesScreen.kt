@@ -264,7 +264,7 @@ fun AjustesScreen(
         undo?.first, launcher, { undo = null },
         // No tab bar under the page on a phone: Desfazer sits at the bottom.
         Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, bottom = if (onBack != null && !LocalRail.current) 16.dp else 90.dp),
+            .padding(start = 16.dp, end = 16.dp, bottom = if (LocalRail.current) 24.dp else if (onBack != null) 16.dp else 90.dp),
         done = undo?.second ?: "",
     )
     }

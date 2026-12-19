@@ -212,7 +212,6 @@ private fun MonthNav(m: MonthItem, prev: (() -> Unit)?, next: (() -> Unit)?) {
             MonthArrow(R.drawable.ic_chevron_left, "Mês anterior", prev)
             Text(
                 "${capitalize(monthName(m.month))} ${m.year}",
-                // Geist, so the screen keeps one serif title (DESIGN.md rule 3).
                 style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),

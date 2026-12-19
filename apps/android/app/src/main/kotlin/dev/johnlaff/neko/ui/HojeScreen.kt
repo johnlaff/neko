@@ -180,7 +180,8 @@ fun HojeScreen(
     }
     UndoBar(
         undo, launcher, { undo = null },
-        Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 90.dp),
+        // Over the tab bar on a phone; low on a wide window, where the tabs are a rail (the site's 24).
+        Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = if (LocalRail.current) 24.dp else 90.dp),
         done = undoText,
         ask = undoAsk,
     )
@@ -374,7 +375,7 @@ private fun Formula(cs: CanSpend, v: TodayView) {
             color = l.muted,
         )
         Text(
-            if (cs.pace == "over") "O traço na régua é o previsto do mês, e o coral é o quanto passou dele."
+            if (cs.pace == "over") "O traço na régua é o previsto do mês, e a parte depois dele é o quanto passou."
             else "O traço na régua é o previsto até ontem: o mês está ${money(kotlin.math.abs(cs.paceGap))} " +
                 "${if (cs.paceGap >= 0) "abaixo" else "acima"} dele.",
             color = l.muted,
@@ -389,7 +390,7 @@ private fun Formula(cs: CanSpend, v: TodayView) {
         color = l.muted,
     )
     Text(
-        if (cs.pace == "over") "O traço na régua é o plano do ciclo, e o coral é o quanto passou dele."
+        if (cs.pace == "over") "O traço na régua é o plano do ciclo, e a parte depois dele é o quanto passou."
         else "O traço na régua é o ritmo de hoje: a fatura está ${money(kotlin.math.abs(cs.paceGap))} " +
             "${if (cs.paceGap >= 0) "abaixo" else "acima"} dele.",
         color = l.muted,

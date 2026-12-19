@@ -62,6 +62,8 @@ data class Ledger(
      * site's --past). Unspecified elsewhere, where that stretch is amber or coral.
      */
     val past: Color = Color.Unspecified,
+    /** Inside the top only: the ring around the ruler's tick, the wash's colour where the ruler sits. */
+    val tickRing: Color = Color.Unspecified,
 )
 
 /**
@@ -94,6 +96,7 @@ fun Ledger.onHero(t: HeroTone): Ledger {
         muted = white.copy(alpha = 0.88f), faint = white.copy(alpha = 0.88f),
         accent = white, pos = white, warn = white, neg = white,
         pill = white.copy(alpha = 0.14f), past = white.copy(alpha = 0.5f),
+        tickRing = androidx.compose.ui.graphics.lerp(t.top, t.bottom, 0.6f),
     )
 }
 
@@ -130,9 +133,9 @@ val LightLedger = Ledger(
     series = listOf(Color(0xFF2E8B57), Color(0xFF4A63C9), Color(0xFFC4571C)),
     pill = Color(0xFF191714).copy(alpha = 0.09f), segOn = Color(0xFFF0EDE7), segEdge = Color(0xFF757472),
     heroGood = HeroTone(Color(0xFF20774D), Color(0xFF1C6C47), Color(0xFF1C6C47), Color(0xFF14543A)),
-    heroAttention = HeroTone(Color(0xFF8A5A16), Color(0xFF7F421B), Color(0xFF34230C), Color(0xFF1D1409)),
+    heroAttention = HeroTone(Color(0xFF8F5D13), Color(0xFF7F5214), Color(0xFF7F5214), Color(0xFF5E3C0E)),
     heroNegative = HeroTone(Color(0xFFA33F2B), Color(0xFF93351F), Color(0xFF93351F), Color(0xFF722316)),
-    heroNeutral = HeroTone(Color(0xFF4A3A24), Color(0xFF2B3A32), Color(0xFF1E1A15), Color(0xFF141210)),
+    heroNeutral = HeroTone(Color(0xFF5E4C35), Color(0xFF4D4134), Color(0xFF4D4134), Color(0xFF3A3129)),
 )
 
 /**
@@ -185,7 +188,16 @@ fun NekoTheme(content: @Composable () -> Unit) {
         bodySmall = base.copy(fontSize = 13.sp, lineHeight = 18.sp),
         labelSmall = base.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp),
     )
+    // Material's own parts take the same corners: a field or a menu 16 (the site's inputs), a
+    // dialog or a sheet 28.
+    val shapes = androidx.compose.material3.Shapes(
+        extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(Radii.inner),
+        small = androidx.compose.foundation.shape.RoundedCornerShape(Radii.inner),
+        medium = androidx.compose.foundation.shape.RoundedCornerShape(Radii.panel),
+        large = androidx.compose.foundation.shape.RoundedCornerShape(Radii.sheet),
+        extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(Radii.sheet),
+    )
     androidx.compose.runtime.CompositionLocalProvider(LocalLedger provides l) {
-        MaterialTheme(colorScheme = scheme, typography = type, content = content)
+        MaterialTheme(colorScheme = scheme, typography = type, shapes = shapes, content = content)
     }
 }
