@@ -177,6 +177,8 @@ fun <T> ScreenFrame(
     onBack: (() -> Unit)? = null,
     /** Hoje: the way to Ajustes, a round button in its top (Ajustes is no longer a tab). */
     onAjustes: (() -> Unit)? = null,
+    /** Hoje: before the first reading the top is already in place, neutral, with the head in it. */
+    loadingTop: Boolean = false,
     content: Panels.(T) -> Unit,
 ) {
     val l = LocalLedger.current
@@ -267,10 +269,26 @@ fun <T> ScreenFrame(
                     onAjustes?.let { open -> RoundButton(R.drawable.tab_ajustes, "Ajustes", open, named = true) }
                 }
         }
+        // Before Hoje's first reading its top is already there, neutral, with the head in it: the
+        // reading brings only the colour and the numbers, never a new layout (as on the site).
+        val firstRead = loadingTop && v == null && state.error == null
+        val heroContent = panels?.heroContent ?: if (firstRead) TopSkeleton else null
+        val wideTop = rail && with(LocalDensity.current) {
+            androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp()
+        } >= WIDE_MAX_WIDTH
         // The top in the colour of the state: the head and the screen's answer on the glow, white.
-        val hero = panels?.heroState?.let { st ->
+        val hero = (panels?.heroState ?: if (firstRead) HeroState.Neutral else null)?.let { st ->
             @Composable { shape: androidx.compose.ui.graphics.Shape, inner: Modifier ->
-                val t = l.tone(st)
+                // A launch or an undo that changes the month's state moves its colour with the
+                // figure, in the same 250 ms (instant with Android's "Remove animations").
+                val target = l.tone(st)
+                val spec = androidx.compose.animation.core.tween<Color>(Motion.CHANGE_MS, easing = Motion.Standard)
+                val t = HeroTone(
+                    androidx.compose.animation.animateColorAsState(target.glow, spec, label = "glow").value,
+                    androidx.compose.animation.animateColorAsState(target.side, spec, label = "side").value,
+                    androidx.compose.animation.animateColorAsState(target.top, spec, label = "top").value,
+                    androidx.compose.animation.animateColorAsState(target.bottom, spec, label = "bottom").value,
+                )
                 // On the dark page the top's deep bottom nearly meets the ground: a white hairline
                 // at 8% draws its edge (the site's --top-edge); the light page needs none.
                 val edge = if (l.bg.luminance() < 0.5f) Color.White.copy(alpha = 0.08f) else Color.Unspecified
@@ -282,8 +300,13 @@ fun <T> ScreenFrame(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             head(true)
-                            // The answer keeps a reading measure on a wide top, as the site's 40rem.
-                            panels.heroContent?.let { Box(Modifier.widthIn(max = 640.dp)) { it() } }
+                            // The answer keeps a reading measure on a wide top, as the site's 40rem;
+                            // as wide as a desk's, it takes two columns.
+                            heroContent?.let {
+                                Box(if (wideTop) Modifier.fillMaxWidth() else Modifier.widthIn(max = 640.dp)) {
+                                    CompositionLocalProvider(LocalWideTop provides wideTop) { it() }
+                                }
+                            }
                         }
                     }
                 }
@@ -362,7 +385,7 @@ fun <T> ScreenFrame(
             } else item { Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) { head(false) } }
             when {
                 v == null && state.error != null -> item { Box(side) { ErrorPanel(state, onRefresh) } }
-                v == null -> item { Box(side) { Skeleton() } }
+                v == null -> item { Box(side) { Skeleton(figure = !firstRead) } }
                 else -> panels?.let { p -> (p.above + p.columns.flatten()).forEach { panel -> item(key = panel.key) { Box(side) { panel.content() } } } }
             }
         }
@@ -533,7 +556,7 @@ private fun HeadTile(icon: Int, name: String? = null) {
  * shimmer, the site's skeleton, instead of a sentence.
  */
 @Composable
-private fun Skeleton() {
+private fun Skeleton(figure: Boolean = true) {
     val l = LocalLedger.current
     val shimmer = rememberInfiniteTransition(label = "skeleton")
     val x by shimmer.animateFloat(-1f, 2f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "x")
@@ -550,11 +573,38 @@ private fun Skeleton() {
     }
     Panel(Modifier.semantics { contentDescription = "Lendo a planilha" }) {
         Box(Modifier.fillMaxWidth(0.4f).height(14.dp).clip(RoundedCornerShape(8.dp)).then(block))
-        // Hoje's answer: the figure, then the ruler and its legend.
-        Box(Modifier.fillMaxWidth(0.55f).height(48.dp).clip(RoundedCornerShape(Radii.inner)).then(block))
-        Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(3.dp)).then(block))
+        if (figure) {
+            // Hoje's answer: the figure, then the ruler and its legend.
+            Box(Modifier.fillMaxWidth(0.55f).height(48.dp).clip(RoundedCornerShape(Radii.inner)).then(block))
+            Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(3.dp)).then(block))
+        } else repeat(3) {
+            // Under a top already in place: the rows of the first panel.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(32.dp).clip(RoundedCornerShape(Radii.icon)).then(block))
+                Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(8.dp)).then(block))
+            }
+        }
         Box(Modifier.fillMaxWidth(0.6f).height(14.dp).clip(RoundedCornerShape(8.dp)).then(block))
         Box(Modifier.fillMaxWidth().height(48.dp).clip(CircleShape).then(block))
+    }
+}
+
+/** Hoje's answer while the sheet is first read, in its top: white glass shapes where the words go. */
+private val TopSkeleton = @Composable {
+    val l = LocalLedger.current
+    val shimmer = rememberInfiniteTransition(label = "top-skeleton")
+    val x by shimmer.animateFloat(-1f, 2f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "x")
+    val glow = Color.White.copy(alpha = 0.06f)
+    val block = Modifier.drawWithContent {
+        drawRect(l.pill)
+        drawRect(Brush.horizontalGradient(listOf(Color.Transparent, glow, Color.Transparent), startX = size.width * (x - 0.5f), endX = size.width * (x + 0.5f)))
+    }
+    Column(Modifier.semantics { contentDescription = "Lendo a planilha" }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.fillMaxWidth(0.4f).height(14.dp).clip(RoundedCornerShape(8.dp)).then(block))
+        Box(Modifier.fillMaxWidth(0.55f).height(48.dp).clip(RoundedCornerShape(Radii.inner)).then(block))
+        Box(Modifier.fillMaxWidth(0.4f).height(14.dp).clip(RoundedCornerShape(8.dp)).then(block))
+        Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(3.dp)).then(block))
+        Box(Modifier.fillMaxWidth(0.6f).height(14.dp).clip(RoundedCornerShape(8.dp)).then(block))
     }
 }
 
@@ -596,6 +646,12 @@ private fun ErrorPanel(state: ScreenState<*>, onRetry: () -> Unit) {
 
 /** True on a wide window (tablet, unfolded phone, desktop): the dock stands on the left as a rail. */
 val LocalRail = staticCompositionLocalOf { false }
+
+/**
+ * A top as wide as a desk's (1152dp and up, the site's 72rem): Hoje lays its answer on the left and
+ * the ruler with its words on the right, instead of one column and an empty half.
+ */
+val LocalWideTop = staticCompositionLocalOf { false }
 
 /**
  * The ways into Mia from the tabs (the head mark), null while she is off: opens her
@@ -741,7 +797,7 @@ fun Dock(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
         }
         if (rail) {
             Column(
-                m.then(click).heightIn(min = 60.dp).padding(vertical = 6.dp),
+                m.then(click).heightIn(min = 68.dp).padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
             ) {

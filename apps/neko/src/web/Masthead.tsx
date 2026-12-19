@@ -1,5 +1,5 @@
 import { Link, useCanGoBack, useRouter, useRouterState } from "@tanstack/react-router";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { used } from "./api.ts";
 import { readAtLabel } from "./format.ts";
 import { IconChevronLeft, IconEye, IconEyeOff, IconSettings, IconSheetRefresh } from "./icons.tsx";
@@ -20,7 +20,26 @@ const TITLES: Record<string, string> = {
  * beside the tabs, not part of the head. In the top (inTop) the screen's name is for screen
  * readers only and the line of when the sheet was read leads the row, as on the approved canvas.
  */
+/**
+ * Where the keyboard goes when a head is drawn anew: Hoje's head lives in its top, which is drawn
+ * again when values hide or show; Ajustes opens from the gear (its title takes the focus) and gives
+ * it back to the gear when left. Set by the press and taken by the next head that draws itself;
+ * dropped soon when none does (the other screens keep the eye where it was), and later for a page
+ * that may still be loading.
+ */
+type Land = "eye" | "title" | "gear";
+let land: Land | null = null;
+let landTimer: ReturnType<typeof setTimeout> | undefined;
+const landNext = (to: Land) => {
+  land = to;
+  clearTimeout(landTimer);
+  landTimer = setTimeout(() => (land = null), to === "eye" ? 100 : 2000);
+};
+
 export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: boolean }) => {
+  const eye = useRef<HTMLButtonElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const gear = useRef<HTMLAnchorElement>(null);
   const q = useProjection();
   const router = useRouter();
   const canGoBack = useCanGoBack();
@@ -33,7 +52,17 @@ export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: b
   // for shows progress, as in stale-while-revalidate apps.
   const [asked, setAsked] = useState(false);
   const reading = asked && q.isFetching;
+  useLayoutEffect(() => {
+    const to = land && { eye, title, gear }[land].current;
+    if (!to) return;
+    land = null;
+    to.focus();
+  }, []);
+  // Leaving Ajustes by any way (Voltar, Esc, the browser's back), the keyboard lands on the gear.
+  useLayoutEffect(() => (path === "/ajustes" ? () => landNext("gear") : undefined), [path]);
   const readAgain = () => {
+    // Pressed while reading (the R key too): the read already under way answers it.
+    if (reading) return;
     used("ler");
     setAsked(true);
     q.refetch().finally(() => setAsked(false));
@@ -62,7 +91,9 @@ export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: b
         </Link>
       )}
       <div className="masthead-title">
-        <h1 className={inTop ? "sr-only" : undefined}>{TITLES[path] ?? "Neko"}</h1>
+        <h1 ref={title} tabIndex={-1} className={inTop ? "sr-only" : undefined}>
+          {TITLES[path] ?? "Neko"}
+        </h1>
         {q.data && (
           <p className={q.data.offline ? "read warn" : "read"} role="status">
             {q.data.offline && <span className="read-dot" aria-hidden="true" />}
@@ -75,9 +106,13 @@ export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: b
         )}
       </div>
       <button
+        ref={eye}
         type="button"
         className="icon"
-        onClick={toggleValues}
+        onClick={() => {
+          landNext("eye");
+          toggleValues();
+        }}
         // The word says what the press does, so it changes with the state (and the name a screen
         // reader reads stays the word on screen).
         aria-label={hidden ? "Mostrar valores" : "Esconder valores"}
@@ -90,7 +125,8 @@ export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: b
         type="button"
         className={`icon${reading ? " spinning" : ""}`}
         onClick={readAgain}
-        disabled={reading}
+        // Not disabled: a disabled button drops the keyboard's focus mid-read.
+        aria-disabled={reading || undefined}
         aria-label={reading ? "Lendo a planilha" : "Ler a planilha de novo"}
         aria-keyshortcuts="R"
         title="Ler a planilha de novo (R)"
@@ -100,7 +136,9 @@ export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: b
       </button>
       {path === "/" && (
         <Link
+          ref={gear}
           to="/ajustes"
+          onClick={() => landNext("title")}
           className="icon"
           aria-label="Ajustes"
           aria-keyshortcuts="4"

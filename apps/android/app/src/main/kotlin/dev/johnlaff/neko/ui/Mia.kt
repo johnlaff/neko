@@ -200,7 +200,7 @@ fun MiaTab(topic: String, modifier: Modifier = Modifier) {
         androidx.compose.foundation.layout.Column(
             modifier
                 .fillMaxWidth()
-                .heightIn(min = 66.dp)
+                .heightIn(min = 68.dp)
                 .focusRequester(rememberMiaReturn("head"))
                 .background(l.surface, CircleShape)
                 .border(1.dp, l.border, CircleShape)

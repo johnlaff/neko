@@ -130,7 +130,7 @@ fun HojeScreen(
     val view = state.view
     val dayDue = view != null && view.allLaunched && view.habit?.let { it.editedToday || it.checkedToday } != true
     LaunchedEffect(dayDue, view?.readAt) { if (dayDue) onDayChecked() }
-    ScreenFrame("Hoje", state, { it.readAt }, onRefresh, onAjustes = onAjustes) { v ->
+    ScreenFrame("Hoje", state, { it.readAt }, onRefresh, onAjustes = onAjustes, loadingTop = true) { v ->
         // The answer in the top, in the colour of the month's state (as on the site): the head and
         // the figure white on the glow.
         hero(todayState(v.canSpend)) { Hero(v, onUse, onWhereItWent) }
@@ -231,9 +231,8 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
     // Behind the Diário, the line under the figure says by how much: the chip would repeat it.
     val behind = month && !over && cs.daysBehind > 0
     var formula by remember { mutableStateOf(false) }
-    // In the top: no panel of its own, the glow is its ground.
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val monthTitle = Format.monthName(v.today.substring(5, 7).toInt())
+    val monthTitle = Format.monthName(v.today.substring(5, 7).toInt())
+    val answer = @Composable {
         PanelHead(if (month) "Diário de $monthTitle" else if (cards) "Teto de $monthTitle" else cs.card) {
             // The ruler shows how full it is; the chip says whether the pace holds. With the month's
             // ceiling there is no even pace: the chip warns from 75% of it (as on the site).
@@ -286,6 +285,8 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
                 color = l.warn,
                 style = MaterialTheme.typography.bodyMedium,
             )
+    }
+    val ruler = @Composable {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Ruler(cs.accumulated, cs.budget, if (cards) null else cs.paceExpected)
             val ahead = !over && !cards && cs.paceGap < 0
@@ -303,25 +304,40 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
                     else -> null
                 },
             )
-            // What the month's ceiling adds up, so the figure is never a mystery.
-            if (cards)
-                Text("Cartões ${money(cs.bills)} · Pix ${money(cs.pix)}", color = l.muted, style = MaterialTheme.typography.bodySmall)
         }
+        // What the month's ceiling adds up, so the figure is never a mystery (the top's gap above it, as on the site).
+        if (cards)
+            Text("Cartões ${money(cs.bills)} · Pix ${money(cs.pix)}", color = l.muted, style = MaterialTheme.typography.bodySmall)
         // The coral has its own tip: one seen on a calm day never hides it. With items to launch,
         // the tips wait for a calmer visit, so Lançar fits the first screen (as on the site).
         val busy = Hints.busyVisit(!v.queue.isNullOrEmpty() || v.saldo?.draft != null)
         if (busy) Unit
         else if (over) Hint("hojePassou", Learn.HOJE_PASSOU)
         else Hint("hoje", if (month) Learn.HOJE_MES else if (cards) Learn.HOJE_CARTOES else Learn.HOJE)
-        // The toggle and what it opens sit together: closed, the panel spends no gap on it.
+        // Past it, one next step and no daily goal: a screen that scolds is the one people stop
+        // opening (the ostrich effect). Where the month went is on Mês.
+        if (over) TextAction("Ver as faturas ›", { onUse("ver_faturas"); onWhereItWent() }, color = l.text)
+    }
+    // In the top: no panel of its own, the glow is its ground. On a desk-wide top the answer is on
+    // the left and the ruler with its words on the right, level in the middle; "Como é calculado"
+    // runs under both, so opening it grows the top downward (as on the site).
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (LocalWideTop.current)
+            Row(horizontalArrangement = Arrangement.spacedBy(56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { answer() }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { ruler() }
+            }
+        else {
+            answer()
+            ruler()
+        }
+        // The toggle and what it opens sit together: closed, the top spends no gap on it. Quiet,
+        // as the site's: the small size in the top's softer white, not a heading.
         Column {
-            // Past it, one next step and no daily goal: a screen that scolds is the one people stop
-            // opening (the ostrich effect). Where the month went is on Mês.
-            if (over) TextAction("Ver as faturas ›", { onUse("ver_faturas"); onWhereItWent() }, color = l.text)
             TextAction("Como é calculado", {
                 formula = !formula
                 if (formula) onUse("calculo")
-            }, open = formula)
+            }, open = formula, color = l.faint, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal))
             Reveal(formula) { Formula(cs, v) }
         }
     }
@@ -343,7 +359,8 @@ private fun RulerLegend(spent: String, swatch: Boolean, tick: String, past: Pair
     val tall = with(LocalDensity.current) { 14.sp.toDp() }
     androidx.compose.foundation.layout.FlowRow(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        // On a desk-wide top each label follows the last, not spread under marks it does not name.
+        horizontalArrangement = if (LocalWideTop.current) Arrangement.spacedBy(28.dp) else Arrangement.SpaceBetween,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(Modifier.padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {

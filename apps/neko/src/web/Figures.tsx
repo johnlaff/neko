@@ -1,6 +1,6 @@
 import { splitInstallment } from "@neko/engine";
 import type { CSSProperties } from "react";
-import { money } from "./format.ts";
+import { HIDDEN_MONEY, money } from "./format.ts";
 
 const DIGITS = [..."0123456789"];
 
@@ -41,7 +41,8 @@ export const BigMoney = ({
   const m = /^(−?)R\$\s?([\d.]+|•+)(,\d{2})?$/.exec(text);
   return (
     <span className={`big-money${tone ? ` ${tone}` : ""}`}>
-      <span className="sr-only">{text}</span>
+      {/* Hidden, a screen reader says so instead of reading the dots. */}
+      <span className="sr-only">{text === HIDDEN_MONEY ? "valor escondido" : text}</span>
       {m ? (
         <>
           <span className="cur" aria-hidden="true">

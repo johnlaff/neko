@@ -342,9 +342,13 @@ const StateTop = ({ tone, children }: { tone: string; children: ReactNode }) => 
     const apply = () => {
       // The colour along the top's edge: its two glows meet there, the left one in a corner and
       // the right in the other. Only the meta of the scheme in use takes it.
+      // Read from the state's own tokens, not the top's colours, which may still be on their way.
       const style = getComputedStyle(el);
       const colour = tone
-        ? edgeColour(style.getPropertyValue("--glow"), style.getPropertyValue("--side"))
+        ? edgeColour(
+            style.getPropertyValue(`--hero-${tone}-glow`),
+            style.getPropertyValue(`--hero-${tone}-side`),
+          )
         : "";
       metas.forEach((m, i) => {
         const inUse = !m.media || window.matchMedia(m.media).matches;
@@ -377,8 +381,43 @@ const StateTop = ({ tone, children }: { tone: string; children: ReactNode }) => 
   );
 };
 
+/**
+ * Before the first reading: the top already in place, neutral, with the head in it, so the reading
+ * brings only the colour and the numbers instead of a new layout (Android does the same).
+ */
+const HojeLoading = () => (
+  <>
+    <StateTop tone="neutral">
+      <Masthead screen="/" inTop />
+      <div className="skeleton top-skeleton" aria-busy="true">
+        <span className="sr-only">Carregando</span>
+        <i className="line short" />
+        <i className="figure" />
+        <i className="line short" />
+        <i className="ruler-shape" />
+        <div className="sk-row">
+          <i className="line" />
+          <i className="line" />
+        </div>
+      </div>
+    </StateTop>
+    <div className="skeleton" aria-hidden="true">
+      <div className="panel">
+        <i className="line short" />
+        {[0, 1, 2].map((n) => (
+          <div key={n} className="sk-item">
+            <i className="dot" />
+            <i className="line" />
+          </div>
+        ))}
+      </div>
+      <i className="pill" />
+    </div>
+  </>
+);
+
 export const Hoje = () => (
-  <WithProjection>
+  <WithProjection loading={<HojeLoading />}>
     {({ projection: p, sheet, daily, habit, bank, writing, cardsKnown, previsto, nota }) => {
       const cs = p.canSpend;
       const todayUrl = p.todayRef
@@ -554,54 +593,54 @@ export const Hoje = () => (
                       <span aria-hidden="true">›</span>
                     </Link>
                   )}
-                  <details
-                    className="formula"
-                    onToggle={(e) => e.currentTarget.open && used("calculo")}
-                  >
-                    <summary>
-                      <IconChevron />
-                      Como é calculado
-                    </summary>
-                    {cards ? (
-                      <p>
-                        {money(cs.budget)} de teto no mês menos {money(cs.bills ?? 0)} que o banco
-                        já mostra nas faturas de {billsTitle} dos seus cartões (compras, parcelas e
-                        assinaturas) e {money(cs.pix ?? 0)} de Pix e débito de {monthTitle} que a
-                        planilha não planejou. O cartão e as compras de outra pessoa, as contas da
-                        planilha e o que vai para a reserva ficam de fora.
-                      </p>
-                    ) : month ? (
-                      <>
-                        <p>
-                          {money(cs.budget)} de Diário previsto no mês ({money(p.dailyForecast)} por
-                          dia) menos {money(cs.accumulated)} gastos até ontem nos seus cartões e no
-                          Pix, como o banco mostra.
-                        </p>
-                        <p>
-                          {over
-                            ? "O traço na régua é o previsto do mês, e a parte depois dele é o quanto passou."
-                            : `O traço na régua é o previsto até ontem: o mês está ${money(Math.abs(cs.paceGap))} ${cs.paceGap >= 0 ? "abaixo" : "acima"} dele.`}
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <p>
-                          {money(cs.budget)}{" "}
-                          {cs.budgetSource === "diario"
-                            ? `de diário no ciclo (${money(p.dailyForecast)} por dia, ${dailySourceText(daily.source)})`
-                            : "de teto para o ciclo"}{" "}
-                          menos {money(cs.accumulated)} na fatura.
-                        </p>
-                        <p>
-                          {over
-                            ? "O traço na régua é o plano do ciclo, e a parte depois dele é o quanto passou."
-                            : `O traço na régua é o ritmo de hoje: a fatura está ${money(Math.abs(cs.paceGap))} ${cs.paceGap >= 0 ? "abaixo" : "acima"} dele.`}
-                        </p>
-                      </>
-                    )}
-                    <p>{cards ? TOP_COLOUR.ceiling : TOP_COLOUR.pace}</p>
-                  </details>
                 </div>
+                <details
+                  className="formula"
+                  onToggle={(e) => e.currentTarget.open && used("calculo")}
+                >
+                  <summary>
+                    <IconChevron />
+                    Como é calculado
+                  </summary>
+                  {cards ? (
+                    <p>
+                      {money(cs.budget)} de teto no mês menos {money(cs.bills ?? 0)} que o banco já
+                      mostra nas faturas de {billsTitle} dos seus cartões (compras, parcelas e
+                      assinaturas) e {money(cs.pix ?? 0)} de Pix e débito de {monthTitle} que a
+                      planilha não planejou. O cartão e as compras de outra pessoa, as contas da
+                      planilha e o que vai para a reserva ficam de fora.
+                    </p>
+                  ) : month ? (
+                    <>
+                      <p>
+                        {money(cs.budget)} de Diário previsto no mês ({money(p.dailyForecast)} por
+                        dia) menos {money(cs.accumulated)} gastos até ontem nos seus cartões e no
+                        Pix, como o banco mostra.
+                      </p>
+                      <p>
+                        {over
+                          ? "O traço na régua é o previsto do mês, e a parte depois dele é o quanto passou."
+                          : `O traço na régua é o previsto até ontem: o mês está ${money(Math.abs(cs.paceGap))} ${cs.paceGap >= 0 ? "abaixo" : "acima"} dele.`}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p>
+                        {money(cs.budget)}{" "}
+                        {cs.budgetSource === "diario"
+                          ? `de diário no ciclo (${money(p.dailyForecast)} por dia, ${dailySourceText(daily.source)})`
+                          : "de teto para o ciclo"}{" "}
+                        menos {money(cs.accumulated)} na fatura.
+                      </p>
+                      <p>
+                        {over
+                          ? "O traço na régua é o plano do ciclo, e a parte depois dele é o quanto passou."
+                          : `O traço na régua é o ritmo de hoje: a fatura está ${money(Math.abs(cs.paceGap))} ${cs.paceGap >= 0 ? "abaixo" : "acima"} dele.`}
+                      </p>
+                    </>
+                  )}
+                  <p>{cards ? TOP_COLOUR.ceiling : TOP_COLOUR.pace}</p>
+                </details>
               </section>
             ) : (
               <section className="page-head empty-cards">

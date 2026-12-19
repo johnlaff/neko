@@ -625,6 +625,10 @@ test("keys switch screens and months, but a calendar arrow stays in the calendar
   // 4 is the gear in Hoje's top, the one place that opens Ajustes.
   await page.keyboard.press("1");
   await expect(page).toHaveURL(/\/$/);
+  // Once Hoje's top is drawn (the screen slides in after the address changes).
+  await expect(
+    page.locator(".state-top").getByRole("link", { name: "Ajustes", exact: true }),
+  ).toBeVisible();
   await page.keyboard.press("4");
   await expect(page).toHaveURL(/\/ajustes$/);
 });
@@ -1088,6 +1092,27 @@ test("on a desktop the tabs stand on the left and the panels in three columns", 
     true,
   );
   expect(queue && next && next.x > queue.x + 600).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("the keyboard keeps its place: hiding values, opening Ajustes from the gear and coming back", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  const top = page.locator(".state-top");
+  await top.getByRole("button", { name: "Esconder valores" }).focus();
+  await page.keyboard.press("Enter");
+  // Hoje's top is drawn again with the values hidden: the eye keeps the focus, with its new word.
+  await expect(top.getByRole("button", { name: "Mostrar valores" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(top.getByRole("button", { name: "Esconder valores" })).toBeFocused();
+  await top.getByRole("link", { name: "Ajustes", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Ajustes", level: 1 })).toBeFocused();
+  await page.getByRole("link", { name: "Voltar" }).click();
+  await expect(
+    page.locator(".state-top").getByRole("link", { name: "Ajustes", exact: true }),
+  ).toBeFocused();
   expect(errors).toEqual([]);
 });
 

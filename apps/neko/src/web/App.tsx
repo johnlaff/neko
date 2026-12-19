@@ -150,13 +150,17 @@ const Shell = () => {
   const pushed = path === "/ajustes";
   return (
     <>
-      {/* The tabs come first, as they read on a wide screen: the rail before the page. */}
+      {/* The tabs come first, as they read on a wide screen: the rail before the page. A link
+      seen only by the keyboard skips them, straight to the screen. */}
+      <a className="skip" href="#tela">
+        Pular para a tela
+      </a>
       <Tabs wide={pushed} />
-      <main className={pushed ? "page pushed" : "page"}>
-        {/* Hoje draws its head inside its top, in the colour of the month's state, once the
-        sheet is read; until then (or when a reading fails, which shows the error instead of the
-        top) the head stands alone, as on the other screens. */}
-        {(path !== "/" || !q.data || q.isError) && <Masthead />}
+      <main id="tela" tabIndex={-1} className={pushed ? "page pushed" : "page"}>
+        {/* Hoje draws its head inside its top, in the colour of the month's state (neutral while
+        the sheet is first read); when a reading fails, which shows the error instead of the top,
+        the head stands alone, as on the other screens. */}
+        {(path !== "/" || q.isError) && <Masthead />}
         <Fragment key={hidden ? "hidden" : "shown"}>
           <Outlet />
         </Fragment>

@@ -429,7 +429,11 @@ borrow a status colour.
   bar's icons turn white while it is under them, and the browser's own bar takes the top's colour
   there; once it scrolls away the page's ground guards the status bar again), and stands as a round
   card once the column no longer reaches the screen's edges (from 34rem on the site, past 640 on
-  Android) and on a desk. Its answer keeps a reading measure (40rem, 640 dp) on a wide top. In dark
+  Android) and on a desk. Its answer keeps a reading measure (40rem, 640 dp) on a wide top; on a
+  desk (72rem, 1152 dp) it takes two columns, the answer on the left and the ruler with its words on
+  the right, level in the middle, with "Como é calculado" under both so it opens downward. Before
+  the first reading the top is already there, neutral, with the head in it and white glass shapes
+  where the answer goes, so the reading brings only the colour and the numbers. In dark
   a white hairline at 8% draws its edge, where the wash nearly meets the page's black.
   In light the grounds are mid-tones of the same hues, so white still holds 4.5:1 and no state
   turns into a black slab on a light page. Everything inside is white, secondary text white at 88%; status colours
@@ -542,9 +546,11 @@ scolds and never invents a daily target. "≈" marks an estimated date.
 ## Components
 
 - **Top (Hoje):** the head (when the sheet was read, leading the row; the values, read again and
-  Ajustes buttons; the screen's name for screen readers only) and the answer on the ground of the
-  month's state, all white; Mia's line and the cards follow under it.
+  Ajustes buttons, read again being the pull and a screen-reader action on Android; the screen's
+  name for screen readers only) and the answer on the ground of the month's state, all white; Mia's
+  line and the cards follow under it.
 - **Tab bar:** three tabs and Mia's round button, floating; on a wide window, a rail 72 wide whose
+  tabs are pills 60 by 68 (the name on their straight sides, so a ring never crosses it) and whose
   names grow with the text up to 130%. What scrolls under it fades into the page in the 32 above
   it, and from the bar's top down the page's ground hides the rest. The fade and the ground take a
   press and do nothing, so nothing half hidden there can be pressed; a drag that starts on them
@@ -580,8 +586,8 @@ The 14 rules (December 2026). A change that breaks one updates this file in the 
 1. **Warm Ledger, direction A.** Warm paper or warm near-black; follows the system theme, dark by
    default. The screen's answer sits in a top in the colour of the month's state, all white.
 2. **Shapes.** Hairline cards round 24, inner boxes 16, sheets 28, the top 32; buttons, chips and
-   the tab bar are pills; a part flush inside a box stays concentric. One filled button per block
-   of decisions.
+   the tab bar are pills; a part flush inside a box stays concentric, and a focus ring follows its
+   element's corners (a pill stays a pill). One filled button per block of decisions.
 3. **Type.** Geist alone: the screen title 26 and the answers 20 semibold, the rest from the ramp
    (12 px at the smallest); tabular figures.
 4. **Money.** Small `R$` and cents. Cents on values that decide something; axes and summaries may
