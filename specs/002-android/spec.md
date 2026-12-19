@@ -31,7 +31,12 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
   atalhos no ícone (Simular, Faturas, Mês e "Lançar", que abre a linha de hoje na planilha e muda
   todo dia); o bloco "Lançar" nas Configurações rápidas, aceso até o dia ser lançado, que abre a
   mesma linha; prévia gerada do widget no seletor (Android 15+, com números inventados); toques
-  hápticos do sistema no dock, nos interruptores e ao puxar para atualizar.
+  hápticos do sistema na barra de abas, nos interruptores e ao puxar para atualizar.
+- Navegação igual à do site (direção A, dezembro de 2026): barra de abas flutuante com Hoje,
+  Faturas e Mês (a atual com o nome num realce, as outras pelo ícone) e o botão redondo da Mia ao
+  lado, quando ela está ligada. Ajustes não é aba: abre pela engrenagem no topo de Hoje, com
+  Voltar antes do título e sem a barra de abas embaixo no celular; o voltar do sistema volta a
+  Hoje.
 - Conquistas de um mês fechado viram uma imagem para compartilhar (1080×1350, com a marca e sem
   nenhum valor), no site (`web/Wins.tsx`) e no app (`share/WinCard.kt`).
 - Movimento igual ao do site (`styles.css`, "Motion"; `ui/Motion.kt`, as mesmas quatro medidas):

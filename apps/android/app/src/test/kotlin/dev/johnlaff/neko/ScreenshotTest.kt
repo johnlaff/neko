@@ -2,6 +2,7 @@ package dev.johnlaff.neko
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.padding
@@ -215,7 +216,7 @@ class ScreenshotTest {
     }
 
     @Test fun ajustesDark() = shot("ajustes-dark", night = true) {
-        AjustesScreen(ScreenState(ajustes.copy(phone = listOf(PhoneTrust("Bradesco", judged = 3, matched = 3), PhoneTrust("Inter")))), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices, LockSwitch(on = true), launcher = Fakes.launcher, purchases = PurchasesSwitch(on = true, last = "R$ 45,90 em Livraria Central"))
+        AjustesScreen(ScreenState(ajustes.copy(phone = listOf(PhoneTrust("Bradesco", judged = 3, matched = 3), PhoneTrust("Inter")))), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices, LockSwitch(on = true), launcher = Fakes.launcher, purchases = PurchasesSwitch(on = true, last = "R$ 45,90 em Livraria Central"), onBack = {})
     }
 
     // The Diário previsto (specs/005-lancamentos, Fase 3): the value with the bank's suggestion,
@@ -594,10 +595,13 @@ class ScreenshotTest {
         )
     }
 
-    // Mia's mark in the head of a tab, and her screen opened from it.
+    // The tab bar with Mia's round button beside it, and her screen opened from it.
     @Test fun miaTopoDark() = shot("mia-topo-dark", night = true) {
         androidx.compose.runtime.CompositionLocalProvider(dev.johnlaff.neko.ui.LocalMia provides Fakes.miaEntry) {
-            FaturasScreen(ScreenState(invoices), {}, {})
+            Box(Modifier.fillMaxSize()) {
+                FaturasScreen(ScreenState(invoices), {}, {})
+                dev.johnlaff.neko.ui.Dock(dev.johnlaff.neko.ui.Tab.Faturas, {}, Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
+            }
         }
     }
 

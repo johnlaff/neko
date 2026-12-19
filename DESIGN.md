@@ -3,65 +3,101 @@ version: alpha
 name: Warm Ledger
 description: >-
   Neko's design system, for the web (apps/neko/src/web/styles.css) and Android
-  (apps/android/.../ui/Theme.kt, Motion.kt), which ship the same screens. A warm ledger read at
-  night: ink on warm paper or warm near-black, a book serif for the answer, colour only where it
+  (apps/android/.../ui/Theme.kt, Motion.kt), which ship the same screens. Direction A (December
+  2026): a warm near-black page or warm paper, the top of a screen in the colour of the month's
+  state, round cards, Geist alone, a floating tab bar with Mia beside it, colour only where it
   informs. The tokens below are the normative values; DesignTokensTest checks them against both
   platforms.
 colors:
   dark:
-    primary: "#fafaf9"
-    page: "#0f0e0d"
-    surface: "#161514"
-    surface-2: "#201e1c"
-    border: "#2a2826"
+    primary: "#f7f5f0"
+    page: "#0b0a09"
+    surface: "#171513"
+    surface-2: "#211f1c"
+    surface-3: "#2d2a26"
+    border: "#24211e"
     border-input: "#736e67"
-    muted: "#bab5ad"
-    faint: "#938e86"
-    good: "#7cbf96"
-    attention: "#e7b765"
-    negative: "#f08f78"
-    mia-eyes: "#e0a85a"
+    muted: "#a49e95"
+    faint: "#8d877d"
+    good: "#6fcf98"
+    attention: "#ecb75c"
+    negative: "#f18a76"
+    mia-eyes: "#e8b062"
     series-1: "#3f9e6a"
     series-2: "#7b8ae6"
     series-3: "#d26a2e"
+    hero-good-glow: "#1f7a50"
+    hero-good-side: "#146b5e"
+    hero-good-top: "#10402b"
+    hero-good-bottom: "#0c1f16"
+    hero-attention-glow: "#8a5a16"
+    hero-attention-side: "#7f421b"
+    hero-attention-top: "#34230c"
+    hero-attention-bottom: "#1d1409"
+    hero-negative-glow: "#a3402c"
+    hero-negative-side: "#87293a"
+    hero-negative-top: "#3d1712"
+    hero-negative-bottom: "#21100c"
+    hero-neutral-glow: "#4a3a24"
+    hero-neutral-side: "#2b3a32"
+    hero-neutral-top: "#1e1a15"
+    hero-neutral-bottom: "#141210"
   light:
-    primary: "#1c1a17"
-    page: "#f6f5f1"
-    surface: "#fffefc"
-    surface-2: "#eeece7"
-    border: "#e2dfd8"
+    primary: "#191714"
+    page: "#f3f1ec"
+    surface: "#ffffff"
+    surface-2: "#f0ede7"
+    surface-3: "#e5e1d9"
+    border: "#e6e2da"
     border-input: "#8a857d"
-    muted: "#57534e"
-    faint: "#6d6861"
-    good: "#2a6b47"
-    attention: "#96580b"
-    negative: "#b0412b"
+    muted: "#5f5a52"
+    faint: "#6b665e"
+    good: "#1f7a4c"
+    attention: "#93560c"
+    negative: "#b13e29"
     mia-eyes: "#a8661a"
     series-1: "#2e8b57"
     series-2: "#4a63c9"
     series-3: "#c4571c"
+    hero-good-glow: "#20774d"
+    hero-good-side: "#1c6c47"
+    hero-good-top: "#1c6c47"
+    hero-good-bottom: "#14543a"
+    hero-attention-glow: "#8a5a16"
+    hero-attention-side: "#7f421b"
+    hero-attention-top: "#34230c"
+    hero-attention-bottom: "#1d1409"
+    hero-negative-glow: "#a33f2b"
+    hero-negative-side: "#93351f"
+    hero-negative-top: "#93351f"
+    hero-negative-bottom: "#722316"
+    hero-neutral-glow: "#4a3a24"
+    hero-neutral-side: "#2b3a32"
+    hero-neutral-top: "#1e1a15"
+    hero-neutral-bottom: "#141210"
 typography:
   screen-title:
-    fontFamily: Faustina
-    fontSize: 30px
-    fontWeight: 400
+    fontFamily: Geist
+    fontSize: 26px
+    fontWeight: 600
     lineHeight: 1.15
-    letterSpacing: -0.01em
+    letterSpacing: -0.025em
   answer:
-    fontFamily: Faustina
-    fontSize: 22px
-    fontWeight: 400
-    lineHeight: 1.2
+    fontFamily: Geist
+    fontSize: 20px
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: -0.01em
   money-int:
     fontFamily: Geist
-    fontSize: 52px
-    fontWeight: 500
+    fontSize: 58px
+    fontWeight: 600
     lineHeight: 1
-    letterSpacing: -0.04em
+    letterSpacing: -0.045em
     fontFeature: '"tnum" 1'
   money-medium:
     fontFamily: Geist
-    fontSize: 24px
+    fontSize: 26px
     fontWeight: 500
     lineHeight: 1.1
     fontFeature: '"tnum" 1'
@@ -108,11 +144,13 @@ typography:
     lineHeight: 1.35
     fontFeature: '"tnum" 1'
 rounded:
-  sheet: 20px
-  dock: 16px
-  panel: 12px
-  button: 10px
-  inner: 8px
+  hero: 32px
+  sheet: 28px
+  panel: 24px
+  inner: 16px
+  icon: 14px
+  button: 999px
+  dock: 999px
   pill: 999px
 spacing:
   gutter: 16px
@@ -217,6 +255,126 @@ components:
     backgroundColor: "{colors.light.series-2}"
   chart-series-3-light:
     backgroundColor: "{colors.light.series-3}"
+  top-good-glow-dark:
+    backgroundColor: "{colors.dark.hero-good-glow}"
+    textColor: "#ffffff"
+    rounded: "{rounded.hero}"
+  top-good-side-dark:
+    backgroundColor: "{colors.dark.hero-good-side}"
+    textColor: "#ffffff"
+  top-good-top-dark:
+    backgroundColor: "{colors.dark.hero-good-top}"
+    textColor: "#ffffff"
+  top-good-bottom-dark:
+    backgroundColor: "{colors.dark.hero-good-bottom}"
+    textColor: "#ffffff"
+  top-attention-glow-dark:
+    backgroundColor: "{colors.dark.hero-attention-glow}"
+    textColor: "#ffffff"
+    rounded: "{rounded.hero}"
+  top-attention-side-dark:
+    backgroundColor: "{colors.dark.hero-attention-side}"
+    textColor: "#ffffff"
+  top-attention-top-dark:
+    backgroundColor: "{colors.dark.hero-attention-top}"
+    textColor: "#ffffff"
+  top-attention-bottom-dark:
+    backgroundColor: "{colors.dark.hero-attention-bottom}"
+    textColor: "#ffffff"
+  top-negative-glow-dark:
+    backgroundColor: "{colors.dark.hero-negative-glow}"
+    textColor: "#ffffff"
+    rounded: "{rounded.hero}"
+  top-negative-side-dark:
+    backgroundColor: "{colors.dark.hero-negative-side}"
+    textColor: "#ffffff"
+  top-negative-top-dark:
+    backgroundColor: "{colors.dark.hero-negative-top}"
+    textColor: "#ffffff"
+  top-negative-bottom-dark:
+    backgroundColor: "{colors.dark.hero-negative-bottom}"
+    textColor: "#ffffff"
+  top-neutral-glow-dark:
+    backgroundColor: "{colors.dark.hero-neutral-glow}"
+    textColor: "#ffffff"
+    rounded: "{rounded.hero}"
+  top-neutral-side-dark:
+    backgroundColor: "{colors.dark.hero-neutral-side}"
+    textColor: "#ffffff"
+  top-neutral-top-dark:
+    backgroundColor: "{colors.dark.hero-neutral-top}"
+    textColor: "#ffffff"
+  top-neutral-bottom-dark:
+    backgroundColor: "{colors.dark.hero-neutral-bottom}"
+    textColor: "#ffffff"
+  top-good-glow-light:
+    backgroundColor: "{colors.light.hero-good-glow}"
+    textColor: "#ffffff"
+    rounded: "{rounded.hero}"
+  top-good-side-light:
+    backgroundColor: "{colors.light.hero-good-side}"
+    textColor: "#ffffff"
+  top-good-top-light:
+    backgroundColor: "{colors.light.hero-good-top}"
+    textColor: "#ffffff"
+  top-good-bottom-light:
+    backgroundColor: "{colors.light.hero-good-bottom}"
+    textColor: "#ffffff"
+  top-attention-glow-light:
+    backgroundColor: "{colors.light.hero-attention-glow}"
+    textColor: "#ffffff"
+    rounded: "{rounded.hero}"
+  top-attention-side-light:
+    backgroundColor: "{colors.light.hero-attention-side}"
+    textColor: "#ffffff"
+  top-attention-top-light:
+    backgroundColor: "{colors.light.hero-attention-top}"
+    textColor: "#ffffff"
+  top-attention-bottom-light:
+    backgroundColor: "{colors.light.hero-attention-bottom}"
+    textColor: "#ffffff"
+  top-negative-glow-light:
+    backgroundColor: "{colors.light.hero-negative-glow}"
+    textColor: "#ffffff"
+    rounded: "{rounded.hero}"
+  top-negative-side-light:
+    backgroundColor: "{colors.light.hero-negative-side}"
+    textColor: "#ffffff"
+  top-negative-top-light:
+    backgroundColor: "{colors.light.hero-negative-top}"
+    textColor: "#ffffff"
+  top-negative-bottom-light:
+    backgroundColor: "{colors.light.hero-negative-bottom}"
+    textColor: "#ffffff"
+  top-neutral-glow-light:
+    backgroundColor: "{colors.light.hero-neutral-glow}"
+    textColor: "#ffffff"
+    rounded: "{rounded.hero}"
+  top-neutral-side-light:
+    backgroundColor: "{colors.light.hero-neutral-side}"
+    textColor: "#ffffff"
+  top-neutral-top-light:
+    backgroundColor: "{colors.light.hero-neutral-top}"
+    textColor: "#ffffff"
+  top-neutral-bottom-light:
+    backgroundColor: "{colors.light.hero-neutral-bottom}"
+    textColor: "#ffffff"
+  tab-bar-dark:
+    backgroundColor: "{colors.dark.surface}"
+    textColor: "{colors.dark.muted}"
+    rounded: "{rounded.dock}"
+  tab-current-dark:
+    backgroundColor: "{colors.dark.surface-3}"
+    textColor: "{colors.dark.primary}"
+    rounded: "{rounded.pill}"
+  tab-bar-light:
+    backgroundColor: "{colors.light.surface}"
+    textColor: "{colors.light.muted}"
+    rounded: "{rounded.dock}"
+  tab-current-light:
+    backgroundColor: "{colors.light.surface-3}"
+    textColor: "{colors.light.primary}"
+    rounded: "{rounded.pill}"
   chip:
     rounded: "{rounded.pill}"
 ---
@@ -231,10 +389,14 @@ what each screen does.
 
 Neko mirrors one person's budget sheet (the Escola do Breno method) and answers, at a glance, "how
 am I doing this month?". It is checked at night, after dinner, on a phone, so dark is the default
-and the light theme follows the system. The feel is a warm paper ledger: calm, exact, a little
-bookish, never playful. No mascots, no 3D, no confetti. The brand mark E2.7 is one balance line that
-starts low, ends higher and turns into a cat's head; its eyes are jade. Mia, the assistant, is the
-same mark with amber eyes and always appears with her name.
+and the light theme follows the system. The feel is a warm ledger: calm, exact, never playful. No
+mascots, no 3D, no confetti. Since December 2026 it follows direction A (approved by the owner on
+the design canvas, after studying Visor, Pierre, Dinzo and the Breno app): the screen's answer sits
+in a top painted in the colour of the month's state, the rest are round cards on a warm near-black
+page, Geist is the only face, and a floating tab bar carries Hoje, Faturas and Mês with Mia's
+round button beside it. The brand mark E2.7 is one balance line that starts low, ends higher and
+turns into a cat's head; its eyes are jade. Mia, the assistant, is the same mark with amber eyes and
+always appears with her name (on her round button, as its label).
 
 ## Colors
 
@@ -254,8 +416,22 @@ borrow a status colour.
 - **Series 1-3:** Mia's charts, at most three series, always in this order; any two stay at least
   CIE ΔE 19 apart under protan, deutan and tritan simulation, and each is named (at the end of its
   line, or in the legend).
+- **The top (`hero-*`):** Hoje's answer sits on a ground in the colour of the month's state: jade
+  on the pace, amber behind it (or from 75% of the month's ceiling, which has no pace), coral past
+  the plan or the ceiling, a quiet brown when there is no figure. A glow at the top left
+  (`glow`), a second at the top right (`side`), over a wash from `top` to `bottom`; it bleeds to
+  the screen's edges and under the status bar on a phone, round 32 at its free edge, and stands as
+  a round card on a desk. Everything inside is white, secondary text white at 88%; status colours
+  turn white too, because the ground already says the state. A box with words inside it is a dark
+  glass (black at 18%, 28% raised): white on a white glass over the brightest glow is under 4.5:1.
+  The ruler's stretch past the pace or the ceiling is white at 50% there, and its legend names it.
+- **No tinted boxes or badges.** A notice is a neutral surface (`surface-2`) or a hairline, with the
+  colour only on its icon or a small dot; a chip is a neutral pill with a dot. A check that needs an
+  answer becomes a question whose answers are the buttons. Tinted grounds stay only inside charts
+  (Simular's area below zero).
 - Muted and faint are for secondary text; both pass 4.5:1 on the page and on panels in both themes
-  (`ContrastTest` on Android). Marks that carry meaning (strokes, outlines, rings) stay at 3:1 or
+  (`ContrastTest` on Android). Faint never sits on `surface-3` (4.0:1 in dark); the current tab's
+  name there is ink. Marks that carry meaning (strokes, outlines, rings) stay at 3:1 or
   more; nothing important is told by a pale fill.
 - Nothing essential depends on colour alone or on motion alone: a forecast is told by shape (an
   outline in bars, a dashed stroke in the calendar), a band by its label too, and forced colours
@@ -267,18 +443,18 @@ borrow a status colour.
 
 ## Typography
 
-Faustina (serif) only for the screen title, for answers (the sentence that answers a screen's or a
-panel's question: Simular's, Mia's verdict, Para lançar's "Faltam R$ … na planilha") and for the
-name of the one thing a sheet or a review card is about, both at the `answer` size. Geist for
-everything that is scanned: one serif title per screen, so the month switcher in Mês is a Geist
-`heading`. Sizes come from the ramp above: `body` 15 for reading, `body-small` 14 for rows and
+Geist alone, the screen title and the answers semibold and tight. The screen title is
+`screen-title` (26, 600, −0.025em); answers (the sentence that answers a screen's or a panel's
+question: Simular's, Mia's verdict, Para lançar's "Faltam R$ … na planilha") and the name of the one
+thing a sheet or a review card is about are `answer` (20, 600). One screen title per screen, so the
+month switcher in Mês is a `heading`. Sizes come from the ramp above: `body` 15 for reading, `body-small` 14 for rows and
 actions, `secondary` 13, `label` 12 at the smallest (never 11). Above the ramp only what stands
-alone: `money-medium` 24 for an amount being typed or kept and for cents beside the large figure,
-the large figure itself (`money-int`: 52, 64 on a desk from 48rem, smaller on a secondary panel;
-its tracking sits on the digits, so it reads the same on every screen) and Mia's opening answer line 19
-(a long answer read in the serif). A page reached from a screen (Mia, Simular) has a bar title at
-the `answer` size, under the screen titles. Tabular figures everywhere, so amounts line up and never
-jiggle; the serif keeps proportional figures inside sentences.
+alone: `money-medium` 26 for an amount being typed or kept and for cents beside the large figure,
+the large figure itself (`money-int`: 58 semibold, 64 on a desk from 48rem, 40 on a secondary panel;
+its tracking sits on the digits, so it reads the same on every screen) and Mia's opening answer line
+19 (medium). A page reached from a screen (Mia, Simular, Ajustes) has a bar title at the `answer`
+size or the screen title, under the screen titles. Tabular figures everywhere, so amounts line up
+and never jiggle.
 
 Money (`BigMoney`) is a small `R$`, a large integer and small cents. Cents show on every value that
 decides something (what fits, what was spent, what to launch); axes, summaries, goals ("Faltam R$
@@ -289,28 +465,33 @@ at 200% text.
 
 ## Layout
 
-One column up to `column-max` on a phone, with a `gutter` of 16 px; the dock floats at the bottom
-(web) or is the bottom bar (Android). Wide screens get columns (three on a desk, rail on the left),
-never a stretched phone. Each screen answers one question: the answer and the start of the most used
+One column up to `column-max` on a phone, with a `gutter` of 16 px. The tab bar floats at the
+bottom on both platforms, 16 above the safe area, up to `dock-max` wide: a pill with Hoje, Faturas
+and Mês (the current one with its name on a raised `surface-3` pill, the others by their icon,
+named for screen readers) and Mia's round button beside it when she is on. Ajustes is not a tab: a
+gear in Hoje's top opens it as a page with a way back before its title and no tab bar under it on a
+phone. Wide screens get columns (three on a desk), never a stretched phone, and the tab bar stands
+on the left as a rail, each tab its icon over its name, Mia under them. Each screen answers one question: the answer and the start of the most used
 action fit in the first screen of a phone, in the order of real use. Detail sits behind one tap
 ("Como é calculado", "Ver todas").
 
 ## Elevation & Depth
 
 Flat. Panels are `surface` on the `page` with a hairline `border`; depth comes from tone, not from
-shadows. Only what floats over the content (the web dock, Mia's field on a desk, the "5 de 6" list,
-sheets) carries one soft shadow; a panel never does. Sheets (bottom on a phone, side on a desk) sit
+shadows. Only what floats over the content (the tab bar and Mia's button, Mia's field on a desk, the
+"5 de 6" list, sheets) carries one soft shadow; a panel never does, and neither does the top. Sheets (bottom on a phone, side on a desk) sit
 over a dimmed backdrop. Never a card inside a card.
 
 ## Shapes
 
-Panels round 12, buttons round 10, pills only for chips, chip rows used as segmented choices and the
-year chart's bars. Inner boxes inside a panel, icon buttons and focus rings round 8; bars, ticks,
-swatches and keycaps round 1 to 4. A part set flush inside a rounded box takes the box's radius
-minus the inset, so the corners stay concentric: Para lançar's choice inside a decision is a track
-round 12 with segments round 9 (12 − 1 border − 2 padding), and Mia's line on Hoje opens from a
-button round 11 inside its panel. A sheet rounds its top corners 20 (its free edge on a desk), the web dock 16,
-and Mia's question bubble and her field on a desk 18 (the bubble with a 4 px corner toward you). One
+Cards (panels) round 24, inner boxes inside a card 16, logo and avatar tiles 14, sheets 28 at their
+free edge, the top 32 at its free edge. Buttons, chips, chip rows used as segmented choices, the
+tab bar and the round head buttons (values, Ajustes, the way back, 44 on a glass or `surface-2`)
+are pills or circles. Bars, ticks, swatches and keycaps round 1 to 4. A part set flush inside a
+rounded box takes the box's radius minus the inset, so the corners stay concentric: Para lançar's
+choice inside a decision is a track round 24 with segments round 21 (24 − 1 border − 2 padding),
+and Mia's line on Hoje opens from a button round 15 inside its box. Mia's question bubble and her
+field on a desk round 18 (the bubble with a 4 px corner toward you). One
 filled button per block of decisions (usually "Lançar"); the rest are outlined or text actions,
 underlined like links ("Entendi" too).
 
@@ -345,8 +526,11 @@ scolds and never invents a daily target. "≈" marks an estimated date.
 
 ## Components
 
+- **Top (Hoje):** the head (title, when the sheet was read, the values and Ajustes buttons) and the
+  answer on the ground of the month's state, all white; Mia's line and the cards follow under it.
+- **Tab bar:** three tabs and Mia's round button, floating; on a wide window, a rail.
 - **Ruler (Hoje):** spent in ink, the stretch ahead of the pace in amber, the overflow in coral past
-  the ceiling tick; its legend is always visible.
+  the ceiling tick (white at 50% inside the top); its legend is always visible.
 - **Calendar (Mês):** one mark per day; the read day is filled in ink, today is ringed only when
   another day is open, days ahead are dashed ("Previsão da planilha").
 - **Year chart (Mês):** months ahead are outlined pills, named "Previsão da planilha" too.
@@ -366,23 +550,25 @@ scolds and never invents a daily target. "≈" marks an estimated date.
 
 The 14 rules (December 2026). A change that breaks one updates this file in the same PR, with why.
 
-1. **Warm Ledger.** Warm paper or warm near-black; follows the system theme, dark by default.
-2. **Shapes.** Hairline panels round 12, buttons round 10, pills only for chips (chip rows used as
-   segmented choices too) and the year chart's bars; a part flush inside a box stays concentric.
-   One filled button per block of decisions.
-3. **Type.** Faustina only for the screen title, the answers and the name a sheet is about; Geist
-   for the rest, from the ramp (12 px at the smallest); tabular figures.
+1. **Warm Ledger, direction A.** Warm paper or warm near-black; follows the system theme, dark by
+   default. The screen's answer sits in a top in the colour of the month's state, all white.
+2. **Shapes.** Hairline cards round 24, inner boxes 16, sheets 28, the top 32; buttons, chips and
+   the tab bar are pills; a part flush inside a box stays concentric. One filled button per block
+   of decisions.
+3. **Type.** Geist alone: the screen title 26 and the answers 20 semibold, the rest from the ramp
+   (12 px at the smallest); tabular figures.
 4. **Money.** Small `R$` and cents. Cents on values that decide something; axes and summaries may
    round but never lose the sign (a minus, or a word beside it such as "desceu").
 5. **Colour informs.** Jade is good, amber is attention, coral is negative; links, selection, focus
-   and the current place are ink. Nothing essential depends on colour or motion alone.
+   and the current place are ink. No tinted boxes or badges: colour on an icon or a dot. Nothing
+   essential depends on colour or motion alone.
 6. **One question per screen.** The answer and the start of the most used action fit in the first
    screen, in the order of real use. First-time hints close with "Entendi"; never a card in a card.
 7. **Words.** No lowercase start (a caption continuing the figure excepted), plain pt-BR, no first
    person, no method catchphrases, no "Toque" on the web. Past the ceiling: the size and one step,
    never blame.
-8. **Brand.** Mark E2.7, the balance line that becomes a cat; Mia is the same mark with amber eyes,
-   always with her name. No mascots. On the launcher tile the line may run past the edges, but the
+8. **Brand.** Mark E2.7, the balance line that becomes a cat, with jade eyes; Mia is the same mark
+   with amber eyes, always with her name (her round button's label beside the tabs). No mascots. On the launcher tile the line may run past the edges, but the
    cat stays inside the 66 dp safe circle; every one-colour use (themed icon, status bar, web badge)
    is the contained mark.
 9. **No forecasts of Neko's own.** Only what the method allows; Simular saves nothing. Actual,

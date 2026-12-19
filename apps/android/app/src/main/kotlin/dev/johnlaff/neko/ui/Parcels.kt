@@ -224,7 +224,7 @@ internal fun ParcelsMonths(side: ParcelSide, start: String, today: String) {
             onSelect = { sel = it },
         )
         if (pick != null) Column(
-            Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp)
+            Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(Radii.inner)).padding(horizontal = 12.dp, vertical = 10.dp)
                 .semantics { liveRegion = LiveRegionMode.Polite },
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -430,7 +430,7 @@ internal fun ParcelDetail(
 internal fun ParcelsSum(total: Long, until: String?, onAll: () -> Unit) {
     val l = LocalLedger.current
     Column(
-        Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(12.dp)).padding(start = 12.dp, end = 12.dp, top = 10.dp),
+        Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(Radii.inner)).padding(start = 12.dp, end = 12.dp, top = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

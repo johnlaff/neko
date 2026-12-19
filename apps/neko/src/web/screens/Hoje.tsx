@@ -41,6 +41,7 @@ import {
 } from "../icons.tsx";
 import { LaunchToast, ManualLaunch, ParaLancar } from "../Launch.tsx";
 import { CARDS_COME_FROM, dailySourceText, HINTS, saveStepText } from "../learn.ts";
+import { Masthead } from "../Masthead.tsx";
 import { MiaLine } from "../MiaLine.tsx";
 import { PrevistoReview } from "../Previsto.tsx";
 import { Streak } from "../Streak.tsx";
@@ -323,195 +324,202 @@ export const Hoje = () => (
       // A visit that opens with items to launch keeps its first screen for them (latched).
       const busy = busyVisit((bank?.queue?.length ?? 0) > 0 || gap);
       const [shown, rest] = splitDays(groupUpcomingByDay(p.upcoming));
+      // The top takes the colour of what the figure says: past it coral, ahead of the pace (or
+      // from 75% of the month's ceiling) amber, on track jade, and no figure at all neutral. The
+      // same words as the chip and the caption, so the colour never says something they do not.
+      const tone = !cs
+        ? "neutral"
+        : over
+          ? "negative"
+          : behind || (!cards && cs.paceGap < 0) || (cards && (cs.used ?? 0) >= 75)
+            ? "attention"
+            : "good";
       return (
         <>
-          <Board
-            panels={{
-              // What the daily watch found, or Mia's routine: one line, above the figure.
-              nota: nota && <MiaLine nota={nota} onGone={toDial} />,
-              dial: cs ? (
-                <section className="panel hero today">
-                  <div className="panel-head">
-                    <h2 id="h-dial" tabIndex={-1}>
-                      {month
-                        ? `Diário de ${monthTitle}`
-                        : cards
-                          ? `Teto de ${monthTitle}`
-                          : cs.card}
-                    </h2>
-                    {/* The ruler shows how full it is; the chip says whether the pace holds. With
+          <div className="state-top" data-tone={tone}>
+            <Masthead screen="/" />
+            {cs ? (
+              <section className="today" aria-labelledby="h-dial">
+                <div className="panel-head">
+                  <h2 id="h-dial" tabIndex={-1}>
+                    {month ? `Diário de ${monthTitle}` : cards ? `Teto de ${monthTitle}` : cs.card}
+                  </h2>
+                  {/* The ruler shows how full it is; the chip says whether the pace holds. With
                     the month's ceiling there is no even pace: the chip warns from 75% of it. */}
-                    {!over && !behind && !cards && (
-                      <span className={`chip ${cs.paceGap >= 0 ? "ok" : "warn"}`}>
-                        {cs.paceGap >= 0 ? "No ritmo" : "Acima do ritmo"}
-                      </span>
-                    )}
-                    {!over && cards && (cs.used ?? 0) >= 75 && (
-                      <span className="chip warn">
-                        {cs.used === 100 ? "No teto" : "75% ou mais"}
-                      </span>
-                    )}
-                  </div>
-                  {/* The answer first, read in a glance; the ruler under it, its legend always
+                  {!over && !behind && !cards && (
+                    <span className={`chip ${cs.paceGap >= 0 ? "ok" : "warn"}`}>
+                      {cs.paceGap >= 0 ? "No ritmo" : "Acima do ritmo"}
+                    </span>
+                  )}
+                  {!over && cards && (cs.used ?? 0) >= 75 && (
+                    <span className="chip warn">{cs.used === 100 ? "No teto" : "75% ou mais"}</span>
+                  )}
+                </div>
+                {/* The answer first, read in a glance; the ruler under it, its legend always
                   there. What still fits is never split by the days left: the diário is an average,
                   and a day above it does not lower the next ones. */}
-                  <p className="hero-figure">
-                    <span className="caption">
-                      {over
-                        ? cards
-                          ? "Passou do teto"
-                          : month
-                            ? "Passou do previsto"
-                            : "Passou do plano"
-                        : "Ainda cabem"}
-                    </span>
-                    <BigMoney cents={over ? cs.overBy : cs.left} tone={over ? "neg" : "plain"} />
-                    <span className="caption">
-                      {over
-                        ? cards
-                          ? "em cartões e Pix"
-                          : month
-                            ? "neste mês"
-                            : "neste ciclo"
-                        : cards
-                          ? `de ${money(cs.budget)} de teto`
-                          : month
-                            ? `de ${money(cs.budget)} no mês`
-                            : `de ${money(cs.budget)} no ciclo`}
-                      {cs.daysLeft <= 1
-                        ? " · último dia"
-                        : // A card's cycle closes on its own day: the date says which bill a
-                          // purchase lands on.
-                          // A guessed closing day is marked, as everywhere else ("≈ 5 nov").
-                          !month && !cards
-                          ? ` · fecha ${cs.closingEstimated ? "≈ " : ""}${shortDate(cs.closing)}`
-                          : ` · faltam ${days(cs.daysLeft)}`}
-                    </span>
-                  </p>
-                  {/* The figure counts what the banks show: with one not read for days, it says
+                <p className="hero-figure">
+                  <span className="caption">
+                    {over
+                      ? cards
+                        ? "Passou do teto"
+                        : month
+                          ? "Passou do previsto"
+                          : "Passou do plano"
+                      : "Ainda cabem"}
+                  </span>
+                  <BigMoney cents={over ? cs.overBy : cs.left} tone={over ? "neg" : "plain"} />
+                  <span className="caption">
+                    {over
+                      ? cards
+                        ? "em cartões e Pix"
+                        : month
+                          ? "neste mês"
+                          : "neste ciclo"
+                      : cards
+                        ? `de ${money(cs.budget)} de teto`
+                        : month
+                          ? `de ${money(cs.budget)} no mês`
+                          : `de ${money(cs.budget)} no ciclo`}
+                    {cs.daysLeft <= 1
+                      ? " · último dia"
+                      : // A card's cycle closes on its own day: the date says which bill a
+                        // purchase lands on.
+                        // A guessed closing day is marked, as everywhere else ("≈ 5 nov").
+                        !month && !cards
+                        ? ` · fecha ${cs.closingEstimated ? "≈ " : ""}${shortDate(cs.closing)}`
+                        : ` · faltam ${days(cs.daysLeft)}`}
+                  </span>
+                </p>
+                {/* The figure counts what the banks show: with one not read for days, it says
                   so here, in the same glance, not only under Para lançar. */}
-                  {(bank?.stalled?.length ?? 0) > 0 && (
-                    <p className="behind">{stalledText(bank?.stalled ?? [])}</p>
-                  )}
-                  {/* Behind the Diário, the verdict sits with the figure, before the ruler that
+                {(bank?.stalled?.length ?? 0) > 0 && (
+                  <p className="behind">{stalledText(bank?.stalled ?? [])}</p>
+                )}
+                {/* Behind the Diário, the verdict sits with the figure, before the ruler that
                   shows it: read in the same glance. */}
-                  {behind && (
-                    <p className="behind">
-                      {money(-cs.paceGap)} acima do previsto até ontem. Uns {days(cs.daysBehind)}{" "}
-                      sem gastar e você volta a ele.
-                    </p>
-                  )}
-                  <Ruler
-                    spent={cs.accumulated}
-                    budget={cs.budget}
-                    pace={cards ? undefined : cs.paceExpected}
-                  />
-                  <p className="ruler-legend">
-                    {/* A swatch names only the stretch it paints: with amber or coral on the
-                    ruler, the ink is not all of Gasto, so Gasto is said in words alone. */}
-                    <span>
-                      {!over && !(!cards && cs.paceGap < 0) && <i className="sw" />}
-                      Gasto {money(cs.accumulated)}
-                    </span>
-                    <span>
-                      <i className="sw tick" />
-                      {over || cards
-                        ? `${cards ? "Teto" : month ? "Previsto do mês" : "Plano do ciclo"} ${money(cs.budget)}`
-                        : `${month ? "Previsto até ontem" : "Ritmo de hoje"} ${money(cs.paceExpected)}`}
-                    </span>
-                    {/* The amber stretch has its own words: never only a colour.
-                    Last, as on the ruler: ink, the tick, then the amber past it. */}
-                    {!over && !cards && cs.paceGap < 0 && (
-                      <span>
-                        <i className="sw ahead" />
-                        Acima {money(-cs.paceGap)}
-                      </span>
-                    )}
-                    {over && (
-                      <span>
-                        <i className="sw over" />
-                        Passou {money(cs.overBy)}
-                      </span>
-                    )}
+                {behind && (
+                  <p className="behind">
+                    {money(-cs.paceGap)} acima do previsto até ontem. Uns {days(cs.daysBehind)} sem
+                    gastar e você volta a ele.
                   </p>
-                  {/* What the month's ceiling adds up, so the figure is never a mystery. */}
-                  {cards && (
-                    <p className="ruler-split">
-                      Cartões {money(cs.bills ?? 0)} · Pix {money(cs.pix ?? 0)}
-                    </p>
+                )}
+                <Ruler
+                  spent={cs.accumulated}
+                  budget={cs.budget}
+                  pace={cards ? undefined : cs.paceExpected}
+                />
+                <p className="ruler-legend">
+                  {/* A swatch names only the stretch it paints: with amber or coral on the
+                    ruler, the ink is not all of Gasto, so Gasto is said in words alone. */}
+                  <span>
+                    {!over && !(!cards && cs.paceGap < 0) && <i className="sw" />}
+                    Gasto {money(cs.accumulated)}
+                  </span>
+                  <span>
+                    <i className="sw tick" />
+                    {over || cards
+                      ? `${cards ? "Teto" : month ? "Previsto do mês" : "Plano do ciclo"} ${money(cs.budget)}`
+                      : `${month ? "Previsto até ontem" : "Ritmo de hoje"} ${money(cs.paceExpected)}`}
+                  </span>
+                  {/* The amber stretch has its own words: never only a colour.
+                    Last, as on the ruler: ink, the tick, then the amber past it. */}
+                  {!over && !cards && cs.paceGap < 0 && (
+                    <span>
+                      <i className="sw ahead" />
+                      Acima {money(-cs.paceGap)}
+                    </span>
                   )}
-                  {/* The coral has its own tip: one seen on a calm day never hides it. With items
+                  {over && (
+                    <span>
+                      <i className="sw over" />
+                      Passou {money(cs.overBy)}
+                    </span>
+                  )}
+                </p>
+                {/* What the month's ceiling adds up, so the figure is never a mystery. */}
+                {cards && (
+                  <p className="ruler-split">
+                    Cartões {money(cs.bills ?? 0)} · Pix {money(cs.pix ?? 0)}
+                  </p>
+                )}
+                {/* The coral has its own tip: one seen on a calm day never hides it. With items
                   to launch, the tips wait for a calmer visit, so Lançar fits the first screen. */}
-                  {busy ? null : over ? (
-                    <Hint id="hojePassou">{HINTS.hojePassou}</Hint>
-                  ) : (
-                    <Hint id="hoje">
-                      {month ? HINTS.hojeMes : cards ? HINTS.hojeCartoes : HINTS.hoje}
-                    </Hint>
-                  )}
-                  {/* Past it, one next step and no daily goal: a screen that scolds is the one
+                {busy ? null : over ? (
+                  <Hint id="hojePassou">{HINTS.hojePassou}</Hint>
+                ) : (
+                  <Hint id="hoje">
+                    {month ? HINTS.hojeMes : cards ? HINTS.hojeCartoes : HINTS.hoje}
+                  </Hint>
+                )}
+                {/* Past it, one next step and no daily goal: a screen that scolds is the one
                   people stop opening (the ostrich effect). The purchases that took it past are
                   on the bills (Mês's "Para onde foi" lists the sheet's Saída, not them). */}
-                  {over && (
-                    <Link to="/faturas" className="text-link" onClick={() => used("ver_faturas")}>
-                      Ver as faturas{"\u00a0"}
-                      <span aria-hidden="true">›</span>
-                    </Link>
-                  )}
-                  <details
-                    className="formula"
-                    onToggle={(e) => e.currentTarget.open && used("calculo")}
-                  >
-                    <summary>
-                      <IconChevron />
-                      Como é calculado
-                    </summary>
-                    {cards ? (
+                {over && (
+                  <Link to="/faturas" className="text-link" onClick={() => used("ver_faturas")}>
+                    Ver as faturas{"\u00a0"}
+                    <span aria-hidden="true">›</span>
+                  </Link>
+                )}
+                <details
+                  className="formula"
+                  onToggle={(e) => e.currentTarget.open && used("calculo")}
+                >
+                  <summary>
+                    <IconChevron />
+                    Como é calculado
+                  </summary>
+                  {cards ? (
+                    <p>
+                      {money(cs.budget)} de teto no mês menos {money(cs.bills ?? 0)} que o banco já
+                      mostra nas faturas de {billsTitle} dos seus cartões (compras, parcelas e
+                      assinaturas) e {money(cs.pix ?? 0)} de Pix e débito de {monthTitle} que a
+                      planilha não planejou. O cartão e as compras de outra pessoa, as contas da
+                      planilha e o que vai para a reserva ficam de fora.
+                    </p>
+                  ) : month ? (
+                    <>
                       <p>
-                        {money(cs.budget)} de teto no mês menos {money(cs.bills ?? 0)} que o banco
-                        já mostra nas faturas de {billsTitle} dos seus cartões (compras, parcelas e
-                        assinaturas) e {money(cs.pix ?? 0)} de Pix e débito de {monthTitle} que a
-                        planilha não planejou. O cartão e as compras de outra pessoa, as contas da
-                        planilha e o que vai para a reserva ficam de fora.
+                        {money(cs.budget)} de Diário previsto no mês ({money(p.dailyForecast)} por
+                        dia) menos {money(cs.accumulated)} gastos até ontem nos seus cartões e no
+                        Pix, como o banco mostra.
                       </p>
-                    ) : month ? (
-                      <>
-                        <p>
-                          {money(cs.budget)} de Diário previsto no mês ({money(p.dailyForecast)} por
-                          dia) menos {money(cs.accumulated)} gastos até ontem nos seus cartões e no
-                          Pix, como o banco mostra.
-                        </p>
-                        <p>
-                          {over
-                            ? "O traço na régua é o previsto do mês, e o coral é o quanto passou dele."
-                            : `O traço na régua é o previsto até ontem: o mês está ${money(Math.abs(cs.paceGap))} ${cs.paceGap >= 0 ? "abaixo" : "acima"} dele.`}
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <p>
-                          {money(cs.budget)}{" "}
-                          {cs.budgetSource === "diario"
-                            ? `de diário no ciclo (${money(p.dailyForecast)} por dia, ${dailySourceText(daily.source)})`
-                            : "de teto para o ciclo"}{" "}
-                          menos {money(cs.accumulated)} na fatura.
-                        </p>
-                        <p>
-                          {over
-                            ? "O traço na régua é o plano do ciclo, e o coral é o quanto passou dele."
-                            : `O traço na régua é o ritmo de hoje: a fatura está ${money(Math.abs(cs.paceGap))} ${cs.paceGap >= 0 ? "abaixo" : "acima"} dele.`}
-                        </p>
-                      </>
-                    )}
-                  </details>
-                </section>
-              ) : (
-                <section className="page-head empty-cards">
-                  <BrandMark width={64} className="quiet-mark" />
-                  <h2>Nenhum cartão na planilha</h2>
-                  <p className="muted">{CARDS_COME_FROM}</p>
-                </section>
-              ),
+                      <p>
+                        {over
+                          ? "O traço na régua é o previsto do mês, e o coral é o quanto passou dele."
+                          : `O traço na régua é o previsto até ontem: o mês está ${money(Math.abs(cs.paceGap))} ${cs.paceGap >= 0 ? "abaixo" : "acima"} dele.`}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p>
+                        {money(cs.budget)}{" "}
+                        {cs.budgetSource === "diario"
+                          ? `de diário no ciclo (${money(p.dailyForecast)} por dia, ${dailySourceText(daily.source)})`
+                          : "de teto para o ciclo"}{" "}
+                        menos {money(cs.accumulated)} na fatura.
+                      </p>
+                      <p>
+                        {over
+                          ? "O traço na régua é o plano do ciclo, e o coral é o quanto passou dele."
+                          : `O traço na régua é o ritmo de hoje: a fatura está ${money(Math.abs(cs.paceGap))} ${cs.paceGap >= 0 ? "abaixo" : "acima"} dele.`}
+                      </p>
+                    </>
+                  )}
+                </details>
+              </section>
+            ) : (
+              <section className="page-head empty-cards">
+                <BrandMark width={64} className="quiet-mark" />
+                <h2>Nenhum cartão na planilha</h2>
+                <p className="muted">{CARDS_COME_FROM}</p>
+              </section>
+            )}
+          </div>
+          <Board
+            panels={{
+              // What the daily watch found, or Mia's routine: one line, first under the top.
+              nota: nota && <MiaLine nota={nota} onGone={toDial} />,
               // What asks for a tap comes right after Lançar: the sheet's points (none when all is
               // well), then what the bank found, then on payday what to save (pay yourself first).
               // What to know follows.
@@ -597,16 +605,16 @@ export const Hoje = () => (
               // Every three months: after what is due this week, the order of real use.
               previsto: <PrevistoReview previsto={previsto} writing={writing ?? false} />,
             }}
-            // Wide screens: each column takes the next panels in the phone's order, so the eye and
-            // the keyboard go down one column and then the next. Today's number and what to do now,
-            // then what to know.
+            // Wide screens: the top goes across, then each column takes the next panels in the
+            // phone's order, so the eye and the keyboard go down one column and then the next. What
+            // to do now, then what to know.
             two={[
-              ["nota", "dial", "queue", "quick", "conference", "save"],
+              ["nota", "queue", "quick", "conference", "save"],
               ["streak", "insights", "next", "previsto"],
             ]}
             three={[
-              ["nota", "dial"],
-              ["queue", "quick", "conference", "save", "streak"],
+              ["nota", "queue", "quick"],
+              ["conference", "save", "streak"],
               ["insights", "next", "previsto"],
             ]}
           />

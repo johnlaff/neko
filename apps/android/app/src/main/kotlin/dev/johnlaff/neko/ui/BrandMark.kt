@@ -71,6 +71,6 @@ fun TipMark(modifier: Modifier = Modifier) {
     // In sp, so the ring grows with its glyph and with the tip's text: at 200% the "i" never clips.
     val ring = with(LocalDensity.current) { 20.sp.toDp() }
     Box(modifier.size(ring).border(1.dp, muted, CircleShape), contentAlignment = Alignment.Center) {
-        Text("i", color = muted, fontFamily = Faustina, fontStyle = FontStyle.Italic, fontSize = 13.sp, lineHeight = 13.sp)
+        Text("i", color = muted, fontFamily = Geist, fontStyle = FontStyle.Italic, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 13.sp)
     }
 }

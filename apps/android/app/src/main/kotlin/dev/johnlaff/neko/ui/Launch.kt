@@ -401,7 +401,7 @@ private fun Impact(lines: List<QueueLine>, key: String) {
     val l = LocalLedger.current
     var all by rememberSaveable(key) { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().background(l.pill, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().background(l.pill, RoundedCornerShape(Radii.inner)).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val allNew = lines.all { it.before == null && it.change != "economia" }
@@ -437,7 +437,7 @@ internal fun Small(
 ) {
     val l = LocalLedger.current
     val label = if (answer) MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp) else MaterialTheme.typography.labelLarge
-    val shape = RoundedCornerShape(10.dp)
+    val shape = androidx.compose.foundation.shape.CircleShape
     // Room above and below, and centred, when large text wraps a label (as the site's small buttons).
     val padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp)
     if (filled) Button(
@@ -704,7 +704,7 @@ private val NextIcon = stroke("next", "m9 6 6 6-6 6")
 private fun Mark(item: QueueItem) {
     val l = LocalLedger.current
     val tint = l.muted
-    Box(Modifier.size(32.dp).background(l.surface2, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(32.dp).background(l.surface2, RoundedCornerShape(Radii.inner)), contentAlignment = Alignment.Center) {
         val vector = when (item.kind) {
             "previsto" -> TodayIcon
             "cartao" -> null
@@ -731,7 +731,7 @@ private fun Segments(labels: List<String>, picked: Int, enabled: Boolean, onPick
     val l = LocalLedger.current
     Row(
         // A light outline, not a fill: the grey "Na planilha" box below stays the only box (web .q-choice).
-        Modifier.fillMaxWidth().border(1.dp, l.border, RoundedCornerShape(12.dp)).padding(2.dp).selectableGroup(),
+        Modifier.fillMaxWidth().border(1.dp, l.border, RoundedCornerShape(Radii.panel)).padding(2.dp).selectableGroup(),
     ) {
         labels.forEachIndexed { i, label ->
             val on = i == picked
@@ -741,9 +741,9 @@ private fun Segments(labels: List<String>, picked: Int, enabled: Boolean, onPick
                 Modifier
                     .weight(1f)
                     .heightIn(min = 40.dp)
-                    .shadow(if (on) 1.dp else 0.dp, RoundedCornerShape(9.dp))
-                    .background(bg, RoundedCornerShape(9.dp))
-                    .border(1.dp, edge, RoundedCornerShape(9.dp))
+                    .shadow(if (on) 1.dp else 0.dp, RoundedCornerShape(21.dp))
+                    .background(bg, RoundedCornerShape(21.dp))
+                    .border(1.dp, edge, RoundedCornerShape(21.dp))
                     .selectable(on, enabled = enabled, role = Role.RadioButton) { onPick(i) }
                     .padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
@@ -1288,7 +1288,7 @@ fun ParaLancar(
     }
     Box(Modifier.fillMaxWidth().padding(bottom = 12.dp).bringIntoViewRequester(requester)) {
         // The edges of the cards waiting, under the one in front.
-        val shape = RoundedCornerShape(12.dp)
+        val shape = RoundedCornerShape(Radii.panel)
         listOf(2 to 22.dp, 1 to 10.dp).forEach { (n, inset) ->
             val shown by animateFloatAsState(if (under >= n) 1f else 0f, tween(200), label = "edge$n")
             Box(
@@ -1355,7 +1355,7 @@ fun ParaLancar(
                             expanded = jumping,
                             onDismissRequest = { jumping = false },
                             modifier = Modifier.widthIn(min = 260.dp, max = 320.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(Radii.inner),
                             containerColor = l.surface,
                             tonalElevation = 0.dp,
                             shadowElevation = 8.dp,
@@ -1638,7 +1638,7 @@ fun UndoBar(
     Row(
         modifier
             .fillMaxWidth()
-            .background(l.text, RoundedCornerShape(12.dp))
+            .background(l.text, RoundedCornerShape(Radii.inner))
             .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,

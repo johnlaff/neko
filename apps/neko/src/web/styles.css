@@ -1,11 +1,10 @@
 @import "@fontsource-variable/geist/wght.css";
-@import "@fontsource-variable/faustina/wght.css";
 
-/* Warm Ledger (DESIGN.md has the tokens and the rules): a warm near-black page, hairline-bordered
-   panels, a book serif for the sentence that answers the screen's question and Geist for
-   everything you scan. Jade only means good; links, selection, focus and the current place are
-   ink. Dark by default (checked at night, after dinner), warm paper when the phone asks for light.
-   The colours here and in Theme.kt equal DESIGN.md's (test/design-tokens.test.ts). */
+/* Warm Ledger, direction A (DESIGN.md has the tokens and the rules): a warm near-black page, a top
+   in the colour of the month's state, round cards (24) and Geist for everything. Jade only means
+   good; links, selection, focus and the current place are ink. Dark by default (checked at night,
+   after dinner), warm paper when the phone asks for light. The colours here and in Theme.kt equal
+   DESIGN.md's (test/design-tokens.test.ts). */
 :root {
   color-scheme: dark;
   /* Motion tokens (Motion.kt has the same): a value you changed moves (change), what you open or
@@ -17,20 +16,20 @@
   --ease-change: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-exit: cubic-bezier(0.3, 0, 1, 1);
-  --bg: #0f0e0d;
-  --surface: #161514;
-  --surface-2: #201e1c;
-  --border: #2a2826;
+  --bg: #0b0a09;
+  --surface: #171513;
+  --surface-2: #211f1c;
+  --surface-3: #2d2a26;
+  --border: #24211e;
   --border-input: #736e67;
-  --text: #fafaf9;
-  --muted: #bab5ad;
-  --faint: #938e86;
-  --accent: #7cbf96;
-  --accent-tint: color-mix(in oklch, var(--accent) 14%, transparent);
-  --pos: #7cbf96;
-  --warn: #e7b765;
-  --mia: #e0a85a;
-  --neg: #f08f78;
+  --text: #f7f5f0;
+  --muted: #a49e95;
+  --faint: #8d877d;
+  --accent: #6fcf98;
+  --pos: #6fcf98;
+  --warn: #ecb75c;
+  --mia: #e8b062;
+  --neg: #f18a76;
   --skeleton: #1d1b19;
   --pill-active: color-mix(in oklch, var(--text) 13%, transparent);
   /* The picked segment of a choice: a step above its track, never the Lançar fill */
@@ -41,28 +40,52 @@
   --series-1: #3f9e6a;
   --series-2: #7b8ae6;
   --series-3: #d26a2e;
+  /* The top in the colour of the state (Visor's aurora): a glow at the top left, a second one at
+     the top right, over a dark wash. White text holds 4.5:1 on the brightest stop. */
+  --hero-good-glow: #1f7a50;
+  --hero-good-side: #146b5e;
+  --hero-good-top: #10402b;
+  --hero-good-bottom: #0c1f16;
+  --hero-attention-glow: #8a5a16;
+  --hero-attention-side: #7f421b;
+  --hero-attention-top: #34230c;
+  --hero-attention-bottom: #1d1409;
+  --hero-negative-glow: #a3402c;
+  --hero-negative-side: #87293a;
+  --hero-negative-top: #3d1712;
+  --hero-negative-bottom: #21100c;
+  --hero-neutral-glow: #4a3a24;
+  --hero-neutral-side: #2b3a32;
+  --hero-neutral-top: #1e1a15;
+  --hero-neutral-bottom: #141210;
   --sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --serif: "Faustina Variable", ui-serif, Georgia, serif;
-  --radius: 12px;
+  /* Cards round 24, a box inside one 16, a logo or avatar tile 14; sheets 28 and the top 32 at
+     their free edge; buttons, chips and the tab bar are pills. */
+  --radius: 24px;
+  --radius-inner: 16px;
+  --radius-icon: 14px;
+  --radius-sheet: 28px;
+  --radius-hero: 32px;
   --gutter: 16px;
 }
 
 @media (prefers-color-scheme: light) {
   :root {
     color-scheme: light;
-    --bg: #f6f5f1;
-    --surface: #fffefc;
-    --surface-2: #eeece7;
-    --border: #e2dfd8;
+    --bg: #f3f1ec;
+    --surface: #ffffff;
+    --surface-2: #f0ede7;
+    --surface-3: #e5e1d9;
+    --border: #e6e2da;
     --border-input: #8a857d;
-    --text: #1c1a17;
-    --muted: #57534e;
-    --faint: #6d6861;
-    --accent: #2a6b47;
-    --pos: #2a6b47;
-    --warn: #96580b;
+    --text: #191714;
+    --muted: #5f5a52;
+    --faint: #6b665e;
+    --accent: #1f7a4c;
+    --pos: #1f7a4c;
+    --warn: #93560c;
     --mia: #a8661a;
-    --neg: #b0412b;
+    --neg: #b13e29;
     --skeleton: #e9e6e0;
     --pill-active: color-mix(in oklch, var(--text) 9%, transparent);
     --seg-on: var(--surface-2);
@@ -70,6 +93,22 @@
     --series-1: #2e8b57;
     --series-2: #4a63c9;
     --series-3: #c4571c;
+    --hero-good-glow: #20774d;
+    --hero-good-side: #1c6c47;
+    --hero-good-top: #1c6c47;
+    --hero-good-bottom: #14543a;
+    --hero-attention-glow: #8a5a16;
+    --hero-attention-side: #7f421b;
+    --hero-attention-top: #34230c;
+    --hero-attention-bottom: #1d1409;
+    --hero-negative-glow: #a33f2b;
+    --hero-negative-side: #93351f;
+    --hero-negative-top: #93351f;
+    --hero-negative-bottom: #722316;
+    --hero-neutral-glow: #4a3a24;
+    --hero-neutral-side: #2b3a32;
+    --hero-neutral-top: #1e1a15;
+    --hero-neutral-bottom: #141210;
   }
 }
 
@@ -103,8 +142,8 @@ h3 {
   text-wrap: balance;
 }
 h1 {
-  font: 400 1.875rem / 1.15 var(--serif);
-  letter-spacing: -0.01em;
+  font: 600 1.625rem / 1.15 var(--sans);
+  letter-spacing: -0.025em;
 }
 h2 {
   font-size: 0.9375rem;
@@ -150,58 +189,174 @@ a {
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
+/* The tab bar (Visor's and Pierre's): a floating pill with the three tabs, the current one
+   with its name on a raised pill, the others by their icon, and Mia's round button beside it. */
 .dock {
   position: fixed;
   left: 50%;
-  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
   translate: -50% 0;
   z-index: 1;
   width: min(calc(100% - 2 * var(--gutter)), 26rem);
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-  padding: 5px;
-  border-radius: 16px;
+  display: flex;
+  gap: 10px;
+}
+.dock-tabs,
+a.mia-tab {
   /* Opaque: a button scrolled under it never shows its label through the tabs. */
   background: var(--surface);
   box-shadow:
     inset 0 0 0 1px var(--border),
-    0 10px 30px -12px rgb(0 0 0 / 0.5);
+    0 10px 30px -8px rgb(0 0 0 / 0.45);
 }
-.dock a {
-  display: grid;
-  justify-items: center;
-  gap: 1px;
-  padding: 7px 0 6px;
-  min-height: 52px;
-  border-radius: 12px;
-  color: var(--faint);
+.dock-tabs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 62px;
+  padding: 7px;
+  border-radius: 999px;
+}
+.dock-tabs a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--muted);
   text-decoration: none;
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
   transition:
     color 160ms ease-out,
     background-color 160ms ease-out;
 }
 .dock svg,
-button.icon svg {
+button.icon svg,
+a.icon svg {
   width: 22px;
   height: 22px;
 }
-.dock a:hover {
+.dock-tabs a:hover {
   color: var(--text);
 }
-/* The current tab is ink on its pill: green keeps meaning "good", never just "here" */
-.dock a[aria-current="page"] {
+/* The current tab is ink on its raised pill: green keeps meaning "good", never just "here" */
+.dock-tabs a[aria-current="page"] {
   color: var(--text);
-  background: var(--pill-active);
+  background: var(--surface-3);
 }
-.dock a > svg {
-  color: var(--icon, inherit);
+/* Only the current tab shows its name; the others keep it for screen readers and the title. */
+.dock-tabs a:not([aria-current="page"]) > .tab-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-/* Mia's own copy of the tabs: only as the rail of a wide screen, never over her field. */
+a.mia-tab {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  color: var(--text);
+  transition: scale 120ms ease-out;
+}
+a.mia-tab:active {
+  scale: 0.96;
+}
+a.mia-tab[aria-current="page"] {
+  background: var(--surface-3);
+}
+@media (prefers-color-scheme: light) {
+  .dock-tabs,
+  a.mia-tab {
+    box-shadow:
+      inset 0 0 0 1px var(--border),
+      0 8px 28px rgb(40 30 20 / 0.14);
+  }
+}
+/* Mia's and Ajustes' own copy of the tabs: only as the rail of a wide screen, never over their
+   page on a phone. */
 .dock.wide-only {
   display: none;
+}
+
+/* The top in the colour of the month's state (Visor's): Hoje's head and its answer on a glow
+   over a dark wash, bled to the screen's edges and round 32 at its free edge. Inside it all is
+   white, so the status colours turn white too (the top itself says the state) and the ruler's
+   stretch past the pace or the ceiling is a lighter white, named in its legend. Boxes with words
+   sit on a darker glass: white on a white glass over the brightest glow is under 4.5:1. */
+.state-top {
+  --glow: var(--hero-good-glow);
+  --side: var(--hero-good-side);
+  --top: var(--hero-good-top);
+  --bottom: var(--hero-good-bottom);
+  --text: #fff;
+  --muted: rgb(255 255 255 / 0.88);
+  --faint: rgb(255 255 255 / 0.88);
+  --accent: #fff;
+  --pos: #fff;
+  --warn: #fff;
+  --neg: #fff;
+  --bg: var(--bottom);
+  --surface: var(--top);
+  --surface-2: rgb(0 0 0 / 0.18);
+  --surface-3: rgb(0 0 0 / 0.28);
+  --border: rgb(255 255 255 / 0.14);
+  --border-input: rgb(255 255 255 / 0.5);
+  --pill-active: rgb(255 255 255 / 0.14);
+  --past: rgb(255 255 255 / 0.5);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: calc(-1 * (env(safe-area-inset-top) + 24px)) calc(-1 * var(--gutter)) 0;
+  padding: calc(env(safe-area-inset-top) + 24px) 20px 22px;
+  border-radius: 0 0 var(--radius-hero) var(--radius-hero);
+  color: var(--text);
+  background:
+    radial-gradient(120% 80% at 0% 0%, var(--glow) 0%, transparent 62%),
+    radial-gradient(100% 75% at 100% 0%, var(--side) 0%, transparent 60%),
+    linear-gradient(180deg, var(--top) 0%, var(--bottom) 100%);
+}
+.state-top[data-tone="attention"] {
+  --glow: var(--hero-attention-glow);
+  --side: var(--hero-attention-side);
+  --top: var(--hero-attention-top);
+  --bottom: var(--hero-attention-bottom);
+}
+.state-top[data-tone="negative"] {
+  --glow: var(--hero-negative-glow);
+  --side: var(--hero-negative-side);
+  --top: var(--hero-negative-top);
+  --bottom: var(--hero-negative-bottom);
+}
+.state-top[data-tone="neutral"] {
+  --glow: var(--hero-neutral-glow);
+  --side: var(--hero-neutral-side);
+  --top: var(--hero-neutral-top);
+  --bottom: var(--hero-neutral-bottom);
+}
+/* On a wide page the top is a block of its own over the columns, round on every corner. */
+@media (min-width: 48rem) {
+  .state-top {
+    margin: 0;
+    padding: 20px 24px 24px;
+    border-radius: var(--radius-hero);
+  }
+}
+/* A page reached from a screen (Ajustes): no tabs under it on a phone. */
+.page.pushed {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 32px);
 }
 
 /* Panels: hairline border on a slightly lifted warm surface, never nested */
@@ -528,7 +683,7 @@ button {
   background: var(--text);
   color: var(--bg);
   border: 0;
-  border-radius: 10px;
+  border-radius: 999px;
   padding: 0 22px;
   cursor: pointer;
   transition:
@@ -587,7 +742,8 @@ a.icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
+  border-radius: 999px;
+  text-decoration: none;
   transition:
     background-color 160ms ease-out,
     scale 120ms ease-out;
@@ -611,7 +767,7 @@ a.icon {
   font: 500 1.125rem / 1.3 var(--sans);
 }
 .month-nav button.icon {
-  border-radius: 8px;
+  border-radius: 50%;
 }
 /* On a wide page the arrows stay next to the month's name, not at the far edges */
 @media (min-width: 48rem) {
@@ -661,7 +817,7 @@ select {
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--border-input);
-  border-radius: 12px;
+  border-radius: var(--radius-inner);
   padding: 10px 12px;
   min-height: 46px;
   width: 100%;
@@ -809,7 +965,7 @@ input.switch:checked::after {
   gap: 12px;
   padding: 6px 10px;
   margin: 0 -10px 2px;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   background: var(--surface-2);
   font-size: 0.8125rem;
   color: var(--muted);
@@ -846,9 +1002,10 @@ input.switch:checked::after {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: color-mix(in oklch, var(--warn) 12%, transparent);
+  /* Neutral, never an amber box: the words carry it (DESIGN.md, no tinted badges). */
+  background: var(--surface-2);
   color: var(--text);
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   padding: 8px 14px;
   font-size: 0.8125rem;
 }
@@ -932,11 +1089,12 @@ input.switch:checked::after {
   margin-top: 8px;
 }
 
-/* Masthead: the screen's name in the serif, when the sheet was read, values and refresh */
+/* Masthead: the screen's name, when the sheet was read, and its round buttons (values, read
+   again, Ajustes on Hoje, the way back on Ajustes) on a quiet tile, as Visor's top. */
 .masthead {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   margin: -6px 0 4px;
 }
 .masthead-title {
@@ -944,6 +1102,15 @@ input.switch:checked::after {
   gap: 4px;
   margin-right: auto;
   min-width: 0;
+}
+.masthead .icon {
+  background: var(--surface-2);
+}
+@media (hover: hover) {
+  .masthead button.icon:hover,
+  .masthead a.icon:hover {
+    background: var(--surface-3);
+  }
 }
 .masthead .read {
   font-size: 0.8125rem;
@@ -964,7 +1131,7 @@ input.switch:checked::after {
   background: currentColor;
   flex: none;
 }
-.masthead button.icon svg {
+.masthead .icon svg {
   width: 20px;
   height: 20px;
 }
@@ -974,7 +1141,7 @@ input.switch:checked::after {
   display: none;
 }
 @media (min-width: 52.5rem) {
-  .masthead button.icon:has(.icon-label) {
+  .masthead .icon:has(.icon-label) {
     width: auto;
     display: inline-flex;
     align-items: center;
@@ -1004,7 +1171,7 @@ input.switch:checked::after {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
   color: var(--accent);
   white-space: nowrap;
@@ -1017,11 +1184,11 @@ input.switch:checked::after {
 }
 .big-money .int {
   /* Capped by the screen so a large system text size cannot push it past the edge */
-  font-size: min(3.25rem, 14vw);
-  letter-spacing: -0.04em;
+  font-size: min(3.625rem, 15vw);
+  letter-spacing: -0.045em;
 }
 .big-money .dec {
-  font-size: 1.5rem;
+  font-size: 1.625rem;
   color: var(--muted);
   letter-spacing: -0.01em;
 }
@@ -1196,7 +1363,8 @@ fieldset.columns {
   .skeleton i {
     animation: none;
   }
-  .dock a,
+  .dock-tabs a,
+  a.mia-tab,
   .button,
   button,
   .formula summary svg,
@@ -1285,22 +1453,43 @@ fieldset.columns {
     padding-left: calc(var(--rail) + var(--side));
     padding-bottom: 64px;
   }
+  /* The same bar on its side, level with the screen's title: each tab its icon over its name,
+     as Material's rail, and Mia's round button under them. */
   .dock {
-    /* Level with the screen's title */
     left: var(--rail-left);
     top: 20px;
     bottom: auto;
     translate: none;
     width: calc(var(--rail) - 28px);
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
+    align-items: center;
   }
   .dock.wide-only {
-    display: grid;
+    display: flex;
   }
-  .dock a {
-    min-height: 60px;
-    align-content: center;
+  .dock-tabs {
+    flex: none;
+    width: 100%;
+    flex-direction: column;
+    padding: 6px;
+    border-radius: 36px;
+  }
+  .dock-tabs a {
+    flex-direction: column;
     gap: 3px;
+    width: 100%;
+    min-height: 60px;
+    padding: 0;
+    border-radius: 30px;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  .dock-tabs a:not([aria-current="page"]) > .tab-name {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
   }
   .toast {
     left: calc(50% + var(--rail) / 2);
@@ -1338,7 +1527,7 @@ fieldset.panel > legend {
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: var(--radius-icon);
   background: var(--surface-2);
   color: var(--muted);
 }
@@ -1357,10 +1546,10 @@ fieldset.panel > legend {
 .bill > .avatar {
   grid-row: span 2;
 }
-/* A person, not a card: round, one initial, in the accent's tint. */
+/* A person, not a card: round, one initial, on the neutral tile. */
 .avatar.person {
   border-radius: 999px;
-  background: var(--accent-tint);
+  background: var(--surface-2);
   color: var(--text);
   font-size: 0.8125rem;
   font-weight: 600;
@@ -1562,8 +1751,8 @@ button.text-link {
 }
 /* The screen-title size, as Android's login and lock: the mark above carries the brand. */
 .login-name {
-  font: 400 1.875rem / 1.15 var(--serif);
-  letter-spacing: -0.01em;
+  font: 600 1.625rem / 1.15 var(--sans);
+  letter-spacing: -0.025em;
 }
 .login .footnote {
   margin-top: 12px;
@@ -1819,7 +2008,7 @@ fieldset.chip-radios {
   min-height: 0;
   margin: -6px -8px;
   padding: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-inner);
   background: transparent;
 }
 .outflows > li > button.row-toggle:hover,
@@ -1843,8 +2032,8 @@ fieldset.chip-radios {
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  border-radius: 12px;
-  background: color-mix(in oklch, var(--pos) 11%, var(--surface));
+  border-radius: var(--radius-inner);
+  background: var(--surface-2);
 }
 .recap-wins ul {
   display: grid;
@@ -1892,7 +2081,7 @@ fieldset.chip-radios {
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-inner);
   color: var(--text);
   text-decoration: none;
   background: var(--surface);
@@ -1966,7 +2155,7 @@ fieldset.chip-radios {
   align-items: start;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-inner);
   transition: border-color 160ms ease-out;
 }
 button.mia-line-open {
@@ -1981,7 +2170,7 @@ button.mia-line-open {
   color: var(--text);
   font-weight: 400;
   text-align: left;
-  border-radius: 11px 0 0 11px;
+  border-radius: 15px 0 0 15px;
 }
 /* Its ring is a focus ring like any other: round 8 on every corner, not half the panel's shape. */
 button.mia-line-open:focus-visible {
@@ -2052,6 +2241,24 @@ button.icon.mia-line-close svg {
 }
 .dock {
   view-transition-name: dock;
+}
+/* In Hoje's top the head scrolls with its colour: no shared name to hold it still. Its round
+   buttons are icons, not words: a light glass reads as glass on the colour. */
+.state-top .masthead {
+  margin: 0;
+  view-transition-name: none;
+}
+.state-top .masthead .icon {
+  background: rgb(255 255 255 / 0.14);
+}
+@media (hover: hover) {
+  .state-top .masthead button.icon:hover,
+  .state-top .masthead a.icon:hover {
+    background: rgb(255 255 255 / 0.22);
+  }
+}
+.state-top :focus-visible {
+  outline-color: #fff;
 }
 @media (prefers-reduced-motion: no-preference) {
   html[data-nav]::view-transition-old(root) {
@@ -2124,7 +2331,7 @@ html:not([data-nav])::view-transition-new(*) {
   flex: none;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--radius-icon);
   background: var(--pill-active);
   color: var(--muted);
 }
@@ -2151,7 +2358,7 @@ button.ghost.small::before {
 
 /* Comprar hoje: the card that pays latest leads, marked by its avatar */
 .rows.lead > li.bill.best > .avatar {
-  background: color-mix(in oklch, var(--accent) 10%, transparent);
+  background: var(--surface-2);
   color: var(--accent);
 }
 
@@ -2382,7 +2589,7 @@ button.ghost.small::before {
   gap: 12px;
   margin-top: 4px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-inner);
   background: var(--pill-active);
 }
 .tip-text {
@@ -2581,17 +2788,6 @@ button.setting.quiet:disabled {
   fill: var(--faint);
 }
 /* Mia wears the same mark with her amber eyes */
-/* Her mark with her name, so the head says who answers without a hover */
-a.icon.mia-head {
-  width: auto;
-  gap: 6px;
-  padding: 0 10px 0 6px;
-  text-decoration: none;
-}
-.mia-name {
-  font-size: 0.875rem;
-  font-weight: 500;
-}
 .mia-mark .brand-eye {
   fill: var(--mia);
 }
@@ -2605,7 +2801,7 @@ a.icon.mia-head {
   border: 1px solid var(--muted);
   border-radius: 50%;
   color: var(--muted);
-  font: italic 600 0.75rem / 1 var(--serif);
+  font: italic 600 0.75rem / 1 var(--sans);
 }
 /* Hoje: one warning in view, the rest behind one quiet line */
 .more-alerts {
@@ -3077,7 +3273,8 @@ main.mia-page form.mia-form > input {
   align-items: center;
   gap: 8px;
   margin: 0;
-  font: 400 1.375rem / 1.2 var(--serif);
+  font: 600 1.25rem / 1.25 var(--sans);
+  letter-spacing: -0.01em;
 }
 .mia-verdict-word > svg {
   flex: none;
@@ -3103,7 +3300,7 @@ main.mia-page form.mia-form > input {
 }
 /* Her first paragraph is the answer, set in the book serif like every verdict in the Neko. */
 .mia-rich > p.lead {
-  font: 400 1.1875rem / 1.4 var(--serif);
+  font: 500 1.1875rem / 1.4 var(--sans);
 }
 .mia-rich strong {
   font-weight: 650;
@@ -3696,7 +3893,7 @@ details.mia-chart-table th[scope="row"] {
   margin: 0;
   padding: 6px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-inner);
   background: var(--surface);
   box-shadow: 0 8px 24px color-mix(in oklch, var(--text) 14%, transparent);
 }
@@ -3722,7 +3919,7 @@ details.mia-chart-table th[scope="row"] {
   gap: 12px;
   padding: 0 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 12px;
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -3854,7 +4051,7 @@ fieldset.q-choice {
   margin: 0;
   padding: 2px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: transparent;
 }
 /* Its name above the track, as "Na planilha" names the box under it */
@@ -3873,7 +4070,7 @@ fieldset.q-choice > label {
   align-items: center;
   justify-content: center;
   text-align: center;
-  border-radius: 9px;
+  border-radius: 21px;
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: 500;
@@ -3915,7 +4112,7 @@ fieldset.q-choice > label:has(> input:checked) {
   display: grid;
   gap: 6px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   background: var(--pill-active);
 }
 .q-impact-head {
@@ -4100,7 +4297,8 @@ button.small:not(.ghost) {
   display: flex;
   align-items: center;
   gap: 8px;
-  font: 400 1.375rem / 1.2 var(--serif);
+  font: 600 1.25rem / 1.25 var(--sans);
+  letter-spacing: -0.01em;
   color: var(--warn);
 }
 .q-verdict.even {
@@ -4189,7 +4387,7 @@ fieldset.how > button.chip-button {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(env(safe-area-inset-bottom) + 84px);
+  bottom: calc(env(safe-area-inset-bottom) + 90px);
   translate: -50% 0;
   z-index: 2;
   width: min(calc(100% - 2 * var(--gutter)), 26rem);
@@ -4198,9 +4396,13 @@ fieldset.how > button.chip-button {
   justify-content: space-between;
   gap: 12px;
   padding: 8px 8px 8px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-inner);
   background: var(--text);
   color: var(--bg);
+}
+/* No tab bar under a page reached from Hoje: Desfazer sits at the bottom. */
+.page.pushed .toast {
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
 }
 .toast > button.ghost.small {
   color: var(--bg);
@@ -4341,7 +4543,7 @@ form.entry > p.hint:empty {
   min-height: 0;
   margin: -6px -8px;
   padding: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-inner);
   background: transparent;
 }
 .invoices > li > .row-toggle:hover {
@@ -4374,7 +4576,7 @@ form.entry > p.hint:empty {
   margin: 0;
   font-size: 0.875rem;
   padding: 4px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-inner);
   background: var(--surface-2);
 }
 .bill-head .ledger > :nth-last-child(-n + 2) {
@@ -4610,7 +4812,8 @@ p.sim-lead {
   gap: 6px;
 }
 h2.sim-verdict {
-  font: 400 1.375rem / 1.25 var(--serif);
+  font: 600 1.25rem / 1.25 var(--sans);
+  letter-spacing: -0.01em;
 }
 p.sim-delta {
   color: var(--muted);
@@ -5144,7 +5347,7 @@ dl.mia-numbers + p.mia-sources {
   width: calc(100% + 16px);
   margin: -6px -8px;
   padding: 6px 8px;
-  border-radius: 12px;
+  border-radius: var(--radius-inner);
   font-weight: inherit;
 }
 .rows.lead > li > .row-link > .avatar {
@@ -5174,7 +5377,7 @@ dl.mia-numbers + p.mia-sources {
    letter stays grey, so it never reads as the person's own avatar. */
 .rows.lead > li.theirs .avatar:has(> svg) {
   color: var(--accent);
-  background: color-mix(in oklch, var(--accent) 16%, transparent);
+  background: var(--surface-2);
 }
 
 /* What a sheet or a page is about: its icon, name and value, the facts under the name. */
@@ -5191,7 +5394,8 @@ dl.mia-numbers + p.mia-sources {
 /* The name of the one thing a sheet or a page head is about: the serif, at the answer size. */
 .sheet-item > .name {
   min-width: 0;
-  font: 400 1.375rem / 1.2 var(--serif);
+  font: 600 1.25rem / 1.25 var(--sans);
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 .sheet-item > h2.name:focus {
@@ -5218,7 +5422,7 @@ dialog.sheet {
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   background: var(--surface);
   color: var(--text);
   box-shadow: 0 -1px 0 var(--border);
@@ -5268,7 +5472,8 @@ dialog.sheet:not([open]) {
   font-size: 1rem;
 }
 .sheet-head > h2.named {
-  font: 400 1.375rem / 1.2 var(--serif);
+  font: 600 1.25rem / 1.25 var(--sans);
+  letter-spacing: -0.01em;
 }
 @media (min-width: 48rem) {
   dialog.sheet {
@@ -5298,7 +5503,7 @@ dialog.sheet:not([open]) {
     height: fit-content;
     max-height: calc(100dvh - 48px);
     margin: auto;
-    border-radius: 16px;
+    border-radius: var(--radius-sheet);
     box-shadow: 0 0 0 1px var(--border);
   }
 }
@@ -5399,7 +5604,7 @@ fieldset.chip-radios.owner-who {
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-inner);
   background: var(--surface-2);
 }
 .owner-parts .chip-radio {
@@ -5659,7 +5864,7 @@ button.setting.sub-split > svg {
   justify-items: start;
   gap: 8px;
   padding: 22px 20px 20px;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   background: var(--surface-2);
   touch-action: pan-y;
   user-select: none;
@@ -5673,7 +5878,8 @@ button.setting.sub-split > svg {
 }
 .review-card > h3 {
   margin: 4px 0 0;
-  font: 400 1.375rem / 1.2 var(--serif);
+  font: 600 1.25rem / 1.25 var(--sans);
+  letter-spacing: -0.01em;
   color: var(--text);
 }
 .review-card > p {
@@ -5754,7 +5960,8 @@ button.setting.sub-split > svg {
   margin: -8px 0;
 }
 .review-done > h2 {
-  font: 400 1.375rem / 1.2 var(--serif);
+  font: 600 1.25rem / 1.25 var(--sans);
+  letter-spacing: -0.01em;
 }
 .review-done > h2:focus {
   outline: none;
@@ -5855,7 +6062,7 @@ fieldset.chip-radios.bill-filters {
 pre.message {
   margin: 0;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-inner);
   background: var(--surface-2);
   font: inherit;
   font-size: 0.875rem;
@@ -5888,7 +6095,7 @@ fieldset.chip-radios.person-when {
   gap: 12px;
 }
 .parcels-head > h2 {
-  font: 400 1.375rem / 1.2 var(--serif);
+  font: 600 1.25rem / 1.25 var(--sans);
   letter-spacing: -0.01em;
 }
 .parcels-head > h2:focus {
@@ -5939,7 +6146,7 @@ fieldset.chip-radios.person-when {
   display: grid;
   gap: 6px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-inner);
   background: var(--surface-2);
 }
 .parcel-pick .chip {
@@ -6083,10 +6290,10 @@ fieldset.chip-radios.person-when {
   border-radius: 3px 0 0 3px;
 }
 .ruler-ahead {
-  background: var(--warn);
+  background: var(--past, var(--warn));
 }
 .ruler-over {
-  background: var(--neg);
+  background: var(--past, var(--neg));
   border-radius: 0 3px 3px 0;
 }
 .ruler-tick {
@@ -6119,10 +6326,10 @@ fieldset.chip-radios.person-when {
   background: var(--text);
 }
 .ruler-legend .sw.ahead {
-  background: var(--warn);
+  background: var(--past, var(--warn));
 }
 .ruler-legend .sw.over {
-  background: var(--neg);
+  background: var(--past, var(--neg));
 }
 .ruler-legend .sw.tick {
   width: 2px;
@@ -6136,8 +6343,14 @@ fieldset.chip-radios.person-when {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.hero.today .behind {
+.today .behind {
   text-align: left;
+}
+/* Hoje's answer inside the top: the panel's rhythm without its box. */
+.state-top > .today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
 }
 .quick.one {
   grid-template-columns: 1fr;
@@ -6315,7 +6528,8 @@ fieldset.chip-radios.person-when {
     color: HighlightText;
   }
   /* Where you are and what is picked: the tab, the item in front, the chosen segment. */
-  .dock a[aria-current="page"],
+  .dock-tabs a[aria-current="page"],
+  a.mia-tab[aria-current="page"],
   .q-jump-list button[aria-current="true"],
   fieldset.q-choice > label:has(> input:checked) {
     forced-color-adjust: none;
@@ -6323,7 +6537,7 @@ fieldset.chip-radios.person-when {
     color: HighlightText;
     box-shadow: none;
   }
-  .dock a[aria-current="page"] > svg {
+  .dock-tabs a[aria-current="page"] > svg {
     color: HighlightText;
   }
   fieldset.q-choice {
@@ -6357,7 +6571,8 @@ fieldset.chip-radios.person-when {
   /* What Lançar writes keeps its box: its fill is gone here. So do the floating bar, the sheets
      and the undo bar, drawn as shadows or fills elsewhere, and the panel rules. */
   .q-impact,
-  .dock,
+  .dock-tabs,
+  a.mia-tab,
   dialog.sheet,
   .toast {
     outline: 1px solid CanvasText;

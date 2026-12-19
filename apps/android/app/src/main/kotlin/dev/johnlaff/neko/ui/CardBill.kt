@@ -89,7 +89,7 @@ internal fun CardHead(c: InvoiceRow, month: String, today: String, onPickMonth: 
         }
         // The bill's facts on their own tinted block.
         Column(
-            Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(Radii.inner)).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // An estimated closing says so in words, as the header does ("Deve fechar em 3 dias").

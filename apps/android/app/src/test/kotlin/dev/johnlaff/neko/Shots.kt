@@ -52,7 +52,12 @@ fun ComposeContentTestRule.shot(
             CompositionLocalProvider(LocalRail provides rail) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     content()
-                    tab?.let { Dock(it, {}, Modifier.align(if (rail) Alignment.TopStart else Alignment.BottomCenter)) }
+                    // As the app: Mia's button beside the tabs, and no tabs under Ajustes on a phone.
+                    tab?.takeIf { rail || it != Tab.Ajustes }?.let {
+                        CompositionLocalProvider(dev.johnlaff.neko.ui.LocalMia provides Fakes.miaEntry) {
+                            Dock(it, {}, Modifier.align(if (rail) Alignment.TopStart else Alignment.BottomCenter))
+                        }
+                    }
                 }
             }
         }

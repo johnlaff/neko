@@ -167,6 +167,8 @@ fun AjustesScreen(
     launcher: Launcher? = null,
     usage: UsageSummary? = null,
     purchases: PurchasesSwitch = PurchasesSwitch(),
+    /** Back to Hoje, where Ajustes is opened from; null in the prints of the page alone. */
+    onBack: (() -> Unit)? = null,
 ) {
     var undo by remember { mutableStateOf<Pair<String, String>?>(null) }
     Box(Modifier.fillMaxSize()) {
@@ -195,8 +197,8 @@ fun AjustesScreen(
         state,
         { "" },
         onRefresh,
-        // Ajustes has no numbers of its own: Mia starts with Hoje's, and the head stays the same on every tab.
-        miaTopic = "hoje",
+        // A page reached from Hoje's top: the way back before the title, no tabs under it on a phone.
+        onBack = onBack,
         trailing = {
             // TalkBack says "Salvo" / "Não salvou" without moving focus, as the autosave has no button.
             Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
@@ -260,7 +262,9 @@ fun AjustesScreen(
     }
     UndoBar(
         undo?.first, launcher, { undo = null },
-        Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 84.dp),
+        // No tab bar under the page on a phone: Desfazer sits at the bottom.
+        Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, bottom = if (onBack != null && !LocalRail.current) 16.dp else 90.dp),
         done = undo?.second ?: "",
     )
     }

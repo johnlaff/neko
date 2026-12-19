@@ -41,7 +41,7 @@ export const Sheet = ({
   initialFocus?: RefObject<HTMLElement | null>;
   /** The id of the text an alert asks about, read out with its title. */
   describedBy?: string;
-  /** The title is the name of the one thing the sheet is about: set in the serif (DESIGN.md). */
+  /** The title is the name of the one thing the sheet is about, at the answer size (DESIGN.md). */
   named?: boolean;
 }) => {
   const ref = useRef<HTMLDialogElement>(null);

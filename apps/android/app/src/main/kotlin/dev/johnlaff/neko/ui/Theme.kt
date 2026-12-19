@@ -14,19 +14,24 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.isSpecified
 import dev.johnlaff.neko.R
 
 /**
- * Warm Ledger, the site's look (apps/neko/src/web/styles.css): a warm near-black page, hairline
- * panels, Faustina for the sentence that answers the screen and Geist for what you scan. Sage is
- * spent only on the answer and the current place; status colors never follow it.
+ * Warm Ledger, direction A, the site's look (apps/neko/src/web/styles.css): a warm near-black page,
+ * a top in the colour of the month's state, round cards and Geist for everything. Jade only means
+ * good; status colours never mark where you are.
  */
 @Immutable
 data class Ledger(
     val bg: Color,
     val surface: Color,
     val surface2: Color,
+    /** A step above surface2: the current tab's pill, a pressed tile (the site's --surface-3). */
+    val surface3: Color,
     val border: Color,
     /** A text field's edge: 3:1 against the page, as WCAG 1.4.11 asks (the site's --border-input). */
     val borderInput: Color,
@@ -47,25 +52,100 @@ data class Ledger(
     val segOn: Color,
     /** The picked segment's edge, 3:1 against the track, so the choice shows beyond its weight (--seg-edge). */
     val segEdge: Color,
+    /** The top in the colour of each state (the site's --hero-*): good, attention, negative, neutral. */
+    val heroGood: HeroTone,
+    val heroAttention: HeroTone,
+    val heroNegative: HeroTone,
+    val heroNeutral: HeroTone,
+    /**
+     * Inside the top only: the ruler's stretch past the pace or the ceiling, a lighter white (the
+     * site's --past). Unspecified elsewhere, where that stretch is amber or coral.
+     */
+    val past: Color = Color.Unspecified,
 )
 
+/**
+ * One state's top, as the site's: a [glow] at the top left and a [side] glow at the top right over
+ * a wash from [top] to [bottom]. White text holds 4.5:1 on the brightest stop (ContrastTest).
+ */
+@Immutable
+data class HeroTone(val glow: Color, val side: Color, val top: Color, val bottom: Color)
+
+/** What Hoje's top says, by its colour: room left, ahead of the pace, past it, or no figure. */
+enum class HeroState { Good, Attention, Negative, Neutral }
+
+fun Ledger.tone(state: HeroState) = when (state) {
+    HeroState.Good -> heroGood
+    HeroState.Attention -> heroAttention
+    HeroState.Negative -> heroNegative
+    HeroState.Neutral -> heroNeutral
+}
+
+/**
+ * The palette inside a top: all white (the top itself says the state, so status colours turn white
+ * too), boxes with words on a darker glass (white on a white glass over the brightest glow is under
+ * 4.5:1), and the stretch past the pace or the ceiling a lighter white, named in the legend.
+ */
+fun Ledger.onHero(t: HeroTone): Ledger {
+    val white = Color.White
+    return copy(
+        bg = t.bottom, surface = t.top, surface2 = Color.Black.copy(alpha = 0.18f), surface3 = Color.Black.copy(alpha = 0.28f),
+        border = white.copy(alpha = 0.14f), borderInput = white.copy(alpha = 0.5f), text = white,
+        muted = white.copy(alpha = 0.88f), faint = white.copy(alpha = 0.88f),
+        accent = white, pos = white, warn = white, neg = white,
+        pill = white.copy(alpha = 0.14f), past = white.copy(alpha = 0.5f),
+    )
+}
+
+/** The type scale in one colour: inside a top, text set without a colour of its own is white. */
+fun androidx.compose.material3.Typography.inColor(c: Color) = copy(
+    displayLarge = displayLarge.copy(color = c), displayMedium = displayMedium.copy(color = c), displaySmall = displaySmall.copy(color = c),
+    headlineLarge = headlineLarge.copy(color = c), headlineMedium = headlineMedium.copy(color = c), headlineSmall = headlineSmall.copy(color = c),
+    titleLarge = titleLarge.copy(color = c), titleMedium = titleMedium.copy(color = c), titleSmall = titleSmall.copy(color = c),
+    bodyLarge = bodyLarge.copy(color = c), bodyMedium = bodyMedium.copy(color = c), bodySmall = bodySmall.copy(color = c),
+    labelLarge = labelLarge.copy(color = c), labelMedium = labelMedium.copy(color = c), labelSmall = labelSmall.copy(color = c),
+)
+
+/** The stretch past the pace or the ceiling: amber or coral on a panel, a lighter white in the top. */
+fun Ledger.pastOr(c: Color) = if (past.isSpecified) past else c
+
 val DarkLedger = Ledger(
-    bg = Color(0xFF0F0E0D), surface = Color(0xFF161514), surface2 = Color(0xFF201E1C),
-    border = Color(0xFF2A2826), borderInput = Color(0xFF736E67), text = Color(0xFFFAFAF9), muted = Color(0xFFBAB5AD),
-    faint = Color(0xFF938E86), accent = Color(0xFF7CBF96), pos = Color(0xFF7CBF96),
-    warn = Color(0xFFE7B765), neg = Color(0xFFF08F78), mia = Color(0xFFE0A85A),
+    bg = Color(0xFF0B0A09), surface = Color(0xFF171513), surface2 = Color(0xFF211F1C), surface3 = Color(0xFF2D2A26),
+    border = Color(0xFF24211E), borderInput = Color(0xFF736E67), text = Color(0xFFF7F5F0), muted = Color(0xFFA49E95),
+    faint = Color(0xFF8D877D), accent = Color(0xFF6FCF98), pos = Color(0xFF6FCF98),
+    warn = Color(0xFFECB75C), neg = Color(0xFFF18A76), mia = Color(0xFFE8B062),
     series = listOf(Color(0xFF3F9E6A), Color(0xFF7B8AE6), Color(0xFFD26A2E)),
-    pill = Color(0xFFFAFAF9).copy(alpha = 0.13f), segOn = Color(0xFF4D4C4B), segEdge = Color(0xFF888786),
+    pill = Color(0xFFF7F5F0).copy(alpha = 0.13f), segOn = Color(0xFF4D4B48), segEdge = Color(0xFF878582),
+    heroGood = HeroTone(Color(0xFF1F7A50), Color(0xFF146B5E), Color(0xFF10402B), Color(0xFF0C1F16)),
+    heroAttention = HeroTone(Color(0xFF8A5A16), Color(0xFF7F421B), Color(0xFF34230C), Color(0xFF1D1409)),
+    heroNegative = HeroTone(Color(0xFFA3402C), Color(0xFF87293A), Color(0xFF3D1712), Color(0xFF21100C)),
+    heroNeutral = HeroTone(Color(0xFF4A3A24), Color(0xFF2B3A32), Color(0xFF1E1A15), Color(0xFF141210)),
 )
 
 val LightLedger = Ledger(
-    bg = Color(0xFFF6F5F1), surface = Color(0xFFFFFEFC), surface2 = Color(0xFFEEECE7),
-    border = Color(0xFFE2DFD8), borderInput = Color(0xFF8A857D), text = Color(0xFF1C1A17), muted = Color(0xFF57534E),
-    faint = Color(0xFF6D6861), accent = Color(0xFF2A6B47), pos = Color(0xFF2A6B47),
-    warn = Color(0xFF96580B), neg = Color(0xFFB0412B), mia = Color(0xFFA8661A),
+    bg = Color(0xFFF3F1EC), surface = Color(0xFFFFFFFF), surface2 = Color(0xFFF0EDE7), surface3 = Color(0xFFE5E1D9),
+    border = Color(0xFFE6E2DA), borderInput = Color(0xFF8A857D), text = Color(0xFF191714), muted = Color(0xFF5F5A52),
+    faint = Color(0xFF6B665E), accent = Color(0xFF1F7A4C), pos = Color(0xFF1F7A4C),
+    warn = Color(0xFF93560C), neg = Color(0xFFB13E29), mia = Color(0xFFA8661A),
     series = listOf(Color(0xFF2E8B57), Color(0xFF4A63C9), Color(0xFFC4571C)),
-    pill = Color(0xFF1C1A17).copy(alpha = 0.09f), segOn = Color(0xFFEEECE7), segEdge = Color(0xFF777573),
+    pill = Color(0xFF191714).copy(alpha = 0.09f), segOn = Color(0xFFF0EDE7), segEdge = Color(0xFF757472),
+    heroGood = HeroTone(Color(0xFF20774D), Color(0xFF1C6C47), Color(0xFF1C6C47), Color(0xFF14543A)),
+    heroAttention = HeroTone(Color(0xFF8A5A16), Color(0xFF7F421B), Color(0xFF34230C), Color(0xFF1D1409)),
+    heroNegative = HeroTone(Color(0xFFA33F2B), Color(0xFF93351F), Color(0xFF93351F), Color(0xFF722316)),
+    heroNeutral = HeroTone(Color(0xFF4A3A24), Color(0xFF2B3A32), Color(0xFF1E1A15), Color(0xFF141210)),
 )
+
+/**
+ * The shapes (DESIGN.md "rounded"): cards 24, a box inside one 16, a logo or avatar tile 14, sheets
+ * 28 and the top 32 at their free edge; buttons, chips and the tab bar are pills.
+ */
+object Radii {
+    val panel = 24.dp
+    val inner = 16.dp
+    val icon = 14.dp
+    val sheet = 28.dp
+    val hero = 32.dp
+}
 
 val LocalLedger = staticCompositionLocalOf { DarkLedger }
 
@@ -76,7 +156,6 @@ private fun weights(res: Int) = FontFamily(
 )
 
 val Geist = weights(R.font.geist)
-val Faustina = weights(R.font.faustina)
 
 @Composable
 fun NekoTheme(content: @Composable () -> Unit) {
@@ -89,20 +168,19 @@ fun NekoTheme(content: @Composable () -> Unit) {
     )
     // Tabular figures everywhere, as on the site: amounts line up in columns and do not jiggle.
     val base = TextStyle(fontFamily = Geist, color = l.text, fontFeatureSettings = "tnum")
-    // Titles in the serif read as sentences, numbers in them too ("R$ 8.110, em 31 dez"): its
-    // tabular figures leave gaps around the 1s, so the serif keeps proportional ones, as on the site.
-    val serif = base.copy(fontFamily = Faustina, fontFeatureSettings = "pnum")
+    // Geist alone (direction A): the screen title and the answers are Geist semibold, tight.
+    val title = base.copy(fontWeight = FontWeight.SemiBold)
     val type = Typography(
-        displayLarge = serif.copy(fontSize = 30.sp, lineHeight = 34.sp),
-        headlineSmall = serif.copy(fontSize = 22.sp, lineHeight = 26.sp),
-        titleMedium = base.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium, lineHeight = 22.sp),
+        displayLarge = title.copy(fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = (-0.025).em),
+        headlineSmall = title.copy(fontSize = 20.sp, lineHeight = 25.sp, letterSpacing = (-0.01).em),
+        titleMedium = base.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp),
         bodyLarge = base.copy(fontSize = 15.sp, lineHeight = 22.sp),
         bodyMedium = base.copy(fontSize = 14.sp, lineHeight = 20.sp),
-        labelLarge = base.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+        labelLarge = base.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
         labelMedium = base.copy(fontSize = 13.sp, lineHeight = 18.sp),
         // Roles a screen asks for must exist, or Material fills them with its own face and its wide
         // letter spacing (bodySmall is the site's 0.8125rem secondary text).
-        titleLarge = base.copy(fontSize = 18.sp, fontWeight = FontWeight.Medium, lineHeight = 24.sp),
+        titleLarge = base.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp),
         titleSmall = base.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium, lineHeight = 20.sp),
         bodySmall = base.copy(fontSize = 13.sp, lineHeight = 18.sp),
         labelSmall = base.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp),

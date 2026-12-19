@@ -315,12 +315,14 @@ class MainActivity : ComponentActivity() {
                                             launcher = model.launcher,
                                             usage = usage,
                                             purchases = purchasesSwitch(),
+                                            onBack = { go(Tab.Hoje) },
                                         )
                                     }
                                 }
                                 }
                             }
-                            Dock(tab, { t -> fromMia = false; go(t) }, Modifier.align(if (rail) Alignment.TopStart else Alignment.BottomCenter))
+                            // Ajustes is a page reached from Hoje's top: no tabs under it on a phone, the rail stays on a wide window.
+                            if (rail || tab != Tab.Ajustes) Dock(tab, { t -> fromMia = false; go(t) }, Modifier.align(if (rail) Alignment.TopStart else Alignment.BottomCenter))
                             }
                             }
                             }

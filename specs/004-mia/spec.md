@@ -7,8 +7,8 @@ mercado em setembro?", "outubro está melhor que setembro?" ou "posso comprar um
 3x?", só com o que o Neko já calculou. O estudo da API e a pesquisa de mercado que embasaram as
 escolhas ficam fora do repositório.
 
-Critério de aceite: com a chave configurada, a marca da Mia (o traço do Neko de olhos âmbar) no
-topo de Hoje, Faturas e Mês, no site e no Android, abre a conversa. Todo valor em dinheiro da
+Critério de aceite: com a chave configurada, o botão redondo da Mia (o traço do Neko de olhos
+âmbar) ao lado da barra de abas de Hoje, Faturas e Mês, no site e no Android, abre a conversa. Todo valor em dinheiro da
 resposta tem origem numa ferramenta do Neko ou numa conta feita sobre esses números, e o que não
 tem origem nunca chega à tela como conferido.
 
@@ -191,7 +191,7 @@ A tela própria da Mia (`/mia` no site) abre em tela cheia, sem a barra de abas,
 acima do teclado e sugestões de pergunta sobre a tela de onde ela foi aberta (`?de=faturas`,
 `?de=mes`; atalho M no site). Voltar retorna à tela anterior e a conversa continua até "Nova
 conversa". No computador, a Mia vira um chat de tela larga, com o campo já focado e o atalho "/".
-Sem a chave, a marca não aparece.
+Sem a chave, o botão não aparece.
 
 ## Fora do escopo
 

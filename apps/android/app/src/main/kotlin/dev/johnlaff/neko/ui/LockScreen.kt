@@ -39,7 +39,7 @@ fun LockScreen(onUnlock: () -> Unit) {
             onClick = onUnlock,
             modifier = Modifier.fillMaxWidth().height(52.dp),
             // Buttons round 10, as everywhere: pills are only for chips (DESIGN.md).
-            shape = RoundedCornerShape(10.dp),
+            shape = androidx.compose.foundation.shape.CircleShape,
             colors = ButtonDefaults.buttonColors(containerColor = l.text, contentColor = l.bg),
         ) {
             Text("Desbloquear", color = l.bg, style = MaterialTheme.typography.labelLarge)

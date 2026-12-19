@@ -29,9 +29,6 @@ importers:
       '@cantoo/pdf-lib':
         specifier: 2.11.1
         version: 2.11.1(html-entities@2.6.0)
-      '@fontsource-variable/faustina':
-        specifier: 5.3.0
-        version: 5.3.0
       '@fontsource-variable/geist':
         specifier: 5.3.0
         version: 5.3.0
@@ -409,9 +406,6 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
-
-  '@fontsource-variable/faustina@5.3.0':
-    resolution: {integrity: sha512-C0OuS3x2cKErndfoX3mGIGnVsrkjvMuujj4b0b1FVBNw/scN1BLxZKCSxy++8FXJjhNwJcWfDwwurE4s0/rXjw==}
 
   '@fontsource-variable/geist@5.3.0':
     resolution: {integrity: sha512-j0m+vLQuG5XAYoHtGCVu0spvlGreR3EzpECUVzkFmI1mTVnAO38l/NEPDCFgZ177JxzYJCLSmTQibIiYPilGrA==}
@@ -1812,8 +1806,6 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.1':
     optional: true
-
-  '@fontsource-variable/faustina@5.3.0': {}
 
   '@fontsource-variable/geist@5.3.0': {}
 

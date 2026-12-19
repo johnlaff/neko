@@ -32,7 +32,9 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   (padrão = diário previsto × dias do ciclo); `month`, com o Diário previsto ligado, o gasto do mês
   contra o Diário (005, Fase 3); `cards`, com o teto do mês em Ajustes, as faturas do dono do mês
   que vem mais o Pix contra o teto (006).
-- Hoje mostra a resposta primeiro (quanto ainda cabe, ou quanto passou, e os dias que faltam; no
+- Hoje mostra a resposta primeiro, num topo na cor do estado do mês (verde no ritmo, âmbar atrás
+  dele ou de 75% do teto em diante, coral depois de passar, marrom sem cartão), tudo em branco
+  sobre a cor, com o título, o olho e a engrenagem de Ajustes (quanto ainda cabe, ou quanto passou, e os dias que faltam; no
   ciclo do cartão, o dia em que ele fecha, com "≈" quando o fechamento é estimado) e, embaixo, uma
   régua com legenda: tinta até o gasto, âmbar onde passou do ritmo e coral depois do teto, com um
   traço no ritmo (no previsto até ontem com o Diário) ou no teto (com o teto do mês, que não tem

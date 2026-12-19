@@ -190,7 +190,7 @@ internal fun SubscriptionsPanel(
         OutlinedButton(
             onClick = onReview,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            shape = RoundedCornerShape(10.dp),
+            shape = androidx.compose.foundation.shape.CircleShape,
             colors = ButtonDefaults.outlinedButtonColors(contentColor = l.text),
             border = BorderStroke(1.dp, l.borderInput),
         ) {
@@ -512,7 +512,7 @@ private fun ReviewCard(r: Subscription, name: String, decide: (SubscriptionMark)
                     scope.launch { dx.snapTo(dx.value + amount) }
                 }
             }
-            .background(l.surface2, RoundedCornerShape(10.dp))
+            .background(l.surface2, RoundedCornerShape(Radii.inner))
             // TalkBack decides with its own actions, as the buttons below do.
             .semantics {
                 customActions = listOf(
@@ -580,7 +580,7 @@ private fun ReviewDone(
     val l = LocalLedger.current
     val cancel = rows.filter { (decided[it.key] ?: if (it.cancel) SubscriptionMark.Cancel else null) == SubscriptionMark.Cancel }
     Panel {
-        Box(Modifier.size(40.dp).background(l.pos.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp).background(l.surface2, CircleShape), contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = l.pos, modifier = Modifier.size(20.dp))
         }
         PageTitle("Pronto")

@@ -1,5 +1,5 @@
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
+import { Link, useCanGoBack, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { Fragment, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ApiError, api, type MiaReply } from "./api.ts";
 import { BrandMark } from "./BrandMark.tsx";
@@ -236,11 +236,27 @@ export const refocusOpener = () => {
  * Mia in the head of Hoje, Faturas and Mês, beside "ler de novo": her screen from any tab, her
  * first questions about the one it was opened from.
  */
-export const MiaHead = ({ topic }: { topic: MiaTopic }) => {
+/** The tabs Mia can be asked about from her button, and what she is asked about there. */
+const MIA_TOPIC: Record<string, MiaTopic> = {
+  "/": "hoje",
+  "/faturas": "faturas",
+  "/mes": "mes",
+  // Ajustes has no numbers of its own: she starts with Hoje's.
+  "/ajustes": "hoje",
+};
+
+/**
+ * Mia's round button beside the tabs (Visor's and Pierre's bar): her mark with its amber eyes,
+ * the only amber in the bar. She starts on the screen it was pressed from, or continues the
+ * conversation that is open. Nothing while she is off: the tabs take the whole bar.
+ */
+export const MiaTab = () => {
   const status = useMiaStatus();
   const { talk } = useChat();
   const open2 = useMia2Open();
+  const path = useRouterState({ select: (s) => s.location.pathname });
   if (!status.data?.ligada) return null;
+  const topic = MIA_TOPIC[path] ?? "hoje";
   // With a conversation open she continues it, as the Hoje row says; otherwise she starts on this screen.
   const label =
     talk.length > 0 || open2
@@ -248,16 +264,15 @@ export const MiaHead = ({ topic }: { topic: MiaTopic }) => {
       : `Perguntar à Mia ${miaSubject(topic)}`;
   return (
     <Link
-      onClick={opened(".mia-head")}
+      onClick={opened(".mia-tab")}
       to="/mia"
       search={topic === "hoje" ? {} : { de: topic }}
-      className="icon mia-head"
+      className="mia-tab"
       aria-label={label}
       aria-keyshortcuts="M"
       title={`${label} (M)`}
     >
-      <BrandMark width={24} className="mia-mark" />
-      <span className="mia-name">Mia</span>
+      <BrandMark width={30} className="mia-mark" />
     </Link>
   );
 };

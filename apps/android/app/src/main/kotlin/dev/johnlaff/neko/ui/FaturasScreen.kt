@@ -120,7 +120,7 @@ fun FaturasScreen(
     // Parcelas opened from a card's bill goes back to that card.
     val back = { page = page?.takeIf { it.startsWith("parcelas:") }?.let { "cartao:" + it.removePrefix("parcelas:") } }
     BackHandler(enabled = page != null) { back() }
-    ScreenFrame("Faturas", state, { it.readAt }, onRefresh, miaTopic = "faturas") { v ->
+    ScreenFrame("Faturas", state, { it.readAt }, onRefresh) { v ->
         val month = v.months.firstOrNull { it.key == (picked ?: v.current) } ?: v.months.lastOrNull()
         if (!v.hasCards || month == null) {
             item {

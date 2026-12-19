@@ -130,12 +130,14 @@ fun HojeScreen(
     val view = state.view
     val dayDue = view != null && view.allLaunched && view.habit?.let { it.editedToday || it.checkedToday } != true
     LaunchedEffect(dayDue, view?.readAt) { if (dayDue) onDayChecked() }
-    ScreenFrame("Hoje", state, { it.readAt }, onRefresh, miaTopic = "hoje") { v ->
-        // What the daily watch found, or Mia's routine: one line, above the figure (as on the site).
+    ScreenFrame("Hoje", state, { it.readAt }, onRefresh, onAjustes = onAjustes) { v ->
+        // The answer in the top, in the colour of the month's state (as on the site): the head and
+        // the figure white on the glow.
+        hero(todayState(v.canSpend)) { Hero(v, onUse, onWhereItWent) }
+        // What the daily watch found, or Mia's routine: one line, right under the top (as on the site).
         // Keyed, so a panel that comes or goes above another never takes its place and what it holds
         // (a half-typed Lançar à mão).
         v.nota?.let { n -> item("nota") { MiaLine(n, { onNote(n) }, { onNoteGone(n.id) }) } }
-        item("dial") { Hero(v, onUse, onWhereItWent) }
         // What asks for a tap comes right after the figure, as on the site: what the bank found,
         // then launching by hand, then the sheet's points (none when all is well), then on payday
         // what to save (pay yourself first). What to know follows.
@@ -164,8 +166,8 @@ fun HojeScreen(
         }
         if (v.issues.isNotEmpty() || hidPoints != null) item("conference") { Conference(v, review, hidPoints) { hidPoints = it } }
         v.saving?.let { s -> item("save") { SaveCard(s, v.savingStep) { onMonth(s.date.take(7)) } } }
-        // A wide window's second column, as on the site: what to know. Hoje keeps three fixed panels
-        // (the dial, Para lançar, the next 7 days); the rest shows only on the day it matters.
+        // A wide window's second column, as on the site: what to know. Hoje keeps three fixed parts
+        // (the top, Para lançar, the next 7 days); the rest shows only on the day it matters.
         column()
         v.habit?.takeIf { it.milestone != null || it.record != null || it.atRisk || it.mended }?.let { h -> item("streak") { Streak(h) } }
         // Over the plan, the red figure already says the bill is high: no second card (as on the site).
@@ -178,11 +180,25 @@ fun HojeScreen(
     }
     UndoBar(
         undo, launcher, { undo = null },
-        Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 84.dp),
+        Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 90.dp),
         done = undoText,
         ask = undoAsk,
     )
     }
+}
+
+/**
+ * The colour of Hoje's top, the month's state in one glance (as the site's): coral past the plan,
+ * amber behind the pace (or from 75% of the month's ceiling, which has no pace), green on it, and
+ * a quiet brown with no card in the sheet.
+ */
+internal fun todayState(cs: CanSpend?): HeroState = when {
+    cs == null -> HeroState.Neutral
+    cs.pace == "over" -> HeroState.Negative
+    cs.mode == "cards" -> if (cs.used >= 75) HeroState.Attention else HeroState.Good
+    cs.mode == "month" && cs.daysBehind > 0 -> HeroState.Attention
+    cs.paceGap < 0 -> HeroState.Attention
+    else -> HeroState.Good
 }
 
 @Composable
@@ -190,7 +206,7 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
     val l = LocalLedger.current
     val cs = v.canSpend
     if (cs == null) {
-        Panel {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             QuietMark(64.dp)
             Text("Nenhum cartão na planilha", style = MaterialTheme.typography.headlineSmall)
             Text(Learn.CARDS_COME_FROM, color = l.muted)
@@ -205,7 +221,8 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
     // Behind the Diário, the line under the figure says by how much: the chip would repeat it.
     val behind = month && !over && cs.daysBehind > 0
     var formula by remember { mutableStateOf(false) }
-    Panel {
+    // In the top: no panel of its own, the glow is its ground.
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val monthTitle = Format.monthName(v.today.substring(5, 7).toInt())
         PanelHead(if (month) "Diário de $monthTitle" else if (cards) "Teto de $monthTitle" else cs.card) {
             // The ruler shows how full it is; the chip says whether the pace holds. With the month's
@@ -266,8 +283,8 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
                 else "${if (month) "Previsto até ontem" else "Ritmo de hoje"} ${money(cs.paceExpected)}",
                 // The amber or coral stretch has its own words: never only a colour.
                 past = when {
-                    ahead -> "Acima ${money(-cs.paceGap)}" to l.warn
-                    over -> "Passou ${money(cs.overBy)}" to l.neg
+                    ahead -> "Acima ${money(-cs.paceGap)}" to l.pastOr(l.warn)
+                    over -> "Passou ${money(cs.overBy)}" to l.pastOr(l.neg)
                     else -> null
                 },
             )
@@ -404,7 +421,7 @@ private fun LancarButton(label: String = "Lançar à mão", filled: Boolean, ope
         colors = if (filled) ButtonDefaults.outlinedButtonColors(containerColor = l.text, contentColor = l.bg)
         else ButtonDefaults.outlinedButtonColors(contentColor = l.text),
         border = androidx.compose.foundation.BorderStroke(1.dp, if (filled) l.text else l.borderInput),
-        shape = RoundedCornerShape(10.dp),
+        shape = androidx.compose.foundation.shape.CircleShape,
         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
     ) {
         Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
@@ -422,7 +439,7 @@ internal fun Alert(
     onClick: (() -> Unit)? = null,
 ) {
     val l = LocalLedger.current
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(Radii.inner)
     Row(
         Modifier.fillMaxWidth()
             .semantics(mergeDescendants = true) {}
@@ -454,7 +471,7 @@ internal fun Alert(
 @Composable
 internal fun MiaLine(nota: MiaNote, onOpen: () -> Unit, onGone: () -> Unit) {
     val l = LocalLedger.current
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(Radii.inner)
     Row(
         Modifier.fillMaxWidth()
             .background(l.surface, shape)
@@ -560,7 +577,8 @@ internal fun WinsBox(all: List<dev.johnlaff.neko.data.Win>, title: String) {
     val l = LocalLedger.current
     Column(
         Modifier.fillMaxWidth()
-            .background(l.pos.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
+            // Neutral, never a tinted box: the words carry it (DESIGN.md, no tinted badges).
+            .background(l.surface2, RoundedCornerShape(Radii.inner))
             .padding(horizontal = 14.dp, vertical = 6.dp),
     ) {
         Column(Modifier.fillMaxWidth().padding(top = 8.dp).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -591,7 +609,7 @@ private fun ShareButton(title: String, lines: List<String>, label: String) {
                 }
             }
         },
-        shape = RoundedCornerShape(10.dp),
+        shape = androidx.compose.foundation.shape.CircleShape,
         enabled = !busy,
         modifier = Modifier.heightIn(min = 40.dp).semantics { contentDescription = label },
         colors = ButtonDefaults.outlinedButtonColors(contentColor = l.text),
@@ -633,7 +651,7 @@ private fun Day(d: UpcomingDay, today: String) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // A band names the day, as on the site; its total only when it adds up more than one line.
         Row(
-            Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+            Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(Radii.inner)).padding(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // The day name wraps first; the total keeps its figure on one line.

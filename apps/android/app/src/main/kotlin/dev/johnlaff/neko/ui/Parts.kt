@@ -55,11 +55,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
-/** A hairline-bordered panel, the site's `.panel`. */
+/** A hairline-bordered card round 24, the site's `.panel`. */
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val l = LocalLedger.current
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(Radii.panel)
     Column(
         modifier
             .fillMaxWidth()
@@ -151,7 +151,7 @@ fun BigMoney(
     val text = Format.money(cents)
     // Hidden, the dots take the integer's place, so the figure keeps its size, as on the site.
     val m = Regex("""^(−?)R\$[\s\u00A0]([\d.]+|•+)(,\d{2})?$""").find(text)
-    val base = MaterialTheme.typography.bodyLarge.copy(fontFamily = Geist, lineHeight = 52.sp, color = color)
+    val base = MaterialTheme.typography.bodyLarge.copy(fontFamily = Geist, lineHeight = 58.sp, color = color)
     val describe = Modifier.clearAndSetSemantics { contentDescription = text }
     if (m == null) {
         Text(text, style = base, modifier = describe)
@@ -159,7 +159,8 @@ fun BigMoney(
     }
     // Currency and cents stay muted whatever the tone, as on the site: only the integer takes it.
     val small = base.copy(fontSize = 20.sp, color = LocalLedger.current.muted)
-    val big = base.copy(fontSize = if (secondary) 40.sp else 48.sp, fontWeight = FontWeight.Medium)
+    val cents = small.copy(fontSize = if (secondary) 20.sp else 26.sp)
+    val big = base.copy(fontSize = if (secondary) 40.sp else 58.sp, fontWeight = FontWeight.SemiBold)
     val int = m.groupValues[2]
     Row(describe) {
         Text("${m.groupValues[1]}R$ ", style = small, modifier = Modifier.alignByBaseline())
@@ -170,7 +171,7 @@ fun BigMoney(
                 Text(ch.toString(), style = big, modifier = Modifier.alignByBaseline())
             }
         }
-        Text(m.groupValues[3], style = small, modifier = Modifier.alignByBaseline())
+        Text(m.groupValues[3], style = cents, modifier = Modifier.alignByBaseline())
     }
 }
 
@@ -237,8 +238,8 @@ fun Ruler(spent: Long, budget: Long, pace: Long?, modifier: Modifier = Modifier)
             val line = 1.dp.toPx()
             drawRoundRect(l.borderInput, Offset(line / 2, top + line / 2), Size(size.width - line, bar - line), round, style = Stroke(line))
             drawRect(l.text, Offset(0f, top), Size(if (over) cap else x(kept), bar))
-            if (pace != null && !over && spent > pace) drawRect(l.warn, Offset(x(paceAt), top), Size(x(spentAt) - x(paceAt), bar))
-            if (over) drawRect(l.neg, Offset(cap, top), Size(size.width - cap, bar))
+            if (pace != null && !over && spent > pace) drawRect(l.pastOr(l.warn), Offset(x(paceAt), top), Size(x(spentAt) - x(paceAt), bar))
+            if (over) drawRect(l.pastOr(l.neg), Offset(cap, top), Size(size.width - cap, bar))
         }
         // A 2-wide ink tick with a ring of the panel's colour, so it reads on ink and on the track.
         val at = if (pace == null || over) cap else x(paceAt)

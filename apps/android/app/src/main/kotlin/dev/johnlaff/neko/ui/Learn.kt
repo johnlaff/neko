@@ -259,7 +259,7 @@ fun Hint(id: String, text: String) {
     Column(
         Modifier
             .fillMaxWidth()
-            .background(l.surface2, RoundedCornerShape(12.dp))
+            .background(l.surface2, RoundedCornerShape(Radii.inner))
             .padding(horizontal = 12.dp, vertical = 4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

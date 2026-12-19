@@ -7,7 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import dev.johnlaff.neko.ui.LocalMia
 import dev.johnlaff.neko.ui.MiaEntry
-import dev.johnlaff.neko.ui.MiaHead
+import dev.johnlaff.neko.ui.MiaTab
 import dev.johnlaff.neko.ui.NekoTheme
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -24,8 +24,8 @@ class MiaReturnTest {
 
     private val entry = MiaEntry(onOpen = { _, _ -> }, talking = { false })
 
-    @Test fun headTakesTheFocusBack() {
-        compose.setContent { NekoTheme { CompositionLocalProvider(LocalMia provides entry) { MiaHead("faturas") } } }
+    @Test fun tabButtonTakesTheFocusBack() {
+        compose.setContent { NekoTheme { CompositionLocalProvider(LocalMia provides entry) { MiaTab("faturas") } } }
         entry.returning = "head"
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Perguntar à Mia sobre as faturas").assertIsFocused()

@@ -997,7 +997,7 @@ private fun AddButton(text: String, enabled: Boolean, modifier: Modifier, onClic
         modifier = modifier.heightIn(min = 48.dp),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = l.text),
         border = androidx.compose.foundation.BorderStroke(1.dp, l.borderInput),
-        shape = RoundedCornerShape(10.dp),
+        shape = androidx.compose.foundation.shape.CircleShape,
         contentPadding = PaddingValues(horizontal = 8.dp),
     ) {
         Icon(painterResource(R.drawable.ic_add), null, Modifier.size(16.dp))

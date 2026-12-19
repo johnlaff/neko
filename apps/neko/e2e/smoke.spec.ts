@@ -154,6 +154,8 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
     .click();
   await expect(page.getByRole("heading", { name: "Cartão Azul", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Faturas de dezembro" })).toBeVisible();
+  // Ajustes is reached from Hoje's top, not from the tabs.
+  await page.getByRole("link", { name: "Hoje", exact: true }).click();
   await page.getByRole("link", { name: "Ajustes", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Bancos" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: /Azul Platinum/ })).toHaveValue("Cartão Azul");
@@ -620,6 +622,9 @@ test("keys switch screens and months, but a calendar arrow stays in the calendar
   await page.locator(".month-nav h2").click();
   await page.keyboard.press("ArrowLeft");
   await expect(month).not.toHaveText(shown);
+  // 4 is the gear in Hoje's top, the one place that opens Ajustes.
+  await page.keyboard.press("1");
+  await expect(page).toHaveURL(/\/$/);
   await page.keyboard.press("4");
   await expect(page).toHaveURL(/\/ajustes$/);
 });
@@ -1069,13 +1074,15 @@ test("on a desktop the tabs stand on the left and the panels in three columns", 
   await page.setViewportSize({ width: 1920, height: 1080 });
   const errors = await open(page, "/");
   const tabs = await page.getByRole("navigation", { name: "Telas" }).boundingBox();
-  const dial = await page.getByRole("heading", { name: "Diário de outubro" }).boundingBox();
+  const top = await page.locator(".state-top").boundingBox();
   const queue = await page.getByRole("region", { name: "Para lançar" }).boundingBox();
   const next = await page.getByRole("heading", { name: "Próximos 7 dias" }).boundingBox();
-  expect(tabs && dial && tabs.x + tabs.width < dial.x).toBe(true);
-  // Para lançar stands in the column beside the dial, near the top; what to know goes to the third.
-  expect(dial && queue && queue.x > dial.x + 300 && queue.y < dial.y + 300).toBe(true);
-  expect(queue && next && next.x > queue.x + 300).toBe(true);
+  expect(tabs && top && tabs.x + tabs.width < top.x).toBe(true);
+  // The top in the month's colour goes across; Para lançar starts the first column under it, what
+  // to know goes to the third.
+  expect(top && queue && queue.y >= top.y + top.height && Math.abs(queue.x - top.x) < 2).toBe(true);
+  expect(top && next && next.x + 600 > top.x + top.width - 2 && next.y > top.y + top.height).toBe(true);
+  expect(queue && next && next.x > queue.x + 600).toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -1107,10 +1114,11 @@ test.describe("at a desk", () => {
     // The field is ready for the first words, as in every desktop chat, the keys named under it.
     await expect(field).toBeFocused();
     await expect(page.getByText("volta ao campo")).toBeVisible();
-    // The tabs stay at hand as the rail, none of them current: her bar says where he is.
+    // The tabs stay at hand as the rail, none of them current, and her own button under them is.
     const rail = page.getByRole("navigation", { name: "Telas" });
     await expect(rail.getByRole("link")).toHaveCount(4);
-    await expect(rail.locator("[aria-current]")).toHaveCount(0);
+    await expect(rail.locator("[aria-current]")).toHaveCount(1);
+    await expect(rail.locator("a.mia-tab")).toHaveAttribute("aria-current", "page");
     const side = await rail.boundingBox();
     const bar = await page.locator(".mia-bar").boundingBox();
     const form = await page.locator("form.mia-form").boundingBox();

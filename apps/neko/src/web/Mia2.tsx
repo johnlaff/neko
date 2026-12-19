@@ -844,7 +844,7 @@ export const purchaseLabel = (v: Omit<Purchase, "veredito">, hidden: boolean) =>
 };
 
 /**
- * "Posso comprar?": the Neko's verdict, never her words, in the serif of every verdict here, its
+ * "Posso comprar?": the Neko's verdict, never her words, at the answer size of every verdict here, its
  * tone and an icon so it never rests on color alone; her text under it gives the reason.
  */
 const Verdict = ({ v, hidden }: { v: Purchase; hidden: boolean }) => {
@@ -875,7 +875,7 @@ const Answer = ({
   paced: boolean;
 }) => {
   useMoving();
-  // Her first paragraph is the answer, in the serif; under the Neko's verdict it is the reason.
+  // Her first paragraph is the answer, at the answer size; under the Neko's verdict it is the reason.
   const first = t.parts.some((p) => p.k === "veredito")
     ? undefined
     : t.parts.find((p) => p.k === "texto")?.id;
