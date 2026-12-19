@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -191,6 +192,39 @@ fun MiaTab(topic: String, modifier: Modifier = Modifier) {
     // With a conversation open she continues it, as Hoje's row says; otherwise she starts on this screen.
     val label = if (entry.talking()) "Continuar a conversa com a Mia" else "Perguntar à Mia ${miaSubject(topic)}"
     val l = LocalLedger.current
+    val rail = LocalRail.current
+    if (rail) {
+        // On the rail she is named under her mark, as each tab is (the site's too): a pill as wide
+        // as the tabs', her name growing with the text up to 130%.
+        val scale = LocalDensity.current.fontScale
+        androidx.compose.foundation.layout.Column(
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = 66.dp)
+                .focusRequester(rememberMiaReturn("head"))
+                .background(l.surface, CircleShape)
+                .border(1.dp, l.border, CircleShape)
+                .clickable(
+                    interactionSource = null,
+                    indication = androidx.compose.material3.ripple(bounded = false, radius = 36.dp),
+                    role = Role.Button,
+                ) { entry.open(topic, "head") }
+                .clearAndSetSemantics { contentDescription = label; role = Role.Button }
+                .padding(vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+        ) {
+            MiaMark(26.dp)
+            Text(
+                "Mia",
+                color = l.text,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = MaterialTheme.typography.labelSmall.fontSize * (minOf(scale, 1.3f) / scale)),
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        return
+    }
     Box(
         modifier
             .size(62.dp)

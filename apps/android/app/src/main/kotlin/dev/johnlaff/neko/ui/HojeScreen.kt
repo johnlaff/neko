@@ -215,6 +215,11 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
             QuietMark(64.dp)
             Text("Nenhum cartão na planilha", style = MaterialTheme.typography.headlineSmall)
             Text(Learn.CARDS_COME_FROM, color = l.muted)
+            // The next step, not only where: the sheet's row of today, where the notes are (as on the site).
+            v.todayUrl?.let { url ->
+                val context = LocalContext.current
+                TextAction("Abrir a planilha ›", { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }, color = l.text)
+            }
         }
         return
     }
@@ -266,8 +271,13 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
         }
         // The figure counts what the banks show: with one not read for days, it says so here, in the
         // same glance, not only under Para lançar (as on the site).
+        // Not prose like the pace sentence: the head's offline pattern, a solid dot and semibold words.
         if (v.stalled.isNotEmpty())
-            Text(Format.stalledText(v.stalled), color = l.warn, style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val dot = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
+                Box(Modifier.height(dot), contentAlignment = Alignment.Center) { Box(Modifier.size(8.dp).background(l.warn, CircleShape)) }
+                Text(Format.stalledText(v.stalled), color = l.warn, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            }
         // How far ahead of the Diário the month went, in days without spending: the verdict sits with
         // the figure, before the ruler that shows it, read in the same glance.
         if (behind)
@@ -370,6 +380,7 @@ private fun Formula(cs: CanSpend, v: TodayView) {
                 "O cartão e as compras de outra pessoa, as contas da planilha e o que vai para a reserva ficam de fora.",
             color = l.muted,
         )
+        Text(Learn.TOP_COLOUR_CEILING, color = l.muted)
         return
     }
     if (cs.mode == "month") {
@@ -384,6 +395,7 @@ private fun Formula(cs: CanSpend, v: TodayView) {
                 "${if (cs.paceGap >= 0) "abaixo" else "acima"} dele.",
             color = l.muted,
         )
+        Text(Learn.TOP_COLOUR_PACE, color = l.muted)
         return
     }
     val budget = if (cs.budgetSource == "diario")
@@ -399,6 +411,7 @@ private fun Formula(cs: CanSpend, v: TodayView) {
             "${if (cs.paceGap >= 0) "abaixo" else "acima"} dele.",
         color = l.muted,
     )
+    Text(Learn.TOP_COLOUR_PACE, color = l.muted)
 }
 
 /** Writing off: today's row in the sheet, in the browser; the queue has no Lançar then, so it is filled. */

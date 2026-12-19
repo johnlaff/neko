@@ -105,6 +105,8 @@ class MainActivity : ComponentActivity() {
                 // Where Ajustes was opened from (a tab, or "simular"): its Voltar and back return
                 // there, as the site's history does (Corrigir em Ajustes from Faturas lands on Faturas).
                 var ajustesFrom by rememberSaveable { mutableStateOf("hoje") }
+                // The tab under it, Simular's included (Hoje from the launcher's shortcut, Mês from Mês).
+                var ajustesTab by rememberSaveable { mutableStateOf(Tab.Hoje) }
                 // The tab Mia was opened from, so her first questions are about it.
                 var miaTopic by rememberSaveable { mutableStateOf("hoje") }
                 // The tab under her, where closing her lands.
@@ -136,10 +138,11 @@ class MainActivity : ComponentActivity() {
                 val openAjustes = { from: String ->
                     fromMia = false
                     ajustesFrom = from
+                    ajustesTab = if (tab == Tab.Ajustes) Tab.Hoje else tab
                     go(Tab.Ajustes)
                 }
                 val leaveAjustes = {
-                    go(when (ajustesFrom) { "faturas" -> Tab.Faturas; "mes", "simular" -> Tab.Mes; else -> Tab.Hoje })
+                    go(ajustesTab)
                     if (ajustesFrom == "simular") simOpen = true
                 }
                 LaunchedEffect(request, session) {

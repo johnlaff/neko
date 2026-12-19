@@ -15,6 +15,12 @@ export const HINTS = {
   mes: "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista.",
 } as const;
 
+/** The last line of Hoje's "Como é calculado": what the top's colour says, by the month's mode. */
+export const TOP_COLOUR = {
+  pace: "A cor do topo diz o mesmo: verde no ritmo, âmbar acima dele, coral quando passa.",
+  ceiling: "A cor do topo diz o mesmo: verde até 75% do teto, âmbar depois, coral quando passa.",
+} as const;
+
 /** Opens Ajustes › Como funciona. */
 export const LEARN_INTRO = "Todas as dicas do app, num lugar só.";
 
@@ -28,7 +34,7 @@ export const IDEAS: readonly { readonly title: string; readonly body: string }[]
   },
   {
     title: "A cor do topo",
-    body: "O topo de Hoje muda com o mês: verde no ritmo, âmbar acima do ritmo ou depois de 75% do teto, coral quando passa. As palavras sob o número dizem o mesmo.",
+    body: "O topo de Hoje muda com o mês: verde no ritmo, âmbar acima do ritmo ou depois de 75% do teto, coral quando passa e marrom enquanto não há número. As palavras no topo dizem o mesmo.",
   },
   {
     title: "Saída ou diário",

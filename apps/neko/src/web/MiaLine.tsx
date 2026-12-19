@@ -31,7 +31,14 @@ export const noteSeen = (queryClient: QueryClient, id: string) => {
   void api.seeNote(id).catch(() => undefined);
 };
 
-export const MiaLine = ({ nota, onGone }: { nota: MiaNote; onGone: () => void }) => {
+export const MiaLine = ({
+  nota,
+  onGone,
+}: {
+  nota: MiaNote;
+  /** Told where the line stood, before it goes, so the keyboard can land next to it. */
+  onGone: (line: Element | null) => void;
+}) => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const open = () => {
@@ -67,9 +74,10 @@ export const MiaLine = ({ nota, onGone }: { nota: MiaNote; onGone: () => void })
         className="icon mia-line-close"
         aria-label="Dispensar"
         title="Dispensar"
-        onClick={() => {
+        onClick={(e) => {
+          const line = e.currentTarget.closest(".mia-line");
           noteSeen(queryClient, nota.id);
-          onGone();
+          onGone(line);
         }}
       >
         <IconClose />

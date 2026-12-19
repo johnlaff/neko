@@ -1039,7 +1039,7 @@ test("with nothing left to launch, Para lançar compares the Saldo with the bank
   expect(errors).toEqual([]);
 });
 
-test("Mia's line on Hoje goes with its cross, the figure takes the focus and the Worker is told", async ({
+test("Mia's line on Hoje goes with its cross, the next panel takes the focus and the Worker is told", async ({
   page,
 }) => {
   const seen: string[] = [];
@@ -1052,7 +1052,10 @@ test("Mia's line on Hoje goes with its cross, the figure takes the focus and the
   await expect(line).toContainText("Cinema Estrela cobrou R$ 64,00 duas vezes no Cartão Azul");
   await line.getByRole("button", { name: "Dispensar" }).click();
   await expect(line).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Diário de outubro" })).toBeFocused();
+  // The keyboard lands on the panel that takes the line's place, in view.
+  const focused = page.locator(":focus");
+  await expect(focused).toHaveJSProperty("tagName", "H2");
+  await expect(focused).toBeInViewport();
   await expect.poll(() => seen.length).toBe(1);
   expect(JSON.parse(seen[0] ?? "{}").id).toMatch(/^vigia:repetida\|/);
   expect(errors).toEqual([]);
@@ -1088,39 +1091,52 @@ test("on a desktop the tabs stand on the left and the panels in three columns", 
   expect(errors).toEqual([]);
 });
 
-test("the band under the tabs takes a tap, so nothing hidden behind it can be pressed", async ({
+test("the fade and the band under the tabs take a tap, so nothing half hidden there can be pressed", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 360, height: 760 });
+  // Short, so Para lançar's first Lançar can be scrolled down to the bar.
+  await page.setViewportSize({ width: 360, height: 620 });
   const errors = await open(page, "/");
   const sent: string[] = [];
   page.on("request", (r) => {
     if (new URL(r.url()).pathname.startsWith("/api/entries")) sent.push(r.url());
   });
-  // Mid-page, so panels (Para lançar's buttons among them) run behind the bar.
-  await page.evaluate(() => window.scrollTo(0, 300));
   const dock = await page.locator(".dock").boundingBox();
   expect(dock).not.toBeNull();
   const top = dock?.y ?? 0;
+  // A Lançar of Para lançar scrolled until only its top 4px stand above the bar, in the fade: its
+  // words are gone and the press must not write.
+  const lancar = page
+    .getByRole("region", { name: "Para lançar" })
+    .getByRole("button", { name: /^Lançar/ })
+    .first();
+  const box = await lancar.boundingBox();
+  expect(box).not.toBeNull();
+  await page.evaluate((y) => window.scrollTo(0, y), (box?.y ?? 0) - (top - 4));
+  const at = await lancar.boundingBox();
+  expect(Math.round(at?.y ?? 0)).toBe(Math.round(top - 4));
   const hits = await page.evaluate((top) => {
-    const out: { band: boolean[]; fade: boolean } = { band: [], fade: false };
+    const out: boolean[] = [];
     for (const x of [2, innerWidth / 2, innerWidth - 2]) {
-      for (let y = Math.ceil(top) + 1; y < innerHeight; y += 6) {
-        out.band.push(Boolean(document.elementFromPoint(x, y)?.closest(".dock")));
+      for (let y = Math.ceil(top) - 31; y < innerHeight; y += 6) {
+        out.push(Boolean(document.elementFromPoint(x, y)?.closest(".dock")));
       }
     }
-    // The fade above the bar lets a tap through to what is still readable there.
-    out.fade = Boolean(document.elementFromPoint(innerWidth / 2, top - 16)?.closest(".dock"));
     return out;
   }, top);
-  expect(hits.band.every(Boolean)).toBe(true);
-  expect(hits.fade).toBe(false);
+  expect(hits.every(Boolean)).toBe(true);
   const url = page.url();
-  await page.touchscreen.tap(180, 754);
-  await page.touchscreen.tap(4, top + 20);
+  await page.touchscreen.tap((at?.x ?? 0) + 20, (at?.y ?? 0) + 1);
+  await page.touchscreen.tap((at?.x ?? 0) + 20, top + 10);
+  await page.touchscreen.tap(180, 614);
   await page.waitForTimeout(300);
   expect(sent).toEqual([]);
   expect(page.url()).toBe(url);
+  // A drag that starts on the band still scrolls the page.
+  const before = await page.evaluate(() => scrollY);
+  await page.mouse.move(180, top + 20);
+  await page.mouse.wheel(0, 200);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before);
   expect(errors).toEqual([]);
 });
 

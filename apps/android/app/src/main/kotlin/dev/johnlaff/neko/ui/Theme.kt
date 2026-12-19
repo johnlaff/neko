@@ -95,6 +95,8 @@ fun Ledger.onHero(t: HeroTone): Ledger {
         border = white.copy(alpha = 0.14f), borderInput = white.copy(alpha = 0.5f), text = white,
         muted = white.copy(alpha = 0.88f), faint = white.copy(alpha = 0.88f),
         accent = white, pos = white, warn = white, neg = white,
+        // Past the tick: 50% white, 3:1 against the track; the tick and its ring stand between it
+        // and the white spent stretch.
         pill = white.copy(alpha = 0.14f), past = white.copy(alpha = 0.5f),
         tickRing = androidx.compose.ui.graphics.lerp(t.top, t.bottom, 0.6f),
     )
@@ -122,7 +124,7 @@ val DarkLedger = Ledger(
     heroGood = HeroTone(Color(0xFF1F7A50), Color(0xFF146B5E), Color(0xFF10402B), Color(0xFF0C1F16)),
     heroAttention = HeroTone(Color(0xFF8A5A16), Color(0xFF7F421B), Color(0xFF34230C), Color(0xFF1D1409)),
     heroNegative = HeroTone(Color(0xFFA3402C), Color(0xFF87293A), Color(0xFF3D1712), Color(0xFF21100C)),
-    heroNeutral = HeroTone(Color(0xFF4A3A24), Color(0xFF2B3A32), Color(0xFF1E1A15), Color(0xFF141210)),
+    heroNeutral = HeroTone(Color(0xFF4A3A24), Color(0xFF3A322A), Color(0xFF1E1A15), Color(0xFF141210)),
 )
 
 val LightLedger = Ledger(

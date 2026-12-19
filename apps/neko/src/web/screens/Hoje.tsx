@@ -40,7 +40,7 @@ import {
   IconReceipt,
 } from "../icons.tsx";
 import { LaunchToast, ManualLaunch, ParaLancar } from "../Launch.tsx";
-import { CARDS_COME_FROM, dailySourceText, HINTS, saveStepText } from "../learn.ts";
+import { CARDS_COME_FROM, dailySourceText, HINTS, saveStepText, TOP_COLOUR } from "../learn.ts";
 import { Masthead } from "../Masthead.tsx";
 import { MiaLine } from "../MiaLine.tsx";
 import { PrevistoReview } from "../Previsto.tsx";
@@ -290,18 +290,44 @@ const splitDays = (days: readonly UpcomingDay[]) => {
 const showsStreak = (h: Habit | null | undefined): h is Habit =>
   h != null && (h.milestone != null || h.record != null || h.atRisk === true || h.mended === true);
 
-/** Where the keyboard goes when Mia's line is set aside: the figure under it. */
-const toDial = () => document.getElementById("h-dial")?.focus({ preventScroll: true });
+/**
+ * Where the keyboard goes when Mia's line is set aside: the title of the panel that takes its place,
+ * or the figure on top when nothing follows it, brought into view (WCAG 2.4.11).
+ */
+const afterNote = (line: Element | null) => {
+  let next = line?.closest(".cell")?.nextElementSibling;
+  while (next && !next.querySelector("h2")) next = next.nextElementSibling;
+  const to = next?.querySelector<HTMLElement>("h2") ?? document.getElementById("h-dial");
+  if (!to) return;
+  if (!to.hasAttribute("tabindex")) to.tabIndex = -1;
+  // Once the line is gone, so the page has settled where the title now is.
+  requestAnimationFrame(() => to.focus());
+};
 
 /**
  * Hoje answers the daily check-in with three fixed panels: what still fits, Para lançar and the
  * next 7 days. Anything else shows only on the day it matters: Mia's line, a Conferência point, a
  * mark of the run, the review of the Diário previsto, a warning, the payday saving.
  */
+/** The midpoint of two #rrggbb colours (the top's two glows); the first one if either is not hex. */
+const edgeColour = (a: string, b: string) => {
+  const x = /^#([0-9a-f]{6})$/i.exec(a.trim())?.[1];
+  const y = /^#([0-9a-f]{6})$/i.exec(b.trim())?.[1];
+  if (!x || !y) return a.trim();
+  const at = (i: number) =>
+    Math.round(
+      (Number.parseInt(x.slice(i, i + 2), 16) + Number.parseInt(y.slice(i, i + 2), 16)) / 2,
+    )
+      .toString(16)
+      .padStart(2, "0");
+  return `#${at(0)}${at(2)}${at(4)}`;
+};
+
 /**
  * Hoje's top. While it runs under the browser's own bar (an installed app, Chrome on Android), the
  * bar takes the top's colour, as the Android app's status bar does; it gives the page's back once
- * the top scrolls away or the screen goes.
+ * the top scrolls away, the screen goes, or the window is wide enough for the top to be a block of
+ * its own (34rem, styles.css). The colour is read again when the system turns light or dark.
  */
 const StateTop = ({ tone, children }: { tone: string; children: ReactNode }) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -310,21 +336,38 @@ const StateTop = ({ tone, children }: { tone: string; children: ReactNode }) => 
     const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
     if (!el || metas.length === 0 || !("IntersectionObserver" in window)) return;
     const before = metas.map((m) => m.content);
-    // The colour of this tone (the effect runs again when the month's state changes).
-    const colour = tone ? getComputedStyle(el).getPropertyValue("--top").trim() : "";
-    const set = (under: boolean) => {
+    const bleeds = window.matchMedia("not all and (min-width: 34rem)");
+    const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+    let under = false;
+    const apply = () => {
+      // The colour along the top's edge: its two glows meet there, the left one in a corner and
+      // the right in the other. Only the meta of the scheme in use takes it.
+      const style = getComputedStyle(el);
+      const colour = tone
+        ? edgeColour(style.getPropertyValue("--glow"), style.getPropertyValue("--side"))
+        : "";
       metas.forEach((m, i) => {
-        m.content = under && colour ? colour : (before[i] ?? m.content);
+        const inUse = !m.media || window.matchMedia(m.media).matches;
+        m.content = under && bleeds.matches && inUse && colour ? colour : (before[i] ?? m.content);
       });
     };
     // A line along the window's top edge: the top is under the bar while it crosses it.
-    const watch = new IntersectionObserver(([e]) => set(e?.isIntersecting ?? false), {
-      rootMargin: "0px 0px -99% 0px",
-    });
+    const watch = new IntersectionObserver(
+      ([e]) => {
+        under = e?.isIntersecting ?? false;
+        apply();
+      },
+      { rootMargin: "0px 0px -99% 0px" },
+    );
     watch.observe(el);
+    bleeds.addEventListener("change", apply);
+    scheme.addEventListener("change", apply);
     return () => {
       watch.disconnect();
-      set(false);
+      bleeds.removeEventListener("change", apply);
+      scheme.removeEventListener("change", apply);
+      under = false;
+      apply();
     };
   }, [tone]);
   return (
@@ -430,7 +473,10 @@ export const Hoje = () => (
                 {/* The figure counts what the banks show: with one not read for days, it says
                   so here, in the same glance, not only under Para lançar. */}
                 {(bank?.stalled?.length ?? 0) > 0 && (
-                  <p className="behind">{stalledText(bank?.stalled ?? [])}</p>
+                  <p className="behind stalled">
+                    <span className="dot" aria-hidden="true" />
+                    {stalledText(bank?.stalled ?? [])}
+                  </p>
                 )}
                 {/* Behind the Diário, the verdict sits with the figure, before the ruler that
                   shows it: read in the same glance. */}
@@ -542,6 +588,7 @@ export const Hoje = () => (
                       </p>
                     </>
                   )}
+                  <p>{cards ? TOP_COLOUR.ceiling : TOP_COLOUR.pace}</p>
                 </details>
               </section>
             ) : (
@@ -549,6 +596,13 @@ export const Hoje = () => (
                 <BrandMark width={64} className="quiet-mark" />
                 <h2>Nenhum cartão na planilha</h2>
                 <p className="muted">{CARDS_COME_FROM}</p>
+                {/* The next step, not only where: the sheet's row of today, where the notes are. */}
+                {todayUrl && (
+                  <a className="text-link" href={todayUrl} target="_blank" rel="noreferrer">
+                    Abrir a planilha{"\u00a0"}
+                    <span aria-hidden="true">›</span>
+                  </a>
+                )}
               </section>
             )}
           </StateTop>
@@ -557,7 +611,7 @@ export const Hoje = () => (
               // What the daily watch found, or Mia's routine: one line, first under the top. On a
               // visit that opens with items to launch it waits under Para lançar, so the queue's
               // Lançar stays on the first screen.
-              nota: !busy && nota && <MiaLine nota={nota} onGone={toDial} />,
+              nota: !busy && nota && <MiaLine nota={nota} onGone={afterNote} />,
               // What asks for a tap comes right after Lançar: the sheet's points (none when all is
               // well), then what the bank found, then on payday what to save (pay yourself first).
               // What to know follows.
@@ -570,7 +624,7 @@ export const Hoje = () => (
                   stallSaid={cs !== null}
                 />
               ),
-              notaAfter: busy && nota && <MiaLine nota={nota} onGone={toDial} />,
+              notaAfter: busy && nota && <MiaLine nota={nota} onGone={afterNote} />,
               // One filled button per view: with items waiting, it is the queue's Lançar and
               // launching by hand is the quiet way in, after the queue; with none, this one. Simular
               // lives on Mês, beside the balance it plays with.

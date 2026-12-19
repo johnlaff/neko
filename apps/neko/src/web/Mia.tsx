@@ -277,6 +277,10 @@ export const MiaTab = () => {
       title={here ? label : `${label} (M)`}
     >
       <BrandMark width={30} className="mia-mark" />
+      {/* Her name under her mark on the rail, as each tab's; on the phone's bar the mark alone. */}
+      <span className="tab-name" aria-hidden="true">
+        Mia
+      </span>
     </Link>
   );
 };

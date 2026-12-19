@@ -39,7 +39,7 @@ colors:
     hero-negative-top: "#3d1712"
     hero-negative-bottom: "#21100c"
     hero-neutral-glow: "#4a3a24"
-    hero-neutral-side: "#2b3a32"
+    hero-neutral-side: "#3a322a"
     hero-neutral-top: "#1e1a15"
     hero-neutral-bottom: "#141210"
   light:
@@ -107,6 +107,11 @@ typography:
     fontWeight: 500
     lineHeight: 1
     fontFeature: '"tnum" 1'
+  panel-title:
+    fontFamily: Geist
+    fontSize: 15px
+    fontWeight: 600
+    lineHeight: 1.2
   heading:
     fontFamily: Geist
     fontSize: 18px
@@ -430,7 +435,9 @@ borrow a status colour.
   turns into a black slab on a light page. Everything inside is white, secondary text white at 88%; status colours
   turn white too, because the ground already says the state. A box with words inside it is a dark
   glass (black at 18%, 28% raised): white on a white glass over the brightest glow is under 4.5:1.
-  The ruler's stretch past the pace or the ceiling is white at 50% there, and its legend names it.
+  The ruler's stretch past the pace or the ceiling is white at 50% there, 3:1 against the track;
+  the tick and its ring stand between it and the white spent stretch, and its legend names it. A bank not read
+  for days says so in the head's offline pattern: a solid dot and semibold words.
 - **No tinted boxes or badges.** A notice is a neutral surface (`surface-2`) or a hairline, with the
   colour only on its icon or a small dot; a chip is a neutral pill with a dot. A check that needs an
   answer becomes a question whose answers are the buttons. Tinted grounds stay only inside charts
@@ -453,7 +460,8 @@ Geist alone, the screen title and the answers semibold and tight. The screen tit
 `screen-title` (26, 600, −0.025em); answers (the sentence that answers a screen's or a panel's
 question: Simular's, Mia's verdict, Para lançar's "Faltam R$ … na planilha") and the name of the one
 thing a sheet or a review card is about are `answer` (20, 600). One screen title per screen, so the
-month switcher in Mês is a `heading`. Sizes come from the ramp above: `body` 15 for reading, `body-small` 14 for rows and
+month switcher in Mês is a `heading`. A card's title is `panel-title` (15, 600): the body's size,
+set apart by weight. Sizes come from the ramp above: `body` 15 for reading, `body-small` 14 for rows and
 actions, `secondary` 13, `label` 12 at the smallest (never 11). Above the ramp only what stands
 alone: `money-medium` 26 for an amount being typed or kept and for cents beside the large figure,
 the large figure itself (`money-int`: 58 semibold, 64 on a desk from 48rem, 40 on a secondary panel;
@@ -538,10 +546,12 @@ scolds and never invents a daily target. "≈" marks an estimated date.
   month's state, all white; Mia's line and the cards follow under it.
 - **Tab bar:** three tabs and Mia's round button, floating; on a wide window, a rail 72 wide whose
   names grow with the text up to 130%. What scrolls under it fades into the page in the 32 above
-  it; from the bar's top down the page's ground hides the rest and takes the press, so nothing
-  hidden there can be pressed. A bar too narrow for the current tab's name beside two icons (under
+  it, and from the bar's top down the page's ground hides the rest. The fade and the ground take a
+  press and do nothing, so nothing half hidden there can be pressed; a drag that starts on them
+  still scrolls the page. A bar too narrow for the current tab's name beside two icons (under
   15rem: a small phone or large text) keeps the icon and the pill, ringed in `muted` so where you
-  are still holds 3:1, and the name for screen readers. On Mia's own screen her button only marks
+  are still holds 3:1, and the name for screen readers; the rail rings its current tab (and Mia's
+  button on her screen) the same way. On Mia's own screen her button only marks
   where you are: it says "Mia", has no shortcut and does nothing.
 - **Ruler (Hoje):** spent in ink, the stretch ahead of the pace in amber, the overflow in coral past
   the ceiling tick (white at 50% inside the top, and the tick's ring in the wash's colour there);

@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.onSizeChanged
@@ -52,8 +53,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -221,8 +224,9 @@ fun <T> ScreenFrame(
                     onBack?.let { back -> RoundButton(R.drawable.ic_chevron_left, "Voltar", back) }
                     val at = v?.let(readAt).orEmpty()
                     val offline = state.error == ReadError.Offline && v != null
-                    // The day and the time stay together on one line, as on the site.
-                    val day = readAtText(at).replace(' ', '\u00A0')
+                    // The day stays whole and so does the time, as on the site: a narrow head
+                    // breaks before the day, and with large text after its comma too.
+                    val day = readAtText(at).replace(Regex("(?<!,) "), "\u00A0")
                     val read = when {
                         refreshing && at.isNotEmpty() -> "Lendo a planilha…"
                         offline && at.isNotEmpty() -> "Sem conexão · Lida $day"
@@ -260,7 +264,7 @@ fun <T> ScreenFrame(
                     }
                     HideValues()
                     trailing()
-                    onAjustes?.let { open -> RoundButton(R.drawable.tab_ajustes, "Ajustes", open) }
+                    onAjustes?.let { open -> RoundButton(R.drawable.tab_ajustes, "Ajustes", open, named = true) }
                 }
         }
         // The top in the colour of the state: the head and the screen's answer on the glow, white.
@@ -317,6 +321,10 @@ fun <T> ScreenFrame(
         val card = screenWidth - (if (rail) RAIL_ROOM else 0.dp) > MAX_WIDTH
         // While the top runs under the status bar its icons are white (the tops are dark in both themes).
         val list = androidx.compose.foundation.lazy.rememberLazyListState()
+        androidx.compose.runtime.DisposableEffect(list) {
+            DockScroll.list = list
+            onDispose { if (DockScroll.list === list) DockScroll.list = null }
+        }
         val barPx = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(LocalDensity.current)
         val underBar by remember(hero != null, card, barPx) {
             androidx.compose.runtime.derivedStateOf {
@@ -366,11 +374,36 @@ fun <T> ScreenFrame(
                     .windowInsetsTopHeight(top).background(l.bg.copy(alpha = 0.94f)),
             )
         }
+        // While the top scrolls under the status bar, the bar keeps the top's own colours as they
+        // were where it began, so the top's words pass under them and never under the clock.
+        val tone = panels?.heroState?.let { l.tone(it) }
+        val heroPx by remember { androidx.compose.runtime.derivedStateOf { list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }?.size ?: 0 } }
+        val scrolled by remember { androidx.compose.runtime.derivedStateOf { list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset > 0 } }
+        if (underBar && scrolled && tone != null && heroPx > 0) {
+            val heroHeight = with(LocalDensity.current) { heroPx.toDp() }
+            Box(
+                Modifier.align(Alignment.TopCenter).padding(start = if (rail) RAIL_ROOM else 0.dp)
+                    .widthIn(max = MAX_WIDTH).fillMaxWidth()
+                    .windowInsetsPadding(
+                        androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(
+                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal,
+                        ),
+                    )
+                    .windowInsetsTopHeight(top).clipToBounds(),
+            ) {
+                Box(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).height(heroHeight).heroGround(tone))
+            }
+        }
     }
 }
 
 /** How many tops run under each window's status bar now: while any does, its icons are white. */
 private val topsUnderBar = java.util.WeakHashMap<android.view.Window, Int>()
+
+/** The list on screen now, so a drag that starts on the band under the tabs scrolls it, as on the site. */
+internal object DockScroll {
+    var list: androidx.compose.foundation.gestures.ScrollableState? = null
+}
 
 /**
  * The status bar's icons over Hoje's top: white while the top runs under the bar (dark in both
@@ -447,25 +480,43 @@ fun Modifier.heroGround(t: HeroTone) = drawBehind {
  * in the top, surface2 on the page. The tile is 44 like the site's; the touch is Android's 48.
  */
 @Composable
-internal fun RoundButton(icon: Int, label: String, onClick: () -> Unit) {
+internal fun RoundButton(icon: Int, label: String, onClick: () -> Unit, named: Boolean = false) {
     Box(
         Modifier
-            .size(48.dp)
+            .heightIn(min = 48.dp)
+            .widthIn(min = 48.dp)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        HeadTile(icon)
+        HeadTile(icon, label.takeIf { named })
     }
 }
 
-/** The 44 tile of a head's round button: a glass in the top, surface2 on the page. */
+/**
+ * The 44 tile of a head's round button: a glass in the top, surface2 on the page. On a wide window
+ * a button with a [name] says it beside its icon, as the site's from 52.5rem, on the dark glass in
+ * the top (white words keep 4.5:1 over the brightest glow).
+ */
 @Composable
-private fun HeadTile(icon: Int) {
+private fun HeadTile(icon: Int, name: String? = null) {
     val l = LocalLedger.current
+    val top = l.past.isSpecified
+    if (name != null && LocalRail.current) {
+        Row(
+            Modifier.heightIn(min = 44.dp).background(l.surface2, CircleShape).padding(start = 10.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val ink = if (top) l.text else l.muted
+            androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
+            Text(name, color = ink, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        }
+        return
+    }
     Box(
-        Modifier.size(44.dp).background(if (l.past.isSpecified) Color.White.copy(alpha = 0.14f) else l.surface2, CircleShape),
+        Modifier.size(44.dp).background(if (top) Color.White.copy(alpha = 0.14f) else l.surface2, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         androidx.compose.material3.Icon(
@@ -650,11 +701,12 @@ fun Dock(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
         val pill by animateColorAsState(if (on) l.surface3 else Color.Transparent, tween(Motion.CHANGE_MS, easing = Motion.Standard), label = "pill")
         val ink by animateColorAsState(if (on) l.text else l.muted, tween(Motion.CHANGE_MS, easing = Motion.Standard), label = "ink")
         // Without its name, the current tab also takes a ring: the pill alone is under 3:1 on the bar.
-        val ring = if (on && !named && !rail) Modifier.border(1.5.dp, l.muted, CircleShape) else Modifier
+        // On the rail too, where the current tab's pill is under 3:1 on the bar.
+        val ring = if (on && (!named || rail)) Modifier.border(1.5.dp, l.muted, CircleShape) else Modifier
         // On the rail the pill is drawn, not clipped: a name grown with the text may pass its round
         // edge, as on the site, instead of being cut.
         val shaped = if (rail) {
-            Modifier.background(pill, CircleShape)
+            Modifier.background(pill, CircleShape).then(ring)
         } else Modifier.clip(CircleShape).background(pill).then(ring)
         val click = shaped
             .clickable(
@@ -729,14 +781,20 @@ fun Dock(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
             MiaTab(current.miaTopic, Modifier.dropShadow(CircleShape, lift))
         }
     } else {
-        // What scrolls under the bar fades out before it, so the bar never sits on a cut line (the
-        // fade lets presses through to the list). From the bar's top down the page's ground hides
-        // what is under it, and so takes the presses: nothing hidden there can be pressed.
+        // What scrolls under the bar fades out before it, so the bar never sits on a cut line, and
+        // from the bar's top down the page's ground hides what is under it. The fade and the ground
+        // take a press and do nothing, so nothing half hidden there can be pressed; a drag that
+        // starts on them still scrolls the list (DockScroll), as on the site.
         val ground = l.bg
-        Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        val drag = androidx.compose.foundation.gestures.rememberScrollableState { d -> DockScroll.list?.dispatchRawDelta(d) ?: 0f }
+        Column(
+            modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures {} }
+                .scrollable(drag, androidx.compose.foundation.gestures.Orientation.Vertical, reverseDirection = true),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Box(Modifier.fillMaxWidth().height(32.dp).background(Brush.verticalGradient(listOf(Color.Transparent, ground))))
             Row(
-                Modifier.fillMaxWidth().background(ground).pointerInput(Unit) { detectTapGestures {} }
+                Modifier.fillMaxWidth().background(ground)
                     .navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp).wrapContentWidth()
                     .widthIn(max = 416.dp).fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1068,12 +1126,14 @@ fun HideValues() {
     val hidden = Format.hidden
     Box(
         Modifier
-            .size(48.dp)
+            .heightIn(min = 48.dp)
+            .widthIn(min = 48.dp)
             .clip(CircleShape)
             .toggleable(value = hidden, role = Role.Switch) { dev.johnlaff.neko.security.Privacy.toggle(context) }
             .semantics { contentDescription = "Esconder valores" },
         contentAlignment = Alignment.Center,
     ) {
-        HeadTile(if (hidden) R.drawable.ic_eye_off else R.drawable.ic_eye)
+        // Named as the site's: what a tap does now.
+        HeadTile(if (hidden) R.drawable.ic_eye_off else R.drawable.ic_eye, if (hidden) "Mostrar valores" else "Esconder valores")
     }
 }

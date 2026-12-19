@@ -68,8 +68,9 @@ export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: b
             {q.data.offline && <span className="read-dot" aria-hidden="true" />}
             {reading
               ? "Lendo a planilha…"
-              : // The day and the time stay together: a narrow head breaks before them.
-                `${q.data.offline ? "Sem conexão · Lida" : "Planilha lida"} ${readAtLabel(q.data.sheet.readAt).replaceAll(" ", "\u00a0")}`}
+              : // The day stays whole and so does the time: a narrow head breaks before the day,
+                // and with large text after its comma too.
+                `${q.data.offline ? "Sem conexão · Lida" : "Planilha lida"} ${readAtLabel(q.data.sheet.readAt).replace(/(?<!,) /g, "\u00a0")}`}
           </p>
         )}
       </div>

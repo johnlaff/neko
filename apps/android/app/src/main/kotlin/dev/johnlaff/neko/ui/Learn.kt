@@ -39,6 +39,10 @@ object Learn {
     const val FATURAS = "Compra no cartão entra na planilha só uma vez: na fatura, no vencimento."
     const val MES = "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista."
 
+    /** The last line of Hoje's "Como é calculado", by the month's mode (web/learn.ts TOP_COLOUR). */
+    const val TOP_COLOUR_PACE = "A cor do topo diz o mesmo: verde no ritmo, âmbar acima dele, coral quando passa."
+    const val TOP_COLOUR_CEILING = "A cor do topo diz o mesmo: verde até 75% do teto, âmbar depois, coral quando passa."
+
     /** Hoje's streak, word for word with the site (web/learn.ts HABIT). */
     const val HABIT_RULE = "Conta os dias em que a planilha mudou e os dias em que você abriu o Neko com tudo lançado. Um dia sem lançar não quebra a sequência se o dia seguinte contar."
 
@@ -180,7 +184,7 @@ object Learn {
         Idea("De onde vêm os números", "Tudo vem da sua planilha. O Neko lê e faz as contas, e só escreve nela quando você escolhe Lançar."),
         Idea(
             "A cor do topo",
-            "O topo de Hoje muda com o mês: verde no ritmo, âmbar acima do ritmo ou depois de 75% do teto, coral quando passa. As palavras sob o número dizem o mesmo.",
+            "O topo de Hoje muda com o mês: verde no ritmo, âmbar acima do ritmo ou depois de 75% do teto, coral quando passa e marrom enquanto não há número. As palavras no topo dizem o mesmo.",
         ),
         Idea(
             "Saída ou diário",

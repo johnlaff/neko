@@ -56,7 +56,7 @@
   --hero-negative-top: #3d1712;
   --hero-negative-bottom: #21100c;
   --hero-neutral-glow: #4a3a24;
-  --hero-neutral-side: #2b3a32;
+  --hero-neutral-side: #3a322a;
   --hero-neutral-top: #1e1a15;
   --hero-neutral-bottom: #141210;
   --sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
@@ -284,7 +284,8 @@ a.icon svg {
   }
 }
 /* What scrolls toward the bar fades out above it, and the band around and under the bar is the
-   page: nothing hidden there can still be pressed (the band takes the press and does nothing). */
+   page. The fade and the band take a press and do nothing, so nothing half hidden there can be
+   pressed; a drag that starts on them still scrolls the page. */
 .dock::before,
 .dock::after {
   content: "";
@@ -298,7 +299,6 @@ a.icon svg {
   bottom: 100%;
   height: 32px;
   background: linear-gradient(to top, var(--bg), transparent);
-  pointer-events: none;
 }
 .dock::after {
   bottom: calc(-1 * (env(safe-area-inset-bottom) + 16px));
@@ -317,6 +317,14 @@ a.mia-tab {
 }
 a.mia-tab:active {
   scale: 0.96;
+}
+a.mia-tab > .tab-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 a.mia-tab[aria-current="page"] {
   background: var(--surface-3);
@@ -363,6 +371,7 @@ a.mia-tab[aria-current="page"]:active {
   --border: rgb(255 255 255 / 0.14);
   --border-input: rgb(255 255 255 / 0.5);
   --pill-active: rgb(255 255 255 / 0.14);
+  /* 3:1 against the track; the tick and its ring stand between it and the white spent stretch. */
   --past: rgb(255 255 255 / 0.5);
   /* The ruler sits low in the top: its tick's ring takes the wash's colour there. */
   --tick-ring: color-mix(in srgb, var(--top) 40%, var(--bottom));
@@ -1558,6 +1567,36 @@ fieldset.columns {
     font-size: min(0.75rem, 15.6px);
     font-weight: 500;
   }
+  /* On the rail Mia is named under her mark, as each tab is: a pill as wide as the tabs'. */
+  a.mia-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    height: auto;
+    min-height: 66px;
+    border-radius: 999px;
+    font-size: min(0.75rem, 15.6px);
+    font-weight: 500;
+  }
+  a.mia-tab > .mia-mark {
+    width: 26px;
+    height: auto;
+  }
+  a.mia-tab > .tab-name {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+  /* The pill alone is under 3:1 on the rail: a ring says where you are, as the narrow bar's. */
+  .dock-tabs a[aria-current="page"],
+  a.mia-tab[aria-current="page"] {
+    box-shadow: inset 0 0 0 1.5px var(--muted);
+  }
   .dock-tabs a:not([aria-current="page"]) > .tab-name {
     position: static;
     width: auto;
@@ -2330,8 +2369,10 @@ button.icon.mia-line-close svg {
 }
 /* When the sheet was read leads the row, as on the approved canvas (the name is for screen
    readers). */
-.state-top .masthead .read:not(.warn) {
+.state-top .masthead .read {
   font-size: 0.9375rem;
+}
+.state-top .masthead .read:not(.warn) {
   font-weight: 500;
 }
 /* With their names beside them (desktop) the buttons carry words: a darker glass keeps white
@@ -2874,6 +2915,15 @@ button.setting.quiet:disabled {
 .page-head.empty-cards {
   justify-items: center;
   text-align: center;
+}
+/* Inside the top it reads like the other states: from the left, its title at the answer size. */
+.state-top .empty-cards {
+  justify-items: start;
+  text-align: left;
+}
+.state-top .empty-cards > h2 {
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
 }
 /* The brand mark where a cat used to stand: quiet, in the faint ink, on empty and error states */
 .quiet-mark {
@@ -5881,6 +5931,11 @@ fieldset.chip-radios.owner-modes {
   /* Capped by the width like the screen's figure, so large text never makes it the bigger one. */
   font-size: min(2.5rem, 11vw);
 }
+/* Its cents at the size of R$, as on Android, so they stay half the smaller integer. */
+.sub-figure > .big-money .dec,
+.parcel-figure > .big-money .dec {
+  font-size: min(1.25rem, 5.2vw);
+}
 .sub-detail > .hint {
   margin-top: -10px;
 }
@@ -6454,6 +6509,22 @@ fieldset.chip-radios.person-when {
 .today .behind {
   text-align: left;
 }
+/* A bank not read for days: the head's offline pattern (a solid dot, semibold), so it never reads
+   as one more sentence about the pace. */
+.behind.stalled {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 600;
+}
+.behind.stalled > .dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  translate: 0 -1px;
+}
 /* Hoje's answer inside the top: the panel's rhythm without its box, at a reading measure on a
    wide screen (the head stays across). */
 .state-top > .today {
@@ -6686,7 +6757,8 @@ fieldset.chip-radios.person-when {
   }
   /* What Lançar writes keeps its box: its fill is gone here. So do the floating bar, the sheets
      and the undo bar, drawn as shadows or fills elsewhere, and the panel rules. */
-  .masthead a.icon {
+  .masthead a.icon,
+  .state-top .masthead a.icon:has(.icon-label) {
     color: ButtonText;
   }
   .q-impact,
