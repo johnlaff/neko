@@ -255,7 +255,9 @@ a.icon svg {
   color: var(--text);
   background: var(--surface-3);
 }
-/* Only the current tab shows its name; the others keep it for screen readers and the title. */
+/* Only the current tab shows its name; the others keep it for screen readers and the title. Mia's
+   button names her for them alone, except on the rail. */
+a.mia-tab > .tab-name,
 .dock-tabs a:not([aria-current="page"]) > .tab-name {
   position: absolute;
   width: 1px;
@@ -317,14 +319,6 @@ a.mia-tab {
 }
 a.mia-tab:active {
   scale: 0.96;
-}
-a.mia-tab > .tab-name {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 a.mia-tab[aria-current="page"] {
   background: var(--surface-3);
@@ -1580,6 +1574,7 @@ fieldset.columns {
     border-radius: 999px;
     font-size: min(0.75rem, 15.6px);
     font-weight: 500;
+    text-decoration: none;
   }
   a.mia-tab > .mia-mark {
     width: 26px;
@@ -6532,6 +6527,26 @@ fieldset.chip-radios.person-when {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+}
+.today-answer,
+.today-ruler {
+  display: contents;
+}
+/* On a desk the top runs across the columns: the answer on the left and the ruler with its words
+   on the right, their last lines level, instead of one narrow column and an empty half. */
+@media (min-width: 72rem) {
+  .state-top > .today {
+    max-width: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 56px;
+    align-items: end;
+  }
+  .today-answer,
+  .today-ruler {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
 }
 .quick.one {
   grid-template-columns: 1fr;
