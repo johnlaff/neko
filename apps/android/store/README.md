@@ -1,25 +1,26 @@
 # Ficha da Play Store
 
 Imagens prontas para a ficha do app (Play Console › Presença na loja › Ficha principal).
-Todas usam dados inventados das capturas do Roborazzi; nenhuma tem números reais.
+Todas usam dados inventados; nenhuma tem números reais. Os cartões aparecem como nos dados de
+teste (Cartão Azul, Cartão Verde), sem logo de banco: marca de terceiros na ficha pede autorização.
 
-As capturas do telefone saem do Roborazzi (`app/screenshots/`, fora do Git e refeito no CI a cada
-PR), com o título em Faustina 400 por cima e o conteúdo da tela (sem a barra de abas) num cartão, terminado no
-último espaço entre painéis: nada cortado no meio. Refaça-as quando uma dessas telas mudar. Mostram
-o estado de todo dia: sem a dica da primeira vez nem a nota da Mia no Hoje. Faturas vai no tema
-escuro (o padrão do app); as outras, no claro.
+Desenho da direção A (dezembro de 2026): fundo quase preto com um brilho na cor da tela, título em
+Geist de duas linhas com uma palavra na cor do estado, uma frase de apoio embaixo e a tela do app
+sem moldura de aparelho, cortada no vão depois de um painel inteiro. As três primeiras são as que
+aparecem na busca. Texto em menos de 20% da imagem, sem ranking, preço ou chamada para baixar
+(regras da Google para a ficha). Quando uma dessas telas mudar no app, refaça as capturas com as
+telas novas, no mesmo desenho.
 
-Medidas, em 1080×1920: faixa do título de 250 px, título centrado num só tamanho para os cinco
-(o mais largo com 108 px de cada lado), cartão com cantos de 40 px e contorno `border`, a tela
-reduzida para caber na altura com 56 px livres embaixo, e o corte no último vão de 24 px ou mais
-entre painéis. A ficha do app instalável (`apps/neko/public/screenshots/`) usa as mesmas medidas
-com as telas do site, e o README do repositório, as três primeiras em 634×1100.
+Medidas: 1080×1920 (9:16, o mínimo para o app poder ser recomendado na loja) e 1024×500 no gráfico
+de recursos, com o texto e a tela dentro dos 80% do meio, que a loja nunca corta, e fundo verde
+(a Google pede para evitar preto e cinza escuro no gráfico de recursos). A ficha do app instalável
+(`apps/neko/public/screenshots/`) e o README do repositório ainda usam as capturas antigas.
 
 | Arquivo | Uso | Tamanho |
 |---|---|---|
 | `icon-512.png` | Ícone do app | 512×512 |
 | `feature-graphic.png` | Gráfico de recursos | 1024×500 |
-| `phone-1-hoje.png` … `phone-5-mia.png` | Capturas de tela do telefone | 1080×1920 |
+| `phone-1-hoje.png` … `phone-6-widgets.png` | Capturas de tela do telefone | 1080×1920 |
 
 ## Textos
 
@@ -34,12 +35,13 @@ Os textos ficam no Play Console (não há automação para eles); quando mudarem
 
 ### Textos alternativos (Play Console, até 140 caracteres)
 
-- `phone-1-hoje`: Hoje com quanto ainda cabe no Diário, a régua do ritmo e o próximo item, que só entra na planilha se você escolher Lançar.
-- `phone-2-faturas`: Faturas no tema escuro: quanto sai da conta no mês, cada cartão com fechamento e vencimento, e as parcelas.
-- `phone-3-mes`: Mês com o saldo previsto no fim do mês, os meses do ano em barras e o valor a guardar no mês.
-- `phone-4-simular`: Simular mostra o menor saldo dos próximos meses gastando o teto, sem mudar nada na planilha.
-- `phone-5-mia`: A Mia diz que a compra em 3x aperta as faturas de dezembro e que no Pix, à vista, cabe no mês.
-- `feature-graphic`: A marca do Neko, uma linha de saldo que vira gato, ao lado do nome e de "Sua planilha, lida todo dia".
+- `phone-1-hoje`: Hoje: quanto ainda cabe no teto do mês, o que já foi usado e o próximo item para lançar na planilha.
+- `phone-2-dia-fechado`: Dia fechado: o que foi lançado hoje na planilha, com Desfazer em cada item.
+- `phone-3-mia`: A Mia responde se uma cadeira de R$ 600 em 3x cabe, com as faturas de dezembro e o valor da parcela.
+- `phone-4-faturas`: Faturas: o total que sai da conta no mês e cada fatura num cartão, com fechamento e vencimento.
+- `phone-5-virar-o-mes`: Virar o mês: o que entrou, saiu, sobrou do teto e foi guardado em setembro.
+- `phone-6-widgets`: Widgets na tela inicial com quanto ainda cabe no teto, verde quando cabe e coral quando passou.
+- `feature-graphic`: "Quanto ainda cabe no mês" e "Sua planilha, lida todo dia" ao lado do topo verde da tela Hoje.
 
 ## Marca
 
