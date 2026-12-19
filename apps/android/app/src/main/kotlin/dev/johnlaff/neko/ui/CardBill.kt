@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,11 +47,11 @@ internal fun CardMark(card: String, size: Dp = 40.dp) {
     val l = LocalLedger.current
     val bank = institutionOf(card)
     if (bank != null) {
-        Box(Modifier.size(size).background(Color(bank.bg), CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(size).background(Color(bank.bg), RoundedCornerShape(Radii.icon)), contentAlignment = Alignment.Center) {
             Icon(painterResource(bank.mark), contentDescription = null, tint = Color(bank.fg), modifier = Modifier.size(size * 0.6f))
         }
     } else {
-        Box(Modifier.size(size).background(l.surface2, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(size).background(l.surface2, RoundedCornerShape(Radii.icon)), contentAlignment = Alignment.Center) {
             Text(monogram(card), color = l.muted, style = MaterialTheme.typography.labelMedium)
         }
     }
@@ -206,7 +205,6 @@ internal fun CardLines(
                                 modifier = if (x.key != null) Modifier.clickable(onClickLabel = "de quem é") { onPick(x) } else Modifier,
                                 avatar = initialOf(bankLineName(x)),
                                 avatarVector = categoryIcon(x.description),
-                                purchase = true,
                                 valueColor = if (theirs) l.muted else l.text,
                                 // Someone else's purchase: its category icon in green; a store's letter stays grey.
                                 accent = theirs && categoryIcon(x.description) != null,

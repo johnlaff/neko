@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -48,6 +50,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -86,6 +92,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -102,8 +110,8 @@ import androidx.compose.ui.focus.FocusRequester
 import dev.johnlaff.neko.R
 import dev.johnlaff.neko.ui.Format.shortDate
 
-/** Room under the last panel so the floating dock never covers it. */
-internal val DOCK_ROOM = 104.dp
+/** Room under the last panel so the floating dock and its fade never cover it (the site's 112). */
+internal val DOCK_ROOM = 112.dp
 
 /** The widest a screen's column gets, as on the site. */
 private val MAX_WIDTH = 640.dp
@@ -213,17 +221,21 @@ fun <T> ScreenFrame(
                     onBack?.let { back -> RoundButton(R.drawable.ic_chevron_left, "Voltar", back) }
                     val at = v?.let(readAt).orEmpty()
                     val offline = state.error == ReadError.Offline && v != null
+                    // The day and the time stay together on one line, as on the site.
+                    val day = readAtText(at).replace(' ', '\u00A0')
                     val read = when {
                         refreshing && at.isNotEmpty() -> "Lendo a planilha…"
-                        offline && at.isNotEmpty() -> "Sem conexão · Lida ${readAtText(at)}"
+                        offline && at.isNotEmpty() -> "Sem conexão · Lida $day"
                         offline -> "Sem conexão. Esta é a última leitura"
-                        at.isNotEmpty() -> "Planilha lida ${readAtText(at)}"
+                        at.isNotEmpty() -> "Planilha lida $day"
                         else -> null
                     }
                     val named = if (inTop) {
                         Modifier.semantics(mergeDescendants = true) {
                             heading()
                             contentDescription = listOfNotNull(title, read).joinToString(". ")
+                            // Pull to refresh has no button: the heading offers the same read.
+                            customActions = listOf(CustomAccessibilityAction("Ler a planilha de novo") { onRefresh(); true })
                         }
                     } else Modifier
                     Column(Modifier.weight(1f).then(named)) {
@@ -234,12 +246,14 @@ fun <T> ScreenFrame(
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 if (offline) Box(Modifier.size(8.dp).background(ledger.warn, CircleShape))
                                 val base = if (inTop) {
-                                    MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                                    MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
                                 } else MaterialTheme.typography.labelMedium
                                 Text(
                                     it,
                                     color = if (offline) ledger.warn else ledger.muted,
                                     style = if (offline) base.copy(fontWeight = FontWeight.SemiBold) else base,
+                                    // A new read (or the lost connection) is said, without cutting in.
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                                 )
                             }
                         }
@@ -253,15 +267,19 @@ fun <T> ScreenFrame(
         val hero = panels?.heroState?.let { st ->
             @Composable { shape: androidx.compose.ui.graphics.Shape, inner: Modifier ->
                 val t = l.tone(st)
+                // On the dark page the top's deep bottom nearly meets the ground: a white hairline
+                // at 8% draws its edge (the site's --top-edge); the light page needs none.
+                val edge = if (l.bg.luminance() < 0.5f) Color.White.copy(alpha = 0.08f) else Color.Unspecified
                 // White on the colour, text without a colour of its own included (the theme's is for the page).
                 MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = MaterialTheme.typography.inColor(Color.White)) {
                     CompositionLocalProvider(LocalLedger provides l.onHero(t), androidx.compose.material3.LocalContentColor provides Color.White) {
                         Column(
-                            Modifier.fillMaxWidth().clip(shape).heroGround(t).then(inner),
+                            Modifier.fillMaxWidth().clip(shape).heroGround(t).topEdge(shape, edge).then(inner),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             head(true)
-                            panels.heroContent?.invoke()
+                            // The answer keeps a reading measure on a wide top, as the site's 40rem.
+                            panels.heroContent?.let { Box(Modifier.widthIn(max = 640.dp)) { it() } }
                         }
                     }
                 }
@@ -307,6 +325,9 @@ fun <T> ScreenFrame(
             }
         }
         WhiteStatusIcons(underBar)
+        // Only Hoje's top on a phone runs under the status bar; every other list starts below it.
+        val bleed = hero != null && !card
+        val topRoom = top.asPaddingValues().calculateTopPadding()
         LazyColumn(
             // A phone-width column on tablets in portrait, not a stretched one. The top bleeds to the
             // edges and under the status bar; everything else keeps the 16 gutter.
@@ -318,11 +339,11 @@ fun <T> ScreenFrame(
                     ),
                 ),
             state = list,
-            contentPadding = PaddingValues(bottom = if (rail || onBack != null) 16.dp else DOCK_ROOM),
+            contentPadding = PaddingValues(top = if (bleed) 0.dp else topRoom, bottom = if (rail || onBack != null) 16.dp else DOCK_ROOM),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (hero != null && card) item {
-                Box(Modifier.windowInsetsPadding(top).padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+                Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
                     hero(RoundedCornerShape(Radii.hero), Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 22.dp))
                 }
             } else if (hero != null) item {
@@ -330,18 +351,26 @@ fun <T> ScreenFrame(
                     RoundedCornerShape(bottomStart = Radii.hero, bottomEnd = Radii.hero),
                     Modifier.windowInsetsPadding(top).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 22.dp),
                 )
-            } else item { Box(Modifier.windowInsetsPadding(top).padding(start = 16.dp, end = 16.dp, top = 16.dp)) { head(false) } }
+            } else item { Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) { head(false) } }
             when {
                 v == null && state.error != null -> item { Box(side) { ErrorPanel(state, onRefresh) } }
                 v == null -> item { Box(side) { Skeleton() } }
                 else -> panels?.let { p -> (p.above + p.columns.flatten()).forEach { panel -> item(key = panel.key) { Box(side) { panel.content() } } } }
             }
         }
+        // What scrolls up meets the page's ground behind the status bar (Android's status bar
+        // protection), so the clock never sits on a line of text; the top, while there, is the ground.
+        if (!underBar) {
+            Box(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                    .windowInsetsTopHeight(top).background(l.bg.copy(alpha = 0.94f)),
+            )
+        }
     }
 }
 
-/** How many tops run under the status bar now: while any does, its icons are white. */
-private var topsUnderBar = 0
+/** How many tops run under each window's status bar now: while any does, its icons are white. */
+private val topsUnderBar = java.util.WeakHashMap<android.view.Window, Int>()
 
 /**
  * The status bar's icons over Hoje's top: white while the top runs under the bar (dark in both
@@ -353,12 +382,14 @@ private fun WhiteStatusIcons(on: Boolean) {
     val view = androidx.compose.ui.platform.LocalView.current
     val dark = androidx.compose.foundation.isSystemInDarkTheme()
     androidx.compose.runtime.DisposableEffect(on, dark) {
-        val bars = view.context.findActivity()?.window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
-        if (on) topsUnderBar++
-        bars?.isAppearanceLightStatusBars = !dark && topsUnderBar == 0
+        val window = view.context.findActivity()?.window
+        val bars = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        fun count() = window?.let { topsUnderBar[it] } ?: 0
+        if (on && window != null) topsUnderBar[window] = count() + 1
+        bars?.isAppearanceLightStatusBars = !dark && count() == 0
         onDispose {
-            if (on) topsUnderBar--
-            bars?.isAppearanceLightStatusBars = !dark && topsUnderBar == 0
+            if (on && window != null) topsUnderBar[window] = (count() - 1).coerceAtLeast(0)
+            bars?.isAppearanceLightStatusBars = !dark && count() == 0
         }
     }
 }
@@ -368,6 +399,26 @@ private tailrec fun android.content.Context.findActivity(): android.app.Activity
     is android.content.ContextWrapper -> baseContext.findActivity()
     else -> null
 }
+
+/**
+ * The top's edge, inside its shape: all round on a card, only along the bottom and its corners on
+ * a top that runs to the screen's edges (the site's inset box-shadow).
+ */
+private fun Modifier.topEdge(shape: androidx.compose.ui.graphics.Shape, color: Color) =
+    if (!color.isSpecified) this else drawWithContent {
+        drawContent()
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val px = 1.dp.toPx()
+        // Twice as thick, half clipped away by the shape: 1 px inside.
+        val bleeds = shape is RoundedCornerShape && outline is androidx.compose.ui.graphics.Outline.Rounded &&
+            outline.roundRect.topLeftCornerRadius.x == 0f
+        if (bleeds) {
+            val r = outline.roundRect.bottomLeftCornerRadius.y
+            clipRect(top = size.height - r - px) { drawOutline(outline, color, style = androidx.compose.ui.graphics.drawscope.Stroke(px * 2)) }
+        } else {
+            drawOutline(outline, color, style = androidx.compose.ui.graphics.drawscope.Stroke(px * 2))
+        }
+    }
 
 /**
  * The top's ground, as the site's `.state-top`: a glow at the top left (an ellipse 120% wide and
@@ -598,10 +649,19 @@ fun Dock(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
         val on = tab == current
         val pill by animateColorAsState(if (on) l.surface3 else Color.Transparent, tween(Motion.CHANGE_MS, easing = Motion.Standard), label = "pill")
         val ink by animateColorAsState(if (on) l.text else l.muted, tween(Motion.CHANGE_MS, easing = Motion.Standard), label = "ink")
-        val click = Modifier
-            .clip(CircleShape)
-            .background(pill)
-            .clickable(role = Role.Tab) {
+        // Without its name, the current tab also takes a ring: the pill alone is under 3:1 on the bar.
+        val ring = if (on && !named && !rail) Modifier.border(1.5.dp, l.muted, CircleShape) else Modifier
+        // On the rail the pill is drawn, not clipped: a name grown with the text may pass its round
+        // edge, as on the site, instead of being cut.
+        val shaped = if (rail) {
+            Modifier.background(pill, CircleShape)
+        } else Modifier.clip(CircleShape).background(pill).then(ring)
+        val click = shaped
+            .clickable(
+                interactionSource = null,
+                indication = if (rail) androidx.compose.material3.ripple(bounded = false, radius = 30.dp) else androidx.compose.material3.ripple(),
+                role = Role.Tab,
+            ) {
                 if (!on) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                 onSelect(tab)
             }
@@ -634,7 +694,7 @@ fun Dock(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
             ) {
                 icon()
-                name(FontWeight.Medium, MaterialTheme.typography.labelMedium.fontSize * (minOf(scale, 1.3f) / scale))
+                name(FontWeight.Medium, MaterialTheme.typography.labelSmall.fontSize * (minOf(scale, 1.3f) / scale))
             }
         } else {
             Row(
@@ -669,16 +729,16 @@ fun Dock(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
             MiaTab(current.miaTopic, Modifier.dropShadow(CircleShape, lift))
         }
     } else {
-        // What scrolls under the bar fades out before it, so the bar never sits on a cut line.
+        // What scrolls under the bar fades out before it, so the bar never sits on a cut line (the
+        // fade lets presses through to the list). From the bar's top down the page's ground hides
+        // what is under it, and so takes the presses: nothing hidden there can be pressed.
         val ground = l.bg
-        Box(
-            modifier.fillMaxWidth().drawBehind {
-                drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.55f to ground))
-            },
-            contentAlignment = Alignment.BottomCenter,
-        ) {
+        Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth().height(32.dp).background(Brush.verticalGradient(listOf(Color.Transparent, ground))))
             Row(
-                Modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp).widthIn(max = 416.dp).fillMaxWidth(),
+                Modifier.fillMaxWidth().background(ground).pointerInput(Unit) { detectTapGestures {} }
+                    .navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp).wrapContentWidth()
+                    .widthIn(max = 416.dp).fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -715,8 +775,8 @@ fun ListRow(
     avatarVector: androidx.compose.ui.graphics.vector.ImageVector? = null,
     /** A card's name: when it names a known bank, the avatar is that bank's mark. */
     card: String? = null,
-    /** A purchase: a rounded square, as on the site, so a store's letter never reads as a person. */
-    purchase: Boolean = false,
+    /** A person, not a card or a store: the one round avatar, as on the site (.avatar.person). */
+    person: Boolean = false,
     meta: String? = null,
     valueColor: Color = LocalLedger.current.text,
     accent: Boolean = false,
@@ -735,7 +795,7 @@ fun ListRow(
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         val bank = card?.let(::institutionOf)
         if (bank != null) {
-            Box(Modifier.size(36.dp).background(Color(bank.bg), CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).background(Color(bank.bg), androidx.compose.foundation.shape.RoundedCornerShape(Radii.icon)), contentAlignment = Alignment.Center) {
                 androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(bank.mark), contentDescription = null, tint = Color(bank.fg), modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(12.dp))
@@ -743,7 +803,7 @@ fun ListRow(
             Box(
                 Modifier.size(36.dp).background(
                     l.surface2,
-                    if (purchase) androidx.compose.foundation.shape.RoundedCornerShape(Radii.icon) else CircleShape,
+                    if (person) CircleShape else androidx.compose.foundation.shape.RoundedCornerShape(Radii.icon),
                 ),
                 contentAlignment = Alignment.Center,
             ) {

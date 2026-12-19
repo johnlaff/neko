@@ -240,7 +240,6 @@ fun FaturasScreen(
                 value = money(t.amount),
                 avatar = initialOf(t.name),
                 avatarVector = categoryIcon(t.description),
-                purchase = true,
                 meta = t.meta,
                 nameStyle = MaterialTheme.typography.headlineSmall,
             )
@@ -406,6 +405,7 @@ private fun OwedPanel(m: InvoiceMonth, onOpen: (String) -> Unit) {
                     // A person, not a card: one initial on a round tile (as on the site); green
                     // stays for what is good.
                     avatar = o.person.take(1).uppercase(),
+                    person = true,
                     meta = what.joinToString(" e ") + if (o.later > 0) " · mais ${money(o.later)} em parcelas" else "",
                     next = true,
                 )

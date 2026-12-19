@@ -135,13 +135,17 @@ fun HojeScreen(
         // the figure white on the glow.
         hero(todayState(v.canSpend)) { Hero(v, onUse, onWhereItWent) }
         // What the daily watch found, or Mia's routine: one line, right under the top (as on the site).
-        // Keyed, so a panel that comes or goes above another never takes its place and what it holds
-        // (a half-typed Lançar à mão).
-        v.nota?.let { n -> item("nota") { MiaLine(n, { onNote(n) }, { onNoteGone(n.id) }) } }
+        // On a visit that opens with something to launch, it waits under Para lançar, so Lançar fits
+        // the first screen. Keyed, so a panel that comes or goes above another never takes its place
+        // and what it holds (a half-typed Lançar à mão).
+        val busy = Hints.busyVisit(!v.queue.isNullOrEmpty() || v.saldo?.draft != null)
+        val nota = v.nota?.let { n -> { item("nota") { MiaLine(n, { onNote(n) }, { onNoteGone(n.id) }) } } }
+        if (!busy) nota?.invoke()
         // What asks for a tap comes right after the figure, as on the site: what the bank found,
         // then launching by hand, then the sheet's points (none when all is well), then on payday
         // what to save (pay yourself first). What to know follows.
         if (v.queue != null) item("queue") { ParaLancar(v, launcher, bringQueue, onQueueShown, onToast = { undoText = it }) { undo = it } }
+        if (busy) nota?.invoke()
         // One filled button per screen: with items waiting, it is the queue's Lançar and launching by
         // hand is the quiet way in, after the queue; so it is while the sheet's balance is off from the
         // bank's (Lançar a diferença is the next step then); with neither, this one. Writing on, it opens the

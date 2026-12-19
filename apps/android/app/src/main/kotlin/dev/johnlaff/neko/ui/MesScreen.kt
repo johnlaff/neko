@@ -149,7 +149,7 @@ internal fun ReservePanel(r: Reserve, s: ReserveSteps, year: YearTotals?) {
         if (r.kept > 0) {
             Text(
                 buildAnnotatedString {
-                    withStyle(SpanStyle(color = l.text, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)) { append(money(r.kept)) }
+                    withStyle(SpanStyle(color = l.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)) { append(money(r.kept)) }
                     append("  guardados na planilha")
                 },
                 color = l.muted,

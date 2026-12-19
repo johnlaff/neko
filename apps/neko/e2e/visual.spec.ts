@@ -48,6 +48,20 @@ const SCREENS: Screen[] = [
   { name: "hoje-teto", path: "/", data: ceiling(60_000) },
   { name: "hoje-passou-do-teto", path: "/", data: ceiling(290_000) },
   {
+    // No figure for the month yet (no ceiling or plan): the top in the neutral colour.
+    name: "hoje-sem-teto",
+    path: "/",
+    data: (d) => {
+      d.projection.canSpend = null;
+    },
+  },
+  {
+    // Values hidden: dots in the figure's place, the top keeps its colour.
+    name: "hoje-valores-escondidos",
+    path: "/",
+    reach: (page) => page.getByRole("button", { name: "Esconder valores" }).first().click(),
+  },
+  {
     // A bank not read for days: said once, next to the figure it leaves behind.
     name: "hoje-banco-parado",
     path: "/",

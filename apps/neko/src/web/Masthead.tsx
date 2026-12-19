@@ -43,10 +43,13 @@ export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: b
       {path === "/ajustes" && (
         <Link
           to="/"
+          replace
           // Back is a step back in history (Hoje's place and scroll come back with it); opened
           // straight from an address, it goes to Hoje.
           onClick={(e) => {
-            if (!canGoBack) return;
+            // A modified click (a new tab or window) keeps the browser's own behaviour.
+            if (!canGoBack || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
+              return;
             e.preventDefault();
             router.history.back();
           }}
@@ -65,7 +68,8 @@ export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: b
             {q.data.offline && <span className="read-dot" aria-hidden="true" />}
             {reading
               ? "Lendo a planilha…"
-              : `${q.data.offline ? "Sem conexão · Lida" : "Planilha lida"} ${readAtLabel(q.data.sheet.readAt)}`}
+              : // The day and the time stay together: a narrow head breaks before them.
+                `${q.data.offline ? "Sem conexão · Lida" : "Planilha lida"} ${readAtLabel(q.data.sheet.readAt).replaceAll(" ", "\u00a0")}`}
           </p>
         )}
       </div>

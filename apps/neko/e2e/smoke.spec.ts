@@ -1088,6 +1088,42 @@ test("on a desktop the tabs stand on the left and the panels in three columns", 
   expect(errors).toEqual([]);
 });
 
+test("the band under the tabs takes a tap, so nothing hidden behind it can be pressed", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  const errors = await open(page, "/");
+  const sent: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname.startsWith("/api/entries")) sent.push(r.url());
+  });
+  // Mid-page, so panels (Para lançar's buttons among them) run behind the bar.
+  await page.evaluate(() => window.scrollTo(0, 300));
+  const dock = await page.locator(".dock").boundingBox();
+  expect(dock).not.toBeNull();
+  const top = dock?.y ?? 0;
+  const hits = await page.evaluate((top) => {
+    const out: { band: boolean[]; fade: boolean } = { band: [], fade: false };
+    for (const x of [2, innerWidth / 2, innerWidth - 2]) {
+      for (let y = Math.ceil(top) + 1; y < innerHeight; y += 6) {
+        out.band.push(Boolean(document.elementFromPoint(x, y)?.closest(".dock")));
+      }
+    }
+    // The fade above the bar lets a tap through to what is still readable there.
+    out.fade = Boolean(document.elementFromPoint(innerWidth / 2, top - 16)?.closest(".dock"));
+    return out;
+  }, top);
+  expect(hits.band.every(Boolean)).toBe(true);
+  expect(hits.fade).toBe(false);
+  const url = page.url();
+  await page.touchscreen.tap(180, 754);
+  await page.touchscreen.tap(4, top + 20);
+  await page.waitForTimeout(300);
+  expect(sent).toEqual([]);
+  expect(page.url()).toBe(url);
+  expect(errors).toEqual([]);
+});
+
 test.describe("at a desk", () => {
   // A mouse, no on-screen keyboard: the pointer is fine, as on a laptop.
   test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });

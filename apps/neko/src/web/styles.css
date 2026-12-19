@@ -31,6 +31,7 @@
   --mia: #e8b062;
   --neg: #f18a76;
   --skeleton: #1d1b19;
+  --top-edge: rgb(255 255 255 / 0.08);
   --pill-active: color-mix(in oklch, var(--text) 13%, transparent);
   /* The picked segment of a choice: a step above its track, never the Lançar fill */
   --seg-on: color-mix(in srgb, var(--text) 24%, var(--surface));
@@ -87,6 +88,7 @@
     --mia: #a8661a;
     --neg: #b13e29;
     --skeleton: #e9e6e0;
+    --top-edge: transparent;
     --pill-active: color-mix(in oklch, var(--text) 9%, transparent);
     --seg-on: var(--surface-2);
     --seg-edge: color-mix(in srgb, var(--text) 60%, var(--surface));
@@ -119,7 +121,7 @@ html {
   -webkit-text-size-adjust: 100%;
   scrollbar-color: var(--border) transparent;
   /* Scrolling to a field or form keeps it clear of the dock */
-  scroll-padding-bottom: calc(env(safe-area-inset-bottom) + 96px);
+  scroll-padding-bottom: calc(env(safe-area-inset-bottom) + 112px);
 }
 body {
   margin: 0;
@@ -262,33 +264,46 @@ a.icon svg {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* A bar too narrow for the current name beside two icons (a small phone, large text): it keeps
-   its icon and its pill, and the name stays for screen readers. */
-@container tabs (max-width: 15rem) {
-  .dock-tabs a[aria-current="page"] {
-    padding: 0 12px;
-  }
-  .dock-tabs a[aria-current="page"] > .tab-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+/* A floating bar too narrow for the current name beside two icons (a small phone, large text):
+   it keeps its icon and its pill, ringed so where you are still holds 3:1, and the name stays for
+   screen readers. Never the rail, where every tab has its name. */
+@media (max-width: 52.4375rem) {
+  @container tabs (max-width: 15rem) {
+    .dock-tabs a[aria-current="page"] {
+      padding: 0 12px;
+      box-shadow: inset 0 0 0 1.5px var(--muted);
+    }
+    .dock-tabs a[aria-current="page"] > .tab-name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
 }
-/* What scrolls under the bar fades out before it, so the bar never sits on a cut line. */
-.dock::before {
+/* What scrolls toward the bar fades out above it, and the band around and under the bar is the
+   page: nothing hidden there can still be pressed (the band takes the press and does nothing). */
+.dock::before,
+.dock::after {
   content: "";
   position: absolute;
   z-index: -1;
   left: 50%;
-  bottom: calc(-1 * (env(safe-area-inset-bottom) + 16px));
   translate: -50% 0;
   width: 100vw;
-  height: calc(100% + env(safe-area-inset-bottom) + 40px);
-  background: linear-gradient(to top, var(--bg) 45%, transparent);
+}
+.dock::before {
+  bottom: 100%;
+  height: 32px;
+  background: linear-gradient(to top, var(--bg), transparent);
   pointer-events: none;
+}
+.dock::after {
+  bottom: calc(-1 * (env(safe-area-inset-bottom) + 16px));
+  height: calc(100% + env(safe-area-inset-bottom) + 16px);
+  background: var(--bg);
 }
 a.mia-tab {
   flex: none;
@@ -305,6 +320,10 @@ a.mia-tab:active {
 }
 a.mia-tab[aria-current="page"] {
   background: var(--surface-3);
+  cursor: default;
+}
+a.mia-tab[aria-current="page"]:active {
+  scale: none;
 }
 @media (prefers-color-scheme: light) {
   .dock-tabs,
@@ -353,6 +372,8 @@ a.mia-tab[aria-current="page"] {
   margin: calc(-1 * (env(safe-area-inset-top) + 24px)) calc(-1 * var(--gutter)) 0;
   padding: calc(env(safe-area-inset-top) + 16px) 20px 22px;
   border-radius: 0 0 var(--radius-hero) var(--radius-hero);
+  /* In dark the wash ends near the page's black: a faint edge keeps its shape. */
+  box-shadow: inset 0 -1px 0 var(--top-edge);
   color: var(--text);
   background:
     radial-gradient(120% 80% at 0% 0%, var(--glow) 0%, transparent 62%),
@@ -384,6 +405,7 @@ a.mia-tab[aria-current="page"] {
     margin: 0;
     padding: 16px 20px 22px;
     border-radius: var(--radius-hero);
+    box-shadow: inset 0 0 0 1px var(--top-edge);
   }
 }
 @media (min-width: 48rem) {
@@ -1141,6 +1163,8 @@ input.switch:checked::after {
   min-width: 0;
 }
 .masthead .icon {
+  /* Round at 44 however long the line beside them gets: the line wraps instead. */
+  flex: none;
   background: var(--surface-2);
 }
 @media (hover: hover) {
@@ -1185,6 +1209,7 @@ input.switch:checked::after {
     gap: 8px;
     padding: 0 12px 0 10px;
     font-size: 0.875rem;
+    font-weight: 600;
     color: var(--muted);
   }
   .masthead .icon-label {
@@ -1213,8 +1238,10 @@ input.switch:checked::after {
   color: var(--accent);
   white-space: nowrap;
 }
+/* R$ and the cents shrink with the integer when the screen caps it (large text), so the figure
+   keeps its steps. */
 .big-money .cur {
-  font-size: 1.25rem;
+  font-size: min(1.25rem, 5.2vw);
   font-weight: 500;
   letter-spacing: 0;
   color: var(--muted);
@@ -1226,7 +1253,7 @@ input.switch:checked::after {
   letter-spacing: -0.045em;
 }
 .big-money .dec {
-  font-size: 1.625rem;
+  font-size: min(1.625rem, 6.75vw);
   color: var(--muted);
   letter-spacing: -0.01em;
 }
@@ -1509,7 +1536,8 @@ fieldset.columns {
   .dock.wide-only {
     display: flex;
   }
-  .dock::before {
+  .dock::before,
+  .dock::after {
     display: none;
   }
   .dock-tabs {
@@ -1526,7 +1554,8 @@ fieldset.columns {
     min-height: 60px;
     padding: 0;
     border-radius: 999px;
-    font-size: 0.75rem;
+    /* Grows with the text up to 130% (Android's cap): past it "Faturas" leaves the 60 px pill. */
+    font-size: min(0.75rem, 15.6px);
     font-weight: 500;
   }
   .dock-tabs a:not([aria-current="page"]) > .tab-name {
@@ -1817,7 +1846,8 @@ button.text-link {
   width: 0;
   min-width: 0;
   min-height: 56px;
-  font-size: 1.5rem;
+  /* money-medium: an amount being typed */
+  font-size: 1.625rem;
   font-weight: 500;
   text-align: left;
 }
@@ -2300,7 +2330,7 @@ button.icon.mia-line-close svg {
 }
 /* When the sheet was read leads the row, as on the approved canvas (the name is for screen
    readers). */
-.state-top .masthead .read {
+.state-top .masthead .read:not(.warn) {
   font-size: 0.9375rem;
   font-weight: 500;
 }
@@ -2673,7 +2703,12 @@ button.ghost.tip-ok {
   text-underline-offset: 3px;
 }
 button.ghost.tip-ok:hover {
+  background: none;
   text-decoration-color: currentColor;
+}
+/* In the top a box with words is the dark glass (white on white glass over the glow is under 4.5:1). */
+.state-top .tip {
+  background: var(--surface-2);
 }
 /* Como funciona: a short list of ideas, each one tap away */
 .panel.list.learn details.formula,
@@ -2981,7 +3016,8 @@ form.setting.bank-add > label > input {
   align-items: center;
   gap: 8px;
   margin-right: auto;
-  font-size: 1.375rem;
+  /* The answer size, as Android's bar title (DESIGN.md: a pushed page's title is answer or screen-title) */
+  font-size: 1.25rem;
 }
 /* A way out, not the next step: quiet beside her name, the answer keeps the eye. */
 .mia-bar > button.mia-restart {
@@ -3460,8 +3496,9 @@ form.mia-form > button:disabled {
   main.mia-page form.mia-form > input:focus-visible {
     outline: none;
   }
+  /* Concentric inside the field: its 18 less its border and padding. */
   main.mia-page form.mia-form > button {
-    border-radius: 12px;
+    border-radius: 11px;
   }
   /* Nothing to send yet: a quiet word in the box, not a grey block beside the text. It turns
      at once, never fading through grey when the field is emptied. */
@@ -3787,7 +3824,8 @@ details.mia-chart-table th[scope="row"] {
 }
 .panel.reserve > p.reserve-kept > strong {
   color: var(--text);
-  font-size: 1.5rem;
+  /* money-medium: an amount kept */
+  font-size: 1.625rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
@@ -3980,7 +4018,8 @@ details.mia-chart-table th[scope="row"] {
   gap: 12px;
   padding: 0 10px;
   border: 0;
-  border-radius: var(--radius-inner);
+  /* Concentric with the list: its 16 less its 6 of padding. */
+  border-radius: 10px;
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -5839,7 +5878,8 @@ fieldset.chip-radios.owner-modes {
 /* A secondary panel's figure stays under the screen's answer (Assinaturas, Parcelas). */
 .sub-figure > .big-money .int,
 .parcel-figure > .big-money .int {
-  font-size: 2.5rem;
+  /* Capped by the width like the screen's figure, so large text never makes it the bigger one. */
+  font-size: min(2.5rem, 11vw);
 }
 .sub-detail > .hint {
   margin-top: -10px;
@@ -6414,8 +6454,10 @@ fieldset.chip-radios.person-when {
 .today .behind {
   text-align: left;
 }
-/* Hoje's answer inside the top: the panel's rhythm without its box. */
+/* Hoje's answer inside the top: the panel's rhythm without its box, at a reading measure on a
+   wide screen (the head stays across). */
 .state-top > .today {
+  max-width: 40rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
@@ -6607,8 +6649,12 @@ fieldset.chip-radios.person-when {
     color: HighlightText;
     box-shadow: none;
   }
-  .dock-tabs a[aria-current="page"] > svg {
+  .dock-tabs a[aria-current="page"] > svg,
+  a.mia-tab[aria-current="page"] .brand-mark {
     color: HighlightText;
+  }
+  a.mia-tab[aria-current="page"] .brand-eye {
+    fill: HighlightText;
   }
   fieldset.q-choice {
     border-color: CanvasText;
@@ -6640,6 +6686,9 @@ fieldset.chip-radios.person-when {
   }
   /* What Lançar writes keeps its box: its fill is gone here. So do the floating bar, the sheets
      and the undo bar, drawn as shadows or fills elsewhere, and the panel rules. */
+  .masthead a.icon {
+    color: ButtonText;
+  }
   .q-impact,
   .dock-tabs,
   a.mia-tab:not(:focus-visible),

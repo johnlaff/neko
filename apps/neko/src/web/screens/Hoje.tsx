@@ -10,7 +10,7 @@ import {
 } from "@neko/engine";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { saldoView } from "../../shared/queue.ts";
 import { HEALTH_DAYS, inMes, issueKey, saveStep, saveToday } from "../../shared/today.ts";
 import { AlertList, insightView, issueText } from "../Alerts.tsx";
@@ -298,6 +298,42 @@ const toDial = () => document.getElementById("h-dial")?.focus({ preventScroll: t
  * next 7 days. Anything else shows only on the day it matters: Mia's line, a Conferência point, a
  * mark of the run, the review of the Diário previsto, a warning, the payday saving.
  */
+/**
+ * Hoje's top. While it runs under the browser's own bar (an installed app, Chrome on Android), the
+ * bar takes the top's colour, as the Android app's status bar does; it gives the page's back once
+ * the top scrolls away or the screen goes.
+ */
+const StateTop = ({ tone, children }: { tone: string; children: ReactNode }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
+    if (!el || metas.length === 0 || !("IntersectionObserver" in window)) return;
+    const before = metas.map((m) => m.content);
+    // The colour of this tone (the effect runs again when the month's state changes).
+    const colour = tone ? getComputedStyle(el).getPropertyValue("--top").trim() : "";
+    const set = (under: boolean) => {
+      metas.forEach((m, i) => {
+        m.content = under && colour ? colour : (before[i] ?? m.content);
+      });
+    };
+    // A line along the window's top edge: the top is under the bar while it crosses it.
+    const watch = new IntersectionObserver(([e]) => set(e?.isIntersecting ?? false), {
+      rootMargin: "0px 0px -99% 0px",
+    });
+    watch.observe(el);
+    return () => {
+      watch.disconnect();
+      set(false);
+    };
+  }, [tone]);
+  return (
+    <div ref={ref} className="state-top" data-tone={tone}>
+      {children}
+    </div>
+  );
+};
+
 export const Hoje = () => (
   <WithProjection>
     {({ projection: p, sheet, daily, habit, bank, writing, cardsKnown, previsto, nota }) => {
@@ -336,7 +372,7 @@ export const Hoje = () => (
             : "good";
       return (
         <>
-          <div className="state-top" data-tone={tone}>
+          <StateTop tone={tone}>
             <Masthead screen="/" inTop />
             {cs ? (
               <section className="today" aria-labelledby="h-dial">
@@ -515,11 +551,13 @@ export const Hoje = () => (
                 <p className="muted">{CARDS_COME_FROM}</p>
               </section>
             )}
-          </div>
+          </StateTop>
           <Board
             panels={{
-              // What the daily watch found, or Mia's routine: one line, first under the top.
-              nota: nota && <MiaLine nota={nota} onGone={toDial} />,
+              // What the daily watch found, or Mia's routine: one line, first under the top. On a
+              // visit that opens with items to launch it waits under Para lançar, so the queue's
+              // Lançar stays on the first screen.
+              nota: !busy && nota && <MiaLine nota={nota} onGone={toDial} />,
               // What asks for a tap comes right after Lançar: the sheet's points (none when all is
               // well), then what the bank found, then on payday what to save (pay yourself first).
               // What to know follows.
@@ -532,6 +570,7 @@ export const Hoje = () => (
                   stallSaid={cs !== null}
                 />
               ),
+              notaAfter: busy && nota && <MiaLine nota={nota} onGone={toDial} />,
               // One filled button per view: with items waiting, it is the queue's Lançar and
               // launching by hand is the quiet way in, after the queue; with none, this one. Simular
               // lives on Mês, beside the balance it plays with.
@@ -609,11 +648,11 @@ export const Hoje = () => (
             // phone's order, so the eye and the keyboard go down one column and then the next. What
             // to do now, then what to know.
             two={[
-              ["nota", "queue", "quick", "conference", "save"],
+              ["nota", "queue", "notaAfter", "quick", "conference", "save"],
               ["streak", "insights", "next", "previsto"],
             ]}
             three={[
-              ["nota", "queue", "quick"],
+              ["nota", "queue", "notaAfter", "quick"],
               ["conference", "save", "streak"],
               ["insights", "next", "previsto"],
             ]}

@@ -257,22 +257,24 @@ export const MiaTab = () => {
   const path = useRouterState({ select: (s) => s.location.pathname });
   if (!status.data?.ligada) return null;
   const topic = MIA_TOPIC[path] ?? "hoje";
+  // On her own screen the button only marks where you are: named "Mia", no action promised.
+  const here = path === "/mia";
   // With a conversation open she continues it, as the Hoje row says; otherwise she starts on this screen.
-  const label =
-    talk.length > 0 || open2
+  const label = here
+    ? "Mia"
+    : talk.length > 0 || open2
       ? "Continuar a conversa com a Mia"
       : `Perguntar à Mia ${miaSubject(topic)}`;
   return (
     <Link
-      // On her own screen the button only marks where you are: a press would start over the
-      // topic and the way back.
-      onClick={path === "/mia" ? (e) => e.preventDefault() : opened(".mia-tab")}
+      // There a press would start over the topic and the way back.
+      onClick={here ? (e) => e.preventDefault() : opened(".mia-tab")}
       to="/mia"
       search={topic === "hoje" ? {} : { de: topic }}
       className="mia-tab"
       aria-label={label}
-      aria-keyshortcuts="M"
-      title={`${label} (M)`}
+      aria-keyshortcuts={here ? undefined : "M"}
+      title={here ? label : `${label} (M)`}
     >
       <BrandMark width={30} className="mia-mark" />
     </Link>

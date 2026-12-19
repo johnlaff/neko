@@ -27,6 +27,10 @@ export const IDEAS: readonly { readonly title: string; readonly body: string }[]
     body: "Tudo vem da sua planilha. O Neko lê e faz as contas, e só escreve nela quando você escolhe Lançar.",
   },
   {
+    title: "A cor do topo",
+    body: "O topo de Hoje muda com o mês: verde no ritmo, âmbar acima do ritmo ou depois de 75% do teto, coral quando passa. As palavras sob o número dizem o mesmo.",
+  },
+  {
     title: "Saída ou diário",
     body: "Conta com data e valor certos vai em Saída. O gasto do dia a dia é diário. No cartão, a compra entra só na fatura, no dia do vencimento.",
   },

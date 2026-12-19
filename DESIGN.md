@@ -421,8 +421,11 @@ borrow a status colour.
   the plan or the ceiling, a quiet brown when there is no figure. A glow at the top left
   (`glow`), a second at the top right (`side`), over a wash from `top` to `bottom`; it bleeds to
   the screen's edges and under the status bar on a phone, round 32 at its free edge (the status
-  bar's icons turn white while it is under them), and stands as a round card once the column no
-  longer reaches the screen's edges (from 34rem on the site, past 640 on Android) and on a desk.
+  bar's icons turn white while it is under them, and the browser's own bar takes the top's colour
+  there; once it scrolls away the page's ground guards the status bar again), and stands as a round
+  card once the column no longer reaches the screen's edges (from 34rem on the site, past 640 on
+  Android) and on a desk. Its answer keeps a reading measure (40rem, 640 dp) on a wide top. In dark
+  a white hairline at 8% draws its edge, where the wash nearly meets the page's black.
   In light the grounds are mid-tones of the same hues, so white still holds 4.5:1 and no state
   turns into a black slab on a light page. Everything inside is white, secondary text white at 88%; status colours
   turn white too, because the ground already says the state. A box with words inside it is a dark
@@ -487,8 +490,8 @@ over a dimmed backdrop. Never a card inside a card.
 
 ## Shapes
 
-Cards (panels) round 24, inner boxes inside a card 16, logo and avatar tiles 14, sheets 28 at their
-free edge, the top 32 at its free edge. Buttons, chips, chip rows used as segmented choices, the
+Cards (panels) round 24, inner boxes inside a card 16, logo and avatar tiles 14 (a person's alone
+is round), sheets 28 at their free edge, the top 32 at its free edge. Buttons, chips, chip rows used as segmented choices, the
 tab bar and the round head buttons (values, Ajustes, the way back, a 44 tile on a glass or
 `surface-2`; Android's touch is 48 around it) are pills or circles. Material's own parts on Android
 (fields, menus, dialogs) take the same corners: 16, and 28 for dialogs and sheets. Bars, ticks, swatches and keycaps round 1 to 4. A part set flush inside a
@@ -533,10 +536,13 @@ scolds and never invents a daily target. "≈" marks an estimated date.
 - **Top (Hoje):** the head (when the sheet was read, leading the row; the values, read again and
   Ajustes buttons; the screen's name for screen readers only) and the answer on the ground of the
   month's state, all white; Mia's line and the cards follow under it.
-- **Tab bar:** three tabs and Mia's round button, floating; on a wide window, a rail 72 wide. What
-  scrolls under it fades into the page before it. A bar too narrow for the current tab's name
-  beside two icons (under 15rem: a small phone or large text) keeps the icon and the pill, and the
-  name for screen readers. On Mia's own screen her button only marks where you are.
+- **Tab bar:** three tabs and Mia's round button, floating; on a wide window, a rail 72 wide whose
+  names grow with the text up to 130%. What scrolls under it fades into the page in the 32 above
+  it; from the bar's top down the page's ground hides the rest and takes the press, so nothing
+  hidden there can be pressed. A bar too narrow for the current tab's name beside two icons (under
+  15rem: a small phone or large text) keeps the icon and the pill, ringed in `muted` so where you
+  are still holds 3:1, and the name for screen readers. On Mia's own screen her button only marks
+  where you are: it says "Mia", has no shortcut and does nothing.
 - **Ruler (Hoje):** spent in ink, the stretch ahead of the pace in amber, the overflow in coral past
   the ceiling tick (white at 50% inside the top, and the tick's ring in the wash's colour there);
   its legend is always visible, and its words say "a parte depois dele", never a colour.
@@ -553,7 +559,9 @@ scolds and never invents a daily target. "≈" marks an estimated date.
   its outlined track (`surface-2` in light, a lighter grey in dark) with an ink edge, so it never
   reads as a second filled button.
 - **Sheet:** one per task, enters from its edge, leaves quicker, keeps its content while leaving.
-- **Mia's line (Hoje):** her mark, "Mia ·" and her title in ink, at most three lines.
+- **Mia's line (Hoje):** her mark, "Mia ·" and her title in ink, at most three lines. First under
+  the top; on a visit that opens with something to launch it waits under Para lançar, so Lançar
+  fits the first screen.
 
 ## Do's and Don'ts
 

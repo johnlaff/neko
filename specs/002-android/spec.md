@@ -35,11 +35,15 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
 - Navegação igual à do site (direção A, dezembro de 2026): barra de abas flutuante com Hoje,
   Faturas e Mês (a atual com o nome num realce, as outras pelo ícone) e o botão redondo da Mia ao
   lado, quando ela está ligada. Ajustes não é aba: abre pela engrenagem no topo de Hoje, com
-  Voltar antes do título e sem a barra de abas embaixo no celular; o voltar do sistema volta a
-  Hoje. Enquanto o topo colorido de Hoje está sob a barra de status, os ícones dela ficam brancos
-  (nos dois temas); os botões redondos do topo têm toque de 48 em volta do círculo de 44. Numa
-  barra de abas estreita (celular pequeno, letra grande) a aba atual fica só com o ícone e o
-  realce, e o nome vai para o leitor de tela.
+  Voltar antes do título e sem a barra de abas embaixo no celular; Voltar e o voltar do sistema
+  voltam para onde Ajustes foi aberto (Hoje, Faturas ou Simular), como o histórico do site.
+  Enquanto o topo colorido de Hoje está sob a barra de status, os ícones dela ficam brancos (nos
+  dois temas); quando ele sai, o fundo da página protege a barra de status, e as outras telas
+  começam abaixo dela. Os botões redondos do topo têm toque de 48 em volta do círculo de 44, e o
+  título do topo oferece "Ler a planilha de novo" ao leitor de tela. Numa barra de abas estreita
+  (celular pequeno, letra grande) a aba atual fica só com o ícone, o realce e um anel, e o nome vai
+  para o leitor de tela. Da barra de abas para baixo o fundo da página esconde o que rolou e não
+  deixa tocar nisso.
 - Conquistas de um mês fechado viram uma imagem para compartilhar (1080×1350, com a marca e sem
   nenhum valor), no site (`web/Wins.tsx`) e no app (`share/WinCard.kt`).
 - Movimento igual ao do site (`styles.css`, "Motion"; `ui/Motion.kt`, as mesmas quatro medidas):

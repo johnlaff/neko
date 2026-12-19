@@ -61,6 +61,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -704,7 +705,7 @@ private val NextIcon = stroke("next", "m9 6 6 6-6 6")
 private fun Mark(item: QueueItem) {
     val l = LocalLedger.current
     val tint = l.muted
-    Box(Modifier.size(32.dp).background(l.surface2, RoundedCornerShape(Radii.inner)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(32.dp).background(l.surface2, RoundedCornerShape(Radii.icon)), contentAlignment = Alignment.Center) {
         val vector = when (item.kind) {
             "previsto" -> TodayIcon
             "cartao" -> null
@@ -764,7 +765,7 @@ private fun Segments(labels: List<String>, picked: Int, enabled: Boolean, onPick
 private fun Modifier.named(label: String, name: String) = semantics { contentDescription = "$label, $name" }
 
 /** The amount being typed, as the site's .affix.big input: Geist Medium, tabular figures. */
-private val AMOUNT_FIELD = androidx.compose.ui.text.TextStyle(fontFamily = Geist, fontWeight = FontWeight.Medium, fontSize = 24.sp, lineHeight = 30.sp, fontFeatureSettings = "tnum")
+private val AMOUNT_FIELD = androidx.compose.ui.text.TextStyle(fontFamily = Geist, fontWeight = FontWeight.Medium, fontSize = 26.sp, lineHeight = 32.sp, fontFeatureSettings = "tnum")
 
 /**
  * Outro valor (web OtherValue, specs/005-lancamentos): the bill's value as the bank's app shows it,
@@ -1337,7 +1338,7 @@ fun ParaLancar(
                     Box {
                         Row(
                             Modifier.heightIn(min = 48.dp).widthIn(min = 44.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(CircleShape)
                                 .clickable(role = Role.Button) { jumping = !jumping }
                                 .semantics {
                                     contentDescription = Format.jumpLabel(n, total)
@@ -1387,7 +1388,8 @@ fun ParaLancar(
                                     // The item in front, marked as the choice already made (web aria-current).
                                     modifier = Modifier
                                         .padding(horizontal = 6.dp)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        // Concentric with the menu: its 16 less its 6 of padding.
+                                        .clip(RoundedCornerShape(10.dp))
                                         .then(if (now) Modifier.background(l.pill) else Modifier)
                                         .semantics { selected = now },
                                 )

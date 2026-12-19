@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
 import kotlin.math.roundToInt
 
 /** A hairline-bordered card round 24, the site's `.panel`. */
@@ -99,7 +100,7 @@ fun PanelHead(
         Row(Modifier.padding(end = 8.dp).heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
             if (bank != null) {
                 androidx.compose.foundation.layout.Box(
-                    Modifier.size(28.dp).background(Color(bank.bg), androidx.compose.foundation.shape.CircleShape),
+                    Modifier.size(28.dp).background(Color(bank.bg), androidx.compose.foundation.shape.RoundedCornerShape(Radii.icon * 28 / 32)),
                     contentAlignment = Alignment.Center,
                 ) {
                     androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(bank.mark), contentDescription = null, tint = Color(bank.fg), modifier = Modifier.size(17.dp))
@@ -161,16 +162,18 @@ fun BigMoney(
         Text(text, style = base, modifier = describe)
         return
     }
-    // Currency and cents stay muted whatever the tone, as on the site: only the integer takes it.
-    val small = base.copy(fontSize = 20.sp, fontWeight = FontWeight.Medium, color = LocalLedger.current.muted)
-    val cents = small.copy(fontSize = if (secondary) 20.sp else 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em)
-    // The site's min(3.625rem, 15vw) (4rem on a wide window): capped by the screen's width, so a
-    // large system text never pushes the cents past the edge.
+    // The site's caps by the screen's width: min(3.625rem, 15vw) on the integer (4rem on a wide
+    // window), min(1.25rem, 5.2vw) on R$ and min(1.625rem, 6.75vw) on the cents. So a large system
+    // text grows the figure until it fills the line, never past the edge, and the cents never
+    // outgrow the integer. Measured in dp, so Android's non-linear text scaling is honoured.
     val window = LocalWindowInfo.current.containerSize.width
     val density = LocalDensity.current
-    val widthDp = with(density) { window.toDp() }.value
-    val full = if (widthDp >= 768f) 64f else 58f
-    val bigSize = if (secondary) 40.sp else minOf(full, widthDp * 0.15f / density.fontScale).sp
+    val width = with(density) { window.toDp() }
+    fun capped(size: TextUnit, share: Float): TextUnit = with(density) { minOf(size.toDp(), width * share).toSp() }
+    // Currency and cents stay muted whatever the tone, as on the site: only the integer takes it.
+    val small = base.copy(fontSize = capped(20.sp, 0.052f), fontWeight = FontWeight.Medium, color = LocalLedger.current.muted)
+    val cents = small.copy(fontSize = if (secondary) small.fontSize else capped(26.sp, 0.0675f), fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em)
+    val bigSize = if (secondary) capped(40.sp, 0.11f) else capped(if (width >= 768.dp) 64.sp else 58.sp, 0.15f)
     val big = base.copy(fontSize = bigSize, fontWeight = FontWeight.SemiBold, lineHeight = bigSize)
     // The site's −0.045em on the integer: each character is its own text here (the digits roll),
     // so the tracking is taken from each one's box instead.

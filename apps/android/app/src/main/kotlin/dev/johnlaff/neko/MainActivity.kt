@@ -102,6 +102,9 @@ class MainActivity : ComponentActivity() {
                 var simOpen by rememberSaveable { mutableStateOf(false) }
                 // A tab reached from one of Mia's answers: back returns to her, as the site's history does.
                 var fromMia by rememberSaveable { mutableStateOf(false) }
+                // Where Ajustes was opened from (a tab, or "simular"): its Voltar and back return
+                // there, as the site's history does (Corrigir em Ajustes from Faturas lands on Faturas).
+                var ajustesFrom by rememberSaveable { mutableStateOf("hoje") }
                 // The tab Mia was opened from, so her first questions are about it.
                 var miaTopic by rememberSaveable { mutableStateOf("hoje") }
                 // The tab under her, where closing her lands.
@@ -129,6 +132,15 @@ class MainActivity : ComponentActivity() {
                 val go = { t: Tab ->
                     tab = t
                     model.show(t)
+                }
+                val openAjustes = { from: String ->
+                    fromMia = false
+                    ajustesFrom = from
+                    go(Tab.Ajustes)
+                }
+                val leaveAjustes = {
+                    go(when (ajustesFrom) { "faturas" -> Tab.Faturas; "mes", "simular" -> Tab.Mes; else -> Tab.Hoje })
+                    if (ajustesFrom == "simular") simOpen = true
                 }
                 LaunchedEffect(request, session) {
                     val r = request ?: return@LaunchedEffect
@@ -179,6 +191,8 @@ class MainActivity : ComponentActivity() {
                         go(miaTab)
                         miaOpen = true
                         fromMia = false
+                    } else if (tab == Tab.Ajustes) {
+                        leaveAjustes()
                     } else {
                         go(Tab.Hoje)
                     }
@@ -229,7 +243,7 @@ class MainActivity : ComponentActivity() {
                                 label = "over",
                             ) { place ->
                             if (place == "simular") {
-                                SimularScreen(model::scenarios, onBack = { simOpen = false }, onAjustes = { simOpen = false; fromMia = false; go(Tab.Ajustes) })
+                                SimularScreen(model::scenarios, onBack = { simOpen = false }, onAjustes = { simOpen = false; openAjustes("simular") })
                             } else if (place == "mia" && mia?.versao == 2) {
                                 Mia2Screen(
                                     mia, model.mia2Talk, model.mia2Chat, model.viewModelScope,
@@ -255,7 +269,7 @@ class MainActivity : ComponentActivity() {
                                     Tab.Hoje -> {
                                         val today by model.today.collectAsStateWithLifecycle()
                                         HojeScreen(
-                                            today, model::refresh, { fromMia = false; go(Tab.Ajustes) },
+                                            today, model::refresh, { openAjustes("hoje") },
                                             bringQueue = queuePending,
                                             onQueueShown = { queuePending = false },
                                             review = model::review,
@@ -285,7 +299,7 @@ class MainActivity : ComponentActivity() {
                                                 person = model::markPerson,
                                             )
                                         }
-                                        FaturasScreen(invoices, { model.refresh(Tab.Faturas) }, onAjustes = { fromMia = false; go(Tab.Ajustes) }, onHoje = { go(Tab.Hoje) }, actions = actions, statement = model.statement, onStatement = model::readStatement)
+                                        FaturasScreen(invoices, { model.refresh(Tab.Faturas) }, onAjustes = { openAjustes("faturas") }, onHoje = { go(Tab.Hoje) }, actions = actions, statement = model.statement, onStatement = model::readStatement)
                                     }
                                     Tab.Mes -> {
                                         val months by model.months.collectAsStateWithLifecycle()
@@ -315,7 +329,7 @@ class MainActivity : ComponentActivity() {
                                             launcher = model.launcher,
                                             usage = usage,
                                             purchases = purchasesSwitch(),
-                                            onBack = { go(Tab.Hoje) },
+                                            onBack = { leaveAjustes() },
                                         )
                                     }
                                 }

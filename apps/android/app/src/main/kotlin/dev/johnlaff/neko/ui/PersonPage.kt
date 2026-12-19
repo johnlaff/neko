@@ -177,7 +177,6 @@ internal fun PersonLines(o: Owed, actions: FaturasActions, onPick: (OwedItem) ->
                         modifier = Modifier.clickable(onClickLabel = "de quem é") { onPick(i) },
                         avatar = initialOf(bankLineName(itemLine(i))),
                         avatarVector = categoryIcon(i.description),
-                        purchase = true,
                         meta = listOfNotNull(i.card, itemWhen(i), if (i.part < i.amount) shareOf(i) else null).joinToString(" · "),
                         next = true,
                     )

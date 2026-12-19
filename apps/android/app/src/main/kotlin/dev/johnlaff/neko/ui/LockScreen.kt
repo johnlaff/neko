@@ -38,7 +38,7 @@ fun LockScreen(onUnlock: () -> Unit) {
         Button(
             onClick = onUnlock,
             modifier = Modifier.fillMaxWidth().height(52.dp),
-            // Buttons round 10, as everywhere: pills are only for chips (DESIGN.md).
+            // Buttons are pills, as everywhere (DESIGN.md).
             shape = androidx.compose.foundation.shape.CircleShape,
             colors = ButtonDefaults.buttonColors(containerColor = l.text, contentColor = l.bg),
         ) {

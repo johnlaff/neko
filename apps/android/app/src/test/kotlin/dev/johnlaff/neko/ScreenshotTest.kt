@@ -258,6 +258,26 @@ class ScreenshotTest {
         HojeScreen(TodayState(view.copy(canSpend = teto, previsto = null)), {}, {}, launcher = Fakes.launcher)
     }
 
+    // No figure for the month yet (no ceiling or plan): the top in the neutral colour.
+    @Test fun hojeSemTetoDark() = shot("hoje-sem-teto-dark", night = true) {
+        HojeScreen(TodayState(view.copy(canSpend = null, previsto = null)), {}, {}, launcher = Fakes.launcher)
+    }
+
+    // Values hidden: dots in the figure's place, the eye crossed out, the top keeps its colour.
+    @Test fun hojeEscondidoLight() {
+        dev.johnlaff.neko.ui.Format.hidden = true
+        try {
+            shot("hoje-escondido-light", night = false) { HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher) }
+        } finally {
+            dev.johnlaff.neko.ui.Format.hidden = false
+        }
+    }
+
+    // Offline with the last read on screen: the head's solid dot and its words, on the top.
+    @Test fun hojeSemConexaoDark() = shot("hoje-sem-conexao-dark", night = true) {
+        HojeScreen(TodayState(view, error = dev.johnlaff.neko.ui.ReadError.Offline), {}, {}, launcher = Fakes.launcher)
+    }
+
     @Test fun proximosDark() = shot("proximos-dark", night = true, scrollTo = "Próximos 7 dias") {
         HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher)
     }
