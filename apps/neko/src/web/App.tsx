@@ -20,7 +20,7 @@ import { useValuesHidden } from "./privacy.ts";
 import { syncPush } from "./Reminders.tsx";
 import { reportError } from "./report.ts";
 import { Hoje } from "./screens/Hoje.tsx";
-import { ErrorBlock, failsWhole, Skeleton, useProjection } from "./useProjection.tsx";
+import { ErrorBlock, Skeleton } from "./useProjection.tsx";
 
 // Hoje is where the app opens; the other screens load on their own and are fetched while the
 // phone is idle, so switching tabs never waits on the network.
@@ -114,7 +114,6 @@ const Tabs = ({ wide = false }: { wide?: boolean }) => (
 const Shell = () => {
   // Amounts are formatted while rendering, so the screen remounts when values hide or show.
   const hidden = useValuesHidden();
-  const q = useProjection();
   const path = useRouterState({ select: (s) => s.location.pathname });
   useEffect(prefetchScreens, []);
   useEffect(syncPush, []);
@@ -162,9 +161,8 @@ const Shell = () => {
       <Tabs wide={pushed} />
       <main id="tela" tabIndex={-1} className={pushed ? "page pushed" : "page"}>
         {/* Hoje draws its head inside its top, in the colour of the month's state (neutral while
-        the sheet is first read); when the error takes the top's place (nothing read yet), the
-        head stands alone, as on the other screens. */}
-        {(path !== "/" || failsWhole(q)) && <Masthead />}
+        the sheet is first read, and over the error when nothing could be read). */}
+        {path !== "/" && <Masthead />}
         <Fragment key={hidden ? "hidden" : "shown"}>
           <Outlet />
         </Fragment>

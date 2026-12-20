@@ -10,7 +10,7 @@ import {
 } from "@neko/engine";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { saldoView } from "../../shared/queue.ts";
 import { HEALTH_DAYS, inMes, issueKey, saveStep, saveToday } from "../../shared/today.ts";
 import { AlertList, insightView, issueText } from "../Alerts.tsx";
@@ -324,6 +324,20 @@ const edgeColour = (a: string, b: string) => {
 };
 
 /**
+ * The top's height at the last answer, on a window this wide: the next visit's first reading
+ * lands in the same room, whatever the month's state makes the answer say.
+ */
+const TOP_HEIGHT = "neko.topHeight";
+const lastTopHeight = () => {
+  try {
+    const [width, height] = (localStorage.getItem(TOP_HEIGHT) ?? "").split(":").map(Number);
+    return width === window.innerWidth && height !== undefined && height > 0 ? height : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
  * Hoje's top. While it runs under the browser's own bar (an installed app, Chrome on Android), the
  * bar takes the top's colour, as the Android app's status bar does; it gives the page's back once
  * the top scrolls away, the screen goes, or the window is wide enough for the top to be a block of
@@ -332,14 +346,28 @@ const edgeColour = (a: string, b: string) => {
 const StateTop = ({
   tone,
   said,
+  stage,
   children,
 }: {
   tone: string;
   /** What the colour says, in words. */
   said: string;
+  /** The first reading, the answer, or the error in the answer's place. */
+  stage: Stage;
   children: ReactNode;
 }) => {
   const ref = useRef<HTMLDivElement>(null);
+  const [room] = useState(() => (stage === "reading" ? lastTopHeight() : undefined));
+  // Kept while nothing in it is open, so the next first reading takes the answer's own height.
+  useEffect(() => {
+    const el = ref.current;
+    if (stage !== "answer" || !el || el.querySelector("details[open]")) return;
+    try {
+      localStorage.setItem(TOP_HEIGHT, `${window.innerWidth}:${el.getBoundingClientRect().height}`);
+    } catch {
+      // Private mode: the first reading keeps the shapes' own height.
+    }
+  });
   // A change of colour under the reader's eyes (a launch, an undo, a new reading) is said aloud;
   // the first colour, as the reading lands, is not: the head already says the sheet was read.
   const [news, setNews] = useState("");
@@ -348,6 +376,14 @@ const StateTop = ({
     if (tone !== was.current && was.current !== "neutral" && said) setNews(said);
     was.current = tone;
   }, [tone, said]);
+  // The colour travels only from one already shown: the first lands at once with its numbers.
+  // Its style is taken before the top may travel, so the browser never sees the two together.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || tone === "neutral" || "settled" in el.dataset) return;
+    getComputedStyle(el).getPropertyValue("--wash-glow");
+    el.dataset.settled = "";
+  }, [tone]);
   useEffect(() => {
     const el = ref.current;
     const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
@@ -392,7 +428,12 @@ const StateTop = ({
     };
   }, [tone]);
   return (
-    <div ref={ref} className="state-top" data-tone={tone}>
+    <div
+      ref={ref}
+      className="state-top"
+      data-tone={tone}
+      style={stage === "reading" && room ? { minHeight: room } : undefined}
+    >
       {children}
       <p className="sr-only" role="status">
         {news}
@@ -445,19 +486,23 @@ const TopSkeleton = () => (
  * after it, so the head (and the keyboard on it) stays in place while the colour and the numbers
  * land, as on Android.
  */
+type Stage = "reading" | "answer" | "error";
+
 const HojeFrame = ({
   tone,
   said = "",
+  stage,
   top,
   children,
 }: {
   tone: string;
   said?: string;
+  stage: Stage;
   top: ReactNode;
   children: ReactNode;
 }) => (
   <>
-    <StateTop tone={tone} said={said}>
+    <StateTop tone={tone} said={said} stage={stage}>
       <Masthead screen="/" inTop />
       {top}
     </StateTop>
@@ -466,7 +511,7 @@ const HojeFrame = ({
 );
 
 const hojeLoading = (
-  <HojeFrame tone="neutral" top={<TopSkeleton />}>
+  <HojeFrame tone="neutral" stage="reading" top={<TopSkeleton />}>
     <div className="skeleton" aria-hidden="true">
       <div className="panel">
         <i className="line short" />
@@ -483,7 +528,14 @@ const hojeLoading = (
 );
 
 export const Hoje = () => (
-  <WithProjection loading={hojeLoading}>
+  <WithProjection
+    loading={hojeLoading}
+    failed={(error) => (
+      <HojeFrame tone="neutral" stage="error" top={null}>
+        {error}
+      </HojeFrame>
+    )}
+  >
     {({ projection: p, sheet, daily, habit, bank, writing, cardsKnown, previsto, nota }) => {
       const cs = p.canSpend;
       const todayUrl = p.todayRef
@@ -538,6 +590,7 @@ export const Hoje = () => (
         <HojeFrame
           tone={tone}
           said={said}
+          stage="answer"
           top={
             cs ? (
               <section className="today" aria-labelledby="h-dial">

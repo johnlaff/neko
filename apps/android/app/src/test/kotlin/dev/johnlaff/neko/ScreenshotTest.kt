@@ -283,6 +283,11 @@ class ScreenshotTest {
         HojeScreen(TodayState(view, error = dev.johnlaff.neko.ui.ReadError.Other), {}, {}, launcher = Fakes.launcher)
     }
 
+    // A first reading that failed: the neutral top keeps its head, the error under it.
+    @Test fun hojeErroDark() = shot("hoje-erro-dark", night = true) {
+        HojeScreen(TodayState(null, error = dev.johnlaff.neko.ui.ReadError.SheetStructure), {}, {}, launcher = Fakes.launcher)
+    }
+
     @Test fun proximosDark() = shot("proximos-dark", night = true, scrollTo = "Próximos 7 dias") {
         HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher)
     }

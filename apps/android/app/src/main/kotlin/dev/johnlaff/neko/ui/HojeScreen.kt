@@ -61,6 +61,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -345,9 +346,12 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
     // In the top: no panel of its own, the glow is its ground. On a desk-wide top the answer is on
     // the left and the ruler with its words on the right, level in the middle; "Como é calculado"
     // runs under both, so opening it grows the top downward (as on the site).
+    // What the colour says sits on its own small node, there from the first frame (a live region
+    // speaks when its words change) and beside the column, so the top keeps its gaps.
+    val keep = TopRoom.keeper()
+    val density = LocalDensity.current
+    Box(Modifier.onSizeChanged { if (!formula) keep(with(density) { it.height.toDp() }) }) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (said.isNotEmpty())
-            Box(Modifier.size(1.dp).semantics { liveRegion = LiveRegionMode.Polite; contentDescription = said })
         if (LocalWideTop.current)
             Row(horizontalArrangement = Arrangement.spacedBy(56.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { answer() }
@@ -366,6 +370,8 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
             }, open = formula, color = l.faint, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal))
             Reveal(formula) { Formula(cs, v) }
         }
+    }
+    Box(Modifier.size(1.dp).semantics { liveRegion = LiveRegionMode.Polite; if (said.isNotEmpty()) contentDescription = said })
     }
 }
 

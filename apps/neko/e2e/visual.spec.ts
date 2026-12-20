@@ -90,6 +90,22 @@ const SCREENS: Screen[] = [
     },
   },
   {
+    // A first reading that fails: the error under the head, in the neutral top.
+    name: "hoje-erro",
+    path: "/",
+    reach: async (page) => {
+      await page.route("**/api/projection", (route) =>
+        route.fulfill({
+          status: 422,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "sheet-structure", message: "Falta a coluna Saldo." }),
+        }),
+      );
+      await page.reload();
+      await page.getByRole("alert").waitFor({ timeout: 10_000 });
+    },
+  },
+  {
     // A tablet: the top is a round card of its own and the ruler's words sit one after another.
     name: "hoje-tablet",
     path: "/",

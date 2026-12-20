@@ -433,14 +433,17 @@ borrow a status colour.
   desk (72rem, 1152 dp) it takes two columns, the answer on the left and the ruler with its words on
   the right, level in the middle, with "Como é calculado" under both so it opens downward. From
   28rem (448 dp) of answer the ruler's words sit one after another instead of spread across. Before
-  the first reading the top is already there, neutral, its head saying "Lendo a planilha…", and the
-  answer's own rows (title, figure between its two lines, ruler and legend, "Como é calculado") are
-  white glass shapes in lines of the same height, so the reading brings only the colour and the
-  numbers, and the keyboard stays on the head's button it was on. A change of colour after a
-  launch or an undo is said to screen readers in the chip's words ("Passou do teto em R$ …",
-  "No ritmo"); the first colour is not. A read again that fails keeps the last reading on screen and
-  says "Falha ao ler · Lida …" in the head's offline pattern; only with nothing read yet (or a sheet
-  out of its format) the error takes the screen. In dark
+  the first reading the top is already there, neutral, its head saying "Lendo a planilha…" (and
+  its read button turning), and the answer's own rows (title, figure between its two lines, ruler
+  and legend, "Como é calculado") are white glass shapes in lines of the same height, the top as
+  tall as the last answer on that width, so the reading brings only the colour and the numbers, at
+  once, and the keyboard stays on the head's button it was on. A change of colour after a launch or
+  an undo travels in 250 ms and is said to screen readers in the chip's words ("Passou do teto em
+  R$ …", "No ritmo"); the first colour is not. A read again that fails keeps the last reading on
+  screen and says "Falha ao ler · Lida …" in the head's offline pattern; only with nothing read yet
+  (or a sheet out of its format) the error takes the answer's place, under the neutral top and its
+  head ("Falha ao ler" or "Sem conexão"), and asks the sheet no more than once again. Hiding the
+  values draws the screen again: the keyboard stays on the control it was on. In dark
   a white hairline at 8% draws its edge, where the wash nearly meets the page's black.
   In light the grounds are mid-tones of the same hues, so white still holds 4.5:1 and no state
   turns into a black slab on a light page. Everything inside is white, secondary text white at 88%; status colours
@@ -559,7 +562,7 @@ scolds and never invents a daily target. "≈" marks an estimated date.
   line and the cards follow under it.
 - **Tab bar:** three tabs and Mia's round button, floating; on a wide window, a rail 72 wide whose
   tabs are pills 60 by 68, 8 apart (the name on their straight sides, so a ring never crosses it)
-  and whose names grow with the text up to 115%. In a very narrow window (a phone at 200% zoom) the
+  and whose names grow with the text up to 108% (2 clear of the ring). In a very narrow window (a phone at 200% zoom) the
   tabs and Mia shrink to 44 and 52, and narrower still Mia rises over the tabs' right end. What scrolls under it fades into the page in the 32 above
   it, and from the bar's top down the page's ground hides the rest. The fade and the ground take a
   press and do nothing, so nothing half hidden there can be pressed; a drag that starts on them

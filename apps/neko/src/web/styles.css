@@ -437,6 +437,8 @@ a.mia-tab[aria-current="page"]:active {
   --tick-ring: color-mix(in srgb, var(--wash-top) 40%, var(--wash-bottom));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  /* Room kept for the first reading (Hoje.tsx) stays under the rows, the head in its place. */
+  align-content: start;
   gap: 14px;
   margin: calc(-1 * (env(safe-area-inset-top) + 24px)) calc(-1 * var(--gutter)) 0;
   padding: calc(env(safe-area-inset-top) + 16px) 20px 22px;
@@ -450,7 +452,9 @@ a.mia-tab[aria-current="page"]:active {
     linear-gradient(180deg, var(--wash-top) 0%, var(--wash-bottom) 100%);
 }
 /* A launch or an undo that changes the month's state moves the top's colour with the figure and
-   the ruler (--t-change); registered as colours so they can travel, and instant without motion. */
+   the ruler (--t-change); registered as colours so they can travel, and instant without motion.
+   Only from a colour already shown (data-settled, Hoje.tsx): the first, as the reading lands,
+   comes at once with its numbers. */
 @property --wash-glow {
   syntax: "<color>";
   inherits: true;
@@ -472,7 +476,7 @@ a.mia-tab[aria-current="page"]:active {
   initial-value: transparent;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .state-top {
+  .state-top[data-settled] {
     transition:
       --wash-glow var(--t-change) var(--ease-change),
       --wash-side var(--t-change) var(--ease-change),
@@ -1267,6 +1271,12 @@ input.switch:checked::after {
   margin-right: auto;
   min-width: 0;
 }
+.masthead-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
 .masthead .icon {
   /* Round at 44 however long the line beside them gets: the line wraps instead. */
   flex: none;
@@ -1663,9 +1673,9 @@ fieldset.columns {
     min-height: 68px;
     padding: 0;
     border-radius: 999px;
-    /* Grows with the text up to 115%: past it "Faturas" meets the current tab's ring where the
-       pill rounds. */
-    font-size: min(0.75rem, 13.8px);
+    /* Grows with the text up to 108%: past it "Faturas" comes within 2 px of the current
+       tab's ring where the pill rounds. */
+    font-size: min(0.75rem, 13px);
     font-weight: 500;
   }
   /* On the rail Mia is named under her mark, as each tab is: a pill as wide as the tabs'. */
@@ -1679,7 +1689,7 @@ fieldset.columns {
     height: auto;
     min-height: 68px;
     border-radius: 999px;
-    font-size: min(0.75rem, 13.8px);
+    font-size: min(0.75rem, 13px);
     font-weight: 500;
     text-decoration: none;
   }
@@ -4171,8 +4181,8 @@ details.mia-chart-table th[scope="row"] {
   gap: 12px;
   padding: 0 10px;
   border: 0;
-  /* Concentric with the list: its 16 less its 6 of padding. */
-  border-radius: 10px;
+  /* Concentric with the list: its 16 less its 6 of padding and its 1 of border. */
+  border-radius: 9px;
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -6659,7 +6669,8 @@ fieldset.chip-radios.person-when {
   max-width: 100%;
   height: 0.75em;
   vertical-align: middle;
-  border-radius: 8px;
+  /* Round ends, as the skeleton's lines and pills. */
+  border-radius: 999px;
   background: linear-gradient(
       90deg,
       transparent 0%,

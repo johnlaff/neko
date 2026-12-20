@@ -1157,6 +1157,74 @@ test("the first reading lands under the keyboard, and a read again that fails ke
   expect(errors.filter((e) => !e.includes("503"))).toEqual([]);
 });
 
+test("a first reading that fails says so in Hoje's top, asking the sheet no more than its one retry", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  for (const [status, body, title, most] of [
+    [503, "{}", "A planilha não foi lida", 2],
+    [
+      422,
+      JSON.stringify({ error: "sheet-structure", message: "Falta a coluna Saldo." }),
+      "A planilha mudou de formato",
+      1,
+    ],
+  ] as const) {
+    let asked = 0;
+    await page.unroute("**/api/projection");
+    await page.route("**/api/projection", (route) => {
+      asked += 1;
+      return route.fulfill({ status, contentType: "application/json", body });
+    });
+    await page.reload();
+    const failed = page.getByRole("alert").filter({ hasText: title });
+    await expect(failed).toBeVisible();
+    // One head, in the neutral top, over the error: no second head reading again behind it.
+    await expect(page.locator(".state-top")).toHaveAttribute("data-tone", "neutral");
+    await expect(page.locator(".masthead")).toHaveCount(1);
+    await expect(page.locator(".masthead .read")).toHaveText("Falha ao ler");
+    await page.waitForTimeout(1500);
+    await expect(failed).toBeVisible();
+    expect(asked).toBeLessThanOrEqual(most);
+    // Trying again from the keyboard keeps the keys on the button, failing again.
+    const retry = failed.getByRole("button", { name: /^(Tentar de novo|Tentando…)$/ });
+    await retry.focus();
+    await page.keyboard.press("Enter");
+    await expect(retry).toHaveText("Tentar de novo");
+    await expect(retry).toBeFocused();
+  }
+  expect(errors.filter((e) => !/\b(503|422)\b/.test(e))).toEqual([]);
+});
+
+test("V keeps the keyboard where it was in the screen, drawn again with the values hidden", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  for (const control of [
+    page.getByText("Como é calculado"),
+    page
+      .getByRole("region", { name: "Para lançar" })
+      .getByRole("button", { name: /^Lançar/ })
+      .first(),
+  ]) {
+    await control.focus();
+    const name = await control.evaluate((el) => el.getAttribute("aria-label") ?? el.textContent);
+    await page.keyboard.press("v");
+    await expect(
+      page.locator(".state-top").getByRole("button", { name: "Mostrar valores" }),
+    ).toBeVisible();
+    const now = await page.evaluate(() => {
+      const at = document.activeElement;
+      return at && at !== document.body ? (at.getAttribute("aria-label") ?? at.textContent) : null;
+    });
+    expect(now === null ? null : now.replace(/[\d.,]+/g, "")).toBe(
+      name === null ? null : name.replace(/[\d.,]+/g, ""),
+    );
+    await page.keyboard.press("v");
+  }
+  expect(errors).toEqual([]);
+});
+
 test("the fade and the band under the tabs take a tap, so nothing half hidden there can be pressed", async ({
   page,
 }) => {

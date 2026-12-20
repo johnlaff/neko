@@ -3,7 +3,10 @@ import type { ReactNode } from "react";
 import { ApiError, api, type ProjectionResponse, used } from "./api.ts";
 import { BrandMark } from "./BrandMark.tsx";
 
-export const useProjection = () => useQuery({ queryKey: ["projection"], queryFn: api.projection });
+// A screen that mounts while the reading has failed does not read again by itself: "Tentar de
+// novo" and the read button do (a head mounted only for the error would otherwise loop).
+export const useProjection = () =>
+  useQuery({ queryKey: ["projection"], queryFn: api.projection, retryOnMount: false });
 
 /**
  * Whether the screen gives way to the error. A read again that fails keeps the last reading on
@@ -11,7 +14,7 @@ export const useProjection = () => useQuery({ queryKey: ["projection"], queryFn:
  * sheet out of its format, the error takes its place: numbers computed from a sheet it no longer
  * understands would mislead.
  */
-export const failsWhole = (q: ReturnType<typeof useProjection>) =>
+const failsWhole = (q: ReturnType<typeof useProjection>) =>
   q.isError &&
   (q.data === undefined || (q.error instanceof ApiError && q.error.code === "sheet-structure"));
 
@@ -56,7 +59,15 @@ export const ErrorBlock = ({
     <BrandMark width={64} className="quiet-mark" />
     <h2>{title}</h2>
     <p className="muted">{text}</p>
-    <button type="button" className="ghost" onClick={retry} disabled={busy}>
+    <button
+      type="button"
+      className="ghost"
+      // Still focusable while it runs, so the keys stay on it if it fails again.
+      aria-disabled={busy || undefined}
+      onClick={() => {
+        if (!busy) retry();
+      }}
+    >
       {busy ? "Tentando…" : "Tentar de novo"}
     </button>
   </section>
@@ -66,16 +77,19 @@ export const ErrorBlock = ({
 export const WithProjection = ({
   children,
   loading,
+  failed = (error) => error,
 }: {
   children: (data: ProjectionResponse & { offline?: true }) => ReactNode;
   /** The screen's own placeholder; Hoje's shape when left out. */
   loading?: ReactNode;
+  /** Where the error stands, so a screen can keep its own head around it (Hoje's top). */
+  failed?: (error: ReactNode) => ReactNode;
 }) => {
   const q = useProjection();
   if (q.isPending) return <>{loading ?? <Skeleton />}</>;
   if (q.isError && failsWhole(q)) {
     const structure = q.error instanceof ApiError && q.error.code === "sheet-structure";
-    return (
+    return failed(
       <ErrorBlock
         title={structure ? "A planilha mudou de formato" : "A planilha não foi lida"}
         text={
@@ -88,7 +102,7 @@ export const WithProjection = ({
           q.refetch();
         }}
         busy={q.isFetching}
-      />
+      />,
     );
   }
   return q.data === undefined ? null : children(q.data);

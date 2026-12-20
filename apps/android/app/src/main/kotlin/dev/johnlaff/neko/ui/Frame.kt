@@ -97,6 +97,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
@@ -226,7 +227,10 @@ fun <T> ScreenFrame(
                     val at = v?.let(readAt).orEmpty()
                     // A read that failed keeps the last one on screen and says so here, as the
                     // lost connection does (as on the site).
-                    val offline = state.error != null && v != null
+                    val failed = state.error != null
+                    // Offline is the one state the head must not let you miss: a solid dot before
+                    // the words, kept while a read again is on its way.
+                    val warn = failed && !(refreshing && at.isNotEmpty())
                     // The day stays whole and so does the time, as on the site: a narrow head
                     // breaks before the day, and with large text after its comma too.
                     val day = readAtText(at).replace(Regex("(?<!,) "), "\u00A0")
@@ -234,10 +238,12 @@ fun <T> ScreenFrame(
                         refreshing && at.isNotEmpty() -> "Lendo a planilha…"
                         // Before the first reading the line is already in place, and the reading
                         // only changes its words.
-                        v == null && state.error == null -> "Lendo a planilha…"
-                        offline && at.isNotEmpty() && state.error == ReadError.Offline -> "Sem conexão · Lida $day"
-                        offline && at.isNotEmpty() -> "Falha ao ler · Lida $day"
-                        offline -> "Sem conexão. Esta é a última leitura"
+                        v == null && !failed -> "Lendo a planilha…"
+                        // Nothing read yet: the error under the head says why and how to try again.
+                        v == null -> if (state.error == ReadError.Offline) "Sem conexão" else "Falha ao ler"
+                        failed && at.isNotEmpty() && state.error == ReadError.Offline -> "Sem conexão · Lida $day"
+                        failed && at.isNotEmpty() -> "Falha ao ler · Lida $day"
+                        failed -> "Sem conexão. Esta é a última leitura"
                         at.isNotEmpty() -> "Planilha lida $day"
                         else -> null
                     }
@@ -251,18 +257,17 @@ fun <T> ScreenFrame(
                     } else Modifier
                     Column(Modifier.weight(1f).then(named)) {
                         if (!inTop) Text(title, style = MaterialTheme.typography.displayLarge, modifier = Modifier.semantics { heading() })
-                        // Offline is the one state the head must not let you miss: a solid dot before the words.
                         val ledger = LocalLedger.current
                         read?.let {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                if (offline) Box(Modifier.size(8.dp).background(ledger.warn, CircleShape))
+                                if (warn) Box(Modifier.size(8.dp).background(ledger.warn, CircleShape))
                                 val base = if (inTop) {
                                     MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
                                 } else MaterialTheme.typography.labelMedium
                                 Text(
                                     it,
-                                    color = if (offline) ledger.warn else ledger.muted,
-                                    style = if (offline) base.copy(fontWeight = FontWeight.SemiBold) else base,
+                                    color = if (warn) ledger.warn else ledger.muted,
+                                    style = if (warn) base.copy(fontWeight = FontWeight.SemiBold) else base,
                                     // A new read (or the lost connection) is said, without cutting in.
                                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                                 )
@@ -280,17 +285,25 @@ fun <T> ScreenFrame(
         // Before Hoje's first reading its top is already there, neutral, with the head in it: the
         // reading brings only the colour and the numbers, never a new layout (as on the site).
         val firstRead = loadingTop && v == null && state.error == null
+        // A first reading that fails keeps the neutral top and its head, the error under it.
+        val waiting = loadingTop && v == null
         val heroContent = panels?.heroContent ?: if (firstRead) TopSkeleton else null
         val wideTop = rail && with(LocalDensity.current) {
             androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp()
         } >= WIDE_MAX_WIDTH
         // The top in the colour of the state: the head and the screen's answer on the glow, white.
-        val hero = (panels?.heroState ?: if (firstRead) HeroState.Neutral else null)?.let { st ->
+        val hero = (panels?.heroState ?: if (waiting) HeroState.Neutral else null)?.let { st ->
             @Composable { shape: androidx.compose.ui.graphics.Shape, inner: Modifier ->
                 // A launch or an undo that changes the month's state moves its colour with the
-                // figure, in the same 250 ms (instant with Android's "Remove animations").
+                // figure, in the same 250 ms (instant with Android's "Remove animations"). Only from
+                // a colour already shown: the first, as the reading lands, comes at once with its
+                // numbers (as on the site).
                 val target = l.tone(st)
-                val spec = androidx.compose.animation.core.tween<Color>(Motion.CHANGE_MS, easing = Motion.Standard)
+                var settled by remember { mutableStateOf(false) }
+                LaunchedEffect(st) { if (st != HeroState.Neutral) settled = true }
+                val spec: androidx.compose.animation.core.AnimationSpec<Color> =
+                    if (settled) androidx.compose.animation.core.tween(Motion.CHANGE_MS, easing = Motion.Standard)
+                    else androidx.compose.animation.core.snap()
                 val t = HeroTone(
                     androidx.compose.animation.animateColorAsState(target.glow, spec, label = "glow").value,
                     androidx.compose.animation.animateColorAsState(target.side, spec, label = "side").value,
@@ -321,7 +334,7 @@ fun <T> ScreenFrame(
             }
         }
         // The first reading on a wide window already takes this layout, so the answer lands in place.
-        if (rail && (panels != null || firstRead)) {
+        if (rail && (panels != null || waiting)) {
             // A wide window: the head (or the top with it) and the full-width panels, then the
             // columns side by side, each stacking its own panels so a short one leaves no hole
             // beside a tall one.
@@ -333,8 +346,9 @@ fun <T> ScreenFrame(
             ) {
                 if (hero != null) hero(RoundedCornerShape(Radii.hero), Modifier.padding(horizontal = 24.dp, vertical = 20.dp))
                 else head(false)
-                if (panels == null) Skeleton(figure = false)
-                else {
+                if (panels == null) {
+                    if (state.error != null) ErrorPanel(state, onRefresh) else Skeleton(figure = false)
+                } else {
                     panels.above.forEach { it.content() }
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
                         panels.columns.forEach { col ->
@@ -622,7 +636,8 @@ private val TopSkeleton = @Composable {
     // A line of [height] holding a glass shape [share] of its width, three quarters of its text tall.
     val line = @Composable { height: androidx.compose.ui.unit.Dp, text: androidx.compose.ui.unit.TextUnit, share: Float ->
         Box(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.CenterStart) {
-            Box(Modifier.fillMaxWidth(share).height(dp(text) * 0.75f).clip(RoundedCornerShape(8.dp)).then(block))
+            // Round ends, as the site's shapes.
+            Box(Modifier.fillMaxWidth(share).height(dp(text) * 0.75f).clip(RoundedCornerShape(50)).then(block))
         }
     }
     val big = figureSize()
@@ -642,7 +657,12 @@ private val TopSkeleton = @Composable {
             line(dp(type.bodySmall.lineHeight), type.bodySmall.fontSize, 0.7f)
         }
     }
-    Column(Modifier.semantics { contentDescription = "Lendo a planilha" }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // The answer's height at the last reading lands the first reading in the same room.
+    val room = TopRoom.read()
+    Column(
+        Modifier.heightIn(min = room ?: 0.dp).semantics { contentDescription = "Lendo a planilha" },
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         if (LocalWideTop.current)
             Row(horizontalArrangement = Arrangement.spacedBy(56.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { answer() }
@@ -653,6 +673,43 @@ private val TopSkeleton = @Composable {
             ruler()
         }
         line(48.dp, type.labelMedium.fontSize, 0.3f)
+    }
+}
+
+/**
+ * Hoje's answer height at its last reading, on a window this wide with text this size: the next
+ * visit's first reading lands in the same room, whatever the month's state makes the answer say
+ * (as the site's). Kept while "Como é calculado" is closed.
+ */
+internal object TopRoom {
+    private const val PREFS = "neko.ui"
+    private const val KEY = "topHeight"
+
+    @Composable
+    private fun window(): String {
+        val config = androidx.compose.ui.platform.LocalConfiguration.current
+        return "${config.screenWidthDp}:${config.fontScale}"
+    }
+
+    @Composable
+    fun read(): androidx.compose.ui.unit.Dp? {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val window = window()
+        return androidx.compose.runtime.remember(window) {
+            val kept = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getString(KEY, null)
+            kept?.takeIf { it.startsWith("$window:") }?.substringAfterLast(':')?.toFloatOrNull()?.takeIf { it > 0f }?.dp
+        }
+    }
+
+    /** A setter for the answer to call with its height. */
+    @Composable
+    fun keeper(): (androidx.compose.ui.unit.Dp) -> Unit {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val window = window()
+        return { height ->
+            context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit()
+                .putString(KEY, "$window:${height.value}").apply()
+        }
     }
 }
 
@@ -686,7 +743,11 @@ private fun ErrorPanel(state: ScreenState<*>, onRetry: () -> Unit) {
             else "Pode ser a conexão ou o Google fora do ar. A planilha não foi alterada.",
             color = l.muted,
         )
-        TextButton(onClick = onRetry, enabled = !state.loading) {
+        // Still focusable while it runs (said as off), so the keys stay on it if it fails again, as the site's.
+        TextButton(
+            onClick = { if (!state.loading) onRetry() },
+            modifier = Modifier.semantics { if (state.loading) disabled() },
+        ) {
             Text(if (state.loading) "Tentando…" else "Tentar de novo", color = l.text)
         }
     }
@@ -850,9 +911,9 @@ fun Dock(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
             ) {
                 icon()
-                // Grows with the text up to 115%, as the site's: past it "Faturas" meets the current
+                // Grows with the text up to 108%, as the site's: past it "Faturas" nears the current
                 // tab's ring where the pill rounds.
-                name(FontWeight.Medium, MaterialTheme.typography.labelSmall.fontSize * (minOf(scale, 1.15f) / scale))
+                name(FontWeight.Medium, MaterialTheme.typography.labelSmall.fontSize * (minOf(scale, 1.08f) / scale))
             }
         } else {
             Row(
