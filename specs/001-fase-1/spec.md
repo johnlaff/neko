@@ -52,8 +52,12 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   250 ms e o leitor de tela ouve o estado novo ("Passou do teto em R$ …", "No ritmo"). Ler de novo
   e falhar mantém a última leitura na tela, com "Falha ao ler · Lida …" e o ponto no topo; sem
   nenhuma leitura (ou com a planilha fora do formato) o erro fica no lugar da resposta, sob o topo
-  neutro com "Falha ao ler" (ou "Sem conexão"), e a planilha é pedida no máximo mais uma vez.
-  V esconde os valores, e o teclado continua no controle onde estava.
+  neutro com "Falha ao ler" (ou "Sem conexão"), e a planilha é pedida no máximo mais uma vez;
+  "Tentar de novo" fica na tela dizendo "Tentando…" até a resposta, com o teclado nele.
+  V esconde os valores, e o teclado continua no controle onde estava. A tecla de uma aba apertada
+  num controle da tela leva o teclado ao nome da próxima tela. Numa janela muito estreita (celular
+  com zoom de 200%) a barra de abas desce enquanto a página rola para baixo e volta ao rolar para
+  cima ou quando o teclado chega nela; o botão da Mia já está na barra desde o primeiro quadro.
 - Mês mostra o termômetro do método como calendário: cada dia com a faixa do saldo num traço sob
   o número. Uma marca por dia, como no seletor de data do Material: os dias são números soltos,
   sem quadrado, o dia que o topo lê fica cheio (quando é hoje, o topo diz "Hoje"), só hoje tem

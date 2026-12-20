@@ -442,7 +442,9 @@ borrow a status colour.
   R$ …", "No ritmo"); the first colour is not. A read again that fails keeps the last reading on
   screen and says "Falha ao ler · Lida …" in the head's offline pattern; only with nothing read yet
   (or a sheet out of its format) the error takes the answer's place, under the neutral top and its
-  head ("Falha ao ler" or "Sem conexão"), and asks the sheet no more than once again. Hiding the
+  head ("Falha ao ler" or "Sem conexão"), and asks the sheet no more than once again; "Tentar de
+  novo" stays, saying "Tentando…", until the answer comes, and keeps the keyboard. The error block
+  is centred with the outlined pill on both platforms. Hiding the
   values draws the screen again: the keyboard stays on the control it was on. In dark
   a white hairline at 8% draws its edge, where the wash nearly meets the page's black.
   In light the grounds are mid-tones of the same hues, so white still holds 4.5:1 and no state
@@ -558,12 +560,19 @@ scolds and never invents a daily target. "≈" marks an estimated date.
 - **Top (Hoje):** the head (when the sheet was read, leading the row; the values (key V), read
   again and Ajustes buttons, read again being the pull and a screen-reader action on an Android
   phone and a named button beside the others on a wide window; the screen's name for screen readers
-  only; under 96 of room for its words, the buttons take a row of their own) and the answer on the ground of the month's state, all white; Mia's
+  only; under 96 of room for its words, or under its longest word with large text, the buttons
+  take a row of their own, together; there a reading keeps room for the second line its day and
+  time will take; the read button turns and says "Lendo a planilha" while it reads, on Android's
+  wide window too) and the answer on the ground of the month's state, all white; Mia's
   line and the cards follow under it.
 - **Tab bar:** three tabs and Mia's round button, floating; on a wide window, a rail 72 wide whose
   tabs are pills 60 by 68, 8 apart (the name on their straight sides, so a ring never crosses it)
   and whose names grow with the text up to 108% (2 clear of the ring). In a very narrow window (a phone at 200% zoom) the
-  tabs and Mia shrink to 44 and 52, and narrower still Mia rises over the tabs' right end. What scrolls under it fades into the page in the 32 above
+  tabs and Mia shrink to 44 and 52, and narrower still Mia rises over the tabs' right end, the fade
+  is 16, and the bar steps down while the page scrolls down and comes back as it scrolls up or the
+  keyboard reaches it (Material's bottom app bar). Mia's button is there from the first frame, as
+  last known, so the tabs never move aside for her. A tab's key pressed from a control of the
+  screen lands the keyboard on the next screen's name. What scrolls under it fades into the page in the 32 above
   it, and from the bar's top down the page's ground hides the rest. The fade and the ground take a
   press and do nothing, so nothing half hidden there can be pressed; a drag that starts on them
   still scrolls the page. A bar too narrow for the current tab's name beside two icons (under

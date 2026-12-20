@@ -432,7 +432,8 @@ const StateTop = ({
       ref={ref}
       className="state-top"
       data-tone={tone}
-      style={stage === "reading" && room ? { minHeight: room } : undefined}
+      // Shorter answers too (no ceiling yet): its height, the shapes past it cut.
+      style={stage === "reading" && room ? { height: room, overflow: "clip" } : undefined}
     >
       {children}
       <p className="sr-only" role="status">

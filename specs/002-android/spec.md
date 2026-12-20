@@ -44,7 +44,10 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
   planilha" é um botão com nome ao lado dos outros. O olho é um botão cujo nome diz o que o toque
   faz ("Esconder valores" ou "Mostrar valores"), como no site. Como no site, a primeira leitura
   cai na altura da última resposta e a cor vem de uma vez; se ela falha, o topo neutro fica com o
-  título e "Falha ao ler" (ou "Sem conexão"), e o erro vem embaixo. Numa barra de abas estreita
+  título e "Falha ao ler" (ou "Sem conexão"), e o erro vem embaixo, centrado e com o botão de
+  contorno do site; "Tentar de novo" fica focável enquanto tenta. Numa tela larga o botão "Ler a
+  planilha" gira e diz "Lendo a planilha" enquanto lê. O botão da Mia já está na barra desde o
+  primeiro quadro, pelo último estado conhecido. Numa barra de abas estreita
   (celular pequeno, letra grande) a aba atual fica só com o ícone, o realce e um anel, e o nome vai
   para o leitor de tela. Nos 32dp acima da barra de abas o que rolou some no fundo da página, e da
   barra para baixo o fundo esconde o resto; tocar ali não aperta nada do que está meio escondido,

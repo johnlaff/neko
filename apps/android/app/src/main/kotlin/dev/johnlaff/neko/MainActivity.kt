@@ -220,6 +220,13 @@ class MainActivity : ComponentActivity() {
                             // Each tab keeps its scroll, picked month and open panels while away.
                             val saved = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
                             val mia by model.mia.collectAsStateWithLifecycle()
+                            // Whether Mia is on, as last known: her button is in the bar from the
+                            // first frame instead of pushing the tabs aside when her status lands
+                            // (as the site's).
+                            val ui = remember { getSharedPreferences("neko.ui", MODE_PRIVATE) }
+                            val miaKnown = mia?.ligada
+                            LaunchedEffect(miaKnown) { if (miaKnown != null) ui.edit().putBoolean("miaOn", miaKnown).apply() }
+                            val miaOn = miaKnown ?: ui.getBoolean("miaOn", true)
                             val toScreen = { tela: String ->
                                 go(when (tela) { "faturas" -> Tab.Faturas; "mes" -> Tab.Mes; else -> Tab.Hoje })
                             }
@@ -264,7 +271,7 @@ class MainActivity : ComponentActivity() {
                                     onMonth = { key -> leaveMia { toMonth(key) } },
                                     topic = miaTopic,
                                 )
-                            } else CompositionLocalProvider(LocalMia provides miaEntry.takeIf { mia?.ligada == true }) {
+                            } else CompositionLocalProvider(LocalMia provides miaEntry.takeIf { miaOn }) {
                             Box(Modifier.fillMaxSize()) {
                             AnimatedContent(tab, transitionSpec = { tabChange(initialState, targetState, shift) }, label = "tab") { t ->
                                 saved.SaveableStateProvider(t.name) {

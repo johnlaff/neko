@@ -195,7 +195,7 @@ fun MiaTab(topic: String, modifier: Modifier = Modifier) {
     val rail = LocalRail.current
     if (rail) {
         // On the rail she is named under her mark, as each tab is (the site's too): a pill as wide
-        // as the tabs', her name growing with the text up to 130%.
+        // as the tabs', her name growing with the text up to 108%.
         val scale = LocalDensity.current.fontScale
         androidx.compose.foundation.layout.Column(
             modifier

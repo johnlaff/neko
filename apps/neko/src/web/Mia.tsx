@@ -250,12 +250,35 @@ const MIA_TOPIC: Record<string, MiaTopic> = {
  * the only amber in the bar. She starts on the screen it was pressed from, or continues the
  * conversation that is open. Nothing while she is off: the tabs take the whole bar.
  */
+/** Whether Mia is on, as last known, so her button is in the bar from the first frame. */
+const MIA_ON = "neko.miaOn";
+
 export const MiaTab = () => {
   const status = useMiaStatus();
   const { talk } = useChat();
   const open2 = useMia2Open();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  if (!status.data?.ligada) return null;
+  const known = status.data?.ligada;
+  useEffect(() => {
+    if (known === undefined) return;
+    try {
+      localStorage.setItem(MIA_ON, known ? "1" : "0");
+    } catch {
+      // Private mode: she waits for her status, as before.
+    }
+  }, [known]);
+  // Until her status lands, the last known one (on, the first time): the tabs never move aside
+  // for her a moment after the screen.
+  const on =
+    known ??
+    (() => {
+      try {
+        return localStorage.getItem(MIA_ON) !== "0";
+      } catch {
+        return false;
+      }
+    })();
+  if (!on) return null;
   const topic = MIA_TOPIC[path] ?? "hoje";
   // On her own screen the button only marks where you are: named "Mia", no action promised.
   const here = path === "/mia";

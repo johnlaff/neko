@@ -71,7 +71,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -230,7 +229,7 @@ fun <T> ScreenFrame(
                     val failed = state.error != null
                     // Offline is the one state the head must not let you miss: a solid dot before
                     // the words, kept while a read again is on its way.
-                    val warn = failed && !(refreshing && at.isNotEmpty())
+                    val warn = failed && !state.loading
                     // The day stays whole and so does the time, as on the site: a narrow head
                     // breaks before the day, and with large text after its comma too.
                     val day = readAtText(at).replace(Regex("(?<!,) "), "\u00A0")
@@ -238,7 +237,7 @@ fun <T> ScreenFrame(
                         refreshing && at.isNotEmpty() -> "Lendo a planilha…"
                         // Before the first reading the line is already in place, and the reading
                         // only changes its words.
-                        v == null && !failed -> "Lendo a planilha…"
+                        v == null && (state.loading || !failed) -> "Lendo a planilha…"
                         // Nothing read yet: the error under the head says why and how to try again.
                         v == null -> if (state.error == ReadError.Offline) "Sem conexão" else "Falha ao ler"
                         failed && at.isNotEmpty() && state.error == ReadError.Offline -> "Sem conexão · Lida $day"
@@ -277,7 +276,10 @@ fun <T> ScreenFrame(
                     HideValues()
                     // On a wide window, read with a mouse or a keyboard, the read again has a
                     // button of its own beside its name, as the site's head; a phone pulls.
-                    if (rail) RoundButton(R.drawable.ic_sheet_refresh, "Ler a planilha", onRefresh, named = true)
+                    if (rail) RoundButton(
+                        R.drawable.ic_sheet_refresh, "Ler a planilha", onRefresh, named = true,
+                        busy = "Lendo a planilha".takeIf { state.loading },
+                    )
                     trailing()
                     onAjustes?.let { open -> RoundButton(R.drawable.tab_ajustes, "Ajustes", open, named = true) }
                 }
@@ -529,17 +531,21 @@ fun Modifier.heroGround(t: HeroTone) = drawBehind {
  * in the top, surface2 on the page. The tile is 44 like the site's; the touch is Android's 48.
  */
 @Composable
-internal fun RoundButton(icon: Int, label: String, onClick: () -> Unit, named: Boolean = false) {
+internal fun RoundButton(icon: Int, label: String, onClick: () -> Unit, named: Boolean = false, busy: String? = null) {
     Box(
         Modifier
             .heightIn(min = 48.dp)
             .widthIn(min = 48.dp)
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
+            // While [busy] it says so, turns and takes no press, but keeps the focus (as the site's).
+            .clickable(role = Role.Button) { if (busy == null) onClick() }
+            .semantics {
+                contentDescription = busy ?: label
+                if (busy != null) disabled()
+            },
         contentAlignment = Alignment.Center,
     ) {
-        HeadTile(icon, label.takeIf { named })
+        HeadTile(icon, label.takeIf { named }, busy = busy != null)
     }
 }
 
@@ -549,9 +555,13 @@ internal fun RoundButton(icon: Int, label: String, onClick: () -> Unit, named: B
  * the top (white words keep 4.5:1 over the brightest glow).
  */
 @Composable
-private fun HeadTile(icon: Int, name: String? = null) {
+private fun HeadTile(icon: Int, name: String? = null, busy: Boolean = false) {
     val l = LocalLedger.current
     val top = l.past.isSpecified
+    val glyph = @Composable { ink: Color ->
+        if (busy) androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), color = ink, strokeWidth = 2.dp)
+        else androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
+    }
     if (name != null && LocalRail.current) {
         Row(
             Modifier.heightIn(min = 44.dp).background(l.surface2, CircleShape).padding(start = 10.dp, end = 12.dp),
@@ -559,7 +569,7 @@ private fun HeadTile(icon: Int, name: String? = null) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val ink = if (top) l.text else l.muted
-            androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
+            glyph(ink)
             Text(name, color = ink, style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
         return
@@ -568,12 +578,7 @@ private fun HeadTile(icon: Int, name: String? = null) {
         Modifier.size(44.dp).background(if (top) Color.White.copy(alpha = 0.14f) else l.surface2, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.material3.Icon(
-            androidx.compose.ui.res.painterResource(icon),
-            contentDescription = null,
-            tint = l.text,
-            modifier = Modifier.size(20.dp),
-        )
+        glyph(l.text)
     }
 }
 
@@ -660,7 +665,9 @@ private val TopSkeleton = @Composable {
     // The answer's height at the last reading lands the first reading in the same room.
     val room = TopRoom.read()
     Column(
-        Modifier.heightIn(min = room ?: 0.dp).semantics { contentDescription = "Lendo a planilha" },
+        // Shorter answers too (no ceiling yet): its height, the shapes past it cut.
+        (if (room != null) Modifier.height(room).clipToBounds() else Modifier)
+            .semantics { contentDescription = "Lendo a planilha" },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (LocalWideTop.current)
@@ -731,24 +738,34 @@ fun readAtText(iso: String): String = runCatching {
 @Composable
 private fun ErrorPanel(state: ScreenState<*>, onRetry: () -> Unit) {
     val l = LocalLedger.current
+    // Centred, with the outlined pill, as the site's error block.
     Panel {
         val structure = state.error == ReadError.SheetStructure
-        QuietMark(64.dp)
+        val centre = Modifier.align(Alignment.CenterHorizontally)
+        QuietMark(64.dp, centre)
         Text(
             if (structure) "A planilha mudou de formato" else "A planilha não foi lida",
             style = MaterialTheme.typography.headlineSmall,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = centre,
         )
         Text(
-            if (structure) "${state.detail ?: ""} Fora do formato esperado, nada foi calculado."
+            if (structure) listOfNotNull(state.detail, "Fora do formato esperado, nada foi calculado.").joinToString(" ")
             else "Pode ser a conexão ou o Google fora do ar. A planilha não foi alterada.",
             color = l.muted,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = centre,
         )
         // Still focusable while it runs (said as off), so the keys stay on it if it fails again, as the site's.
-        TextButton(
+        androidx.compose.material3.OutlinedButton(
             onClick = { if (!state.loading) onRetry() },
-            modifier = Modifier.semantics { if (state.loading) disabled() },
+            shape = CircleShape,
+            modifier = centre.heightIn(min = 48.dp).semantics { if (state.loading) disabled() },
+            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = l.text),
+            border = androidx.compose.foundation.BorderStroke(1.dp, l.muted),
+            contentPadding = PaddingValues(horizontal = 20.dp),
         ) {
-            Text(if (state.loading) "Tentando…" else "Tentar de novo", color = l.text)
+            Text(if (state.loading) "Tentando…" else "Tentar de novo", style = MaterialTheme.typography.labelLarge)
         }
     }
 }

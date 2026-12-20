@@ -1186,11 +1186,18 @@ test("a first reading that fails says so in Hoje's top, asking the sheet no more
     await page.waitForTimeout(1500);
     await expect(failed).toBeVisible();
     expect(asked).toBeLessThanOrEqual(most);
-    // Trying again from the keyboard keeps the keys on the button, failing again.
+    // Trying again from the keyboard keeps the error, busy, and the keys on its button.
+    await page.unroute("**/api/projection");
+    await page.route("**/api/projection", async (route) => {
+      await new Promise((done) => setTimeout(done, 400));
+      return route.fulfill({ status, contentType: "application/json", body });
+    });
     const retry = failed.getByRole("button", { name: /^(Tentar de novo|Tentando…)$/ });
     await retry.focus();
     await page.keyboard.press("Enter");
-    await expect(retry).toHaveText("Tentar de novo");
+    await expect(retry).toHaveText("Tentando…");
+    await expect(retry).toBeFocused();
+    await expect(retry).toHaveText("Tentar de novo", { timeout: 10_000 });
     await expect(retry).toBeFocused();
   }
   expect(errors.filter((e) => !/\b(503|422)\b/.test(e))).toEqual([]);
@@ -1222,6 +1229,37 @@ test("V keeps the keyboard where it was in the screen, drawn again with the valu
     );
     await page.keyboard.press("v");
   }
+  expect(errors).toEqual([]);
+});
+
+test("a tab's key pressed from a control of the screen lands the keys on the next screen's name", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  await page.locator(".state-top").getByRole("link", { name: "Ajustes" }).focus();
+  await page.keyboard.press("2");
+  await expect(page.getByRole("heading", { level: 1, name: "Faturas" })).toBeFocused();
+  await page.keyboard.press("1");
+  await expect(page.getByRole("heading", { level: 1, name: "Hoje" })).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("in a window at 200% zoom the bar steps down while the page scrolls down, and back up", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 195, height: 422 });
+  const errors = await open(page, "/");
+  const dock = page.locator("nav.dock").first();
+  await expect(page.locator("#h-dial")).toBeVisible();
+  await page.evaluate(() => window.scrollBy(0, 400));
+  await expect(dock).toHaveAttribute("data-tucked");
+  await page.evaluate(() => window.scrollBy(0, -120));
+  await expect(dock).not.toHaveAttribute("data-tucked");
+  // The keyboard on it brings it back too.
+  await page.evaluate(() => window.scrollBy(0, 400));
+  await expect(dock).toHaveAttribute("data-tucked");
+  await dock.getByRole("link", { name: "Faturas" }).focus();
+  await expect(dock).not.toHaveAttribute("data-tucked");
   expect(errors).toEqual([]);
 });
 

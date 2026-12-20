@@ -388,6 +388,19 @@ a.mia-tab[aria-current="page"] {
   .page {
     padding-bottom: calc(env(safe-area-inset-bottom) + 170px);
   }
+  /* Half the fade: here every line of the screen counts. */
+  .dock::before {
+    height: 16px;
+  }
+  /* Scrolling down, the bar steps under the screen's edge with its fade (App.tsx); up, it is back. */
+  .dock[data-tucked] {
+    translate: -50% calc(100% + env(safe-area-inset-bottom) + 16px + 16px);
+  }
+}
+@media (max-width: 14.375rem) and (prefers-reduced-motion: no-preference) {
+  .dock {
+    transition: translate var(--t-change) var(--ease-change);
+  }
 }
 a.mia-tab[aria-current="page"]:active {
   scale: none;
@@ -1255,6 +1268,7 @@ input.switch:checked::after {
 /* Masthead: the screen's name, when the sheet was read, and its round buttons (values, read
    again, Ajustes on Hoje, the way back on Ajustes) on a quiet tile, as Visor's top. */
 .masthead {
+  container: head / inline-size;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -1269,7 +1283,15 @@ input.switch:checked::after {
   display: grid;
   gap: 4px;
   margin-right: auto;
-  min-width: 0;
+  /* Never narrower than its longest word (large text): the buttons go under it instead of over it. */
+  min-width: min-content;
+}
+/* So narrow that the reading's day and time take a second line: "Lendo a planilha…" keeps the
+   room for it, and the buttons under the line stay put when the reading lands. */
+@container head (max-width: 11.25rem) {
+  .masthead .read {
+    min-height: 2lh;
+  }
 }
 .masthead-actions {
   display: flex;
@@ -1294,7 +1316,8 @@ input.switch:checked::after {
 }
 .masthead .read.warn {
   display: flex;
-  align-items: center;
+  /* On the first line's middle, not the middle of two (a narrow head wraps its words). */
+  align-items: start;
   gap: 6px;
   color: var(--warn);
   font-weight: 600;
@@ -1303,6 +1326,7 @@ input.switch:checked::after {
 .masthead .read-dot {
   width: 8px;
   height: 8px;
+  margin-top: calc((1lh - 8px) / 2);
   border-radius: 50%;
   background: currentColor;
   flex: none;
@@ -1983,8 +2007,7 @@ button.text-link {
    only what a tap of yours changed moves, with the tokens in :root, so cause and effect read
    together. A new value from fresh data rolls too, so a change under your eyes is seen. */
 @media (prefers-reduced-motion: reduce) {
-  .skeleton i,
-  .top-skeleton .sk {
+  .skeleton i {
     animation: none;
   }
 }
@@ -3032,6 +3055,8 @@ button.setting.quiet:disabled {
 /* Inside the top it reads like the other states: from the left, its title at the answer size. */
 .state-top .empty-cards {
   justify-items: start;
+  /* On the head's edge, as the answer of the other states. */
+  padding-inline: 0;
   text-align: left;
 }
 .state-top .empty-cards > h2 {
@@ -6679,7 +6704,12 @@ fieldset.chip-radios.person-when {
     )
     var(--skeleton);
   background-size: 200% 100%;
-  animation: shimmer 1.6s linear infinite;
+}
+/* Down here, after the rule it adds to: a reduced-motion override above would lose to it. */
+@media (prefers-reduced-motion: no-preference) {
+  .top-skeleton .sk {
+    animation: shimmer 1.6s linear infinite;
+  }
 }
 .top-skeleton .w-title {
   width: 9rem;

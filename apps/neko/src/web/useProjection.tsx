@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { ApiError, api, type ProjectionResponse, used } from "./api.ts";
 import { BrandMark } from "./BrandMark.tsx";
 
@@ -9,14 +9,13 @@ export const useProjection = () =>
   useQuery({ queryKey: ["projection"], queryFn: api.projection, retryOnMount: false });
 
 /**
- * Whether the screen gives way to the error. A read again that fails keeps the last reading on
- * screen, and the head says it failed (as the Android app does). Only with nothing read yet, or a
- * sheet out of its format, the error takes its place: numbers computed from a sheet it no longer
+ * A sheet out of its format. A read again that fails keeps the last reading on screen, and the
+ * head says it failed (as the Android app does). Only with nothing read yet, or a sheet out of its
+ * format, the error takes the screen's place: numbers computed from a sheet it no longer
  * understands would mislead.
  */
-const failsWhole = (q: ReturnType<typeof useProjection>) =>
-  q.isError &&
-  (q.data === undefined || (q.error instanceof ApiError && q.error.code === "sheet-structure"));
+const isStructure = (error: unknown) =>
+  error instanceof ApiError && error.code === "sheet-structure";
 
 /** Placeholder with the shape of the screen, so the layout does not jump when data lands. */
 export const Skeleton = () => (
@@ -86,15 +85,21 @@ export const WithProjection = ({
   failed?: (error: ReactNode) => ReactNode;
 }) => {
   const q = useProjection();
-  if (q.isPending) return <>{loading ?? <Skeleton />}</>;
-  if (q.isError && failsWhole(q)) {
-    const structure = q.error instanceof ApiError && q.error.code === "sheet-structure";
+  // Trying again with nothing read sends the reading back to pending: the error stays on screen,
+  // busy, until the answer comes, so the keys stay on its button and it can say "Tentando…".
+  const last = useRef<unknown>(null);
+  if (q.isError) last.current = q.error;
+  else if (!q.isFetching) last.current = null;
+  const error = q.isError ? q.error : last.current;
+  if (error === null && q.isPending) return <>{loading ?? <Skeleton />}</>;
+  if (error !== null && (q.data === undefined || isStructure(error))) {
+    const structure = isStructure(error);
     return failed(
       <ErrorBlock
         title={structure ? "A planilha mudou de formato" : "A planilha não foi lida"}
         text={
-          structure
-            ? `${q.error.message} Fora do formato esperado, nada foi calculado.`
+          structure && error instanceof Error
+            ? `${error.message} Fora do formato esperado, nada foi calculado.`
             : "Pode ser a conexão ou o Google fora do ar. A planilha não foi alterada."
         }
         retry={() => {

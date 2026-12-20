@@ -9,7 +9,7 @@ import {
   RouterProvider,
   useRouterState,
 } from "@tanstack/react-router";
-import { Fragment, lazy, Suspense, useEffect } from "react";
+import { Fragment, lazy, Suspense, useEffect, useRef } from "react";
 import type { UsageEvent } from "../shared/usage.ts";
 import { api, used } from "./api.ts";
 import { faturasSearch } from "./faturas/search.ts";
@@ -80,9 +80,61 @@ const onShortcut = (e: KeyboardEvent) => {
   if (!target || target.getClientRects().length === 0) return;
   if (target instanceof HTMLButtonElement && target.disabled) return;
   e.preventDefault();
+  const at = document.activeElement;
   // A field takes the keyboard; anything else is pressed.
   if (target instanceof HTMLInputElement) target.focus();
   else target.click();
+  // A tab pressed from a control of the screen: the control goes with the screen, so the keys
+  // land on the next screen's name (as Ajustes' from the gear), not on the page.
+  if (
+    target.closest(".dock") &&
+    at instanceof HTMLElement &&
+    at !== document.body &&
+    !at.closest(".dock")
+  ) {
+    // Watched for a moment: a key pressed again mid-way skips the first move, and the page may
+    // drop the keys once more as the screen is drawn.
+    let frames = 40;
+    const land = () => {
+      if (document.activeElement === document.body || document.activeElement === null)
+        document.querySelector<HTMLElement>("main .masthead h1")?.focus({ preventScroll: true });
+      if (frames-- > 0) requestAnimationFrame(land);
+    };
+    requestAnimationFrame(land);
+  }
+};
+
+/**
+ * In a very narrow window (a phone at 200% zoom) the bar with Mia over it takes a third of the
+ * screen: it steps down while the page scrolls down and comes back as soon as it scrolls up, as
+ * Material's bottom app bar and the browsers' own bars do. The keyboard on it brings it back too.
+ */
+const NARROW = "(max-width: 14.375rem)";
+const useTuck = () => {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const dock = ref.current;
+    if (!dock) return;
+    const narrow = window.matchMedia(NARROW);
+    let last = window.scrollY;
+    const show = () => dock.removeAttribute("data-tucked");
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (!narrow.matches || y < last - 4 || y < 48) show();
+      else if (y > last + 4 && !dock.contains(document.activeElement))
+        dock.setAttribute("data-tucked", "");
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    dock.addEventListener("focusin", show);
+    narrow.addEventListener("change", show);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      dock.removeEventListener("focusin", show);
+      narrow.removeEventListener("change", show);
+    };
+  }, []);
+  return ref;
 };
 
 /**
@@ -91,25 +143,28 @@ const onShortcut = (e: KeyboardEvent) => {
  * (Visor's and Pierre's bar). On a wide screen the same bar stands on the left as a rail.
  * Ajustes is not a tab: it opens from Hoje's top.
  */
-const Tabs = ({ wide = false }: { wide?: boolean }) => (
-  <nav className={wide ? "dock wide-only" : "dock"} aria-label="Telas">
-    <div className="dock-tabs">
-      <Link to="/" activeOptions={{ exact: true }} aria-keyshortcuts="1" title="Hoje (1)">
-        <IconHome />
-        <span className="tab-name">Hoje</span>
-      </Link>
-      <Link to="/faturas" aria-keyshortcuts="2" title="Faturas (2)">
-        <IconCard />
-        <span className="tab-name">Faturas</span>
-      </Link>
-      <Link to="/mes" aria-keyshortcuts="3" title="Mês (3)">
-        <IconToday />
-        <span className="tab-name">Mês</span>
-      </Link>
-    </div>
-    <MiaTab />
-  </nav>
-);
+const Tabs = ({ wide = false }: { wide?: boolean }) => {
+  const tuck = useTuck();
+  return (
+    <nav ref={tuck} className={wide ? "dock wide-only" : "dock"} aria-label="Telas">
+      <div className="dock-tabs">
+        <Link to="/" activeOptions={{ exact: true }} aria-keyshortcuts="1" title="Hoje (1)">
+          <IconHome />
+          <span className="tab-name">Hoje</span>
+        </Link>
+        <Link to="/faturas" aria-keyshortcuts="2" title="Faturas (2)">
+          <IconCard />
+          <span className="tab-name">Faturas</span>
+        </Link>
+        <Link to="/mes" aria-keyshortcuts="3" title="Mês (3)">
+          <IconToday />
+          <span className="tab-name">Mês</span>
+        </Link>
+      </div>
+      <MiaTab />
+    </nav>
+  );
+};
 
 const Shell = () => {
   // Amounts are formatted while rendering, so the screen remounts when values hide or show.
