@@ -329,8 +329,25 @@ const edgeColour = (a: string, b: string) => {
  * the top scrolls away, the screen goes, or the window is wide enough for the top to be a block of
  * its own (34rem, styles.css). The colour is read again when the system turns light or dark.
  */
-const StateTop = ({ tone, children }: { tone: string; children: ReactNode }) => {
+const StateTop = ({
+  tone,
+  said,
+  children,
+}: {
+  tone: string;
+  /** What the colour says, in words. */
+  said: string;
+  children: ReactNode;
+}) => {
   const ref = useRef<HTMLDivElement>(null);
+  // A change of colour under the reader's eyes (a launch, an undo, a new reading) is said aloud;
+  // the first colour, as the reading lands, is not: the head already says the sheet was read.
+  const [news, setNews] = useState("");
+  const was = useRef(tone);
+  useEffect(() => {
+    if (tone !== was.current && was.current !== "neutral" && said) setNews(said);
+    was.current = tone;
+  }, [tone, said]);
   useEffect(() => {
     const el = ref.current;
     const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
@@ -377,30 +394,79 @@ const StateTop = ({ tone, children }: { tone: string; children: ReactNode }) => 
   return (
     <div ref={ref} className="state-top" data-tone={tone}>
       {children}
+      <p className="sr-only" role="status">
+        {news}
+      </p>
     </div>
   );
 };
 
 /**
- * Before the first reading: the top already in place, neutral, with the head in it, so the reading
- * brings only the colour and the numbers instead of a new layout (Android does the same).
+ * Hoje's answer while the sheet is first read (the head says so): its own rows (the title, the figure between its two
+ * lines, the ruler and its legend, "Como é calculado"), each a glass shape inside a line of the same
+ * text, so the reading brings the words and numbers at the height they will take. On a desk the
+ * same two columns as the answer (styles.css).
  */
-const HojeLoading = () => (
-  <>
-    <StateTop tone="neutral">
-      <Masthead screen="/" inTop />
-      <div className="skeleton top-skeleton" aria-busy="true">
-        <span className="sr-only">Carregando</span>
-        <i className="line short" />
-        <i className="figure" />
-        <i className="line short" />
-        <i className="ruler-shape" />
-        <div className="sk-row">
-          <i className="line" />
-          <i className="line" />
-        </div>
+const TopSkeleton = () => (
+  <section className="today top-skeleton" aria-busy="true" aria-label="Lendo a planilha">
+    <div className="today-answer" aria-hidden="true">
+      <div className="panel-head">
+        <i className="sk w-title" />
       </div>
+      <p className="hero-figure">
+        <span className="caption">
+          <i className="sk w-short" />
+        </span>
+        <span className="big-money">
+          <span className="int">
+            <i className="sk w-figure" />
+          </span>
+        </span>
+        <span className="caption">
+          <i className="sk w-line" />
+        </span>
+      </p>
+    </div>
+    <div className="today-ruler" aria-hidden="true">
+      <i className="sk ruler-shape" />
+      <p className="ruler-legend">
+        <i className="sk w-short" />
+        <i className="sk w-short" />
+      </p>
+    </div>
+    <p className="formula-shape" aria-hidden="true">
+      <i className="sk w-short" />
+    </p>
+  </section>
+);
+
+/**
+ * Hoje's top with its head, then what follows it: the same element before the first reading and
+ * after it, so the head (and the keyboard on it) stays in place while the colour and the numbers
+ * land, as on Android.
+ */
+const HojeFrame = ({
+  tone,
+  said = "",
+  top,
+  children,
+}: {
+  tone: string;
+  said?: string;
+  top: ReactNode;
+  children: ReactNode;
+}) => (
+  <>
+    <StateTop tone={tone} said={said}>
+      <Masthead screen="/" inTop />
+      {top}
     </StateTop>
+    {children}
+  </>
+);
+
+const hojeLoading = (
+  <HojeFrame tone="neutral" top={<TopSkeleton />}>
     <div className="skeleton" aria-hidden="true">
       <div className="panel">
         <i className="line short" />
@@ -413,11 +479,11 @@ const HojeLoading = () => (
       </div>
       <i className="pill" />
     </div>
-  </>
+  </HojeFrame>
 );
 
 export const Hoje = () => (
-  <WithProjection loading={<HojeLoading />}>
+  <WithProjection loading={hojeLoading}>
     {({ projection: p, sheet, daily, habit, bank, writing, cardsKnown, previsto, nota }) => {
       const cs = p.canSpend;
       const todayUrl = p.todayRef
@@ -452,11 +518,28 @@ export const Hoje = () => (
           : behind || (!cards && cs.paceGap < 0) || (cards && (cs.used ?? 0) >= 75)
             ? "attention"
             : "good";
+      // What the colour says, in words, for a screen reader when a launch or an undo changes it.
+      const said = !cs
+        ? ""
+        : over
+          ? `${cards ? "Passou do teto" : month ? "Passou do previsto" : "Passou do plano"} em ${money(cs.overBy)}`
+          : cards
+            ? (cs.used ?? 0) >= 75
+              ? cs.used === 100
+                ? "No teto"
+                : "75% ou mais do teto"
+              : "Abaixo de 75% do teto"
+            : tone === "attention"
+              ? behind
+                ? "Acima do previsto até ontem"
+                : "Acima do ritmo"
+              : "No ritmo";
       return (
-        <>
-          <StateTop tone={tone}>
-            <Masthead screen="/" inTop />
-            {cs ? (
+        <HojeFrame
+          tone={tone}
+          said={said}
+          top={
+            cs ? (
               <section className="today" aria-labelledby="h-dial">
                 {/* On a desk the top is wide: the answer on the left, the ruler and its words on
                   the right (styles.css); on a phone and a tablet both wrappers leave no box. */}
@@ -598,7 +681,7 @@ export const Hoje = () => (
                   className="formula"
                   onToggle={(e) => e.currentTarget.open && used("calculo")}
                 >
-                  <summary>
+                  <summary className="top-toggle">
                     <IconChevron />
                     Como é calculado
                   </summary>
@@ -655,8 +738,9 @@ export const Hoje = () => (
                   </a>
                 )}
               </section>
-            )}
-          </StateTop>
+            )
+          }
+        >
           <Board
             panels={{
               // What the daily watch found, or Mia's routine: one line, first under the top. On a
@@ -763,7 +847,7 @@ export const Hoje = () => (
             ]}
           />
           <LaunchToast />
-        </>
+        </HojeFrame>
       );
     }}
   </WithProjection>

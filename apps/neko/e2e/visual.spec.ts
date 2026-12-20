@@ -14,6 +14,10 @@ interface Screen {
   data?: (d: ReturnType<typeof JSON.parse>) => void;
   /** Taps from the opened path to the state to draw. */
   reach?: (page: Page) => Promise<unknown>;
+  /** The sheet's reading never answers: the screen as it waits for the first one. */
+  waiting?: true;
+  /** A window of its own size (a tablet), drawn on the phone's projects only. */
+  viewport?: { width: number; height: number };
 }
 
 /** Hoje with the month's ceiling for cards and Pix: R$ 2.500, of which `spent` is used. */
@@ -39,12 +43,58 @@ const ceiling = (spent: number) => (d: ReturnType<typeof JSON.parse>) => {
     overBy: over,
     daysBehind: 0,
     left: Math.max(0, 250_000 - spent),
-    used: over ? 100 : 0,
+    used: Math.min(100, Math.floor((spent * 100) / 250_000)),
   };
 };
 
 const SCREENS: Screen[] = [
   { name: "hoje", path: "/" },
+  {
+    // Before the first reading: the top already in place, neutral, with the answer's rows.
+    name: "hoje-carregando",
+    path: "/",
+    waiting: true,
+  },
+  {
+    // The Diário on pace: the top jade, the chip "No ritmo".
+    name: "hoje-no-ritmo",
+    path: "/",
+    data: (d) => {
+      const cs = d.projection.canSpend;
+      cs.accumulated = cs.paceExpected - 8_000;
+      cs.left = cs.budget - cs.accumulated;
+      cs.paceGap = 8_000;
+      cs.daysBehind = 0;
+    },
+  },
+  // From 75% of the month's ceiling the top turns amber, the chip says so.
+  { name: "hoje-teto-75", path: "/", data: ceiling(200_000) },
+  {
+    // The last reading kept when the connection is gone: said in the head, with its dot.
+    name: "hoje-sem-conexao",
+    path: "/",
+    data: (d) => {
+      d.offline = true;
+    },
+  },
+  {
+    // A read again that fails keeps the last reading, and the head says so.
+    name: "hoje-leitura-falhou",
+    path: "/",
+    reach: async (page) => {
+      await page.route("**/api/projection", (route) =>
+        route.fulfill({ status: 503, contentType: "application/json", body: "{}" }),
+      );
+      await page.getByRole("button", { name: "Ler a planilha de novo" }).click();
+      await page.getByText(/^Falha ao ler/).waitFor({ timeout: 10_000 });
+    },
+  },
+  {
+    // A tablet: the top is a round card of its own and the ruler's words sit one after another.
+    name: "hoje-tablet",
+    path: "/",
+    viewport: { width: 820, height: 1180 },
+  },
   { name: "hoje-teto", path: "/", data: ceiling(60_000) },
   { name: "hoje-passou-do-teto", path: "/", data: ceiling(290_000) },
   {
@@ -176,8 +226,18 @@ for (const screen of SCREENS) {
       screen.data(d);
       body = JSON.stringify(d);
     }
+    if (screen.viewport) {
+      test.skip(!variant.startsWith("celular"), "Desenhada só nos projetos do celular.");
+      await page.setViewportSize(screen.viewport);
+    }
     await open(page, screen.path, body);
     await expect(page.locator("h1").first()).toBeAttached();
+    if (screen.waiting) {
+      // Registered last, it answers before open()'s: the reading never comes back.
+      await page.route("**/api/projection", () => undefined);
+      await page.reload();
+      await expect(page.locator("h1").first()).toBeAttached();
+    }
     if (screen.reach) {
       // A state added by the PR may not exist before it: then it only shows up as new.
       const reached = await screen.reach(page).then(
@@ -189,7 +249,8 @@ for (const screen of SCREENS) {
       );
       test.skip(!reached, "Este estado ainda não existe antes da PR.");
     }
-    await page.waitForLoadState("networkidle");
+    // A reading held back keeps the network busy: wait for the page's own fonts instead.
+    if (!screen.waiting) await page.waitForLoadState("networkidle");
     await page.evaluate(() => document.fonts.ready);
     // A full-page picture draws the fixed dock over the middle of a long page; a viewport as tall
     // as the page draws it as a very tall phone would, the dock at the bottom.

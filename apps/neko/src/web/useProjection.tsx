@@ -5,10 +5,20 @@ import { BrandMark } from "./BrandMark.tsx";
 
 export const useProjection = () => useQuery({ queryKey: ["projection"], queryFn: api.projection });
 
+/**
+ * Whether the screen gives way to the error. A read again that fails keeps the last reading on
+ * screen, and the head says it failed (as the Android app does). Only with nothing read yet, or a
+ * sheet out of its format, the error takes its place: numbers computed from a sheet it no longer
+ * understands would mislead.
+ */
+export const failsWhole = (q: ReturnType<typeof useProjection>) =>
+  q.isError &&
+  (q.data === undefined || (q.error instanceof ApiError && q.error.code === "sheet-structure"));
+
 /** Placeholder with the shape of the screen, so the layout does not jump when data lands. */
 export const Skeleton = () => (
   <div className="skeleton" aria-busy="true">
-    <span className="sr-only">Carregando</span>
+    <span className="sr-only">Lendo a planilha</span>
     <div className="panel">
       <i className="line short" />
       <i className="figure" />
@@ -63,7 +73,7 @@ export const WithProjection = ({
 }) => {
   const q = useProjection();
   if (q.isPending) return <>{loading ?? <Skeleton />}</>;
-  if (q.isError) {
+  if (q.isError && failsWhole(q)) {
     const structure = q.error instanceof ApiError && q.error.code === "sheet-structure";
     return (
       <ErrorBlock
@@ -81,5 +91,5 @@ export const WithProjection = ({
       />
     );
   }
-  return <>{children(q.data)}</>;
+  return q.data === undefined ? null : children(q.data);
 };

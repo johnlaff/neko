@@ -175,11 +175,13 @@ a {
 :where(:focus-visible) {
   border-radius: 8px;
 }
-/* Pular para a tela: out of sight until the keyboard reaches it, then over the page's top. */
+/* Pular para a tela: out of sight until the keyboard reaches it, then over the page's top, in the
+   middle (clear of the rail on a desk), with a halo of the page's colour so its edge and its ring
+   hold on Hoje's coloured top. */
 .skip {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 8px);
-  left: 8px;
+  left: 50%;
   z-index: 3;
   padding: 12px 18px;
   border-radius: 999px;
@@ -187,10 +189,12 @@ a {
   color: var(--bg);
   font-weight: 600;
   text-decoration: none;
-  translate: 0 -200%;
+  translate: -50% -200%;
 }
 .skip:focus-visible {
-  translate: none;
+  translate: -50% 0;
+  box-shadow: 0 0 0 3px var(--bg);
+  outline-offset: 3px;
 }
 main:focus {
   outline: none;
@@ -347,6 +351,43 @@ a.mia-tab:active {
 a.mia-tab[aria-current="page"] {
   background: var(--surface-3);
   cursor: default;
+}
+/* A very narrow window (a phone at 200% page zoom): every target stays whole and apart. The tabs
+   and Mia come down to 44 and 52; narrower still, Mia rises over the tabs' right end, as a floating
+   button over a bar, and the page leaves room for both. */
+@media (max-width: 16.875rem) {
+  .dock {
+    gap: 6px;
+  }
+  .dock-tabs {
+    gap: 2px;
+    min-height: 52px;
+    padding: 4px;
+  }
+  .dock-tabs a {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+  }
+  a.mia-tab {
+    width: 52px;
+    height: 52px;
+  }
+}
+@media (max-width: 14.375rem) {
+  .dock {
+    flex-wrap: wrap-reverse;
+    justify-content: flex-end;
+  }
+  .dock-tabs {
+    flex-basis: 100%;
+  }
+  html {
+    scroll-padding-bottom: calc(env(safe-area-inset-bottom) + 170px);
+  }
+  .page {
+    padding-bottom: calc(env(safe-area-inset-bottom) + 170px);
+  }
 }
 a.mia-tab[aria-current="page"]:active {
   scale: none;
@@ -1211,11 +1252,16 @@ input.switch:checked::after {
    again, Ajustes on Hoje, the way back on Ajustes) on a quiet tile, as Visor's top. */
 .masthead {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
   margin: -6px 0 4px;
 }
+/* Where the buttons leave the line under 96 px (a phone at 200% zoom), they go to a row of their
+   own under it instead of the words running under them. */
 .masthead-title {
+  flex: 1 1 96px;
   display: grid;
   gap: 4px;
   margin-right: auto;
@@ -1603,6 +1649,8 @@ fieldset.columns {
     flex: none;
     width: 100%;
     flex-direction: column;
+    /* 8 apart: a focused tab's ring (2 out, 2 wide) never touches the current tab's pill. */
+    gap: 8px;
     padding: 6px;
     border-radius: 999px;
   }
@@ -1615,8 +1663,9 @@ fieldset.columns {
     min-height: 68px;
     padding: 0;
     border-radius: 999px;
-    /* Grows with the text up to 130% (Android's cap): past it "Faturas" leaves the 60 px pill. */
-    font-size: min(0.75rem, 15.6px);
+    /* Grows with the text up to 115%: past it "Faturas" meets the current tab's ring where the
+       pill rounds. */
+    font-size: min(0.75rem, 13.8px);
     font-weight: 500;
   }
   /* On the rail Mia is named under her mark, as each tab is: a pill as wide as the tabs'. */
@@ -1630,7 +1679,7 @@ fieldset.columns {
     height: auto;
     min-height: 68px;
     border-radius: 999px;
-    font-size: min(0.75rem, 15.6px);
+    font-size: min(0.75rem, 13.8px);
     font-weight: 500;
     text-decoration: none;
   }
@@ -1924,7 +1973,8 @@ button.text-link {
    only what a tap of yours changed moves, with the tokens in :root, so cause and effect read
    together. A new value from fresh data rolls too, so a change under your eyes is seen. */
 @media (prefers-reduced-motion: reduce) {
-  .skeleton i {
+  .skeleton i,
+  .top-skeleton .sk {
     animation: none;
   }
 }
@@ -6583,23 +6633,83 @@ fieldset.chip-radios.person-when {
 /* Hoje's answer inside the top: the panel's rhythm without its box, at a reading measure on a
    wide screen (the head stays across). */
 .state-top > .today {
+  container: answer / inline-size;
   max-width: 40rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
+/* On a wide ruler (28rem and up) each label sits after the last, not spread across under marks it
+   does not name. */
+@container answer (min-width: 28rem) {
+  .ruler-legend {
+    justify-content: flex-start;
+    column-gap: 28px;
+  }
+}
 .today-answer,
 .today-ruler {
   display: contents;
 }
-/* Before the first reading Hoje's top is already in place, neutral, with the head in it: the
-   reading brings only the colour and the numbers. */
-.state-top > .top-skeleton {
-  max-width: 40rem;
-  gap: 14px;
+/* Before the first reading Hoje's top is already in place, neutral, with the head in it, and its
+   answer is the answer's own rows (Hoje.tsx TopSkeleton): each a glass shape inside a line of the
+   same text, so the reading brings the words and numbers at the height they will take. */
+.top-skeleton .sk {
+  display: inline-block;
+  max-width: 100%;
+  height: 0.75em;
+  vertical-align: middle;
+  border-radius: 8px;
+  background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in oklch, var(--text) 6%, transparent) 50%,
+      transparent 100%
+    )
+    var(--skeleton);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
 }
-/* "Como é calculado" sits on the top's round bottom: its ring goes inside, off the page's colour. */
-.state-top details.formula > summary:focus-visible {
+.top-skeleton .w-title {
+  width: 9rem;
+  height: 0.875rem;
+}
+.top-skeleton .w-short {
+  width: 6.5em;
+}
+.top-skeleton .w-line {
+  width: 13em;
+}
+.top-skeleton .w-figure {
+  width: 3.6em;
+}
+.top-skeleton .ruler-shape {
+  display: block;
+  width: auto;
+  height: 10px;
+  margin: 6px 0 0;
+  border-radius: 3px;
+}
+.top-skeleton .ruler-legend {
+  min-height: 1lh;
+  align-items: center;
+}
+/* "Como é calculado" takes 24 of the top's height (its 44 tall row reaches 10 into each gap). */
+.top-skeleton .formula-shape {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+/* "Como é calculado" sits on the top's round bottom: its ring goes inside, off the page's colour,
+   around the words alone and clear of them (the row gives it room on each side). */
+details.formula > summary.top-toggle {
+  width: fit-content;
+  padding-inline: 10px;
+  margin-inline: -10px;
+}
+details.formula > summary.top-toggle:focus-visible {
   outline-offset: -2px;
 }
 /* On a desk the top runs across the columns: the answer on the left and the ruler with its words
@@ -6619,13 +6729,9 @@ fieldset.chip-radios.person-when {
   }
   /* "Como é calculado" runs under both, so opening it grows the top downward and nothing moves
      under the pointer. */
-  .state-top > .today > details.formula {
+  .state-top > .today > details.formula,
+  .state-top > .today > .formula-shape {
     grid-column: 1 / -1;
-  }
-  /* On a wide ruler each label sits after the last, not spread across under marks it does not name. */
-  .today-ruler .ruler-legend {
-    justify-content: flex-start;
-    column-gap: 28px;
   }
 }
 .quick.one {

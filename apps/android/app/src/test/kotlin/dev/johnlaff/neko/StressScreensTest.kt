@@ -160,6 +160,11 @@ class StressScreensTest {
         HojeScreen(ScreenState(today), {}, {}, launcher = Fakes.launcher)
     }
 
+    // The first reading on a wide window: the top already in place with the answer's rows, in two columns.
+    @Test fun carregandoTablet() = compose.shot(path("carregando-tablet"), night = true, Device.Tablet, Tab.Hoje) {
+        HojeScreen(ScreenState<TodayView>(loading = true), {}, {}, launcher = Fakes.launcher)
+    }
+
     @Test fun faturasTablet() = compose.shot(path("faturas-tablet"), night = true, Device.Tablet, Tab.Faturas) {
         FaturasScreen(ScreenState(invoices), {}, {})
     }

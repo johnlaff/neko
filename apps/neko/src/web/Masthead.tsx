@@ -6,11 +6,13 @@ import { IconChevronLeft, IconEye, IconEyeOff, IconSettings, IconSheetRefresh } 
 import { toggleValues, useValuesHidden } from "./privacy.ts";
 import { useProjection } from "./useProjection.tsx";
 
-const TITLES: Record<string, string> = {
+export const TITLES: Record<string, string> = {
   "/": "Hoje",
   "/faturas": "Faturas",
   "/mes": "Mês",
   "/ajustes": "Ajustes",
+  "/mia": "Mia",
+  "/simular": "Simular",
 };
 
 /**
@@ -21,13 +23,13 @@ const TITLES: Record<string, string> = {
  * readers only and the line of when the sheet was read leads the row, as on the approved canvas.
  */
 /**
- * Where the keyboard goes when a head is drawn anew: Hoje's head lives in its top, which is drawn
- * again when values hide or show; Ajustes opens from the gear (its title takes the focus) and gives
- * it back to the gear when left. Set by the press and taken by the next head that draws itself;
- * dropped soon when none does (the other screens keep the eye where it was), and later for a page
- * that may still be loading.
+ * Where the keyboard goes when a head is drawn anew: a head that goes while holding the keyboard
+ * (Hoje's top, drawn again when values hide or show; the error taking the top's place, and back)
+ * hands it to the same button of the next. Ajustes opens from the gear (its title takes the focus)
+ * and gives it back to the gear when left. Taken by the next head that draws itself; dropped soon
+ * when none does, and later for a page that may still be loading.
  */
-type Land = "eye" | "title" | "gear";
+type Land = "eye" | "read" | "title" | "gear";
 let land: Land | null = null;
 let landTimer: ReturnType<typeof setTimeout> | undefined;
 const landNext = (to: Land) => {
@@ -38,6 +40,7 @@ const landNext = (to: Land) => {
 
 export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: boolean }) => {
   const eye = useRef<HTMLButtonElement>(null);
+  const read = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const gear = useRef<HTMLAnchorElement>(null);
   const q = useProjection();
@@ -52,11 +55,19 @@ export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: b
   // for shows progress, as in stale-while-revalidate apps.
   const [asked, setAsked] = useState(false);
   const reading = asked && q.isFetching;
+  const warn = q.data?.offline === true || q.isError;
   useLayoutEffect(() => {
-    const to = land && { eye, title, gear }[land].current;
-    if (!to) return;
-    land = null;
-    to.focus();
+    const to = land && { eye, read, title, gear }[land].current;
+    if (to) {
+      land = null;
+      to.focus();
+    }
+    // Run while this head is still on the page, before the next draws itself.
+    return () => {
+      const at = document.activeElement;
+      const held = at === eye.current ? "eye" : at === read.current ? "read" : null;
+      if (held) landNext(held);
+    };
   }, []);
   // Leaving Ajustes by any way (Voltar, Esc, the browser's back), the keyboard lands on the gear.
   useLayoutEffect(() => (path === "/ajustes" ? () => landNext("gear") : undefined), [path]);
@@ -94,14 +105,17 @@ export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: b
         <h1 ref={title} tabIndex={-1} className={inTop ? "sr-only" : undefined}>
           {TITLES[path] ?? "Neko"}
         </h1>
-        {q.data && (
-          <p className={q.data.offline ? "read warn" : "read"} role="status">
-            {q.data.offline && <span className="read-dot" aria-hidden="true" />}
-            {reading
+        {/* Before the first reading it already says the sheet is being read, so the line is in
+        place and the reading only changes its words. */}
+        {(q.data || q.isPending) && (
+          <p className={warn ? "read warn" : "read"} role="status">
+            {warn && !reading && <span className="read-dot" aria-hidden="true" />}
+            {reading || !q.data
               ? "Lendo a planilha…"
               : // The day stays whole and so does the time: a narrow head breaks before the day,
-                // and with large text after its comma too.
-                `${q.data.offline ? "Sem conexão · Lida" : "Planilha lida"} ${readAtLabel(q.data.sheet.readAt).replace(/(?<!,) /g, "\u00a0")}`}
+                // and with large text after its comma too. A read that failed keeps the last one
+                // on screen and says so here, in the offline pattern.
+                `${q.data.offline ? "Sem conexão · Lida" : q.isError ? "Falha ao ler · Lida" : "Planilha lida"} ${readAtLabel(q.data.sheet.readAt).replace(/(?<!,) /g, "\u00a0")}`}
           </p>
         )}
       </div>
@@ -109,19 +123,18 @@ export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: b
         ref={eye}
         type="button"
         className="icon"
-        onClick={() => {
-          landNext("eye");
-          toggleValues();
-        }}
+        onClick={toggleValues}
         // The word says what the press does, so it changes with the state (and the name a screen
         // reader reads stays the word on screen).
         aria-label={hidden ? "Mostrar valores" : "Esconder valores"}
-        title={hidden ? "Mostrar valores" : "Esconder valores"}
+        aria-keyshortcuts="V"
+        title={`${hidden ? "Mostrar valores" : "Esconder valores"} (V)`}
       >
         {hidden ? <IconEyeOff /> : <IconEye />}
         <span className="icon-label">{hidden ? "Mostrar valores" : "Esconder valores"}</span>
       </button>
       <button
+        ref={read}
         type="button"
         className={`icon${reading ? " spinning" : ""}`}
         onClick={readAgain}

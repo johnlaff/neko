@@ -278,6 +278,11 @@ class ScreenshotTest {
         HojeScreen(TodayState(view, error = dev.johnlaff.neko.ui.ReadError.Offline), {}, {}, launcher = Fakes.launcher)
     }
 
+    // A read again that failed: the last reading stays, and the head says so with its dot.
+    @Test fun hojeLeituraFalhouLight() = shot("hoje-leitura-falhou-light", night = false) {
+        HojeScreen(TodayState(view, error = dev.johnlaff.neko.ui.ReadError.Other), {}, {}, launcher = Fakes.launcher)
+    }
+
     @Test fun proximosDark() = shot("proximos-dark", night = true, scrollTo = "Próximos 7 dias") {
         HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher)
     }

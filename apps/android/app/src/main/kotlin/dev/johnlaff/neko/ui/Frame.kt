@@ -67,7 +67,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalTextStyle
@@ -225,13 +224,19 @@ fun <T> ScreenFrame(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     onBack?.let { back -> RoundButton(R.drawable.ic_chevron_left, "Voltar", back) }
                     val at = v?.let(readAt).orEmpty()
-                    val offline = state.error == ReadError.Offline && v != null
+                    // A read that failed keeps the last one on screen and says so here, as the
+                    // lost connection does (as on the site).
+                    val offline = state.error != null && v != null
                     // The day stays whole and so does the time, as on the site: a narrow head
                     // breaks before the day, and with large text after its comma too.
                     val day = readAtText(at).replace(Regex("(?<!,) "), "\u00A0")
                     val read = when {
                         refreshing && at.isNotEmpty() -> "Lendo a planilha…"
-                        offline && at.isNotEmpty() -> "Sem conexão · Lida $day"
+                        // Before the first reading the line is already in place, and the reading
+                        // only changes its words.
+                        v == null && state.error == null -> "Lendo a planilha…"
+                        offline && at.isNotEmpty() && state.error == ReadError.Offline -> "Sem conexão · Lida $day"
+                        offline && at.isNotEmpty() -> "Falha ao ler · Lida $day"
                         offline -> "Sem conexão. Esta é a última leitura"
                         at.isNotEmpty() -> "Planilha lida $day"
                         else -> null
@@ -265,6 +270,9 @@ fun <T> ScreenFrame(
                         }
                     }
                     HideValues()
+                    // On a wide window, read with a mouse or a keyboard, the read again has a
+                    // button of its own beside its name, as the site's head; a phone pulls.
+                    if (rail) RoundButton(R.drawable.ic_sheet_refresh, "Ler a planilha", onRefresh, named = true)
                     trailing()
                     onAjustes?.let { open -> RoundButton(R.drawable.tab_ajustes, "Ajustes", open, named = true) }
                 }
@@ -312,7 +320,8 @@ fun <T> ScreenFrame(
                 }
             }
         }
-        if (rail && panels != null) {
+        // The first reading on a wide window already takes this layout, so the answer lands in place.
+        if (rail && (panels != null || firstRead)) {
             // A wide window: the head (or the top with it) and the full-width panels, then the
             // columns side by side, each stacking its own panels so a short one leaves no hole
             // beside a tall one.
@@ -324,11 +333,14 @@ fun <T> ScreenFrame(
             ) {
                 if (hero != null) hero(RoundedCornerShape(Radii.hero), Modifier.padding(horizontal = 24.dp, vertical = 20.dp))
                 else head(false)
-                panels.above.forEach { it.content() }
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
-                    panels.columns.forEach { col ->
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            col.forEach { p -> if (p.key == null) p.content() else androidx.compose.runtime.key(p.key) { p.content() } }
+                if (panels == null) Skeleton(figure = false)
+                else {
+                    panels.above.forEach { it.content() }
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+                        panels.columns.forEach { col ->
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                col.forEach { p -> if (p.key == null) p.content() else androidx.compose.runtime.key(p.key) { p.content() } }
+                            }
                         }
                     }
                 }
@@ -589,7 +601,12 @@ private fun Skeleton(figure: Boolean = true) {
     }
 }
 
-/** Hoje's answer while the sheet is first read, in its top: white glass shapes where the words go. */
+/**
+ * Hoje's answer while the sheet is first read (the head says so), in its top: the answer's own rows
+ * (the title, the figure between its two lines, the ruler and its legend, "Como é calculado"), each
+ * a white glass shape inside a line of the same height, so the reading brings the words and numbers
+ * at the height they will take. On a desk-wide top the same two columns as the answer (as the site).
+ */
 private val TopSkeleton = @Composable {
     val l = LocalLedger.current
     val shimmer = rememberInfiniteTransition(label = "top-skeleton")
@@ -599,12 +616,43 @@ private val TopSkeleton = @Composable {
         drawRect(l.pill)
         drawRect(Brush.horizontalGradient(listOf(Color.Transparent, glow, Color.Transparent), startX = size.width * (x - 0.5f), endX = size.width * (x + 0.5f)))
     }
+    val density = LocalDensity.current
+    val type = MaterialTheme.typography
+    fun dp(sp: androidx.compose.ui.unit.TextUnit) = with(density) { sp.toDp() }
+    // A line of [height] holding a glass shape [share] of its width, three quarters of its text tall.
+    val line = @Composable { height: androidx.compose.ui.unit.Dp, text: androidx.compose.ui.unit.TextUnit, share: Float ->
+        Box(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.fillMaxWidth(share).height(dp(text) * 0.75f).clip(RoundedCornerShape(8.dp)).then(block))
+        }
+    }
+    val big = figureSize()
+    val answer = @Composable {
+        line(maxOf(24.dp, dp(22.sp)), 15.sp, 0.4f)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            line(dp(type.labelMedium.lineHeight), type.labelMedium.fontSize, 0.3f)
+            line(maxOf(dp(58.sp), dp(big)), big, 0.55f)
+            line(dp(type.labelMedium.lineHeight), type.labelMedium.fontSize, 0.6f)
+        }
+    }
+    val ruler = @Composable {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Box(Modifier.fillMaxWidth().height(20.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(3.dp)).then(block))
+            }
+            line(dp(type.bodySmall.lineHeight), type.bodySmall.fontSize, 0.7f)
+        }
+    }
     Column(Modifier.semantics { contentDescription = "Lendo a planilha" }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.fillMaxWidth(0.4f).height(14.dp).clip(RoundedCornerShape(8.dp)).then(block))
-        Box(Modifier.fillMaxWidth(0.55f).height(48.dp).clip(RoundedCornerShape(Radii.inner)).then(block))
-        Box(Modifier.fillMaxWidth(0.4f).height(14.dp).clip(RoundedCornerShape(8.dp)).then(block))
-        Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(3.dp)).then(block))
-        Box(Modifier.fillMaxWidth(0.6f).height(14.dp).clip(RoundedCornerShape(8.dp)).then(block))
+        if (LocalWideTop.current)
+            Row(horizontalArrangement = Arrangement.spacedBy(56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { answer() }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { ruler() }
+            }
+        else {
+            answer()
+            ruler()
+        }
+        line(48.dp, type.labelMedium.fontSize, 0.3f)
     }
 }
 
@@ -802,7 +850,9 @@ fun Dock(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
             ) {
                 icon()
-                name(FontWeight.Medium, MaterialTheme.typography.labelSmall.fontSize * (minOf(scale, 1.3f) / scale))
+                // Grows with the text up to 115%, as the site's: past it "Faturas" meets the current
+                // tab's ring where the pill rounds.
+                name(FontWeight.Medium, MaterialTheme.typography.labelSmall.fontSize * (minOf(scale, 1.15f) / scale))
             }
         } else {
             Row(
@@ -830,7 +880,8 @@ fun Dock(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
             Column(
                 Modifier.fillMaxWidth().dropShadow(shape, lift).background(l.surface, shape).border(1.dp, l.border, shape)
                     .selectableGroup().padding(6.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                // 8 apart, as the site's: a focused tab's ring never touches the current tab's pill.
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 DOCK_TABS.forEach { item(it, Modifier.fillMaxWidth()) }
             }
@@ -1185,11 +1236,12 @@ fun HideValues() {
             .heightIn(min = 48.dp)
             .widthIn(min = 48.dp)
             .clip(CircleShape)
-            .toggleable(value = hidden, role = Role.Switch) { dev.johnlaff.neko.security.Privacy.toggle(context) }
-            .semantics { contentDescription = "Esconder valores" },
+            // A button named by what a tap does now, the words it shows on a wide window, as the
+            // site's (WCAG 2.5.3: the name a screen reader or Voice Access uses is the one seen).
+            .clickable(role = Role.Button) { dev.johnlaff.neko.security.Privacy.toggle(context) }
+            .semantics { contentDescription = if (hidden) "Mostrar valores" else "Esconder valores" },
         contentAlignment = Alignment.Center,
     ) {
-        // Named as the site's: what a tap does now.
         HeadTile(if (hidden) R.drawable.ic_eye_off else R.drawable.ic_eye, if (hidden) "Mostrar valores" else "Esconder valores")
     }
 }

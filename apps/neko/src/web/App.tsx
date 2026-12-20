@@ -14,13 +14,13 @@ import type { UsageEvent } from "../shared/usage.ts";
 import { api, used } from "./api.ts";
 import { faturasSearch } from "./faturas/search.ts";
 import { IconCard, IconHome, IconToday } from "./icons.tsx";
-import { Masthead } from "./Masthead.tsx";
+import { Masthead, TITLES } from "./Masthead.tsx";
 import { MiaScreen, MiaTab } from "./Mia.tsx";
 import { useValuesHidden } from "./privacy.ts";
 import { syncPush } from "./Reminders.tsx";
 import { reportError } from "./report.ts";
 import { Hoje } from "./screens/Hoje.tsx";
-import { ErrorBlock, Skeleton, useProjection } from "./useProjection.tsx";
+import { ErrorBlock, failsWhole, Skeleton, useProjection } from "./useProjection.tsx";
 
 // Hoje is where the app opens; the other screens load on their own and are fetched while the
 // phone is idle, so switching tabs never waits on the network.
@@ -127,6 +127,10 @@ const Shell = () => {
     document.addEventListener("visibilitychange", back);
     return () => document.removeEventListener("visibilitychange", back);
   }, [path]);
+  // The browser's tab, its history and a screen reader name the screen, not only the app.
+  useEffect(() => {
+    document.title = TITLES[path] ? `${TITLES[path]} · Neko` : "Neko";
+  }, [path]);
   useEffect(() => {
     window.addEventListener("keydown", onShortcut);
     return () => window.removeEventListener("keydown", onShortcut);
@@ -158,9 +162,9 @@ const Shell = () => {
       <Tabs wide={pushed} />
       <main id="tela" tabIndex={-1} className={pushed ? "page pushed" : "page"}>
         {/* Hoje draws its head inside its top, in the colour of the month's state (neutral while
-        the sheet is first read); when a reading fails, which shows the error instead of the top,
-        the head stands alone, as on the other screens. */}
-        {(path !== "/" || q.isError) && <Masthead />}
+        the sheet is first read); when the error takes the top's place (nothing read yet), the
+        head stands alone, as on the other screens. */}
+        {(path !== "/" || failsWhole(q)) && <Masthead />}
         <Fragment key={hidden ? "hidden" : "shown"}>
           <Outlet />
         </Fragment>

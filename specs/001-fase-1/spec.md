@@ -32,7 +32,7 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   (padrão = diário previsto × dias do ciclo); `month`, com o Diário previsto ligado, o gasto do mês
   contra o Diário (005, Fase 3); `cards`, com o teto do mês em Ajustes, as faturas do dono do mês
   que vem mais o Pix contra o teto (006).
-- Hoje mostra a resposta primeiro, num topo na cor do estado do mês (verde no ritmo, âmbar atrás
+- Hoje mostra a resposta primeiro, num topo na cor do estado do mês (verde no ritmo, âmbar acima
   dele ou de 75% do teto em diante, coral depois de passar, marrom sem cartão), tudo em branco
   sobre a cor, com a hora em que a planilha foi lida, o olho, ler de novo e a engrenagem de Ajustes
   (o nome da tela fica para leitores de tela) (quanto ainda cabe, ou quanto passou, e os dias que faltam; no
@@ -45,6 +45,12 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   100%. Passou do teto: só o quanto e "Ver as faturas", onde estão as compras, sem meta por dia, e
   uma dica própria explica o que passou. Depois do número vêm Para lançar e Lançar à mão (cheio quando
   não há nada para lançar nem diferença de saldo, discreto quando há); Simular fica no Mês.
+  Antes da primeira leitura o topo já está lá, neutro, com "Lendo a planilha…" na linha da hora e
+  as linhas da resposta em formas de vidro da mesma altura; a leitura traz só a cor e os números, e
+  o teclado fica no botão do topo onde estava. Quando a cor muda depois de um lançamento ou de um
+  desfazer, o leitor de tela ouve o estado novo ("Passou do teto em R$ …", "No ritmo"). Ler de novo
+  e falhar mantém a última leitura na tela, com "Falha ao ler · Lida …" e o ponto no topo; o erro
+  ocupa a tela só sem nenhuma leitura (ou com a planilha fora do formato). V esconde os valores.
 - Mês mostra o termômetro do método como calendário: cada dia com a faixa do saldo num traço sob
   o número. Uma marca por dia, como no seletor de data do Material: os dias são números soltos,
   sem quadrado, o dia que o topo lê fica cheio (quando é hoje, o topo diz "Hoje"), só hoje tem

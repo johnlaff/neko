@@ -194,7 +194,7 @@ fun HojeScreen(
 
 /**
  * The colour of Hoje's top, the month's state in one glance (as the site's): coral past the plan,
- * amber behind the pace (or from 75% of the month's ceiling, which has no pace), green on it, and
+ * amber above the pace (or from 75% of the month's ceiling, which has no pace), green on it, and
  * a quiet brown with no card in the sheet.
  */
 internal fun todayState(cs: CanSpend?): HeroState = when {
@@ -204,6 +204,14 @@ internal fun todayState(cs: CanSpend?): HeroState = when {
     cs.mode == "month" && cs.daysBehind > 0 -> HeroState.Attention
     cs.paceGap < 0 -> HeroState.Attention
     else -> HeroState.Good
+}
+
+/** What the top's colour says, in words (as the site's), said aloud when a launch or an undo changes it. */
+internal fun stateWords(cs: CanSpend): String = when {
+    cs.pace == "over" -> "${if (cs.mode == "cards") "Passou do teto" else if (cs.mode == "month") "Passou do previsto" else "Passou do plano"} em ${money(cs.overBy)}"
+    cs.mode == "cards" -> if (cs.used < 75) "Abaixo de 75% do teto" else if (cs.used == 100) "No teto" else "75% ou mais do teto"
+    todayState(cs) == HeroState.Attention -> if (cs.mode == "month" && cs.daysBehind > 0) "Acima do previsto até ontem" else "Acima do ritmo"
+    else -> "No ritmo"
 }
 
 @Composable
@@ -231,6 +239,15 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
     // Behind the Diário, the line under the figure says by how much: the chip would repeat it.
     val behind = month && !over && cs.daysBehind > 0
     var formula by remember { mutableStateOf(false) }
+    // A change of colour under the reader's eyes is said aloud; the first colour, as the reading
+    // lands, is not: the head already says the sheet was read (as the site's).
+    val tone = todayState(cs)
+    var was by remember { mutableStateOf(tone) }
+    var said by remember { mutableStateOf("") }
+    LaunchedEffect(tone) {
+        if (tone != was) said = stateWords(cs)
+        was = tone
+    }
     val monthTitle = Format.monthName(v.today.substring(5, 7).toInt())
     val answer = @Composable {
         PanelHead(if (month) "Diário de $monthTitle" else if (cards) "Teto de $monthTitle" else cs.card) {
@@ -283,7 +300,14 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
             Text(
                 "${money(-cs.paceGap)} acima do previsto até ontem. Uns ${days(cs.daysBehind)} sem gastar e você volta a ele.",
                 color = l.warn,
-                style = MaterialTheme.typography.bodyMedium,
+                // Balanced lines, so no word is left alone on the last (the site's text-wrap: pretty).
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    lineBreak = androidx.compose.ui.text.style.LineBreak(
+                        androidx.compose.ui.text.style.LineBreak.Strategy.Balanced,
+                        androidx.compose.ui.text.style.LineBreak.Strictness.Normal,
+                        androidx.compose.ui.text.style.LineBreak.WordBreak.Default,
+                    ),
+                ),
             )
     }
     val ruler = @Composable {
@@ -322,6 +346,8 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
     // the left and the ruler with its words on the right, level in the middle; "Como é calculado"
     // runs under both, so opening it grows the top downward (as on the site).
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (said.isNotEmpty())
+            Box(Modifier.size(1.dp).semantics { liveRegion = LiveRegionMode.Polite; contentDescription = said })
         if (LocalWideTop.current)
             Row(horizontalArrangement = Arrangement.spacedBy(56.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { answer() }
@@ -357,10 +383,12 @@ private fun RulerLegend(spent: String, swatch: Boolean, tick: String, past: Pair
     // In sp, so the marks grow with the text, as the site's em.
     val square = with(LocalDensity.current) { 10.sp.toDp() }
     val tall = with(LocalDensity.current) { 14.sp.toDp() }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
     androidx.compose.foundation.layout.FlowRow(
         Modifier.fillMaxWidth(),
-        // On a desk-wide top each label follows the last, not spread under marks it does not name.
-        horizontalArrangement = if (LocalWideTop.current) Arrangement.spacedBy(28.dp) else Arrangement.SpaceBetween,
+        // On a wide ruler (448 and up, the site's 28rem) each label follows the last, not spread
+        // under marks it does not name.
+        horizontalArrangement = if (maxWidth >= 448.dp) Arrangement.spacedBy(28.dp) else Arrangement.SpaceBetween,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(Modifier.padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -382,6 +410,7 @@ private fun RulerLegend(spent: String, swatch: Boolean, tick: String, past: Pair
                 Spacer(Modifier.width(6.dp))
                 Text(past.first, color = l.muted, style = style)
             }
+    }
     }
 }
 

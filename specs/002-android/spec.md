@@ -40,7 +40,9 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
   Enquanto o topo colorido de Hoje está sob a barra de status, os ícones dela ficam brancos (nos
   dois temas); quando ele sai, o fundo da página protege a barra de status, e as outras telas
   começam abaixo dela. Os botões redondos do topo têm toque de 48 em volta do círculo de 44, e o
-  título do topo oferece "Ler a planilha de novo" ao leitor de tela. Numa barra de abas estreita
+  título do topo oferece "Ler a planilha de novo" ao leitor de tela; numa tela larga, "Ler a
+  planilha" é um botão com nome ao lado dos outros. O olho é um botão cujo nome diz o que o toque
+  faz ("Esconder valores" ou "Mostrar valores"), como no site. Numa barra de abas estreita
   (celular pequeno, letra grande) a aba atual fica só com o ícone, o realce e um anel, e o nome vai
   para o leitor de tela. Nos 32dp acima da barra de abas o que rolou some no fundo da página, e da
   barra para baixo o fundo esconde o resto; tocar ali não aperta nada do que está meio escondido,

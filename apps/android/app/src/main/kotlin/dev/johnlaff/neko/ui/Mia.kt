@@ -218,7 +218,7 @@ fun MiaTab(topic: String, modifier: Modifier = Modifier) {
             Text(
                 "Mia",
                 color = l.text,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = MaterialTheme.typography.labelSmall.fontSize * (minOf(scale, 1.3f) / scale)),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = MaterialTheme.typography.labelSmall.fontSize * (minOf(scale, 1.15f) / scale)),
                 maxLines = 1,
                 softWrap = false,
             )

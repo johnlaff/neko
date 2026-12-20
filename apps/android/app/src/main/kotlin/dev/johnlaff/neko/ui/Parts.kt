@@ -173,7 +173,7 @@ fun BigMoney(
     // Currency and cents stay muted whatever the tone, as on the site: only the integer takes it.
     val small = base.copy(fontSize = capped(20.sp, 0.052f), fontWeight = FontWeight.Medium, color = LocalLedger.current.muted)
     val cents = small.copy(fontSize = if (secondary) small.fontSize else capped(26.sp, 0.0675f), fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em)
-    val bigSize = if (secondary) capped(40.sp, 0.11f) else capped(if (width >= 768.dp) 64.sp else 58.sp, 0.15f)
+    val bigSize = figureSize(secondary)
     val big = base.copy(fontSize = bigSize, fontWeight = FontWeight.SemiBold, lineHeight = bigSize)
     // The site's −0.045em on the integer: each character is its own text here (the digits roll),
     // so the tracking is taken from each one's box instead.
@@ -191,6 +191,19 @@ fun BigMoney(
         }
         Text(m.groupValues[3], style = cents, modifier = Modifier.alignByBaseline().padding(start = 4.dp))
     }
+}
+
+/**
+ * The size of [BigMoney]'s integer, which is also its line's height: the site's min(3.625rem, 15vw)
+ * (4rem on a wide window), or min(2.5rem, 11vw) on a secondary panel. A placeholder that holds the
+ * figure's place takes it too.
+ */
+@Composable
+fun figureSize(secondary: Boolean = false): TextUnit {
+    val density = LocalDensity.current
+    val width = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }
+    fun capped(size: TextUnit, share: Float): TextUnit = with(density) { minOf(size.toDp(), width * share).toSp() }
+    return if (secondary) capped(40.sp, 0.11f) else capped(if (width >= 768.dp) 64.sp else 58.sp, 0.15f)
 }
 
 /** Takes [px] off a character's box, half on each side: the tracking of a word set as single characters. */

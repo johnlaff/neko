@@ -412,7 +412,7 @@ borrow a status colour.
 - **Good (jade):** only means "good": money left, the answer is fine, money that comes back to you
   (another person's share of a bill). Never a link, a selection, a focus ring, a switch or a "new"
   chip.
-- **Attention (amber):** ahead of the pace, something to check. Mia's amber lives only in her eyes,
+- **Attention (amber):** above the pace, something to check. Mia's amber lives only in her eyes,
   never in a title, so it is never read as a warning.
 - **Negative (coral):** below zero, past the ceiling, money charged that should not have been (a
   subscription charged after you marked it to cancel, said first in its panel). Outside money, only
@@ -422,7 +422,7 @@ borrow a status colour.
   CIE ΔE 19 apart under protan, deutan and tritan simulation, and each is named (at the end of its
   line, or in the legend).
 - **The top (`hero-*`):** Hoje's answer sits on a ground in the colour of the month's state: jade
-  on the pace, amber behind it (or from 75% of the month's ceiling, which has no pace), coral past
+  on the pace, amber above it (or from 75% of the month's ceiling, which has no pace), coral past
   the plan or the ceiling, a quiet brown when there is no figure. A glow at the top left
   (`glow`), a second at the top right (`side`), over a wash from `top` to `bottom`; it bleeds to
   the screen's edges and under the status bar on a phone, round 32 at its free edge (the status
@@ -431,9 +431,16 @@ borrow a status colour.
   card once the column no longer reaches the screen's edges (from 34rem on the site, past 640 on
   Android) and on a desk. Its answer keeps a reading measure (40rem, 640 dp) on a wide top; on a
   desk (72rem, 1152 dp) it takes two columns, the answer on the left and the ruler with its words on
-  the right, level in the middle, with "Como é calculado" under both so it opens downward. Before
-  the first reading the top is already there, neutral, with the head in it and white glass shapes
-  where the answer goes, so the reading brings only the colour and the numbers. In dark
+  the right, level in the middle, with "Como é calculado" under both so it opens downward. From
+  28rem (448 dp) of answer the ruler's words sit one after another instead of spread across. Before
+  the first reading the top is already there, neutral, its head saying "Lendo a planilha…", and the
+  answer's own rows (title, figure between its two lines, ruler and legend, "Como é calculado") are
+  white glass shapes in lines of the same height, so the reading brings only the colour and the
+  numbers, and the keyboard stays on the head's button it was on. A change of colour after a
+  launch or an undo is said to screen readers in the chip's words ("Passou do teto em R$ …",
+  "No ritmo"); the first colour is not. A read again that fails keeps the last reading on screen and
+  says "Falha ao ler · Lida …" in the head's offline pattern; only with nothing read yet (or a sheet
+  out of its format) the error takes the screen. In dark
   a white hairline at 8% draws its edge, where the wash nearly meets the page's black.
   In light the grounds are mid-tones of the same hues, so white still holds 4.5:1 and no state
   turns into a black slab on a light page. Everything inside is white, secondary text white at 88%; status colours
@@ -545,13 +552,15 @@ scolds and never invents a daily target. "≈" marks an estimated date.
 
 ## Components
 
-- **Top (Hoje):** the head (when the sheet was read, leading the row; the values, read again and
-  Ajustes buttons, read again being the pull and a screen-reader action on Android; the screen's
-  name for screen readers only) and the answer on the ground of the month's state, all white; Mia's
+- **Top (Hoje):** the head (when the sheet was read, leading the row; the values (key V), read
+  again and Ajustes buttons, read again being the pull and a screen-reader action on an Android
+  phone and a named button beside the others on a wide window; the screen's name for screen readers
+  only; under 96 of room for its words, the buttons take a row of their own) and the answer on the ground of the month's state, all white; Mia's
   line and the cards follow under it.
 - **Tab bar:** three tabs and Mia's round button, floating; on a wide window, a rail 72 wide whose
-  tabs are pills 60 by 68 (the name on their straight sides, so a ring never crosses it) and whose
-  names grow with the text up to 130%. What scrolls under it fades into the page in the 32 above
+  tabs are pills 60 by 68, 8 apart (the name on their straight sides, so a ring never crosses it)
+  and whose names grow with the text up to 115%. In a very narrow window (a phone at 200% zoom) the
+  tabs and Mia shrink to 44 and 52, and narrower still Mia rises over the tabs' right end. What scrolls under it fades into the page in the 32 above
   it, and from the bar's top down the page's ground hides the rest. The fade and the ground take a
   press and do nothing, so nothing half hidden there can be pressed; a drag that starts on them
   still scrolls the page. A bar too narrow for the current tab's name beside two icons (under
@@ -559,7 +568,7 @@ scolds and never invents a daily target. "≈" marks an estimated date.
   are still holds 3:1, and the name for screen readers; the rail rings its current tab (and Mia's
   button on her screen) the same way. On Mia's own screen her button only marks
   where you are: it says "Mia", has no shortcut and does nothing.
-- **Ruler (Hoje):** spent in ink, the stretch ahead of the pace in amber, the overflow in coral past
+- **Ruler (Hoje):** spent in ink, the stretch above the pace in amber, the overflow in coral past
   the ceiling tick (white at 50% inside the top, and the tick's ring in the wash's colour there);
   its legend is always visible, and its words say "a parte depois dele", never a colour.
 - **Calendar (Mês):** one mark per day; the read day is filled in ink, today is ringed only when

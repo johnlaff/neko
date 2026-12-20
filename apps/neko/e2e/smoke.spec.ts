@@ -1116,6 +1116,47 @@ test("the keyboard keeps its place: hiding values, opening Ajustes from the gear
   expect(errors).toEqual([]);
 });
 
+test("the first reading lands under the keyboard, and a read again that fails keeps the numbers", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  // The reading held back: the top is already there, neutral, its head saying so.
+  let answer: () => void = () => undefined;
+  const held = new Promise<void>((done) => {
+    answer = done;
+  });
+  await page.route("**/api/projection", async (route) => {
+    await held;
+    await route.fulfill({ contentType: "application/json", body: projection });
+  });
+  await page.reload();
+  const top = page.locator(".state-top");
+  await expect(top).toHaveAttribute("data-tone", "neutral");
+  await expect(top.getByText("Lendo a planilha…")).toBeVisible();
+  await top.getByRole("button", { name: "Esconder valores" }).focus();
+  answer();
+  await expect(page.locator("#h-dial")).toBeVisible();
+  // The same head: the keyboard is still on the eye.
+  await expect(top.getByRole("button", { name: "Esconder valores" })).toBeFocused();
+  // V hides the values from anywhere, and the eye keeps the keyboard with its new word.
+  await page.keyboard.press("v");
+  await expect(top.getByRole("button", { name: "Mostrar valores" })).toBeFocused();
+  await page.keyboard.press("v");
+  // A read again that fails: the last reading stays, the head says it failed, the focus stays.
+  await page.unroute("**/api/projection");
+  await page.route("**/api/projection", (route) =>
+    route.fulfill({ status: 503, contentType: "application/json", body: "{}" }),
+  );
+  const read = top.getByRole("button", { name: "Ler a planilha de novo" });
+  await read.focus();
+  await page.keyboard.press("Enter");
+  await expect(top.getByText(/^Falha ao ler · Lida 5\u00a0out, 08:00$/)).toBeVisible();
+  await expect(page.locator("#h-dial")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(read).toBeFocused();
+  expect(errors.filter((e) => !e.includes("503"))).toEqual([]);
+});
+
 test("the fade and the band under the tabs take a tap, so nothing half hidden there can be pressed", async ({
   page,
 }) => {
