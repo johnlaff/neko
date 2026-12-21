@@ -10,7 +10,7 @@ import {
 } from "@neko/engine";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { saldoView } from "../../shared/queue.ts";
 import { HEALTH_DAYS, inMes, issueKey, saveStep, saveToday } from "../../shared/today.ts";
 import { AlertList, insightView, issueText } from "../Alerts.tsx";
@@ -44,6 +44,7 @@ import { CARDS_COME_FROM, dailySourceText, HINTS, saveStepText, TOP_COLOUR } fro
 import { Masthead } from "../Masthead.tsx";
 import { MiaLine } from "../MiaLine.tsx";
 import { PrevistoReview } from "../Previsto.tsx";
+import { type Stage, StateTop } from "../StateTop.tsx";
 import { Streak } from "../Streak.tsx";
 import { WithProjection } from "../useProjection.tsx";
 
@@ -305,147 +306,6 @@ const afterNote = (line: Element | null) => {
 };
 
 /**
- * Hoje answers the daily check-in with three fixed panels: what still fits, Para lançar and the
- * next 7 days. Anything else shows only on the day it matters: Mia's line, a Conferência point, a
- * mark of the run, the review of the Diário previsto, a warning, the payday saving.
- */
-/** The midpoint of two #rrggbb colours (the top's two glows); the first one if either is not hex. */
-const edgeColour = (a: string, b: string) => {
-  const x = /^#([0-9a-f]{6})$/i.exec(a.trim())?.[1];
-  const y = /^#([0-9a-f]{6})$/i.exec(b.trim())?.[1];
-  if (!x || !y) return a.trim();
-  const at = (i: number) =>
-    Math.round(
-      (Number.parseInt(x.slice(i, i + 2), 16) + Number.parseInt(y.slice(i, i + 2), 16)) / 2,
-    )
-      .toString(16)
-      .padStart(2, "0");
-  return `#${at(0)}${at(2)}${at(4)}`;
-};
-
-/**
- * The top's height at the last answer, on a window this wide: the next visit's first reading
- * lands in the same room, whatever the month's state makes the answer say.
- */
-const TOP_HEIGHT = "neko.topHeight";
-const lastTopHeight = () => {
-  try {
-    const [width, height] = (localStorage.getItem(TOP_HEIGHT) ?? "").split(":").map(Number);
-    return width === window.innerWidth && height !== undefined && height > 0 ? height : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
-/**
- * Hoje's top. While it runs under the browser's own bar (an installed app, Chrome on Android), the
- * bar takes the top's colour, as the Android app's status bar does; it gives the page's back once
- * the top scrolls away, the screen goes, or the window is wide enough for the top to be a block of
- * its own (34rem, styles.css). The colour is read again when the system turns light or dark.
- */
-const StateTop = ({
-  tone,
-  said,
-  stage,
-  children,
-}: {
-  tone: string;
-  /** What the colour says, in words. */
-  said: string;
-  /** The first reading, the answer, or the error in the answer's place. */
-  stage: Stage;
-  children: ReactNode;
-}) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const [room] = useState(() => (stage === "reading" ? lastTopHeight() : undefined));
-  // Kept while nothing in it is open, so the next first reading takes the answer's own height.
-  useEffect(() => {
-    const el = ref.current;
-    if (stage !== "answer" || !el || el.querySelector("details[open]")) return;
-    try {
-      localStorage.setItem(TOP_HEIGHT, `${window.innerWidth}:${el.getBoundingClientRect().height}`);
-    } catch {
-      // Private mode: the first reading keeps the shapes' own height.
-    }
-  });
-  // A change of colour under the reader's eyes (a launch, an undo, a new reading) is said aloud;
-  // the first colour, as the reading lands, is not: the head already says the sheet was read.
-  // Once the words change (another amount, values hidden, a reading that failed) the news is old: it
-  // goes, so nobody finds there an amount the screen no longer shows.
-  const [news, setNews] = useState("");
-  const was = useRef(tone);
-  useLayoutEffect(() => {
-    setNews(tone !== was.current && was.current !== "neutral" ? said : "");
-    was.current = tone;
-  }, [tone, said]);
-  // The colour travels only from one already shown: the first lands at once with its numbers.
-  // Its style is taken before the top may travel, so the browser never sees the two together.
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || tone === "neutral" || "settled" in el.dataset) return;
-    getComputedStyle(el).getPropertyValue("--wash-glow");
-    el.dataset.settled = "";
-  }, [tone]);
-  useEffect(() => {
-    const el = ref.current;
-    const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
-    if (!el || metas.length === 0 || !("IntersectionObserver" in window)) return;
-    const before = metas.map((m) => m.content);
-    const bleeds = window.matchMedia("not all and (min-width: 34rem)");
-    const scheme = window.matchMedia("(prefers-color-scheme: dark)");
-    let under = false;
-    const apply = () => {
-      // The colour along the top's edge: its two glows meet there, the left one in a corner and
-      // the right in the other. Only the meta of the scheme in use takes it.
-      // Read from the state's own tokens, not the top's colours, which may still be on their way.
-      const style = getComputedStyle(el);
-      const colour = tone
-        ? edgeColour(
-            style.getPropertyValue(`--hero-${tone}-glow`),
-            style.getPropertyValue(`--hero-${tone}-side`),
-          )
-        : "";
-      metas.forEach((m, i) => {
-        const inUse = !m.media || window.matchMedia(m.media).matches;
-        m.content = under && bleeds.matches && inUse && colour ? colour : (before[i] ?? m.content);
-      });
-    };
-    // A line along the window's top edge: the top is under the bar while it crosses it.
-    const watch = new IntersectionObserver(
-      ([e]) => {
-        under = e?.isIntersecting ?? false;
-        apply();
-      },
-      { rootMargin: "0px 0px -99% 0px" },
-    );
-    watch.observe(el);
-    bleeds.addEventListener("change", apply);
-    scheme.addEventListener("change", apply);
-    return () => {
-      watch.disconnect();
-      bleeds.removeEventListener("change", apply);
-      scheme.removeEventListener("change", apply);
-      under = false;
-      apply();
-    };
-  }, [tone]);
-  return (
-    <div
-      ref={ref}
-      className="state-top"
-      data-tone={tone}
-      // Shorter answers too (no ceiling yet): its height, the shapes past it cut.
-      style={stage === "reading" && room ? { height: room, overflow: "clip" } : undefined}
-    >
-      {children}
-      <p className="sr-only" role="status">
-        {news}
-      </p>
-    </div>
-  );
-};
-
-/**
  * Hoje's answer while the sheet is first read (the head says so): its own rows (the title, the figure between its two
  * lines, the ruler and its legend, "Como é calculado"), each a glass shape inside a line of the same
  * text, so the reading brings the words and numbers at the height they will take. On a desk the
@@ -489,8 +349,6 @@ const TopSkeleton = () => (
  * after it, so the head (and the keyboard on it) stays in place while the colour and the numbers
  * land, as on Android.
  */
-type Stage = "reading" | "answer" | "error";
-
 const HojeFrame = ({
   tone,
   said = "",
@@ -505,7 +363,7 @@ const HojeFrame = ({
   children: ReactNode;
 }) => (
   <>
-    <StateTop tone={tone} said={said} stage={stage}>
+    <StateTop tone={tone} said={said} stage={stage} heightKey="neko.topHeight">
       <Masthead screen="/" inTop />
       {top}
     </StateTop>
@@ -530,6 +388,11 @@ const hojeLoading = (
   </HojeFrame>
 );
 
+/**
+ * Hoje answers the daily check-in with three fixed panels: what still fits, Para lançar and the
+ * next 7 days. Anything else shows only on the day it matters: Mia's line, a Conferência point, a
+ * mark of the run, the review of the Diário previsto, a warning, the payday saving.
+ */
 export const Hoje = () => (
   <WithProjection
     loading={hojeLoading}
