@@ -125,8 +125,12 @@ fun Modifier.appear(duration: Int = 320, delay: Int = 0): Modifier {
  * A tab change: the new screen comes in from the side of the dock it sits on, the old one leaves
  * the other way, shorter than the entry (the site's view transition).
  */
-fun tabChange(from: Tab, to: Tab, shift: Int): ContentTransform {
-    val dir = if (to.ordinal >= from.ordinal) 1 else -1
+fun tabChange(from: Tab, to: Tab, shift: Int): ContentTransform = slide(if (to.ordinal >= from.ordinal) 1 else -1, shift)
+
+/** The same move for a page over a screen: it comes from the right and the way back returns there. */
+fun pageChange(opens: Boolean, shift: Int): ContentTransform = slide(if (opens) 1 else -1, shift)
+
+private fun slide(dir: Int, shift: Int): ContentTransform {
     val enter = fadeIn(tween(Motion.ENTER_MS, easing = Motion.Enter)) + slideInHorizontally(tween(Motion.ENTER_MS, easing = Motion.Enter)) { shift * dir }
     val exit = fadeOut(tween(Motion.EXIT_MS, easing = Motion.Exit)) + slideOutHorizontally(tween(Motion.EXIT_MS, easing = Motion.Exit)) { -shift * 2 / 3 * dir }
     return enter togetherWith exit

@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.Brush
@@ -133,6 +134,7 @@ class Panels {
     internal val columns = mutableListOf(mutableListOf<Panel>())
     internal var heroState: HeroState? = null
     internal var heroContent: (@Composable () -> Unit)? = null
+    internal var footContent: (@Composable () -> Unit)? = null
 
     /**
      * The screen's answer inside its top, in the colour of [state] (Hoje's figure): the head sits
@@ -153,11 +155,35 @@ class Panels {
         above += Panel(null, content)
     }
 
+    /**
+     * The page's answers, at the bottom of a phone's screen, by the thumb (Revisar's); what is
+     * taller than the screen scrolls with them. On a wide window they follow the panels.
+     */
+    fun foot(content: @Composable () -> Unit) {
+        footContent = content
+    }
+
     /** The panels after this one go to the next column on a wide window. */
     fun column() {
         if (columns.last().isNotEmpty()) columns += mutableListOf<Panel>()
     }
 }
+
+/**
+ * A page over a screen (a card's bill in Faturas), the site's Masthead `page`: its own name, which
+ * TalkBack reads first, a line about it where the screens say when the sheet was read, and the way
+ * back. The screen's own buttons show only on a wide window, and the line of the sheet only when a
+ * read was asked for or failed.
+ */
+class Page(
+    val title: String,
+    val sub: String? = null,
+    /** At the end of the row: `1 de 5` in a review. */
+    val right: String? = null,
+    /** The tabs stay under it; not in a review, whose answers sit there. */
+    val dock: Boolean = true,
+    val onBack: () -> Unit,
+)
 
 /**
  * What every screen shares: the title with when the sheet was read, pull to read again, and the
@@ -178,6 +204,8 @@ fun <T> ScreenFrame(
     onAjustes: (() -> Unit)? = null,
     /** Hoje: before the first reading the top is already in place, neutral, with the head in it. */
     loadingTop: Boolean = false,
+    /** A page over the screen: its head instead of the screen's. */
+    page: Page? = null,
     content: Panels.(T) -> Unit,
 ) {
     val l = LocalLedger.current
@@ -222,7 +250,7 @@ fun <T> ScreenFrame(
         val head = @Composable { inTop: Boolean ->
                 // The round buttons' touch is 48 around a 44 tile: 4 apart keeps the tiles 8 apart.
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    onBack?.let { back -> RoundButton(R.drawable.ic_chevron_left, "Voltar", back) }
+                    (page?.onBack ?: onBack)?.let { back -> RoundButton(R.drawable.ic_chevron_left, "Voltar", back) }
                     val at = v?.let(readAt).orEmpty()
                     // A read that failed keeps the last one on screen and says so here, as the
                     // lost connection does (as on the site).
@@ -234,6 +262,8 @@ fun <T> ScreenFrame(
                     // breaks before the day, and with large text after its comma too.
                     val day = readAtText(at).replace(Regex("(?<!,) "), "\u00A0")
                     val read = when {
+                        // A page's own line; only a read the person pulled for takes its place.
+                        page != null && !warn && !(state.loading && (pulled || v == null)) -> page.sub
                         refreshing && at.isNotEmpty() -> "Lendo a planilha…"
                         // Before the first reading the line is already in place, and the reading
                         // only changes its words.
@@ -255,7 +285,8 @@ fun <T> ScreenFrame(
                         }
                     } else Modifier
                     Column(Modifier.weight(1f).then(named)) {
-                        if (!inTop) Text(title, style = MaterialTheme.typography.displayLarge, modifier = Modifier.semantics { heading() })
+                        if (page != null) PageTitle(page.title, style = MaterialTheme.typography.displayLarge)
+                        else if (!inTop) Text(title, style = MaterialTheme.typography.displayLarge, modifier = Modifier.semantics { heading() })
                         val ledger = LocalLedger.current
                         read?.let {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -273,7 +304,8 @@ fun <T> ScreenFrame(
                             }
                         }
                     }
-                    HideValues()
+                    page?.right?.let { Text(it, color = LocalLedger.current.muted, style = MaterialTheme.typography.bodyMedium) }
+                    if (page == null || rail) HideValues()
                     // On a wide window, read with a mouse or a keyboard, the read again has a
                     // button of its own beside its name, as the site's head; a phone pulls.
                     if (rail) RoundButton(
@@ -360,6 +392,27 @@ fun <T> ScreenFrame(
                             }
                         }
                     }
+                    panels.footContent?.invoke()
+                }
+            }
+            return@PullToRefreshBox
+        }
+        val foot = panels?.footContent
+        if (panels != null && foot != null) {
+            androidx.compose.foundation.layout.BoxWithConstraints(
+                Modifier.fillMaxSize().safeDrawingPadding(),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Column(
+                    Modifier.widthIn(max = MAX_WIDTH).fillMaxWidth().verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight).padding(16.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        head(false)
+                        (panels.above + panels.columns.flatten()).forEach { it.content() }
+                    }
+                    Box(Modifier.padding(top = 16.dp)) { foot() }
                 }
             }
             return@PullToRefreshBox
@@ -399,7 +452,7 @@ fun <T> ScreenFrame(
                     ),
                 ),
             state = list,
-            contentPadding = PaddingValues(top = if (bleed) 0.dp else topRoom, bottom = if (rail || onBack != null) 16.dp else DOCK_ROOM),
+            contentPadding = PaddingValues(top = if (bleed) 0.dp else topRoom, bottom = if (rail || onBack != null || page?.dock == false) 16.dp else DOCK_ROOM),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (hero != null && card) item {
@@ -1130,7 +1183,11 @@ data class Bar(
     /** The picked column, drawn in ink: green keeps meaning "good", never just "selected" (as on the site). */
     val picked: Boolean = false,
     val faint: Boolean = false,
+    /** What it is made of, from the bottom up, each in its own colour (the month's bills by bank). */
+    val parts: List<BarPart> = emptyList(),
 )
+
+data class BarPart(val amount: Long, val color: Color)
 
 /**
  * Columns from a zero line, scaled to the largest absolute value, like the site's Columns. Display
@@ -1143,6 +1200,8 @@ fun Columns(
     guide: Long? = null,
     modifier: Modifier = Modifier,
     height: Dp = 96.dp,
+    /** Faturas' months (the site's `.bill-columns`): wide bars split by bank, the months ahead dashed. */
+    bills: Boolean = false,
 ) {
     val l = LocalLedger.current
     val top = maxOf(0L, items.maxOfOrNull { it.value } ?: 0L, guide ?: 0L)
@@ -1180,18 +1239,38 @@ fun Columns(
                         val zero = size.height * (top / span)
                         val h = size.height * (kotlin.math.abs(c.value) / span)
                         // A thin pill centred in its slot, as the site's `.columns .bar` (10px, round).
-                        val w = 10.dp.toPx().coerceAtMost(size.width)
-                        val bar = h.coerceAtLeast(2.dp.toPx())
+                        val w = (if (bills) 20.dp else 10.dp).toPx().coerceAtMost(size.width)
+                        val bar = h.coerceAtLeast((if (bills && c.faint) 10.dp else 2.dp).toPx())
+                        val round = if (bills) 7.dp.toPx() else w / 2
+                        if (c.parts.isNotEmpty()) {
+                            val left = (size.width - w) / 2
+                            val clip = Path().apply {
+                                addRoundRect(androidx.compose.ui.geometry.RoundRect(left, zero - bar, left + w, zero, androidx.compose.ui.geometry.CornerRadius(round, round)))
+                            }
+                            // Each bank's share, a sliver of the panel between two so they never run together.
+                            val gap = 1.5.dp.toPx()
+                            val whole = c.parts.sumOf { it.amount }.coerceAtLeast(1L).toFloat()
+                            val room = (bar - gap * (c.parts.size - 1)).coerceAtLeast(0f)
+                            clipPath(clip) {
+                                var y = zero
+                                c.parts.forEach { p ->
+                                    val part = (room * p.amount / whole).coerceAtLeast(1.dp.toPx())
+                                    drawRect(p.color, Offset(left, y - part), androidx.compose.ui.geometry.Size(w, part))
+                                    y -= part + gap
+                                }
+                            }
+                            return@Canvas
+                        }
                         // A forecast month is an outline, told apart by shape, not by a pale fill (as on the site).
                         // Picked, it stays an outline, only darker and thicker: still just what the sheet has.
-                        val line = (if (c.picked) 2.dp else 1.5.dp).toPx()
+                        val line = (if (c.picked && !bills) 2.dp else 1.5.dp).toPx()
                         val inset = if (c.faint) line / 2 else 0f
                         drawRoundRect(
                             color,
                             topLeft = Offset((size.width - w) / 2 + inset, (if (c.value >= 0) zero - bar else zero) + inset),
                             size = androidx.compose.ui.geometry.Size(w - inset * 2, (bar - inset * 2).coerceAtLeast(0f)),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(w / 2, w / 2),
-                            style = if (inset > 0f) Stroke(width = line) else androidx.compose.ui.graphics.drawscope.Fill,
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(round, round),
+                            style = if (inset > 0f) Stroke(width = line, pathEffect = if (bills) PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())) else null) else androidx.compose.ui.graphics.drawscope.Fill,
                         )
                     }
                 }
@@ -1209,12 +1288,17 @@ fun Columns(
                 }
             }
         }
+        // Capped by the screen, so eight months of large text stay apart (the site's min(0.75rem, 4.8vw)).
+        val label = if (bills) {
+            val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width
+            with(LocalDensity.current) { MaterialTheme.typography.labelMedium.copy(fontSize = minOf(12.sp.toPx(), window * 0.048f).toSp()) }
+        } else MaterialTheme.typography.labelMedium
         Row(Modifier.fillMaxWidth()) {
             items.forEachIndexed { n, c ->
                 Text(
                     c.label,
                     color = if (c.picked) l.text else l.faint,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = label,
                     textAlign = TextAlign.Center,
                     // One line always: a label split in two reads as two words.
                     maxLines = 1,

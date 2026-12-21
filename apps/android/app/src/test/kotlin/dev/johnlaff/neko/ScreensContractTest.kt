@@ -10,6 +10,9 @@ import dev.johnlaff.neko.data.RemindersView
 import dev.johnlaff.neko.data.UsageSummary
 import dev.johnlaff.neko.data.json
 import java.io.File
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -100,6 +103,17 @@ class ScreensContractTest {
         assertTrue(v.warnings.all { dev.johnlaff.neko.ui.Copy.insight(it) != null })
     }
 
+    private fun paint(p: JsonObject): dev.johnlaff.neko.ui.BankPaint {
+        val color = { e: JsonElement -> e.jsonPrimitive.content.drop(1).toLong(16) or 0xFF000000 }
+        val bar = p.getValue("bar").jsonObject
+        return dev.johnlaff.neko.ui.BankPaint(
+            card = p.getValue("card").jsonArray.map(color),
+            ink = color(p.getValue("ink")),
+            dark = bar.getValue("dark").jsonArray.map(color),
+            light = bar.getValue("light").jsonArray.map(color),
+        )
+    }
+
     /** The bank table and the card names the Worker's tests match (test/institutions.test.ts). */
     @Test fun institutions() {
         val c = json.parseToJsonElement(text("institutions.json")).jsonObject
@@ -109,6 +123,11 @@ class ScreensContractTest {
             assertEquals(t.getValue("words").jsonArray.map { it.jsonPrimitive.content }, i.words)
             assertEquals(t.getValue("bg").jsonPrimitive.content.drop(1).toLong(16) or 0xFF000000, i.bg)
             assertEquals(t.getValue("fg").jsonPrimitive.content.drop(1).toLong(16) or 0xFF000000, i.fg)
+            assertEquals(i.slug, paint(t.getValue("paint").jsonObject), i.paint)
+        }
+        assertEquals(paint(c.getValue("neutral").jsonObject), dev.johnlaff.neko.ui.NEUTRAL_PAINT)
+        c.getValue("named").jsonObject.forEach { (name, says) ->
+            assertEquals(name, says.jsonPrimitive.boolean, dev.johnlaff.neko.ui.needsName(name))
         }
         c.getValue("cases").jsonObject.forEach { (name, slug) ->
             val want = (slug as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull

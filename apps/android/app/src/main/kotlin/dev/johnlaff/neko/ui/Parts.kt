@@ -151,7 +151,7 @@ fun Chip(text: String, tone: ChipTone, wrap: Boolean = false, onTint: Boolean = 
 fun BigMoney(
     cents: Long,
     color: Color = LocalLedger.current.text,
-    /** On a secondary panel (Assinaturas, Parcelas in Faturas): smaller than the screen's answer (site .sub-figure). */
+    /** On a page over a screen (Parcelas, a person): a step under the screen's own answer (site .page-figure). */
     secondary: Boolean = false,
 ) {
     val text = Format.money(cents)
@@ -173,9 +173,9 @@ fun BigMoney(
     val width = with(density) { window.toDp() }
     fun capped(size: TextUnit, share: Float): TextUnit = with(density) { minOf(size.toDp(), width * share).toSp() }
     // Currency and cents stay muted whatever the tone, as on the site: only the integer takes it.
-    val small = base.copy(fontSize = capped(20.sp, 0.052f), fontWeight = FontWeight.Medium, color = LocalLedger.current.muted)
-    val cents = small.copy(fontSize = if (secondary) small.fontSize else capped(26.sp, 0.0675f), fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em)
     val bigSize = figureSize(secondary)
+    val small = base.copy(lineHeight = if (secondary) bigSize else base.lineHeight, fontSize = if (secondary) capped(18.sp, 0.047f) else capped(20.sp, 0.052f), fontWeight = FontWeight.Medium, color = LocalLedger.current.muted)
+    val cents = small.copy(fontSize = if (secondary) capped(22.sp, 0.058f) else capped(26.sp, 0.0675f), fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em)
     val big = base.copy(fontSize = bigSize, fontWeight = FontWeight.SemiBold, lineHeight = bigSize)
     // The site's −0.045em on the integer: each character is its own text here (the digits roll),
     // so the tracking is taken from each one's box instead.
@@ -197,7 +197,7 @@ fun BigMoney(
 
 /**
  * The size of [BigMoney]'s integer, which is also its line's height: the site's min(3.625rem, 15vw)
- * (4rem on a wide window), or min(2.5rem, 11vw) on a secondary panel. A placeholder that holds the
+ * (4rem on a wide window), or min(2.75rem, 11.5vw) on a page over a screen. A placeholder that holds the
  * figure's place takes it too.
  */
 @Composable
@@ -205,7 +205,7 @@ fun figureSize(secondary: Boolean = false): TextUnit {
     val density = LocalDensity.current
     val width = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }
     fun capped(size: TextUnit, share: Float): TextUnit = with(density) { minOf(size.toDp(), width * share).toSp() }
-    return if (secondary) capped(40.sp, 0.11f) else capped(if (width >= 768.dp) 64.sp else 58.sp, 0.15f)
+    return if (secondary) capped(44.sp, 0.115f) else capped(if (width >= 768.dp) 64.sp else 58.sp, 0.15f)
 }
 
 /** Takes [px] off a character's box, half on each side: the tracking of a word set as single characters. */

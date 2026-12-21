@@ -100,6 +100,8 @@ class MainActivity : ComponentActivity() {
                 var miaOpen by rememberSaveable { mutableStateOf(false) }
                 // Simular's own screen, the same way (the site's /simular); closing it forgets it all.
                 var simOpen by rememberSaveable { mutableStateOf(false) }
+                // Faturas is on a review, whose answers take the tabs' place.
+                var reviewing by remember { mutableStateOf(false) }
                 // A tab reached from one of Mia's answers: back returns to her, as the site's history does.
                 var fromMia by rememberSaveable { mutableStateOf(false) }
                 // Where Ajustes was opened from (a tab, or "simular"): its Voltar and back return
@@ -309,7 +311,7 @@ class MainActivity : ComponentActivity() {
                                                 person = model::markPerson,
                                             )
                                         }
-                                        FaturasScreen(invoices, { model.refresh(Tab.Faturas) }, onAjustes = { openAjustes("faturas") }, onHoje = { go(Tab.Hoje) }, actions = actions, statement = model.statement, onStatement = model::readStatement)
+                                        FaturasScreen(invoices, { model.refresh(Tab.Faturas) }, onAjustes = { openAjustes("faturas") }, onHoje = { go(Tab.Hoje) }, actions = actions, statement = model.statement, onStatement = model::readStatement, onReview = { reviewing = it })
                                     }
                                     Tab.Mes -> {
                                         val months by model.months.collectAsStateWithLifecycle()
@@ -345,8 +347,9 @@ class MainActivity : ComponentActivity() {
                                 }
                                 }
                             }
-                            // Ajustes is a page reached from Hoje's top: no tabs under it on a phone, the rail stays on a wide window.
-                            if (rail || tab != Tab.Ajustes) Dock(tab, { t -> fromMia = false; go(t) }, Modifier.align(if (rail) Alignment.TopStart else Alignment.BottomCenter))
+                            // Ajustes is a page reached from Hoje's top and a review has its answers at the bottom: no
+                            // tabs under them on a phone, the rail stays on a wide window.
+                            if (rail || (tab != Tab.Ajustes && !(tab == Tab.Faturas && reviewing))) Dock(tab, { t -> fromMia = false; go(t) }, Modifier.align(if (rail) Alignment.TopStart else Alignment.BottomCenter))
                             }
                             }
                             }
