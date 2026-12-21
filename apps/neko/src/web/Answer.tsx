@@ -201,13 +201,13 @@ const Used = ({
         type="button"
         className="chip plain used"
         aria-haspopup="dialog"
+        aria-label={a.used ? `${a.used}, como é calculado` : undefined}
         onClick={() => {
           used("calculo");
           setOpen(true);
         }}
       >
         {a.used ?? "Como é calculado"}
-        {a.used && <span className="sr-only">, como é calculado</span>}
         <IconChevron />
       </button>
       {/* Out of the top: in the page's own colours, not the top's white. */}

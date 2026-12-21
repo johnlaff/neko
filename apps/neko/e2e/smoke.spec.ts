@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { API, open, projection } from "./fixtures.ts";
+import { API, ceiling, changed, cycle, open, projection } from "./fixtures.ts";
 
 for (const [path, heading] of [
   ["/", "Hoje"],
@@ -167,29 +167,36 @@ test("the Diário previsto paces the month, closes the day and asks for its revi
   page,
 }) => {
   const errors = await open(page, "/");
-  await expect(page.getByRole("heading", { name: "Diário de outubro" })).toBeVisible();
-  // What still fits in the month, never split by the days left: the diário is an average.
-  await expect(page.locator(".hero-figure")).toContainText("Ainda cabem");
-  await expect(page.locator(".hero-figure")).toContainText("de R$ 2.945,00 no mês · faltam");
-  await expect(page.locator(".behind")).toHaveText(
-    "R$ 352,20 acima do previsto até ontem. Uns 4 dias sem gastar e você volta a ele.",
+  const top = page.locator(".state-top");
+  await expect(page.getByRole("heading", { name: "Ainda cabem no Diário" })).toBeVisible();
+  await expect(top).toHaveAttribute("data-tone", "attention");
+  await expect(top.locator(".bar-ends")).toHaveText("Gasto R$ 732,20Mês R$ 2.945,00");
+  // Ahead of it, and only then: what is left by the days left, with the why under it.
+  await expect(top.locator(".top-box")).toHaveText(
+    "R$ 81,95 por dia até o fim do mêsEram R$ 95,00. Até ontem, saíram R$ 352,20 a mais.",
   );
-  await expect(page.locator(".hero-figure")).not.toContainText("por dia");
-  // The ruler's legend says in words what the ruler draws: spent, and the pace up to yesterday.
-  await expect(page.locator(".ruler-legend")).toContainText("Gasto R$ 732,20");
-  await expect(page.locator(".ruler-legend")).toContainText("Previsto até ontem R$ 380,00");
+  // How it is counted is one tap away, with the pace in words, and gives the keyboard back.
+  const how = top.getByRole("button", { name: "24% usado, como é calculado" });
+  await how.click();
+  const sheet = page.getByRole("dialog", { name: "Como é calculado" });
+  await expect(sheet).toContainText("O previsto até ontem era R$ 380,00");
+  await expect(sheet).toContainText("Planilha lida");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(how).toBeFocused();
   const queue = page.getByRole("region", { name: "Para lançar" });
   await queue.getByRole("button", { name: "Próximo" }).click();
   await queue.getByRole("button", { name: "Próximo" }).click();
   await expect(queue).toContainText("Fechar o dia");
   await expect(queue).toContainText("4 out · DiárioR$ 0,00Era R$ 95,00−R$ 95,00");
-  const review = page.getByRole("region", { name: "Diário previsto" });
+  const review = page.getByRole("region", { name: "Seu dia tem custado R$ 100,00" });
+  await expect(review).toContainText("Diário previsto · a cada 3 meses");
   await expect(review).toContainText(
-    "Hora de ver se o valor ainda serve. Usar grava o novo valor nos dias que vêm, até dezembro de 2026.",
+    "Desde 7 jul. O previsto é R$ 95,00. Usar grava o novo valor nos dias que vêm, até dezembro de 2026.",
   );
   await expect(review.getByRole("button", { name: "Usar R$ 100,00" })).toBeVisible();
   // Keeping writes nothing, and says why the panel goes.
-  await review.getByRole("button", { name: "Manter R$ 95,00" }).click();
+  await review.getByRole("button", { name: /^Manter/ }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Mantido. O Neko pergunta de novo em 3 meses" }),
   ).toBeVisible();
@@ -518,26 +525,37 @@ test("a person's page sums their month and hands the message to the phone", asyn
   expect(errors).toEqual([]);
 });
 
-test("Hoje shows one warning at a time and leaves the months ahead to Mês", async ({ page }) => {
+test("Hoje lists the first two warnings, a tip for the payday and the run in one line", async ({
+  page,
+}) => {
   const errors = await open(page, "/");
-  await expect(page.getByText("Fatura acima do normal")).toBeVisible();
-  // One warning at a time: the others wait behind a quiet line.
-  await expect(page.getByText("Qual dia fecha o Cartão Azul?")).toBeHidden();
-  await expect(page.getByText("Mais 1 aviso")).toBeVisible();
-  await expect(page.getByText("Novembro gasta mais do que entra")).toHaveCount(0);
-  // The payday's saving is a panel of its own, not one more warning.
-  const save = page.getByRole("region", { name: "Dia de guardar" });
-  await expect(save).toContainText("Na conta, dá para guardar R$ 11.200,00 hoje");
-  // What saving it all does to the reserve: R$ 16.800 kept plus R$ 11.200 passes 3 months of cost.
-  await expect(save).toContainText("Com isso, a reserva cobre 3 meses de custo de vida");
-  await expect(page.getByRole("list", { name: "Avisos" }).getByText(/guardar/)).toHaveCount(0);
-  // Mês warns of it on today's month, and the warning opens the month it is about.
+  const alerts = page.getByRole("region", { name: "Avisos" });
+  await expect(alerts.getByRole("link")).toHaveText([
+    "Novembro gasta mais do que entraSaem R$ 580,28 a mais",
+    "Fatura do Cartão Azul acima da médiaR$ 548,01 a mais",
+  ]);
+  // The others wait behind a quiet line.
+  await expect(alerts.getByText("Qual dia fecha o Cartão Azul?")).toBeHidden();
+  await alerts.getByText("Mais 1 aviso").click();
+  await expect(alerts.getByText("Qual dia fecha o Cartão Azul?")).toBeVisible();
+  // The run: the seven days and the rule open in a sheet.
+  const run = page.getByRole("button", { name: "Planilha em dia há 12 dias" });
+  await expect(run).toContainText("É o seu recorde");
+  await run.click();
+  const sheet = page.getByRole("dialog", { name: "Planilha em dia há 12 dias" });
+  await expect(sheet.getByRole("listitem").filter({ hasText: /quarta: / })).toHaveText(
+    "Qquarta: acertado no dia seguinte",
+  );
+  await expect(sheet).toContainText("Conta quando a planilha muda");
+  await page.keyboard.press("Escape");
+  await expect(run).toBeFocused();
+  // Mês warns of the month ahead on today's month, and the warning opens the month it is about.
   await page.getByRole("link", { name: "Mês" }).first().click();
   // The reserve climbs in steps: the one being climbed and what it still needs.
   const reserve = page.getByRole("region", { name: "Reserva de emergência" });
   await expect(reserve).toContainText("Degrau 3 de 5");
   await expect(reserve).toContainText("Faltam R$ 1.746 para 3 meses de custo de vida");
-  const warnings = page.getByRole("list", { name: "Avisos" });
+  const warnings = page.getByRole("region", { name: "Avisos" });
   await warnings.getByText("Novembro gasta mais do que entra").click();
   await expect(page.getByRole("heading", { name: "Novembro 2026" })).toBeVisible();
   // There it stays, a plain row: it is already where it points.
@@ -546,16 +564,61 @@ test("Hoje shows one warning at a time and leaves the months ahead to Mês", asy
   expect(errors).toEqual([]);
 });
 
-test("Hoje keeps to its three fixed panels on a day with nothing special", async ({ page }) => {
+test("the payday's tip opens the launch already filled, and its cross puts it away until the next", async ({
+  page,
+}) => {
   const errors = await open(page, "/");
+  const tip = page.getByRole("region", { name: "Dá pra guardar R$ 11.200,00 hoje" });
+  await expect(tip).toContainText("ficam pelo menos R$ 510,48 na conta até 31 dez.");
+  await tip.getByRole("button", { name: "Lançar na Economia" }).click();
+  // What it does to the reserve: R$ 16.800 kept plus R$ 11.200 passes 3 months of cost.
+  await expect(tip).toContainText("Com isso, a reserva cobre 3 meses de custo de vida");
+  const form = tip.getByRole("form");
+  await expect(form.getByRole("textbox", { name: "Valor" })).toHaveValue("11200,00");
+  // Nothing is written until Lançar.
+  await form.getByRole("button", { name: "Cancelar" }).click();
+  await expect(tip.getByRole("button", { name: "Lançar na Economia" })).toBeVisible();
+  await tip.getByRole("button", { name: "Agora não" }).click();
+  await expect(tip).toHaveCount(0);
+  await page.reload();
   await expect(page.getByRole("heading", { name: "Próximos 7 dias" })).toBeVisible();
-  // The run only on the day of a mark or a record; the closed month lives in Mês.
+  await expect(tip).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("once the top scrolls away, a strip keeps its words in sight and out of the keyboard's way", async ({
+  page,
+}) => {
+  const errors = await open(page, "/", changed(ceiling(60_000)));
+  const strip = page.locator(".top-strip");
+  await expect(page.getByRole("heading", { name: "Ainda cabem no teto" })).toBeVisible();
+  await expect(strip).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, 640));
+  await expect(strip).toBeVisible();
+  await expect(strip).toHaveText("Ainda cabem no tetoR$ 1.900,0024% usado");
+  // Seen, never read twice nor pressed: the top above has it all.
+  await expect(strip).toHaveAttribute("aria-hidden", "true");
+  await expect(strip.locator("a, button")).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(strip).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("Hoje keeps to its fixed panels on a day with nothing special", async ({ page }) => {
+  const quiet = changed((d) => {
+    d.projection.insights = [];
+    d.projection.saving = null;
+    d.habit = { ...d.habit, streak: 0 };
+    d.nota = null;
+    d.previsto.review = null;
+  });
+  const errors = await open(page, "/", quiet);
+  await expect(page.getByRole("heading", { name: "Próximos 7 dias" })).toBeVisible();
   await expect(page.getByText(/Planilha em dia/)).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Avisos" })).toHaveCount(0);
+  await expect(page.getByText(/guardar/)).toHaveCount(0);
+  // The closed month lives in Mês.
   await expect(page.getByText("Setembro fechou")).toHaveCount(0);
-  const marked = JSON.parse(projection);
-  marked.habit = { ...marked.habit, milestone: 14 };
-  await open(page, "/", JSON.stringify(marked));
-  await expect(page.getByText(/Planilha em dia/)).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -588,13 +651,25 @@ test("a tip shows one at a time and stays gone once dismissed", async ({ page })
   await expect(tip).toHaveCount(0);
 });
 
-test("with items to launch, Hoje keeps its first screen for them: the ruler's tip waits", async ({
-  page,
-}) => {
-  await open(page, "/");
-  await expect(page.getByRole("heading", { name: "Para lançar" })).toBeVisible();
-  await expect(page.getByRole("complementary", { name: "Dica" })).toHaveCount(0);
-});
+for (const [width, height] of [
+  [390, 664],
+  [360, 740],
+] as const) {
+  test(`with items to launch, Lançar is on the first screen of a ${width}×${height} phone`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, "/");
+    const go = page.getByRole("region", { name: "Para lançar" }).locator("button.q-go");
+    const dock = await page.locator(".dock").boundingBox();
+    const box = await go.boundingBox();
+    // Above the dock's fade, whole.
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThan((dock?.y ?? 0) - 8);
+    // Mia's line waits under the queue, and no tip comes before it.
+    await expect(page.locator(".state-top .mia-line")).toHaveCount(0);
+    await expect(page.getByRole("complementary", { name: "Dica" })).toHaveCount(0);
+  });
+}
 
 test("the month's wins become a picture to share, with no amounts", async ({ page }) => {
   const errors = await open(page, "/mes?m=2026-09");
@@ -634,84 +709,55 @@ test("keys switch screens and months, but a calendar arrow stays in the calendar
 });
 
 test("with the month's ceiling, Hoje shows what still fits for cards and Pix", async ({ page }) => {
-  const data = JSON.parse(projection);
-  data.previsto.on = false;
-  data.projection.canSpend = {
-    ...data.projection.canSpend,
-    mode: "cards",
-    card: "",
-    budget: 250_000,
-    budgetSource: "configured",
-    // Next month's bills and this month's Pix already hold R$ 600 of a R$ 2.500 ceiling.
-    accumulated: 60_000,
-    bills: 45_000,
-    pix: 15_000,
-    daysLeft: 27,
-    perDay: 7_037,
-    closing: "2026-10-31",
-    due: "2026-11-30",
-    cycleDays: 31,
-    paceExpected: 60_000,
-    paceGap: 0,
-    overBy: 0,
-    daysBehind: 0,
-    left: 190_000,
-    used: 0,
-  };
-  const errors = await open(page, "/", JSON.stringify(data));
-  await expect(page.getByRole("heading", { name: "Teto de outubro" })).toBeVisible();
-  await expect(page.getByText("Ainda cabem")).toBeVisible();
-  await expect(page.locator(".hero-figure")).toContainText("de R$ 2.500,00 de teto");
-  // No even pace with the month's ceiling: parcels sit on the bill from day one, so the mark is
-  // the ceiling, at the ruler's end, and what it adds up is said under it.
-  await expect(page.locator(".ruler-legend")).toHaveText("Gasto R$ 600,00Teto R$ 2.500,00");
-  await expect(page.locator(".ruler-tick")).toHaveAttribute("style", "left: 100%;");
-  await expect(page.locator(".ruler-split")).toHaveText("Cartões R$ 450,00 · Pix R$ 150,00");
-  await page.getByText("Como é calculado").click();
+  // Next month's bills and this month's Pix already hold R$ 600 of a R$ 2.500 ceiling.
+  const errors = await open(page, "/", changed(ceiling(60_000)));
+  const top = page.locator(".state-top");
+  await expect(page.getByRole("heading", { name: "Ainda cabem no teto" })).toBeVisible();
+  await expect(top).toHaveAttribute("data-tone", "good");
+  await expect(top.locator(".bar-ends")).toHaveText("Usado R$ 600,00Teto R$ 2.500,00");
+  await expect(top.locator(".top-stats")).toHaveText(
+    "Faturas de novembroR$ 450,00Pix e débito de outubroR$ 150,00",
+  );
+  // No even pace with the month's ceiling, and no amount per day: parcels sit on the bill from
+  // day one. The bar's two parts are the bills and the Pix.
+  await expect(top).not.toContainText("por dia");
+  await expect(top.locator(".bar-line .past")).toHaveCount(0);
+  await top.getByRole("button", { name: "24% usado, como é calculado" }).click();
   await expect(page.getByText(/2\.500,00 de teto no mês menos R\$\s450,00/)).toBeVisible();
-  await page.screenshot({ path: "test-results/teto-cartoes.png", fullPage: true });
   expect(errors).toEqual([]);
 });
 
-test("past the month's ceiling, Hoje shows only the excess and where the money went", async ({
+test("past the month's ceiling, Hoje shows the excess and the way to the purchases", async ({
   page,
 }) => {
-  const data = JSON.parse(projection);
-  data.previsto.on = false;
-  data.projection.canSpend = {
-    ...data.projection.canSpend,
-    mode: "cards",
-    card: "",
-    budget: 250_000,
-    budgetSource: "configured",
-    accumulated: 290_000,
-    bills: 230_000,
-    pix: 60_000,
-    daysLeft: 27,
-    perDay: 0,
-    closing: "2026-10-31",
-    due: "2026-11-30",
-    cycleDays: 31,
-    paceExpected: 290_000,
-    paceGap: 0,
-    overBy: 40_000,
-    daysBehind: 0,
-    left: 0,
-    used: 100,
-  };
-  const errors = await open(page, "/", JSON.stringify(data));
-  await expect(page.getByText("Passou do teto")).toBeVisible();
-  await expect(page.locator(".hero-figure")).toContainText("em cartões e Pix · faltam 27 dias");
-  // Over, only the part past the ceiling is coloured, and the mark stands on the ceiling.
-  await expect(page.locator(".ruler-over")).toHaveCount(1);
-  await expect(page.locator(".ruler-ahead")).toHaveCount(0);
-  await expect(page.locator(".ruler-legend")).toHaveText(
-    "Gasto R$ 2.900,00Teto R$ 2.500,00Passou R$ 400,00",
-  );
+  const errors = await open(page, "/", changed(ceiling(290_000)));
+  const top = page.locator(".state-top");
+  await expect(page.getByRole("heading", { name: "Passou do teto" })).toBeVisible();
+  await expect(top).toHaveAttribute("data-tone", "negative");
+  await expect(top.locator(".big-money")).toContainText("R$ 400,00");
+  await expect(top.locator(".bar-ends")).toHaveText("Usado R$ 2.900,00Teto R$ 2.500,00");
+  // Over, only the part past the ceiling is coloured, and the bill's own warning is not repeated.
+  await expect(top.locator(".bar-line .past")).toHaveCount(1);
+  await expect(page.getByText(/acima da média/)).toHaveCount(0);
   // One next step, no daily goal: the bills, where the purchases that took it past are.
+  await top.getByRole("button", { name: "116% usado, como é calculado" }).click();
   await page.getByRole("link", { name: "Ver as faturas" }).click();
   await expect(page).toHaveURL(/\/faturas$/);
   await expect(page.getByRole("heading", { level: 1, name: "Faturas" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("with a card's plan, the top says when its cycle closes and opens the bills", async ({
+  page,
+}) => {
+  const errors = await open(page, "/", changed(cycle(290_000)));
+  await expect(page.getByRole("heading", { name: "Cartão Azul passou do plano" })).toBeVisible();
+  const box = page.locator(".state-top .top-box");
+  await expect(box).toHaveText(
+    /^O ciclo .*31 outFaltam 26 dias\. O que passar entra na fatura de novembro\.$/,
+  );
+  await box.click();
+  await expect(page).toHaveURL(/\/faturas$/);
   expect(errors).toEqual([]);
 });
 
@@ -1071,7 +1117,8 @@ test("the evening notification opens Hoje at Para lançar, its title in focus", 
   await expect(queue.getByRole("heading", { name: "Para lançar" })).toBeFocused();
   await expect
     .poll(() => queue.evaluate((el) => Math.round(el.getBoundingClientRect().top)))
-    .toBe(16);
+    // 16 under the strip that takes the top's place.
+    .toBe(100);
   expect(errors).toEqual([]);
 });
 
@@ -1207,12 +1254,13 @@ test("V hides the values in place: the item, its button and what is open stay un
   page,
 }) => {
   const errors = await open(page, "/");
-  await page.getByText("Como é calculado").first().focus();
+  const how = page.locator(".state-top").getByRole("button", { name: /como é calculado$/ });
+  await how.focus();
   await page.keyboard.press("v");
   await expect(
     page.locator(".state-top").getByRole("button", { name: "Mostrar valores" }),
   ).toBeVisible();
-  await expect(page.locator(".state-top summary")).toBeFocused();
+  await expect(how).toBeFocused();
   await page.keyboard.press("v");
   // On the third item of the queue: the same item, the same button, nothing sent.
   const sent: string[] = [];
@@ -1484,7 +1532,7 @@ test("the fade and the band under the tabs take a tap, so nothing half hidden th
   page,
 }) => {
   // Short, so Para lançar's first Lançar can be scrolled down to the bar.
-  await page.setViewportSize({ width: 360, height: 620 });
+  await page.setViewportSize({ width: 360, height: 580 });
   const errors = await open(page, "/");
   const sent: string[] = [];
   page.on("request", (r) => {
@@ -1517,7 +1565,7 @@ test("the fade and the band under the tabs take a tap, so nothing half hidden th
   const url = page.url();
   await page.touchscreen.tap((at?.x ?? 0) + 20, (at?.y ?? 0) + 1);
   await page.touchscreen.tap((at?.x ?? 0) + 20, top + 10);
-  await page.touchscreen.tap(180, 614);
+  await page.touchscreen.tap(180, 574);
   await page.waitForTimeout(300);
   expect(sent).toEqual([]);
   expect(page.url()).toBe(url);

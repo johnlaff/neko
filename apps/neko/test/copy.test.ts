@@ -1,7 +1,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  type CanSpend,
   cents,
+  type Habit,
   type HealthIssue,
   type Insight,
   type Reserve,
@@ -13,6 +15,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { winShareText, winText } from "../src/shared/wins.ts";
 import { insightView, issueText } from "../src/web/Alerts.tsx";
+import { answerOf, boxOf, howOf } from "../src/web/Answer.tsx";
 import {
   bankSaid,
   bankText,
@@ -24,6 +27,7 @@ import {
   historyCount,
   jumpLabel,
   latestPurchases,
+  longDay,
   merchantName,
   money,
   morePurchases,
@@ -58,10 +62,10 @@ import {
   stepsMeta,
   stepsRule,
   streakLabel,
+  streakNote,
   TOP_COLOUR,
   TOTALS,
 } from "../src/web/learn.ts";
-import { milestoneText } from "../src/web/Streak.tsx";
 
 const ref = { tab: "2026", a1: "BB15" };
 
@@ -118,6 +122,89 @@ const WINS: Win[] = [
   { kind: "reserve", months: 4 },
 ] as Win[];
 
+/** Hoje's figure in each way of following the month, on track, ahead, at the mark and past it. */
+const cs = (d: Partial<Record<keyof CanSpend, unknown>>) =>
+  ({
+    card: "",
+    budgetSource: "configured",
+    left: 0,
+    overBy: 0,
+    perDay: 0,
+    daysLeft: 27,
+    closing: "2026-10-31",
+    due: "2026-11-30",
+    paceExpected: 0,
+    paceGap: 0,
+    daysBehind: 0,
+    ...d,
+  }) as unknown as CanSpend;
+const CEILING = { mode: "cards", budget: 2500_00 };
+const DIARIO = { mode: "month", budget: 2945_00, budgetSource: "diario", paceExpected: 380_00 };
+const CYCLE = { mode: "cycle", card: "Nubank", budget: 2945_00, paceExpected: 1000_00 };
+const FIGURES = [
+  cs({
+    ...CEILING,
+    ...{ accumulated: 600_00, left: 1900_00, usedPercent: 24, used: 0 },
+    ...{ bills: 450_00, pix: 150_00 },
+  }),
+  cs({
+    ...CEILING,
+    ...{ accumulated: 2000_00, left: 500_00, usedPercent: 80, used: 75 },
+    ...{ bills: 1500_00, pix: 500_00 },
+  }),
+  cs({
+    ...CEILING,
+    ...{ accumulated: 2500_00, usedPercent: 100, used: 100, bills: 2500_00, pix: 0 },
+  }),
+  cs({
+    ...CEILING,
+    ...{ accumulated: 2900_00, overBy: 400_00, usedPercent: 116, used: 100 },
+    ...{ bills: 2175_00, pix: 725_00 },
+  }),
+  cs({
+    ...DIARIO,
+    ...{ accumulated: 300_00, left: 2645_00, perDay: 97_96, usedPercent: 10, paceGap: 80_00 },
+  }),
+  cs({
+    ...DIARIO,
+    ...{ accumulated: 732_20, left: 2212_80, perDay: 81_95, usedPercent: 24, paceGap: -352_20 },
+  }),
+  // The month's last day.
+  cs({
+    ...DIARIO,
+    ...{ accumulated: 2900_00, left: 45_00, perDay: 45_00, usedPercent: 98, daysLeft: 1 },
+    ...{ paceExpected: 2850_00, paceGap: -50_00 },
+  }),
+  cs({ ...DIARIO, accumulated: 3000_00, overBy: 55_00, usedPercent: 101, paceGap: -2620_00 }),
+  cs({ ...CYCLE, accumulated: 600_00, left: 2345_00, usedPercent: 20, paceGap: 400_00 }),
+  cs({
+    ...CYCLE,
+    ...{ accumulated: 1500_00, left: 1445_00, usedPercent: 50, paceGap: -500_00, daysLeft: 2 },
+    closingEstimated: true,
+  }),
+  cs({
+    ...CYCLE,
+    ...{ accumulated: 1500_00, left: 1445_00, usedPercent: 50, paceGap: -500_00, daysLeft: 9 },
+    ...{ closing: "2026-10-13", closingEstimated: true, budgetSource: "diario" },
+  }),
+  cs({ ...CYCLE, accumulated: 3245_00, overBy: 300_00, usedPercent: 110, daysLeft: 1 }),
+  // No budget: nothing to take a percentage of.
+  cs({ ...CEILING, budget: 0, usedPercent: null, used: 0, bills: 0, pix: 0, accumulated: 0 }),
+];
+
+const RUN: Partial<Habit> = { streak: 12, best: 12, atRisk: false, mended: false, milestone: null };
+/** A run in each state its line has news for, the first that applies on top. */
+const HABITS = [
+  { ...RUN, atRisk: true, milestone: 7 },
+  { ...RUN, streak: 21, best: 30, milestone: 21 },
+  { ...RUN, mended: true },
+  { ...RUN },
+  { ...RUN, best: 30, editedToday: true },
+  { ...RUN, best: 30, checkedToday: true },
+  { ...RUN, best: 30 },
+  { ...RUN, streak: 2, best: 2 },
+].map((h) => ({ editedToday: false, checkedToday: false, ...h })) as Habit[];
+
 /**
  * Every sentence and label the site and the Android app both show, as the site says it: the
  * app's unit tests (CopyContractTest.kt) read this file and fail when a word differs, the same
@@ -142,6 +229,7 @@ const contract = () => ({
       [0, "+"],
     ].map(([c, s]) => [c, s, signed(c as number, s as "+" | "−")]),
     shortDate: ["2026-10-13", "2027-01-01"].map((d) => [d, shortDate(d)]),
+    longDay: ["2026-10-05", "2026-10-10", "2027-01-01"].map((d) => [d, longDay(d)]),
     relativeDay: [
       ["2026-10-05", "2026-10-05"],
       ["2026-10-06", "2026-10-05"],
@@ -314,7 +402,7 @@ const contract = () => ({
       [12, false],
       [12, true],
     ].map(([n, atRisk]) => [n, atRisk, streakLabel(n as number, atRisk as boolean)]),
-    milestone: [7, 66, 500].map((m) => [m, milestoneText(m)]),
+    streakNote: HABITS.map((h) => [h, streakNote(h)]),
     // The reserve's steps: nothing kept, on the way, a first step left out, past the last one.
     steps: (
       [
@@ -347,6 +435,13 @@ const contract = () => ({
       dailySourceText(s),
     ]),
   },
+  // The Diário in use is R$ 95,00 a day, inferred from the sheet.
+  answers: FIGURES.map((canSpend) => ({
+    canSpend,
+    ...answerOf(canSpend),
+    box: boxOf(canSpend, 95_00),
+    how: howOf(canSpend, 95_00, "inferred"),
+  })),
   insights: INSIGHTS.map((insight) => {
     const v = insightView(insight);
     return { insight, title: v?.title, detail: v?.detail };
@@ -365,7 +460,12 @@ describe("copy contract", () => {
       c.learn.habit.atRisk,
       c.learn.habit.mended,
       c.learn.habit.checkedToday,
-      c.learn.habit.done,
+      c.learn.habit.editedToday,
+      c.learn.habit.best,
+      ...Object.values(c.learn.habit.legend),
+      ...c.labels.streakNote.map(([, note]) => note as string | null).filter((n) => n !== null),
+      ...c.answers.flatMap((a) => [a.title, a.said, ...a.how]),
+      ...c.answers.flatMap((a) => (a.box ? [a.box.title, a.box.text] : [])),
       ...Object.values(c.learn.totals),
       ...c.insights.flatMap((i) => [i.title ?? "", i.detail ?? ""]),
       ...c.issues.flatMap((i) => [i.title, i.detail]),

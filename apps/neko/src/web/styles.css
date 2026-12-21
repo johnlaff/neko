@@ -6949,7 +6949,7 @@ fieldset.chip-radios.person-when {
   }
   /* What the keyboard reaches going back up stops under the strip, never behind it. */
   html:has(.top-strip) {
-    scroll-padding-top: calc(env(safe-area-inset-top) + 100px);
+    scroll-padding-top: calc(env(safe-area-inset-top) + 84px);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
