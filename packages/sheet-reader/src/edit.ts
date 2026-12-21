@@ -130,6 +130,10 @@ const HEADERS: Record<string, { readonly names: readonly string[]; readonly labe
   reserva: { names: ["reserva"], label: "Reserva:" },
 };
 
+/** The section Neko writes under for a header as the owner spelled it: `faturas` → `cartoes`. */
+export const sectionOf = (name: string): string | undefined =>
+  Object.keys(HEADERS).find((k) => HEADERS[k]?.names.includes(name));
+
 const isItemLine = (line: string) => /^r\$/i.test(line.trim());
 const isHeaderLine = (line: string) => line.trim() !== "" && !isItemLine(line);
 
@@ -259,6 +263,16 @@ const dropLine = (lines: string[], at: number): string => {
   return lines.every((l) => l.trim() === "") ? "" : lines.join("\n");
 };
 
+/** A planned cell as the sheet will hand it back, for the next edit to go on from. */
+export const editedCell = (p: Extract<EditPlan, { ok: true }>): ApiCell =>
+  p.formula === ""
+    ? { note: p.note }
+    : {
+        userEnteredValue: { formulaValue: p.formula },
+        effectiveValue: { numberValue: p.after / 100 },
+        note: p.note,
+      };
+
 export const planCellEdit = (cell: ApiCell | undefined, op: EditOp): EditPlan => {
   if (op.target === "economia") return { ok: false, reason: "a Economia fica na aba Economia" };
   const check = checkCell(cell);
@@ -292,15 +306,7 @@ export const planCellEdit = (cell: ApiCell | undefined, op: EditOp): EditPlan =>
       amount: cents(0),
     });
     if (!off.ok) return off;
-    const without: ApiCell =
-      off.formula === ""
-        ? { note: off.note }
-        : {
-            userEnteredValue: { formulaValue: off.formula },
-            effectiveValue: { numberValue: off.after / 100 },
-            note: off.note,
-          };
-    const on = planCellEdit(without, { ...op, dropForecast: false });
+    const on = planCellEdit(editedCell(off), { ...op, dropForecast: false });
     return on.ok ? { ...on, before } : on;
   }
   const key = normalizeName(description);
@@ -364,18 +370,11 @@ export const planCellEdit = (cell: ApiCell | undefined, op: EditOp): EditPlan =>
   if (next.formula === null) return { ok: false, reason: "não achei o valor na fórmula" };
 
   // Read our own output back with the same rules: it must be a clean cell worth `after`.
-  const reread = checkCell(
-    next.formula === ""
-      ? { note: next.note }
-      : {
-          userEnteredValue: { formulaValue: next.formula },
-          effectiveValue: { numberValue: after / 100 },
-          note: next.note,
-        },
-  );
+  const plan = { ok: true, formula: next.formula, note: next.note, before, after } as const;
+  const reread = checkCell(editedCell(plan));
   if (!reread.ok || reread.total !== after)
     throw new Error(`planCellEdit produced an inconsistent cell: ${JSON.stringify(next)}`);
-  return { ok: true, formula: next.formula, note: next.note, before, after };
+  return plan;
 };
 
 const ECONOMIA = /^=\s*([-+]?\s*[\d,]+(?:\s*[-+]\s*[\d,]+)*)\s*$/;

@@ -9,7 +9,6 @@ import type {
   PhoneTrust,
   Projection,
   RefValue,
-  SaldoCheck,
   StalledBank,
   SubscriptionList,
   SubscriptionNews,
@@ -18,7 +17,7 @@ import type {
   WeekSpend,
 } from "@neko/engine";
 import { z } from "zod";
-import type { LaunchedView, QueueItemView } from "./queue.ts";
+import type { IgnoredItem, LaunchedView, QueueItemView, SaldoRead } from "./queue.ts";
 
 /** Shared by the Worker and the web app; no runtime-specific types here. */
 
@@ -102,14 +101,6 @@ export interface PrevistoView {
   readonly lastYear: number;
 }
 
-/** Only divergences: the bank never changes a balance, a bill or the projection. */
-export interface IgnoredItem {
-  readonly key: string;
-  readonly date: string;
-  /** The item's title, as Para lançar showed it. */
-  readonly title: string;
-}
-
 export interface CardLimit {
   /** The sheet's card name. */
   readonly card: string;
@@ -117,6 +108,7 @@ export interface CardLimit {
   readonly available: Cents;
 }
 
+/** Only divergences: the bank never changes a balance, a bill or the projection. */
 export interface BankView {
   /** When Meu Pluggy last read the bank read longest ago; null before the first read. */
   readonly syncedAt: string | null;
@@ -133,7 +125,7 @@ export interface BankView {
   /** Today's launches still in the sheet, to undo after the toast; absent from a Worker that predates it. */
   readonly launched?: readonly LaunchedView[];
   /** Yesterday's Saldo against the accounts; null without a balance to compare. */
-  readonly saldo?: SaldoCheck | null;
+  readonly saldo?: SaldoRead | null;
   /** Charges that come back each month on your cards; absent from a Worker that predates it. */
   readonly subscriptions?: SubscriptionsView;
   /** Purchases on your cards marked as someone else's; absent from a Worker that predates it. */

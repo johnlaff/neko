@@ -441,6 +441,89 @@ describe("entry writer", () => {
     await expect(undoEntry(db, sheet.api, "luz2", fixedNow)).rejects.toThrow(/mudou depois/);
   });
 
+  describe("undoing a launch in a cell written again after it", () => {
+    const day = { date: d("2026-10-10"), column: "diario" as const };
+    const spent = (description: string, amount: number) =>
+      placeEntry({ kind: "diario", amount: cents(amount), description, date: day.date }, cards);
+
+    it("takes back only its own line, and each launch of a day on its own", async () => {
+      const { sheet, db } = setup();
+      sheet.set(day, { formulaValue: "=SUM(100)" }, "R$ 100,00 - Previsto");
+      await write(db, sheet.api, "feira", spent("Feira", 4250));
+      await write(db, sheet.api, "bar", spent("Bar", 2000));
+      sheet.set(
+        day,
+        { formulaValue: "=SUM(42,5+20+7)" },
+        "R$ 42,50 - Feira\nR$ 20,00 - Bar\nR$ 7,00 - Bala",
+      );
+      expect((await undoEntry(db, sheet.api, "feira", fixedNow)).state).toBe("undone");
+      expect(sheet.get(day)).toMatchObject({
+        effectiveValue: { numberValue: 27 },
+        note: "R$ 20,00 - Bar\nR$ 7,00 - Bala",
+      });
+      expect((await undoEntry(db, sheet.api, "bar", fixedNow)).state).toBe("undone");
+      expect(sheet.get(day)).toMatchObject({
+        effectiveValue: { numberValue: 7 },
+        note: "R$ 7,00 - Bala",
+      });
+    });
+
+    it("never takes a second, equal line when the answer is lost and it is asked again", async () => {
+      const { sheet, db } = setup();
+      sheet.set(day, { formulaValue: "=SUM(42,5)" }, "R$ 42,50 - Feira");
+      await write(db, sheet.api, "feira", spent("Feira", 4250));
+      sheet.set(
+        day,
+        { formulaValue: "=SUM(42,5+42,5+7)" },
+        "R$ 42,50 - Feira\nR$ 42,50 - Feira\nR$ 7,00 - Bala",
+      );
+      // The sheet took the write, and the connection dropped before the answer.
+      const dropped = {
+        ...sheet.api,
+        writeCells: async (list: Parameters<SheetsApi["writeCells"]>[0]) => {
+          await sheet.api.writeCells(list);
+          throw new Error("network");
+        },
+      };
+      await expect(undoEntry(db, dropped, "feira", fixedNow)).rejects.toThrow("network");
+      expect((await undoEntry(db, sheet.api, "feira", fixedNow)).state).toBe("undone");
+      expect(sheet.get(day)).toMatchObject({
+        effectiveValue: { numberValue: 49.5 },
+        note: "R$ 42,50 - Feira\nR$ 7,00 - Bala",
+      });
+    });
+
+    it("refuses when the owner changed the launched line itself, and touches nothing", async () => {
+      const { sheet, db } = setup();
+      await write(db, sheet.api, "feira", spent("Feira", 4250));
+      sheet.set(day, { formulaValue: "=SUM(40+7)" }, "R$ 40,00 - Feira\nR$ 7,00 - Bala");
+      const writes = sheet.writes.length;
+      await expect(undoEntry(db, sheet.api, "feira", fixedNow)).rejects.toThrow(
+        "o Diário de 10/10 mudou depois do lançamento; desfaça na planilha",
+      );
+      expect(sheet.writes).toHaveLength(writes);
+    });
+
+    it("takes its term out of the month's Economia and keeps the owner's", async () => {
+      const { sheet, db } = setup();
+      const ps = placeEntry(
+        { kind: "reserva", amount: cents(50000), description: "Reserva", date: d("2026-10-15") },
+        cards,
+      );
+      await write(db, sheet.api, "guardou", ps);
+      const { rows } = await sheet.api.readEconomia();
+      await sheet.api.writeCells([
+        { sheetId: 9, row: 13, col: 8, value: { formulaValue: "=500+300" }, note: "" },
+      ]);
+      expect(rows[13]?.[8]).toMatchObject({ userEnteredValue: { formulaValue: "=500" } });
+      expect((await undoEntry(db, sheet.api, "guardou", fixedNow)).state).toBe("undone");
+      expect((await sheet.api.readEconomia()).rows[13]?.[8]).toMatchObject({
+        userEnteredValue: { formulaValue: "=300" },
+      });
+      expect(sheet.get(ps[0] as Placement)).toEqual({});
+    });
+  });
+
   it("finishes an entry interrupted after the cell was written", async () => {
     const { sheet, db } = setup();
     const ps = placeEntry(

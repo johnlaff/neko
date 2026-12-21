@@ -4,10 +4,12 @@ import {
   type ApiCell,
   checkCell,
   type EditOp,
+  editedCell,
   formulaTerm,
   noteAmount,
   parseNote,
   planCellEdit,
+  planCellUndo,
   planEconomiaEdit,
 } from "../src/index.ts";
 
@@ -494,6 +496,18 @@ describe("properties", () => {
           note: p.note,
         }).ok,
       ).toBe(true);
+
+      // The owner writes one more line, then undoes the launch: only theirs is left beside the old.
+      const later = planCellEdit(editedCell(p), line(777, "Depois", pick(sections)));
+      if (!later.ok) throw new Error(later.reason);
+      const undone = planCellUndo(editedCell(later), note, p.note);
+      if (!undone.ok) throw new Error(`refused to undo: ${undone.reason}\n${later.note}`);
+      expect(undone.after).toBe(total + 777);
+      const texts = (n: string) =>
+        parseNote(n)
+          .items.map((i) => `${i.section}|${i.description}|${i.amount}`)
+          .sort();
+      expect(texts(undone.note).filter((t) => !t.includes("|Depois|"))).toEqual(texts(note));
     }
   });
 

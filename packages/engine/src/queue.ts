@@ -19,13 +19,14 @@ import {
 import { type CardConfig, cycleForDueMonth, normalizeName } from "./cards.ts";
 import { addDays, clampedDay, diffDays, type LocalDate, parts } from "./date.ts";
 import {
+  EntryError,
   type EntryInput,
   type EntryKind,
   type Placement,
   placeEntry,
   withEconomia,
 } from "./entries.ts";
-import { isFreeDiario } from "./forecast.ts";
+import { dropsForecast, isFreeDiario } from "./forecast.ts";
 import { type Column, forecastIn, type Ledger, type NoteItem } from "./ledger.ts";
 import { add, type Cents, cents, sub, ZERO } from "./money.ts";
 import { latePaybackName, markOf, type OwnerMark, partOf, paybackPerson } from "./owners.ts";
@@ -136,11 +137,12 @@ export interface QueueItem {
   readonly key: string;
   readonly kind: QueueKind;
   readonly date: LocalDate;
-  /** What the bank showed, behind a tap. */
+  /** What the bank showed, behind a tap; `label` is the bank's name, as linked in Ajustes. */
   readonly bank: readonly {
     readonly date: LocalDate;
     readonly amount: Cents;
     readonly description: string;
+    readonly label?: string;
   }[];
   /** The first is what Lançar does; more than one means the owner chooses. */
   readonly options: readonly QueueOption[];
@@ -148,6 +150,8 @@ export interface QueueItem {
   readonly account?: string;
   /** For a card: the bank's lines behind each bill that changes (`BillPurchases`). */
   readonly purchases?: readonly BillPurchases[];
+  /** For what Mia proposed: the owner's own sentence, when she passed it on. */
+  readonly said?: string;
 }
 
 /**
@@ -228,7 +232,12 @@ export interface QueueInput {
 export interface MiaProposal {
   readonly id: string;
   readonly entry: EntryInput;
+  /** What the owner told her, in the owner's words; none on proposals from before it was kept. */
+  readonly said?: string;
 }
+
+/** A proposal's key in Para lançar. */
+const MIA = "mia:";
 
 /** The line a proposal makes, as Para lançar names the kinds of item. */
 const PROPOSAL_KIND: Record<EntryInput["kind"], QueueKind> = {
@@ -612,7 +621,15 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
     .filter((l) => !isCardSection(l.section))
     .map((l) => ({ l, used: false }));
   const bankOf = (...ms: BankMovement[]) =>
-    ms.map((m) => ({ date: m.date, amount: m.amount, description: m.description }));
+    ms.map((m) => {
+      const name = m.account === undefined ? undefined : label.get(m.account);
+      return {
+        date: m.date,
+        amount: m.amount,
+        description: m.description,
+        ...(name ? { label: name } : {}),
+      };
+    });
   const inWindow = (m: BankMovement) => m.date >= input.since;
   const movKey = (m: BankMovement) =>
     `mov:${m.id ?? `${m.account}|${m.date}|${m.amount}|${m.description}`}`;
@@ -1225,10 +1242,11 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
     });
   for (const p of input.proposals ?? [])
     push({
-      key: `mia:${p.id}`,
+      key: `${MIA}${p.id}`,
       kind: PROPOSAL_KIND[p.entry.kind],
       date: p.entry.date,
       bank: [],
+      ...(p.said ? { said: p.said } : {}),
       options: [{ label: "", draft: { type: "new", ...p.entry } }],
     });
   // What changes the sheet first, by date; questions about an account last.
@@ -1237,6 +1255,58 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
     (a, b) =>
       question(a) - question(b) || a.date.localeCompare(b.date) || a.key.localeCompare(b.key),
   );
+};
+
+/** What one draft does to the Saldo of `until`: the money its lines up to that day bring or take. */
+const draftMoves = (
+  draft: Draft,
+  cards: readonly CardConfig[],
+  until: LocalDate,
+): { readonly moves: number; readonly drops: readonly LocalDate[] } => {
+  // The Diário previsto taken away from a day gives its money back; put on one ahead, it is not
+  // on `until` yet.
+  if (draft.type === "forecast")
+    return { moves: 0, drops: draft.value === 0 ? draft.days.filter((day) => day <= until) : [] };
+  const placed = placeDraft(draft, cards).filter((p) => p.target !== "economia" && p.date <= until);
+  return {
+    moves: placed.reduce(
+      (n, p) => n + (p.amount - (p.was ?? 0)) * (p.column === "entrada" ? 1 : -1),
+      0,
+    ),
+    drops: placed.filter(dropsForecast).map((p) => p.date),
+  };
+};
+
+/**
+ * How much launching everything in Para lançar moves the Saldo of `until`, so the check against
+ * the bank (`saldoCheck`) does not count the same Pix twice. What Mia proposed is left out: the
+ * bank has not shown it. Null when it cannot be known yet: a question is open, or an item's
+ * options move that day differently.
+ */
+export const launchingMoves = (
+  items: readonly QueueItem[],
+  ledger: Ledger,
+  cards: readonly CardConfig[],
+  until: LocalDate,
+): Cents | null => {
+  let moves = 0;
+  // Two Pix on one day take its Diário previsto off once.
+  const drops = new Set<LocalDate>();
+  for (const item of items) {
+    if (item.key.startsWith(MIA)) continue;
+    try {
+      const effects = item.options.map((o) => o.draft && draftMoves(o.draft, cards, until));
+      const [first] = effects;
+      if (!first || effects.some((e) => e?.moves !== first.moves)) return null;
+      moves += first.moves;
+      for (const day of first.drops) drops.add(day);
+    } catch (error) {
+      // A draft the engine cannot place never reaches the screen, so it launches nothing.
+      if (!(error instanceof EntryError)) throw error;
+    }
+  }
+  for (const row of ledger) if (drops.has(row.date)) moves += forecastIn(row.diario);
+  return cents(moves);
 };
 
 /** A planned Entrada or Saída the sheet already counts and the bank has not moved yet. */
@@ -1254,7 +1324,9 @@ export interface SaldoCheck {
   readonly date: LocalDate;
   readonly sheet: Cents;
   readonly bank: Cents;
-  /** bank − sheet: positive means the sheet is missing money that is in the bank. */
+  /** What the items still in Para lançar put on or take off that Saldo (`launchingMoves`). */
+  readonly launching: Cents;
+  /** bank − sheet − launching: positive means the sheet is missing money that is in the bank. */
   readonly diff: Cents;
   /** Banks not read today, whose balance may be old. */
   readonly stale: readonly string[];
@@ -1409,18 +1481,21 @@ export const saldoCheck = (
     readonly today?: Cents;
   }[],
   movements: readonly BankMovement[] = [],
+  launching: Cents = ZERO,
 ): SaldoCheck | null => {
   const date = addDays(today, -1);
   const sheet = ledger.find((r) => r.date === date)?.saldo;
   if (sheet === null || sheet === undefined || balances.length === 0) return null;
   const listed = add(ZERO, ...balances.map((b) => sub(b.balance, b.today ?? ZERO)));
-  const bank = add(listed, heldPending(movements, today, sub(listed, sheet)));
-  const diff = sub(bank, sheet);
+  const expected = add(sheet, launching);
+  const bank = add(listed, heldPending(movements, today, sub(listed, expected)));
+  const diff = sub(bank, expected);
   const late = waitingLines(ledger, movements, today, date, diff);
   return {
     date,
     sheet,
     bank,
+    launching,
     diff,
     stale: [...new Set(balances.filter((b) => b.readOn !== today).map((b) => b.label))],
     waiting: late.length > 0 ? late : todayLines(ledger, movements, today, diff),

@@ -17,7 +17,9 @@ import {
   type EditOp,
   parseNote,
   planCellEdit,
+  planCellUndo,
   planEconomiaEdit,
+  planEconomiaUndo,
   SHEET_MAP,
 } from "@neko/sheet-reader";
 import { z } from "zod";
@@ -32,7 +34,8 @@ import { z } from "zod";
  * - every cell of an entry goes in one batchUpdate, which Google applies whole or not at all;
  * - after writing, the cells and the days' Saldo (the Economia tab has none) are read back and
  *   must have changed by exactly the amounts, or every cell is put back;
- * - undo restores the stored cells, only if they are still as Neko left them.
+ * - undo restores the stored cells while they are as Neko left them; in a cell written again
+ *   since, it takes back only the lines Neko put there, while each of them is still whole.
  * The reads of an entry go out together, so a launch costs three round trips to Google, not three
  * per cell. Callers run one write at a time (a single writer), so the Saldo check sees only this
  * change.
@@ -379,6 +382,7 @@ interface OpRow {
   date: string;
   column_name: Placement["column"];
   target: Placement["target"];
+  amount: number;
   before_value: string;
   before_note: string;
   after_formula: string;
@@ -706,8 +710,71 @@ const restoreAll = async (api: SheetsApi, ops: readonly OpRow[], justWritten: bo
 };
 
 /**
- * Undoes an entry: every cell goes back to what it was, if it is still as Neko left it. If the
- * owner changed one of the cells after, nothing is touched and the error names the cell.
+ * A cell written again since the launch (by the owner, or by another launch): the journal then
+ * tells the launch as if it had come last, `after` being the cell as it is now and `before` the
+ * same cell without Neko's part (`planCellUndo`). Kept before anything is written, so asking
+ * again after a lost answer finds the cell already at `before` and never takes a second line.
+ */
+const rebaseOps = async (
+  db: D1Database,
+  api: SheetsApi,
+  ops: readonly OpRow[],
+  at: string,
+): Promise<OpRow[]> => {
+  const sites = await Promise.all(ops.map((op) => readSite(api, whereOf(op))));
+  const next = ops.map((op, i): OpRow => {
+    const cell = sites[i]?.cell;
+    if (isBefore(cell, op) || isAfter(cell, op)) return op;
+    const undo =
+      op.target === "economia"
+        ? planEconomiaUndo(
+            cell,
+            { amount: cents(op.amount), column: op.column_name },
+            op.after_formula,
+          )
+        : planCellUndo(cell, op.before_note, op.after_note);
+    if (!undo.ok)
+      throw new WriteError(`${placeOfOp(op)} mudou depois do lançamento; desfaça na planilha`);
+    return {
+      ...op,
+      before_value: JSON.stringify(undo.formula === "" ? {} : { formulaValue: undo.formula }),
+      before_note: undo.note,
+      before_total: undo.after,
+      after_formula: cell?.userEnteredValue?.formulaValue ?? "",
+      after_note: cell?.note ?? "",
+      after_total: undo.before,
+    };
+  });
+  const moved = next.filter((op, i) => op !== ops[i]);
+  if (moved.length > 0)
+    await db.batch(
+      moved.map((op) =>
+        db
+          .prepare(
+            `UPDATE entry_op SET before_value = ?, before_note = ?, before_total = ?,
+              after_formula = ?, after_note = ?, after_total = ?, updated_at = ?
+             WHERE entry_id = ? AND part = ?`,
+          )
+          .bind(
+            op.before_value,
+            op.before_note,
+            op.before_total,
+            op.after_formula,
+            op.after_note,
+            op.after_total,
+            at,
+            op.entry_id,
+            op.part,
+          ),
+      ),
+    );
+  return next;
+};
+
+/**
+ * Undoes an entry: every cell goes back to what it was before it. A cell written again since
+ * loses only what this entry put there; if the owner changed one of the launched lines itself,
+ * nothing is touched and the error names the cell.
  */
 export const undoEntry = async (
   db: D1Database,
@@ -721,7 +788,7 @@ export const undoEntry = async (
   if (ops.length === 0 && all.some((o) => o.state === "undone")) return result(db, entryId);
   if (ops.length === 0) throw new WriteError("não há lançamento gravado para desfazer");
   if (ops.every(isForecastOp)) return undoForecast(db, api, entryId, ops, now);
-  await restoreAll(api, ops, false);
+  await restoreAll(api, await rebaseOps(db, api, ops, now()), false);
   await db
     .prepare(
       "UPDATE entry_op SET state = 'undone', updated_at = ? WHERE entry_id = ? AND state = 'done'",

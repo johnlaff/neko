@@ -165,4 +165,16 @@ describe("android contract", () => {
     if (process.env.UPDATE_CONTRACT) writeFileSync(path, `${JSON.stringify(view, null, 2)}\n`);
     expect(JSON.parse(readFileSync(path, "utf8"))).toEqual(view);
   });
+
+  it("matches the items of Para lançar the fixture leaves out", () => {
+    const states = JSON.parse(
+      readFileSync(join(import.meta.dirname, "..", "e2e", "queue-states.json"), "utf8"),
+    );
+    const path = join(
+      import.meta.dirname,
+      "../../android/app/src/test/resources/queue-states.json",
+    );
+    if (process.env.UPDATE_CONTRACT) writeFileSync(path, `${JSON.stringify(states, null, 2)}\n`);
+    expect(JSON.parse(readFileSync(path, "utf8"))).toEqual(states);
+  });
 });

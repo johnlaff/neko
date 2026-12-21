@@ -35,4 +35,6 @@ export interface ThermoDay {
   readonly future: boolean;
   /** What moved the balance that day, in sheet order: Entrada, Saída, Diário. */
   readonly moves: readonly DayMove[];
+  /** The part of the day's Diário that is only the Diário previsto; absent when there is none. */
+  readonly forecast?: Cents;
 }

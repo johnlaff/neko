@@ -14,6 +14,7 @@ import {
   ignoredGaps,
   type Ledger,
   type LocalDate,
+  launchingMoves,
   localDate,
   movedToday,
   normalizeName,
@@ -31,7 +32,19 @@ import {
   watchNews,
   withStatements,
 } from "@neko/engine";
-import { type LaunchedOp, launchedView, queueView } from "../shared/queue.ts";
+import { noteChange } from "@neko/sheet-reader";
+import {
+  billTitle,
+  dayMonth,
+  type IgnoredItem,
+  ignoredSaldo,
+  ignoredView,
+  type LaunchedOp,
+  launchedView,
+  queueView,
+  type SaldoRead,
+  saldoKey,
+} from "../shared/queue.ts";
 import type { BankView, UserSettings } from "../shared/types.ts";
 import { loadPhonePurchases, PHONE_RELEASED, type PhonePurchase } from "./phone.ts";
 import { loadProposals, type ProposalRow, proposalsOf } from "./proposals.ts";
@@ -120,6 +133,8 @@ export interface BankRows {
   readonly decided?: readonly string[];
   /** The ignored ones among them, so Para lançar can bring one back. */
   readonly ignored?: readonly string[];
+  /** The launched ones, with the entry each became: Lançados hoje wears the bank it came from. */
+  readonly entries?: readonly { readonly key: string; readonly entryId: string }[];
   readonly accounts: readonly BankAccountRow[];
   readonly txns: readonly BankTxnRow[];
   readonly bills: readonly BankBillRow[];
@@ -384,47 +399,57 @@ export const bankView = (
   const queue = built.filter((i) => !ignored.has(i.key));
   const synced = (a: BankAccountRow) => labels.get(a.item_id ?? "")?.synced_at ?? null;
   const moving = [...movements, ...pending];
+  const daily = checking
+    .filter((a) => settings.accountUse[a.id] !== "guardado")
+    .map((a) => ({
+      label: labels.get(a.item_id ?? "")?.label ?? "Banco",
+      balance: cents(a.balance ?? 0),
+      readOn: synced(a) ? todayIn(new Date(synced(a) as string)) : null,
+      // A debit made today is off the balance even while the bank lists it as pending.
+      today: movedToday(
+        ledger,
+        today,
+        moving.filter((m) => m.account === a.id),
+        moving,
+      ),
+    }));
+  // The Saldo is asked last, already counting what the items before it will launch; while an open
+  // question leaves that unknown, it is not asked at all.
+  const launching = launchingMoves(queue, ledger, cards, addDays(today, -1));
+  // A pending debit is already counted above, so its line is not waiting on the bank either; one
+  // the balance still holds (an automatic debit taken at night) counts as gone when it is the
+  // whole gap.
+  const checked = launching === null ? null : saldoCheck(ledger, today, daily, moving, launching);
+  const saldo: SaldoRead | null = checked && {
+    ...checked,
+    banks: [...new Set(daily.map((b) => b.label))],
+    ignored: ignored.has(saldoKey(checked.diff)),
+  };
   return {
     syncedAt: rows.syncedAt,
-    queue: queueView(queue, ledger, cards),
+    queue: queueView(queue, ledger, cards, settings.othersCards),
     ignored: [
-      ...built
-        .filter((i) => ignored.has(i.key))
-        .map((i) => ({
-          key: i.key,
-          date: i.date,
-          title: queueView([i], ledger, cards)[0]?.title ?? "",
-        })),
+      ...ignoredView(
+        built.filter((i) => ignored.has(i.key)),
+        ledger,
+        cards,
+        settings.othersCards,
+      ),
       ...ignoredBills(
         [...ignored].filter((k) => !k.includes(ADJUSTED)),
         built,
         cards,
         today,
       ),
+      ...ignoredSaldo(saldo),
     ],
-    launched: launchedView(rows.launched ?? [], ledger, today),
-    saldo: saldoCheck(
+    launched: launchedView(
+      rows.launched ?? [],
       ledger,
       today,
-      checking
-        .filter((a) => settings.accountUse[a.id] !== "guardado")
-        .map((a) => ({
-          label: labels.get(a.item_id ?? "")?.label ?? "Banco",
-          balance: cents(a.balance ?? 0),
-          readOn: synced(a) ? todayIn(new Date(synced(a) as string)) : null,
-          // A debit made today is off the balance even while the bank lists it as pending.
-          today: movedToday(
-            ledger,
-            today,
-            moving.filter((m) => m.account === a.id),
-            moving,
-          ),
-        })),
-      // A pending debit is already counted above, so its line is not waiting on the bank either;
-      // one the balance still holds (an automatic debit taken at night) counts as gone when it
-      // is the whole gap.
-      moving,
+      launchedBrands(rows.entries ?? [], [...movements, ...pending], accounts),
     ),
+    saldo,
     // Faturas shows five months back: their bills keep what the bank had on them.
     checks: billChecks(ledger, cards, lines, today, closed, addDays(today, -160), gaps),
     // A holder and an additional card share one account, and so one limit.
@@ -566,6 +591,9 @@ export const loadBank = async (db: D1Database): Promise<BankRows | null> => {
       itemRows: itemRows.results,
       decided: decisions.map((d) => d.key),
       ignored: decisions.filter((d) => d.state === "ignored").map((d) => d.key),
+      entries: decisions.flatMap((d) =>
+        d.state === "launched" && d.entry_id ? [{ key: d.key, entryId: d.entry_id }] : [],
+      ),
       accounts: accounts.results,
       txns: txns.results,
       bills: bills.results,
@@ -591,15 +619,47 @@ const ignoredBills = (
   built: readonly { readonly key: string }[],
   cards: readonly CardConfig[],
   today: LocalDate,
-) => {
+): IgnoredItem[] => {
   const keys = new Set(built.map((i) => i.key));
   return [...ignored].flatMap((key) => {
     if (keys.has(key)) return [];
     const [at] = ignoredGaps([key]).keys();
     const [name = "", due = ""] = at?.split("|") ?? [];
     const card = cards.find((c) => normalizeName(c.name) === name);
-    return card && due >= today ? [{ key, date: due, title: `Fatura ${card.name}` }] : [];
+    return card && due >= today
+      ? [
+          {
+            key,
+            date: due,
+            title: billTitle(card.name),
+            where: `Vence ${dayMonth(due)}`,
+            brand: card.name,
+          },
+        ]
+      : [];
   });
+};
+
+/** The bank each launch came from, by entry: its movement's account, as linked in Ajustes. */
+const launchedBrands = (
+  entries: NonNullable<BankRows["entries"]>,
+  movements: readonly BankMovement[],
+  accounts: readonly { readonly id: string; readonly label: string }[],
+): Map<string, string> => {
+  const label = new Map(accounts.map((a) => [a.id, a.label]));
+  const from = new Map(
+    movements.flatMap((m) => {
+      const name = label.get(m.account ?? "");
+      return m.id && name ? [[m.id, name] as const] : [];
+    }),
+  );
+  return new Map(
+    entries.flatMap((e) => {
+      // `mov:<id>` and `tr:<id>` name the movement behind the item (engine buildQueue).
+      const name = from.get(e.key.replace(/^(?:mov|tr):/, ""));
+      return name ? [[e.entryId, name] as const] : [];
+    }),
+  );
 };
 
 /** The bills read from PDFs; none before migration 0011 is applied. */
@@ -654,30 +714,38 @@ const LAUNCHED_MS = 36 * 60 * 60 * 1000;
 /** The cells launched since `since`, for Lançados hoje; none before migration 0008 is applied. */
 const loadLaunched = async (db: D1Database, since: string): Promise<LaunchedOp[]> => {
   try {
-    return (
-      await db
-        .prepare(
-          `SELECT entry_id AS entryId, part, created_at AS createdAt, state, date,
-            column_name AS "column", target, amount, description, after_total AS afterTotal
-           FROM entry_op WHERE entry_id IN (SELECT entry_id FROM entry_op WHERE created_at >= ?)
-           ORDER BY created_at, entry_id, part`,
-        )
-        .bind(since)
-        .all<LaunchedOp>()
-    ).results;
+    const { results } = await db
+      .prepare(
+        `SELECT entry_id AS entryId, part, created_at AS createdAt, state, date,
+          column_name AS "column", target, amount, description, before_note, after_note
+         FROM entry_op WHERE entry_id IN (SELECT entry_id FROM entry_op WHERE created_at >= ?)
+         ORDER BY created_at, entry_id, part`,
+      )
+      .bind(since)
+      .all<Omit<LaunchedOp, "added"> & { before_note: string; after_note: string }>();
+    return results.map(({ before_note, after_note, ...op }) => ({
+      ...op,
+      added: noteChange(before_note, after_note).added,
+    }));
   } catch (error) {
     console.error("entries unreadable", error);
     return [];
   }
 };
 
+interface Decision {
+  readonly key: string;
+  readonly state: string;
+  readonly entry_id: string | null;
+}
+
 /** Para lançar keys launched or ignored; none before migration 0009 is applied. */
-const loadDecided = async (db: D1Database): Promise<{ key: string; state: string }[]> => {
+const loadDecided = async (db: D1Database): Promise<Decision[]> => {
   try {
     return (
       await db
-        .prepare("SELECT key, state FROM queue_decision ORDER BY key")
-        .all<{ key: string; state: string }>()
+        .prepare("SELECT key, state, entry_id FROM queue_decision ORDER BY key")
+        .all<Decision>()
     ).results;
   } catch (error) {
     console.error("queue decisions unreadable", error);

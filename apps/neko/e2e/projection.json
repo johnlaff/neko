@@ -9381,7 +9381,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 5,
@@ -9399,7 +9400,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 6,
@@ -9412,7 +9414,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 7,
@@ -9425,7 +9428,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 8,
@@ -9438,7 +9442,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 9,
@@ -9451,7 +9456,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 10,
@@ -9479,7 +9485,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 11,
@@ -9492,7 +9499,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 12,
@@ -9520,7 +9528,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 13,
@@ -9533,7 +9542,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 14,
@@ -9546,7 +9556,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 15,
@@ -9564,7 +9575,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 16,
@@ -9577,7 +9589,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 17,
@@ -9590,7 +9603,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 18,
@@ -9603,7 +9617,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 19,
@@ -9616,7 +9631,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 20,
@@ -9639,7 +9655,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 21,
@@ -9652,7 +9669,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 22,
@@ -9665,7 +9683,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 23,
@@ -9678,7 +9697,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 24,
@@ -9691,7 +9711,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 25,
@@ -9704,7 +9725,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 26,
@@ -9717,7 +9739,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 27,
@@ -9730,7 +9753,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 28,
@@ -9743,7 +9767,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 29,
@@ -9756,7 +9781,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 30,
@@ -9769,7 +9795,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 31,
@@ -9782,7 +9809,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           }
         ],
         "saved": 80000,
@@ -9909,7 +9937,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 2,
@@ -9922,7 +9951,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 3,
@@ -9935,7 +9965,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 4,
@@ -9948,7 +9979,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 5,
@@ -9966,7 +9998,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 6,
@@ -9979,7 +10012,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 7,
@@ -9992,7 +10026,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 8,
@@ -10005,7 +10040,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 9,
@@ -10018,7 +10054,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 10,
@@ -10046,7 +10083,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 11,
@@ -10059,7 +10097,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 12,
@@ -10087,7 +10126,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 13,
@@ -10100,7 +10140,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 14,
@@ -10113,7 +10154,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 15,
@@ -10131,7 +10173,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 16,
@@ -10144,7 +10187,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 17,
@@ -10157,7 +10201,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 18,
@@ -10170,7 +10215,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 19,
@@ -10183,7 +10229,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 20,
@@ -10206,7 +10253,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 21,
@@ -10219,7 +10267,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 22,
@@ -10232,7 +10281,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 23,
@@ -10245,7 +10295,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 24,
@@ -10258,7 +10309,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 25,
@@ -10271,7 +10323,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 26,
@@ -10284,7 +10337,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 27,
@@ -10297,7 +10351,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 28,
@@ -10310,7 +10365,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 29,
@@ -10323,7 +10379,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 30,
@@ -10336,7 +10393,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           }
         ],
         "saved": 80000,
@@ -10463,7 +10521,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 2,
@@ -10476,7 +10535,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 3,
@@ -10489,7 +10549,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 4,
@@ -10502,7 +10563,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 5,
@@ -10520,7 +10582,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 6,
@@ -10533,7 +10596,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 7,
@@ -10546,7 +10610,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 8,
@@ -10559,7 +10624,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 9,
@@ -10572,7 +10638,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 10,
@@ -10600,7 +10667,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 11,
@@ -10613,7 +10681,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 12,
@@ -10641,7 +10710,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 13,
@@ -10654,7 +10724,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 14,
@@ -10667,7 +10738,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 15,
@@ -10685,7 +10757,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 16,
@@ -10698,7 +10771,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 17,
@@ -10711,7 +10785,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 18,
@@ -10724,7 +10799,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 19,
@@ -10737,7 +10813,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 20,
@@ -10760,7 +10837,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 21,
@@ -10773,7 +10851,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 22,
@@ -10786,7 +10865,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 23,
@@ -10799,7 +10879,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 24,
@@ -10812,7 +10893,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 25,
@@ -10825,7 +10907,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 26,
@@ -10838,7 +10921,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 27,
@@ -10851,7 +10935,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 28,
@@ -10864,7 +10949,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 29,
@@ -10877,7 +10963,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 30,
@@ -10890,7 +10977,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           },
           {
             "day": 31,
@@ -10903,7 +10991,8 @@
                 "description": "",
                 "amount": 9500
               }
-            ]
+            ],
+            "forecast": 9500
           }
         ],
         "saved": 80000,
@@ -11473,7 +11562,11 @@
         "key": "mov:m2",
         "kind": "diario",
         "date": "2026-10-03",
-        "title": "PIX FEIRA DO BAIRRO",
+        "title": "Feira do Bairro",
+        "sub": "Pix · 3 out",
+        "hint": "Pix · 3 out",
+        "brand": "Nubank",
+        "said": null,
         "options": [
           {
             "label": "",
@@ -11486,17 +11579,12 @@
             },
             "lines": [
               {
-                "label": "3 out · Diário",
+                "label": "Diário de 3 out",
+                "what": "Diário",
+                "day": "3 out",
                 "change": "new",
-                "before": null,
-                "after": 4250,
-                "diff": null,
-                "cell": {
-                  "label": "Total do Diário em 3 out",
-                  "before": 5638,
-                  "after": 9888,
-                  "date": "2026-10-03"
-                }
+                "before": 5638,
+                "after": 9888
               }
             ]
           }
@@ -11505,20 +11593,35 @@
           {
             "date": "2026-10-03",
             "amount": -4250,
-            "description": "PIX FEIRA DO BAIRRO"
+            "description": "PIX FEIRA DO BAIRRO",
+            "label": "Nubank"
           }
         ],
+        "atBank": null,
         "adjustable": true,
         "origin": "pix feira do bairro",
         "note": "",
         "purchases": [],
-        "amount": 4250
+        "amount": 4250,
+        "go": {
+          "text": "Lançar",
+          "amount": 4250
+        },
+        "ask": null,
+        "ref": {
+          "tab": "2026",
+          "a1": "g7"
+        }
       },
       {
         "key": "mov:m3",
         "kind": "entrada",
         "date": "2026-10-04",
-        "title": "PIX RECEBIDO ANA",
+        "title": "Ana",
+        "sub": "Pix recebido · 4 out",
+        "hint": "Pix recebido · 4 out",
+        "brand": "Nubank",
+        "said": null,
         "options": [
           {
             "label": "",
@@ -11531,12 +11634,12 @@
             },
             "lines": [
               {
-                "label": "4 out · Entrada",
+                "label": "Entrada de 4 out",
+                "what": "Entrada",
+                "day": "4 out",
                 "change": "new",
-                "before": null,
-                "after": 15000,
-                "diff": null,
-                "cell": null
+                "before": 0,
+                "after": 15000
               }
             ]
           }
@@ -11545,52 +11648,83 @@
           {
             "date": "2026-10-04",
             "amount": 15000,
-            "description": "PIX RECEBIDO ANA"
+            "description": "PIX RECEBIDO ANA",
+            "label": "Nubank"
           }
         ],
+        "atBank": null,
         "adjustable": true,
         "origin": "pix recebido ana",
         "note": "",
         "purchases": [],
-        "amount": 15000
+        "amount": 15000,
+        "go": {
+          "text": "Lançar",
+          "amount": 15000
+        },
+        "ask": null,
+        "ref": {
+          "tab": "2026",
+          "a1": "e8"
+        }
       },
       {
         "key": "previsto:fechar:2026-10-04",
         "kind": "previsto",
         "date": "2026-10-04",
-        "title": "Fechar o dia",
+        "title": "Diário de 4 out",
+        "sub": "Previsto",
+        "hint": "Previsto",
+        "brand": null,
+        "said": null,
         "options": [
           {
             "label": "",
             "draft": {
               "type": "forecast",
               "value": 0,
-              "days": ["2026-10-04"]
+              "days": [
+                "2026-10-04"
+              ]
             },
             "lines": [
               {
-                "label": "4 out · Diário",
+                "label": "Diário de 4 out",
+                "what": "Diário",
+                "day": "4 out",
                 "change": "edit",
                 "before": 9500,
-                "after": 0,
-                "diff": -9500,
-                "cell": null
+                "after": 0
               }
             ]
           }
         ],
         "bank": [],
+        "atBank": null,
         "adjustable": false,
         "origin": null,
         "note": "Você não gastou nada nesse dia: o Diário dele fica zerado.",
         "purchases": [],
-        "amount": null
+        "amount": null,
+        "go": {
+          "text": "Lançar",
+          "amount": null
+        },
+        "ask": null,
+        "ref": {
+          "tab": "2026",
+          "a1": "g8"
+        }
       },
       {
         "key": "card:cartao azul:2026-11-12=283807>325911",
         "kind": "cartao",
         "date": "2026-11-12",
-        "title": "Fatura Cartão Azul",
+        "title": "Fatura do Cartão Azul",
+        "sub": "Vence 12 nov",
+        "hint": "6 compras novas · vence 12 nov",
+        "brand": "Cartão Azul",
+        "said": null,
         "options": [
           {
             "label": "",
@@ -11607,22 +11741,18 @@
             },
             "lines": [
               {
-                "label": "12 nov · Saída · Cartão Azul",
+                "label": "Saída de 12 nov",
+                "what": "Saída",
+                "day": "12 nov",
                 "change": "edit",
                 "before": 283807,
-                "after": 325911,
-                "diff": 42104,
-                "cell": {
-                  "label": "Total da Saída em 12 nov",
-                  "before": 320026,
-                  "after": 362130,
-                  "date": "2026-11-12"
-                }
+                "after": 325911
               }
             ]
           }
         ],
         "bank": [],
+        "atBank": null,
         "adjustable": false,
         "origin": null,
         "note": "",
@@ -11681,19 +11811,37 @@
             ],
             "shown": 3,
             "more": 3173,
+            "head": "6 compras novas na fatura",
+            "rest": {
+              "text": "Mais 3 compras e um ajuste",
+              "amount": 3169
+            },
             "buys": 6,
             "refunds": 0,
             "from": "2026-10-02",
             "to": "2026-10-04"
           }
         ],
-        "amount": 325911
+        "amount": 42104,
+        "go": {
+          "text": "Lançar",
+          "amount": 42104
+        },
+        "ask": null,
+        "ref": {
+          "tab": "2026",
+          "a1": "j16"
+        }
       },
       {
         "key": "card:cartao verde:2026-11-12=36219>200000",
         "kind": "cartao",
         "date": "2026-11-12",
-        "title": "Fatura Cartão Verde",
+        "title": "Fatura do Cartão Verde",
+        "sub": "De outra pessoa · vence 12 nov",
+        "hint": "Diferente da planilha",
+        "brand": "Cartão Verde",
+        "said": null,
         "options": [
           {
             "label": "Fatura e reembolso",
@@ -11722,26 +11870,20 @@
             },
             "lines": [
               {
-                "label": "12 nov · Saída · Cartão Verde",
+                "label": "Saída de 12 nov",
+                "what": "Saída",
+                "day": "12 nov",
                 "change": "edit",
                 "before": 36219,
-                "after": 200000,
-                "diff": 163781,
-                "cell": {
-                  "label": "Total da Saída em 12 nov",
-                  "before": 320026,
-                  "after": 483807,
-                  "date": "2026-11-12"
-                }
+                "after": 200000
               },
               {
-                "label": "12 nov · Entrada · Cartão Verde",
+                "label": "Reembolso de 12 nov",
+                "what": "Reembolso",
+                "day": "12 nov",
                 "change": "edit",
                 "before": 53726,
-                "after": 200000,
-                "diff": 146274,
-                "cell": null,
-                "note": "Reembolso igual ao total da fatura"
+                "after": 200000
               }
             ]
           },
@@ -11760,22 +11902,18 @@
             },
             "lines": [
               {
-                "label": "12 nov · Saída · Cartão Verde",
+                "label": "Saída de 12 nov",
+                "what": "Saída",
+                "day": "12 nov",
                 "change": "edit",
                 "before": 36219,
-                "after": 200000,
-                "diff": 163781,
-                "cell": {
-                  "label": "Total da Saída em 12 nov",
-                  "before": 320026,
-                  "after": 483807,
-                  "date": "2026-11-12"
-                }
+                "after": 200000
               }
             ]
           }
         ],
         "bank": [],
+        "atBank": null,
         "adjustable": false,
         "origin": null,
         "note": "",
@@ -11799,6 +11937,8 @@
             ],
             "shown": 0,
             "more": 0,
+            "head": null,
+            "rest": null,
             "buys": 1,
             "refunds": 0,
             "from": "2026-10-02",
@@ -11806,55 +11946,34 @@
           }
         ],
         "amount": 200000,
+        "go": {
+          "text": "Lançar",
+          "amount": 200000
+        },
+        "ask": {
+          "app": "app do Cartão Verde",
+          "bill": "fatura",
+          "amount": 200000,
+          "why": "O Cartão Verde mandou esse total sem as compras que explicam a diferença."
+        },
+        "ref": {
+          "tab": "2026",
+          "a1": "j16"
+        },
         "adjust": {
           "due": "2026-11-12",
           "bank": 200000,
           "ahead": 0
         }
-      },
-      {
-        "key": "conta:outra",
-        "kind": "conta-propria",
-        "date": "2026-10-02",
-        "title": "Conta Banco Verde",
-        "options": [
-          {
-            "label": "Guarda",
-            "draft": null,
-            "answer": "guardado",
-            "lines": []
-          },
-          {
-            "label": "Dia a dia",
-            "draft": null,
-            "answer": "corrente",
-            "lines": []
-          }
-        ],
-        "bank": [
-          {
-            "date": "2026-10-02",
-            "amount": -50000,
-            "description": "PIX ENVIADO MESMA TITULARIDADE"
-          },
-          {
-            "date": "2026-10-02",
-            "amount": 50000,
-            "description": "PIX RECEBIDO MESMA TITULARIDADE"
-          }
-        ],
-        "adjustable": false,
-        "origin": null,
-        "note": "Dinheiro passou entre suas contas. A conta Banco Verde guarda dinheiro ou é do dia a dia?",
-        "purchases": [],
-        "amount": null
       }
     ],
     "ignored": [
       {
-        "key": "ignorado-exemplo",
+        "key": "mov:m6",
         "date": "2026-10-02",
-        "title": "Pix Lanchonete da Esquina"
+        "title": "Lanchonete da Esquina",
+        "where": "2 out · Pix",
+        "brand": "Nubank"
       }
     ],
     "launched": [
@@ -11863,23 +11982,38 @@
         "title": "Sorveteria",
         "amount": 2350,
         "where": "4 out · Diário",
-        "changed": false
+        "changed": false,
+        "brand": "Nubank",
+        "ref": {
+          "tab": "2026",
+          "a1": "AM8"
+        }
       },
       {
         "entryId": "11111111-2222-4333-8444-666666666666",
         "title": "Salário",
         "amount": 500000,
         "where": "1 out · Entrada",
-        "changed": true
+        "changed": true,
+        "brand": null,
+        "ref": {
+          "tab": "2026",
+          "a1": "AK5"
+        }
       }
     ],
     "saldo": {
       "date": "2026-10-04",
       "sheet": 1784247,
       "bank": 2353747,
-      "diff": 569500,
+      "launching": 20250,
+      "diff": 549250,
       "stale": [],
-      "waiting": []
+      "waiting": [],
+      "banks": [
+        "Nubank"
+      ],
+      "ignored": false
     },
     "checks": [
       {
@@ -11957,13 +12091,15 @@
         "id": "m2",
         "date": "2026-10-03",
         "amount": -4250,
-        "description": "PIX FEIRA DO BAIRRO"
+        "description": "PIX FEIRA DO BAIRRO",
+        "account": "conta"
       },
       {
         "id": "m3",
         "date": "2026-10-04",
         "amount": 15000,
-        "description": "PIX RECEBIDO ANA"
+        "description": "PIX RECEBIDO ANA",
+        "account": "conta"
       }
     ],
     "subscriptions": {
@@ -12220,7 +12356,10 @@
         "description": "CINEMA ESTRELA",
         "card": "Cartão Azul",
         "amount": 6400,
-        "dates": ["2026-10-03", "2026-10-04"],
+        "dates": [
+          "2026-10-03",
+          "2026-10-04"
+        ],
         "date": "2026-10-04",
         "dispute": false
       }

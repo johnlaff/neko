@@ -14,7 +14,7 @@ import { addDays, daysInMonth, diffDays, type LocalDate, parts, ymd } from "./da
 import { realDiario } from "./forecast.ts";
 import { type HealthIssue, missingBills, sheetHealth } from "./health.ts";
 import { firstUnplannedMonth, type Insight, insights } from "./insights.ts";
-import type { CellRef, Ledger, NoteItem } from "./ledger.ts";
+import { type CellRef, forecastIn, type Ledger, type NoteItem } from "./ledger.ts";
 import { add, type Cents, cents, divFloor, mul, sub, ZERO } from "./money.ts";
 import { paybackName, paybackPerson } from "./owners.ts";
 import { type MonthRecap, monthRecap } from "./recap.ts";
@@ -720,6 +720,7 @@ export const project = (ledger: Ledger, today: LocalDate, settings: Settings): P
           band: thermometer(balance),
           future: row.date > today,
           moves,
+          ...(forecastIn(row.diario) > 0 ? { forecast: forecastIn(row.diario) } : {}),
         },
       ],
       entrada,

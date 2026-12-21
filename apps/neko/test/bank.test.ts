@@ -1,5 +1,6 @@
 import { adjustKey, type CardConfig, cents, localDate, todayIn } from "@neko/engine";
 import { describe, expect, it } from "vitest";
+import { allLaunched } from "../src/shared/queue.ts";
 import { UserSettings } from "../src/shared/types.ts";
 import {
   type BankRows,
@@ -364,11 +365,16 @@ describe("a light or phone bill, by the biller's e-mail", () => {
 });
 
 describe("what Mia proposed in a conversation", () => {
-  it("waits in Para lançar as a new line, saying where it came from", async () => {
+  it("waits in Para lançar as a new line, saying where it came from and what was said", async () => {
     const { ledger } = await import("../../../packages/engine/test/builders.ts");
     const db = sqliteD1();
     const entry = { kind: "diario", amount: 5230, description: "Mercado", date: "2026-10-27" };
-    await saveProposal(db as never, entry as never, new Date("2026-10-27T15:00:00Z"));
+    await saveProposal(
+      db as never,
+      entry as never,
+      new Date("2026-10-27T15:00:00Z"),
+      "Gastei 52,30 no mercado",
+    );
     // A row that no longer parses is left out, never guessed.
     db.sqlite.exec(
       "INSERT INTO mia_proposal (id, entry, created_at) VALUES ('bad', '{\"kind\":\"diario\"}', 't')",
@@ -387,9 +393,15 @@ describe("what Mia proposed in a conversation", () => {
         key: `mia:${stored.find((r) => r.id !== "bad")?.id}`,
         kind: "diario",
         title: "Mercado",
+        sub: "Da sua conversa com a Mia · 27\u00a0out",
+        said: "Gastei 52,30 no mercado",
+        brand: null,
         bank: [],
+        atBank: null,
         adjustable: true,
-        note: "Veio da sua conversa com a Mia.",
+        note: "",
+        go: { text: "Lançar", amount: 5230 },
+        ref: { tab: "t", a1: "A1" },
         options: [{ draft: { type: "new", ...entry } }],
       },
     ]);
@@ -431,7 +443,7 @@ describe("a card bill launched with another value (Outro valor)", () => {
 
 describe("Lançados hoje", () => {
   it("reads today's launches back from the journal", async () => {
-    const { ledger } = await import("../../../packages/engine/test/builders.ts");
+    const { cell, item, ledger } = await import("../../../packages/engine/test/builders.ts");
     const db = sqliteD1();
     const now = new Date().toISOString();
     const old = new Date(Date.now() - 3 * 86_400_000).toISOString();
@@ -442,22 +454,37 @@ describe("Lançados hoje", () => {
          section, target, amount, description, before_value, before_note, after_formula, after_note,
          before_total, after_total) VALUES
        ('e1', 0, '${now}', '${now}', 'done', '2026', 'B2', '${today}', 'diario', NULL, 'line', 1890,
-         'Padaria', '{}', '', '=18,9', '', 0, 1890),
+         'Padaria', '{}', '', '=SUM(18,9)', 'R$ 18,90 - Padaria', 0, 1890),
        ('e0', 0, '${old}', '${old}', 'done', '2026', 'B2', '${today}', 'diario', NULL, 'line', 500,
-         'Banca', '{}', '', '=5', '', 0, 500)`,
+         'Banca', '{}', '', '=SUM(5)', 'R$ 5,00 - Banca', 0, 500);
+       INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES
+       ('mov:m1', 'launched', 'e1', '${now}')`,
     );
     const read = await loadBank(db as never);
     expect(read?.launched?.map((o) => o.entryId)).toEqual(["e1"]);
-    const view = bankView(
-      { ...rows, launched: read?.launched ?? [] },
-      ledger(today, 1, 100000),
-      cards,
-      UserSettings.parse({ bankCards: map }),
-      today,
-    );
-    expect(view?.launched).toMatchObject([
-      { entryId: "e1", title: "Padaria", amount: 1890, changed: true },
+    const view = (items: ReturnType<typeof item>[]) =>
+      bankView(
+        {
+          ...rows,
+          itemRows: [{ item_id: "i", label: "Banco A", synced_at: now }],
+          accounts: [{ id: "conta", type: "BANK", item_id: "i", balance: 0 }],
+          txns: [txn({ id: "m1", date: today, amount: -1890, description: "PADARIA" })],
+          entries: read?.entries ?? [],
+          launched: read?.launched ?? [],
+        },
+        ledger(today, 1, 100000, {
+          [today]: { diario: cell(1890 * items.length, items) },
+        }),
+        cards,
+        UserSettings.parse({ bankCards: map }),
+        today,
+      )?.launched;
+    // Still whole in the sheet, even with something else beside it: Desfazer takes back only it.
+    expect(view([item(1890, "Padaria", null), item(1890, "Feira", null)])).toMatchObject([
+      { entryId: "e1", title: "Padaria", amount: 1890, brand: "Banco A", changed: false },
     ]);
+    // The owner gave it another value: only the sheet can undo it now.
+    expect(view([item(1900, "Padaria", null)])).toMatchObject([{ entryId: "e1", changed: true }]);
   });
 });
 
@@ -532,7 +559,15 @@ describe("Para lançar from the bank rows", () => {
     expect(view([])?.queue?.map((i) => i.key)).toEqual([key]);
     const after = view([key]);
     expect(after?.queue).toEqual([]);
-    expect(after?.ignored).toEqual([{ key, date: "2026-11-12", title: "Fatura Visa" }]);
+    expect(after?.ignored).toEqual([
+      {
+        key,
+        date: "2026-11-12",
+        title: "Fatura do Visa",
+        where: "Vence 12\u00a0nov",
+        brand: "Visa",
+      },
+    ]);
     expect(after?.checks.find((c) => c.due === "2026-11-12")).toMatchObject({
       bank: 12000,
       gap: 0,
@@ -577,70 +612,109 @@ describe("Para lançar from the bank rows", () => {
       settings,
       localDate("2026-10-08"),
     );
-    expect(view?.queue?.map((i) => [i.key, i.kind, i.title, i.options[0]?.lines])).toEqual([
+    expect(view?.queue?.map((i) => [i.key, i.title, i.sub, i.options[0]?.lines])).toEqual([
       [
         "mov:p1",
-        "entrada",
-        "PIX RECEBIDO",
+        "Pix Recebido",
+        "Pix recebido · 5\u00a0out",
         [
           {
-            label: "5\u00a0out · Entrada",
+            label: "Entrada de 5\u00a0out",
+            what: "Entrada",
+            day: "5\u00a0out",
             change: "new",
-            before: null,
+            before: 0,
             after: 5000,
-            diff: null,
-            cell: null,
           },
         ],
       ],
       [
         "mov:p2",
-        "diario",
-        "PADARIA",
+        "Padaria",
+        "Débito · 5\u00a0out",
         [
           {
-            label: "5\u00a0out · Diário",
+            label: "Diário de 5\u00a0out",
+            what: "Diário",
+            day: "5\u00a0out",
             change: "new",
-            before: null,
+            before: 0,
             after: 1990,
-            diff: null,
-            cell: null,
           },
         ],
       ],
       // The closed bill shared by both cards lists none of its lines: the holder's card answers.
       [
         "card:visa:2026-10-12=0>98000",
-        "cartao",
-        "Fatura Visa",
+        "Fatura do Visa",
+        "Vence 12\u00a0out",
         [
           {
-            label: "12\u00a0out · Saída · Visa",
+            label: "Saída de 12\u00a0out",
+            what: "Saída",
+            day: "12\u00a0out",
             change: "edit",
             before: 0,
             after: 98000,
-            diff: 98000,
-            cell: null,
           },
         ],
       ],
     ]);
-    expect(view?.queue?.[0]?.note).toBe("");
+    expect(view?.queue?.map((i) => i.brand)).toEqual(["Banco A", "Banco A", "Visa"]);
     expect(view?.queue?.[1]?.bank).toEqual([
-      { date: "2026-10-05", amount: -1990, description: "PADARIA" },
+      { date: "2026-10-05", amount: -1990, description: "PADARIA", label: "Banco A" },
     ]);
+    // The bank has 30,10 more than the sheet, and the two items above are exactly that.
     expect(view?.saldo).toEqual({
       date: "2026-10-07",
       sheet: 100000,
       bank: 103010,
-      diff: 3010,
+      launching: 3010,
+      diff: 0,
       stale: [],
       waiting: [],
+      banks: ["Banco A"],
+      ignored: false,
     });
   });
 });
 
 describe("Saldo against the bank", () => {
+  it("is set aside with Ignorar like any item, until the difference changes", async () => {
+    const { ledger } = await import("../../../packages/engine/test/builders.ts");
+    const view = (balance: number) =>
+      bankView(
+        {
+          ...rows,
+          itemRows: [{ item_id: "i", label: "Nubank", synced_at: "2026-10-08T09:00:00.000Z" }],
+          accounts: [{ id: "conta", type: "BANK", item_id: "i", balance }],
+          txns: [],
+          bills: [],
+          decided: ["saldo:569500"],
+          ignored: ["saldo:569500"],
+        },
+        ledger("2026-10-01", 92, 100000),
+        cards,
+        UserSettings.parse({ bankCards: map }),
+        localDate("2026-10-08"),
+      );
+    const aside = view(669500);
+    expect(aside?.saldo).toMatchObject({ diff: 569500, ignored: true });
+    expect(aside?.ignored).toEqual([
+      {
+        key: "saldo:569500",
+        date: "2026-10-07",
+        title: "Saldo do Nubank",
+        where: "No fim de 7\u00a0out",
+        brand: "Nubank",
+      },
+    ]);
+    expect(allLaunched(aside?.queue, aside?.saldo)).toBe(true);
+    const other = view(669501);
+    expect(other?.ignored).toEqual([]);
+    expect(allLaunched(other?.queue, other?.saldo)).toBe(false);
+  });
+
   it("takes out of yesterday's balance a debit the bank made today and still lists as pending", async () => {
     const { ledger } = await import("../../../packages/engine/test/builders.ts");
     const days = ledger("2026-10-01", 92, 100000);

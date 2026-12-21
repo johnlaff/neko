@@ -791,9 +791,9 @@ app.all("/mcp", async (c) => {
       ]);
       return { data, ceiling: settings.cycleBudget === null ? null : cents(settings.cycleBudget) };
     },
-    async (entry) => {
+    async (entry, said) => {
       const { saveProposal } = await import("./proposals.ts");
-      await saveProposal(c.env.DB, entry, new Date());
+      await saveProposal(c.env.DB, entry, new Date(), said);
     },
   );
 });

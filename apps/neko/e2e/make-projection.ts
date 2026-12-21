@@ -1,6 +1,7 @@
 /**
  * Writes e2e/projection.json from an invented ledger, so the smoke test runs on realistic shapes
- * without anyone's real finances. Run: node --experimental-strip-types e2e/make-projection.ts
+ * without anyone's real finances, and e2e/queue-states.json with the items of Para lançar that the
+ * first one leaves out. Run: node --experimental-strip-types e2e/make-projection.ts
  */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,7 +15,9 @@ import {
   habit,
   inferCards,
   type LocalDate,
+  launchingMoves,
   localDate,
+  type MiaProposal,
   mergeCards,
   type NoteItem,
   ownerKey,
@@ -27,7 +30,7 @@ import {
   type WatchNews,
 } from "../../../packages/engine/src/index.ts";
 import { miaNote } from "../src/shared/note.ts";
-import { queueView } from "../src/shared/queue.ts";
+import { ignoredView, queueView } from "../src/shared/queue.ts";
 import type { ProjectionResponse } from "../src/shared/types.ts";
 
 /** Seeded, so the fixture only changes when this file does. */
@@ -128,18 +131,26 @@ const bankLine = (
   date: localDate("2026-10-02"),
 });
 const movements = [
-  { id: "m1", date: localDate("2026-10-05"), amount: cents(5_600_00), description: "SALARIO" },
+  {
+    id: "m1",
+    date: localDate("2026-10-05"),
+    amount: cents(5_600_00),
+    description: "SALARIO",
+    account: "conta",
+  },
   {
     id: "m2",
     date: localDate("2026-10-03"),
     amount: cents(-42_50),
     description: "PIX FEIRA DO BAIRRO",
+    account: "conta",
   },
   {
     id: "m3",
     date: localDate("2026-10-04"),
     amount: cents(150_00),
     description: "PIX RECEBIDO ANA",
+    account: "conta",
   },
   // Money to a second account of the owner's, which Neko asks about once.
   {
@@ -183,37 +194,51 @@ const projection = project(rows, TODAY, {
     spent: variableSpend(spendInput, localDate("2026-10-01"), TODAY).total,
   },
 });
-const queue = buildQueue({
-  ledger: rows,
-  cards,
-  today: TODAY,
-  since: addDays(TODAY, -10),
-  movements,
-  // A purchase of September's end already on November's bill, 4 cents under what the sheet has
-  // for it (the bank rounding a parcel its own way): the bill rises past the sheet's.
-  lines: [
-    ...lines,
-    { ...bankLine(1_958_13, "2026-11", "LOJA"), date: localDate("2026-09-30") },
-    // The newest ones are what the sheet lacks: Para lançar names them, biggest first.
-    { ...bankLine(52_90, "2026-11", "PADARIA DO ZE"), date: localDate("2026-10-04") },
-    { ...bankLine(18_73, "2026-11", "FARMACIA CENTRAL"), date: localDate("2026-10-04") },
-    { ...bankLine(210_00, "2026-11", "POSTO DA AVENIDA"), date: localDate("2026-10-03") },
-    { ...bankLine(9_00, "2026-11", "CAFE DA PRACA"), date: localDate("2026-10-03") },
-    { ...bankLine(4_00, "2026-11", "UBER *TRIP"), date: localDate("2026-10-03") },
-    { ...bankLine(126_45, "2026-11", "MERCADO BOM PRECO"), date: localDate("2026-10-02") },
-    // Someone else's card: its bill and her payback rise together, unless only the bill is picked.
-    { ...bankLine(2_000_00, "2026-11", "LIVRARIA"), card: "Cartão Verde" },
-  ],
-  closed: [],
-  othersCards: ["Cartão Verde"],
-  accounts: [
-    { id: "conta", label: "Banco Azul", use: "corrente" },
-    { id: "outra", label: "Banco Verde", use: null },
-  ],
-  savedOrigins: new Set(),
-  decided: new Set(),
-  forecast: dailyForecast,
-});
+/** Set aside with Ignorar, so left out of the month's spending above. */
+const ignored = {
+  id: "m6",
+  date: localDate("2026-10-02"),
+  amount: cents(-27_00),
+  description: "PIX LANCHONETE DA ESQUINA",
+  account: "conta",
+};
+const IGNORED = `mov:${ignored.id}`;
+const queueOf = (moves: typeof movements, proposals: readonly MiaProposal[] = []) =>
+  buildQueue({
+    ledger: rows,
+    cards,
+    today: TODAY,
+    since: addDays(TODAY, -10),
+    movements: moves,
+    proposals,
+    // A purchase of September's end already on November's bill, 4 cents under what the sheet has
+    // for it (the bank rounding a parcel its own way): the bill rises past the sheet's.
+    lines: [
+      ...lines,
+      { ...bankLine(1_958_13, "2026-11", "LOJA"), date: localDate("2026-09-30") },
+      // The newest ones are what the sheet lacks: Para lançar names them, biggest first.
+      { ...bankLine(52_90, "2026-11", "PADARIA DO ZE"), date: localDate("2026-10-04") },
+      { ...bankLine(18_73, "2026-11", "FARMACIA CENTRAL"), date: localDate("2026-10-04") },
+      { ...bankLine(210_00, "2026-11", "POSTO DA AVENIDA"), date: localDate("2026-10-03") },
+      { ...bankLine(9_00, "2026-11", "CAFE DA PRACA"), date: localDate("2026-10-03") },
+      { ...bankLine(4_00, "2026-11", "UBER *TRIP"), date: localDate("2026-10-03") },
+      { ...bankLine(126_45, "2026-11", "MERCADO BOM PRECO"), date: localDate("2026-10-02") },
+      // Someone else's card: its bill and her payback rise together, unless only the bill is picked.
+      { ...bankLine(2_000_00, "2026-11", "LIVRARIA"), card: "Cartão Verde" },
+    ],
+    closed: [],
+    othersCards: ["Cartão Verde"],
+    accounts: [
+      { id: "conta", label: "Nubank", use: "corrente" },
+      { id: "outra", label: "Banco Verde", use: null },
+    ],
+    savedOrigins: new Set(),
+    decided: new Set(),
+    forecast: dailyForecast,
+  });
+const own = movements.filter((m) => m.id === "m4" || m.id === "m5");
+const built = queueOf([...movements.filter((m) => !own.includes(m)), ignored]);
+const queue = built.filter((i) => i.key !== IGNORED);
 /**
  * Invented monthly charges on the usual card: one that went up, a new one, one marked to cancel
  * that charged again, one kept, one split with Bia every month, and one cut in July.
@@ -250,9 +275,13 @@ function subscriptionsView() {
 }
 const bank = {
   syncedAt: "2026-10-05T09:00:00.000Z",
-  queue: queueView(queue, rows, cards),
+  queue: queueView(queue, rows, cards, ["Cartão Verde"]),
   // One item set aside with Ignorar, to bring back from Para lançar's foot.
-  ignored: [{ key: "ignorado-exemplo", date: "2026-10-02", title: "Pix Lanchonete da Esquina" }],
+  ignored: ignoredView(
+    built.filter((i) => i.key === IGNORED),
+    rows,
+    cards,
+  ),
   // Two launches of today, at the same foot: one to undo, one changed in the sheet since.
   launched: [
     {
@@ -261,6 +290,8 @@ const bank = {
       amount: cents(23_50),
       where: "4\u00a0out · Diário",
       changed: false,
+      brand: "Nubank",
+      ref: { tab: "2026", a1: "AM8" },
     },
     {
       entryId: "11111111-2222-4333-8444-666666666666",
@@ -268,14 +299,21 @@ const bank = {
       amount: cents(5_000_00),
       where: "1\u00a0out · Entrada",
       changed: true,
+      brand: null,
+      ref: { tab: "2026", a1: "AK5" },
     },
   ],
-  saldo: saldoCheck(
-    rows,
-    TODAY,
-    [{ label: "Banco Azul", balance: cents(2_353_747), readOn: TODAY }],
-    movements,
-  ),
+  saldo: {
+    ...saldoCheck(
+      rows,
+      TODAY,
+      [{ label: "Nubank", balance: cents(2_353_747), readOn: TODAY }],
+      movements,
+      launchingMoves(queue, rows, cards, YESTERDAY) ?? undefined,
+    ),
+    banks: ["Nubank"],
+    ignored: false,
+  },
   checks: billChecks(rows, cards, lines, TODAY),
   missing: unmatchedMovements(rows, movements, TODAY),
   subscriptions: subscriptionsView(),
@@ -342,7 +380,31 @@ const response: ProjectionResponse = {
   },
 };
 
-writeFileSync(
-  join(import.meta.dirname, "projection.json"),
-  `${JSON.stringify(response, null, 2)}\n`,
-);
+const write = (file: string, value: unknown) =>
+  writeFileSync(join(import.meta.dirname, file), `${JSON.stringify(value, null, 2)}\n`);
+
+write("projection.json", response);
+write("queue-states.json", {
+  /** What Neko asks once about an account of the owner's it had never seen. */
+  question: queueView(queueOf(own), rows, cards).find((i) => i.kind === "conta-propria"),
+  /** An entry told to Mia, with the owner's own sentence. */
+  mia: queueView(
+    queueOf(
+      [],
+      [
+        {
+          id: "11111111-2222-4333-8444-777777777777",
+          entry: {
+            kind: "diario",
+            amount: cents(18_00),
+            date: localDate("2026-10-03"),
+            description: "Padaria",
+          },
+          said: "Gastei 18 na padaria ontem",
+        },
+      ],
+    ),
+    rows,
+    cards,
+  ).find((i) => i.said),
+});
