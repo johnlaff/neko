@@ -17,6 +17,7 @@ import {
   realDiario,
   type SpendInput,
   suggestDaily,
+  usedPercent,
   variableSpend,
 } from "../src/index.ts";
 import { cell, item, ledger } from "./builders.ts";
@@ -241,7 +242,7 @@ describe("Ainda cabem with the Diário previsto", () => {
     othersCards: [],
   };
 
-  it("follows the month: what still fits of the Diário, with the pace marked, never per day", () => {
+  it("follows the month: what still fits of the Diário, with the pace marked and what it gives a day", () => {
     const p = project(ledger("2026-10-01", 92, 0), today, {
       ...settings,
       previsto: { value: cents(5000), spent: cents(113000) },
@@ -258,8 +259,9 @@ describe("Ainda cabem with the Diário previsto", () => {
       paceGap: -18000,
       daysBehind: 4,
     });
-    // Spending more does not lower the days ahead: no allowance per day.
-    expect(p.canSpend).not.toHaveProperty("perDay");
+    // R$ 420 for the 12 days left, today included: what is still left of the month gives this a day.
+    // The Diário itself stays R$ 50,00: Neko never writes another value over it.
+    expect(p.canSpend).toMatchObject({ perDay: 3500, usedPercent: 72 });
   });
 
   it("keeps the card's cycle when the Diário previsto is off", () => {
@@ -318,7 +320,24 @@ describe("Ainda cabem with the Diário previsto", () => {
       cycleBudget: cents(310000),
       cardsSpent: cents(330000),
     });
-    expect(p.canSpend).toMatchObject({ left: 0, overBy: 20000, used: 100 });
+    expect(p.canSpend).toMatchObject({ left: 0, overBy: 20000, used: 100, perDay: 0 });
+  });
+
+  it("says how much of the budget is used without rounding past what the top says", () => {
+    expect(
+      [
+        [-20_00, 100_00],
+        [0, 100_00],
+        // Not 75% before the top turns amber, not 100% while something still fits.
+        [74_99, 100_00],
+        [99_99, 100_00],
+        [100_00, 100_00],
+        // Past it, never "100%": over by a cent is already over.
+        [100_01, 100_00],
+        [290_000, 250_000],
+        [10_00, 0],
+      ].map(([s = 0, b = 0]) => usedPercent(cents(s), cents(b))),
+    ).toEqual([0, 0, 74, 99, 100, 101, 116, null]);
   });
 
   it("keeps the usual card's cycle for the ceiling without a bank", () => {

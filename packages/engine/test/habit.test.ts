@@ -52,6 +52,20 @@ describe("habit", () => {
     ]);
   });
 
+  it("lists the last seven days, today last, whatever the weekday", () => {
+    // 2026-10-02 (Friday) to today, Thursday the 8th, with the 4th mended by the 5th.
+    const h = habit(days("2026-10-03", "2026-10-05", "2026-10-06", "2026-10-07"), today);
+    expect(h.recent.map((r) => [r.date.slice(8), r.state])).toEqual([
+      ["02", "missed"],
+      ["03", "edited"],
+      ["04", "rest"],
+      ["05", "edited"],
+      ["06", "edited"],
+      ["07", "edited"],
+      ["08", "today"],
+    ]);
+  });
+
   it("does not break the run while today is still open", () => {
     const h = habit(range("2026-10-01", "2026-10-07"), today);
     expect(h.streak).toBe(7);

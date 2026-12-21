@@ -82,6 +82,7 @@ describe("Mia's line on Hoje", () => {
       titulo: "Cobrança repetida",
       texto:
         "Petz Loja 12 cobrou R$ 89,90 duas vezes no Cartão Azul, em 18 e 19 nov. Se foi uma compra só, conteste no banco.",
+      curto: "Petz Loja 12 cobrou R$ 89,90 duas vezes no Cartão Azul, em 18 e 19 nov",
       pergunta: "O que eu faço com a cobrança repetida de Petz Loja 12?",
       abre: "mia",
     });
@@ -113,6 +114,7 @@ describe("Mia's line on Hoje", () => {
       abre: "mia",
     });
     expect(miaNote({ ...none, watch: [refund], mia: false })).toMatchObject({
+      curto: null,
       pergunta: null,
       abre: "faturas",
     });

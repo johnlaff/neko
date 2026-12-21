@@ -1,7 +1,14 @@
 import type { HealthIssue, Insight } from "@neko/engine";
 import { Link } from "@tanstack/react-router";
 import { capitalize, money, monthName, shortDate } from "./format.ts";
-import { IconChevron } from "./icons.tsx";
+import {
+  IconCard,
+  IconChevron,
+  IconMonth,
+  IconReceipt,
+  IconTrendDown,
+  IconTrendUp,
+} from "./icons.tsx";
 
 /** Each warning in a few words, with the figure that shows it and where to look next. */
 export const insightView = (i: Insight) => {
@@ -50,8 +57,8 @@ export const insightView = (i: Insight) => {
       return {
         tone: "warn",
         to: "/faturas",
-        title: "Fatura acima do normal",
-        detail: `${i.card}: ${money(i.over)} acima da média`,
+        title: `Fatura do ${i.card} acima da média`,
+        detail: `${money(i.over)} a mais`,
       } as const;
     case "fixed-up":
       return {
@@ -101,24 +108,45 @@ export const issueText = (i: HealthIssue): { title: string; detail: string } => 
   }
 };
 
+/** What each warning is about, drawn: the one place its colour shows. */
+const ALERT_ICON: Record<Insight["kind"], () => React.JSX.Element> = {
+  "goes-negative": IconTrendDown,
+  "month-negative": IconTrendDown,
+  "income-committed": IconReceipt,
+  "no-spending-ahead": IconMonth,
+  "bill-above-average": IconTrendUp,
+  "fixed-up": IconTrendUp,
+  "closing-estimated": IconCard,
+};
+
 /**
- * Warnings as calm rows, each one opening where to look next: Hoje's now, Mês's month. `here`
- * marks the ones already on the right screen, which are plain rows with nowhere to go.
+ * Warnings in one neutral card, a row each: what it is about, how much under it, and the colour only
+ * on the icon. Each opens where to look next: Hoje's now, Mês's month. `here` marks the ones already
+ * on the right screen, which are plain rows with nowhere to go. With more than `shown`, the first
+ * ones (the engine sorts the worst first) and the rest behind one line.
  */
 export const AlertList = ({
   items,
   here = () => false,
+  shown = items.length,
 }: {
   items: readonly Insight[];
   here?: (i: Insight) => boolean;
-}) => (
-  <ul className="alerts" aria-label="Avisos">
-    {items.map((i) => {
+  shown?: number;
+}) => {
+  const known = items.filter((i) => insightView(i) !== null);
+  if (known.length === 0) return null;
+  const rest = known.slice(shown);
+  const rows = (list: readonly Insight[]) =>
+    list.map((i) => {
       const v = insightView(i);
       if (!v) return null;
+      const Icon = ALERT_ICON[i.kind];
       const text = (
         <>
-          <span className="alert-dot" aria-hidden="true" />
+          <span className="row-icon" aria-hidden="true">
+            <Icon />
+          </span>
           <span className="alert-text">
             <strong>{v.title}</strong>
             <span>{v.detail}</span>
@@ -141,6 +169,19 @@ export const AlertList = ({
           )}
         </li>
       );
-    })}
-  </ul>
-);
+    });
+  return (
+    <section className="panel alerts" aria-label="Avisos">
+      <ul>{rows(known.slice(0, shown))}</ul>
+      {rest.length > 0 && (
+        <details className="more-alerts">
+          <summary>
+            <IconChevron />
+            {rest.length === 1 ? "Mais 1 aviso" : `Mais ${rest.length} avisos`}
+          </summary>
+          <ul>{rows(rest)}</ul>
+        </details>
+      )}
+    </section>
+  );
+};

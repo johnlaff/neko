@@ -32,13 +32,15 @@ const lastHeight = (key: string) => {
  * under the browser's own bar (an installed app, Chrome on Android), the bar takes the top's
  * colour, as the Android app's status bar does; it gives the page's back once the top scrolls away,
  * the screen goes, or the window is wide enough for the top to be a block of its own (34rem,
- * styles.css). The colour is read again when the system turns light or dark.
+ * styles.css). The colour is read again when the system turns light or dark. With a `strip` the top
+ * never leaves the window's edge, so the bar keeps its colour.
  */
 export const StateTop = ({
   tone,
   said = "",
   stage = "answer",
   heightKey,
+  strip,
   children,
 }: {
   /** The state's name in the tokens (`--hero-<tone>-*`): good, attention, negative or neutral. */
@@ -51,9 +53,17 @@ export const StateTop = ({
    * lands in the same room, whatever the state makes the answer say.
    */
   heightKey?: string;
+  /**
+   * The answer in one line, on a phone: once the top scrolls away it stays on the window's edge, in
+   * the same colour. A picture of what the top already says, so a screen reader skips it: nothing in
+   * it takes a press.
+   */
+  strip?: ReactNode;
   children: ReactNode;
 }) => {
   const ref = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const strips = Boolean(strip);
   const [room] = useState(() =>
     stage === "reading" && heightKey ? lastHeight(heightKey) : undefined,
   );
@@ -106,7 +116,10 @@ export const StateTop = ({
         : "";
       metas.forEach((m, i) => {
         const inUse = !m.media || window.matchMedia(m.media).matches;
-        m.content = under && bleeds.matches && inUse && colour ? colour : (before[i] ?? m.content);
+        m.content =
+          (under || strips) && bleeds.matches && inUse && colour
+            ? colour
+            : (before[i] ?? m.content);
       });
     };
     // A line along the window's top edge: the top is under the bar while it crosses it.
@@ -127,7 +140,28 @@ export const StateTop = ({
       under = false;
       apply();
     };
-  }, [tone]);
+  }, [tone, strips]);
+  // The strip takes over where the top's own round edge would pass it, so one becomes the other.
+  useEffect(() => {
+    const el = ref.current;
+    const line = stripRef.current;
+    if (!strips || !el || !line || !("IntersectionObserver" in window)) return;
+    let watch: IntersectionObserver | undefined;
+    // Its height follows the text size and the window: 0 where it is not drawn (styles.css).
+    const sized = new ResizeObserver(() => {
+      watch?.disconnect();
+      watch = new IntersectionObserver(
+        ([e]) => line.toggleAttribute("data-on", e?.isIntersecting === false),
+        { rootMargin: `${-line.offsetHeight}px 0px 100% 0px` },
+      );
+      watch.observe(el);
+    });
+    sized.observe(line);
+    return () => {
+      sized.disconnect();
+      watch?.disconnect();
+    };
+  }, [strips]);
   return (
     <div
       ref={ref}
@@ -137,6 +171,11 @@ export const StateTop = ({
       style={stage === "reading" && room ? { height: room, overflow: "clip" } : undefined}
     >
       {children}
+      {strip && (
+        <div ref={stripRef} className="top-strip" aria-hidden="true">
+          {strip}
+        </div>
+      )}
       <p className="sr-only" role="status">
         {news}
       </p>
