@@ -37,7 +37,7 @@ abre a tela. Web e Android com os mesmos números.
 - **Peso.** A renda é a mesma do Mês: as Entradas da planilha sem reembolsos (`ownIncome`); um mês
   sem Entrada mostra só o valor, sem %. O teto é o de Ajustes (006), que já conta as parcelas; a
   tela só mostra quanto dele elas ocupam. Sem linha de "30% da renda": com as parcelas em 23% o
-  dono leria "tudo bem" num mês que fecha no vermelho, e a régua dele é o teto.
+  dono leria "tudo bem" num mês que fecha no vermelho, e a medida dele é o teto.
 - **Comparação.** Com as faturas do mês anterior listadas pelo banco, a tela diz a diferença para
   ele; sem elas, não diz nada. As compras novas e as que acabaram já aparecem na lista.
 - **Conferência no topo.** A linha "as faturas da planilha já têm essas parcelas" fica junto do

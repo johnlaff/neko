@@ -105,10 +105,12 @@
     --hero-attention-side: #7f5214;
     --hero-attention-top: #7f5214;
     --hero-attention-bottom: #5e3c0e;
+    --hero-attention-past: #ffcf7a;
     --hero-negative-glow: #a33f2b;
     --hero-negative-side: #93351f;
     --hero-negative-top: #93351f;
     --hero-negative-bottom: #722316;
+    --hero-negative-past: #ffb4a3;
     --hero-neutral-glow: #5e4c35;
     --hero-neutral-side: #4d4134;
     --hero-neutral-top: #4d4134;
@@ -468,7 +470,7 @@ a.mia-tab[aria-current="page"]:active {
     linear-gradient(180deg, var(--wash-top) 0%, var(--wash-bottom) 100%);
 }
 /* A launch or an undo that changes the month's state moves the top's colour with the figure and
-   the ruler (--t-change); registered as colours so they can travel, and instant without motion.
+   the bar (--t-change); registered as colours so they can travel, and instant without motion.
    Only from a colour already shown (data-settled, StateTop.tsx): the first, as the reading lands,
    comes at once with its numbers. */
 @property --wash-glow {
