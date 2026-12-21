@@ -45,6 +45,9 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   100%. Passou do teto: só o quanto e "Ver as faturas", onde estão as compras, sem meta por dia, e
   uma dica própria explica o que passou. Depois do número vêm Para lançar e Lançar à mão (cheio quando
   não há nada para lançar nem diferença de saldo, discreto quando há); Simular fica no Mês.
+  O site abre com a última leitura guardada no aparelho e a hora dela no topo, enquanto pede a nova;
+  sair da conta apaga essa cópia, e uma cópia pedida por outra versão do site não é usada. Ajustes
+  espera sempre os valores de agora, porque o formulário salva tudo junto.
   Antes da primeira leitura o topo já está lá, neutro, com "Lendo a planilha…" na linha da hora e
   as linhas da resposta em formas de vidro da mesma altura, o topo da altura da última resposta
   nessa largura; a leitura traz só a cor (de uma vez) e os números, e o teclado fica no botão do
