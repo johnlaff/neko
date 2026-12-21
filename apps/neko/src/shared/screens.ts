@@ -75,6 +75,8 @@ export interface BankLineView {
   readonly person: string | null;
   /** What that person pays of it: all of it, or their share when split; null for yours. */
   readonly part: number | null;
+  /** What is left of it for the owner, when split; null for a purchase that is all one person's. */
+  readonly mine: number | null;
   /** A parcel's last bill, `yyyy-MM`; null for anything else. */
   readonly endsIn: string | null;
   /** Only on the bank's bill PDF: Open Finance left it out (or put it on another bill). */
@@ -84,6 +86,8 @@ export interface BankLineView {
 /** One card's bill in a month: the sheet's amount, where it stands, and what the bank has on it. */
 export interface InvoiceRow {
   readonly card: string;
+  /** The card's last four digits, as the bank says; null without a bank or with more than one. */
+  readonly last4: string | null;
   readonly due: string;
   readonly closing: string;
   /** As the sheet holds it: the row's value. */
@@ -265,6 +269,8 @@ export interface ParcelSideView {
   } | null;
   /** Everything still to pay, the month's parcels included. */
   readonly left: number;
+  /** Of `left`, what comes after the month's bills. */
+  readonly after: number;
   /** The bill of the last parcel of all, `yyyy-MM`. */
   readonly last: string;
   /** From the month to `last`. */
@@ -320,6 +326,7 @@ const lastBill = (
 const lineView = (l: BillCheck["lines"][number], owners: readonly OwnerMark[]): BankLineView => {
   // A later parcel answers to the mark made on its plan, so a change from here edits that mark.
   const mark = markOf(l, owners);
+  const part = mark ? partOf(l, mark) : null;
   return {
     description: l.description,
     amount: l.amount,
@@ -328,7 +335,8 @@ const lineView = (l: BillCheck["lines"][number], owners: readonly OwnerMark[]): 
     installments: l.installments,
     key: mark?.key ?? ownerKey(l),
     person: mark?.person ?? null,
-    part: mark ? partOf(l, mark) : null,
+    part,
+    mine: part !== null && part < l.amount ? l.amount - part : null,
     endsIn: lastBill(l, l.billMonth),
     fromStatement: l.fromStatement ?? false,
   };
@@ -440,6 +448,7 @@ const parcelsView = (
     };
     const own = person === null;
     const now = sum(alive, month);
+    const left = alive.reduce((total, x) => total + view(x).left, 0);
     const shown: ParcelMonthView[] = [];
     for (let m = month; m <= last; m = monthPlus(m, 1)) {
       const amount = sum(alive, m);
@@ -470,7 +479,8 @@ const parcelsView = (
               ended: ended.length,
             }
           : null,
-        left: alive.reduce((total, x) => total + view(x).left, 0),
+        left,
+        after: left - now,
         last,
         months: shown,
         groups: [...new Set(alive.map((x) => x.last))].sort().map((end) => {
@@ -544,6 +554,7 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
   const checks = r.bank?.checks ?? [];
   const owners = r.bank?.owners ?? [];
   const limits = r.bank?.limits ?? [];
+  const ends = r.bank?.cardEnds ?? [];
   const views = new Map(p.cards.map((c) => [normalizeName(c.card.name), c]));
   const invoices = p.invoices ?? [];
   // A card the bank already charges for a month the sheet has nothing on yet still shows up.
@@ -629,6 +640,7 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
       const lines = (check?.lines ?? []).map((l) => lineView(l, owners));
       return {
         card: c.card,
+        last4: ends.find((x) => normalizeName(x.card) === normalizeName(c.card))?.last4 ?? null,
         due: c.cycle.due,
         closing: c.cycle.closing,
         amount: c.amount,

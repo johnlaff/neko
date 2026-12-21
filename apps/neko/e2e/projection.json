@@ -11952,6 +11952,12 @@
         ]
       }
     ],
+    "cardEnds": [
+      {
+        "card": "Cartão Azul",
+        "last4": "4321"
+      }
+    ],
     "missing": [
       {
         "id": "m2",
@@ -11991,7 +11997,13 @@
             }
           ],
           "before": null,
+          "rise": null,
           "isNew": false,
+          "history": {
+            "since": "2026-06-05",
+            "charges": 4,
+            "older": true
+          },
           "cancel": false,
           "kept": false,
           "again": null,
@@ -12025,7 +12037,13 @@
             }
           ],
           "before": 10000,
+          "rise": 1000,
           "isNew": false,
+          "history": {
+            "since": "2026-07-01",
+            "charges": 4,
+            "older": true
+          },
           "cancel": false,
           "kept": false,
           "again": null,
@@ -12055,7 +12073,13 @@
             }
           ],
           "before": null,
+          "rise": null,
           "isNew": false,
+          "history": {
+            "since": "2026-07-25",
+            "charges": 3,
+            "older": false
+          },
           "cancel": false,
           "kept": false,
           "again": null,
@@ -12081,7 +12105,13 @@
             }
           ],
           "before": null,
+          "rise": null,
           "isNew": true,
+          "history": {
+            "since": "2026-08-28",
+            "charges": 2,
+            "older": false
+          },
           "cancel": false,
           "kept": false,
           "again": null,
@@ -12111,7 +12141,13 @@
             }
           ],
           "before": null,
+          "rise": null,
           "isNew": false,
+          "history": {
+            "since": "2026-08-03",
+            "charges": 3,
+            "older": false
+          },
           "cancel": true,
           "kept": false,
           "again": "2026-10-03",
@@ -12141,7 +12177,13 @@
             }
           ],
           "before": null,
+          "rise": null,
           "isNew": false,
+          "history": {
+            "since": "2026-07-12",
+            "charges": 3,
+            "older": false
+          },
           "cancel": false,
           "kept": false,
           "again": null,
@@ -12174,7 +12216,13 @@
             }
           ],
           "before": null,
+          "rise": null,
           "isNew": false,
+          "history": {
+            "since": "2026-07-16",
+            "charges": 3,
+            "older": false
+          },
           "cancel": false,
           "kept": true,
           "again": null,
@@ -12190,7 +12238,8 @@
           {
             "key": "appdetreino|1990",
             "description": "APP DE TREINO",
-            "amount": 1990
+            "amount": 1990,
+            "on": "2026-07-28"
           }
         ],
         "total": 1990

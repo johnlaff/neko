@@ -72,6 +72,26 @@ describe("invoices view", () => {
     expect(azul?.history.map((h) => h.month)).toEqual(v.months.map((m) => m.key));
   });
 
+  it("says the last digits of the cards the bank knows by number", () => {
+    const cards = invoicesView(fixture).months.flatMap((m) => m.cards);
+    expect(cards.find((c) => c.card === "Cartão Azul")?.last4).toBe("4321");
+    expect(cards.find((c) => c.card === "Cartão Verde")?.last4).toBeNull();
+  });
+
+  it("keeps the owner's own part of a purchase split with someone", () => {
+    const lines = invoicesView(fixture)
+      .months.flatMap((m) => m.cards)
+      .flatMap((c) => c.bank?.lines ?? []);
+    const of = (start: string) => {
+      const l = lines.find((x) => x.description.startsWith(start));
+      return [l?.amount, l?.part, l?.mine];
+    };
+    expect(of("LOJA DE MÓVEIS")).toEqual([450_00, 225_00, 225_00]);
+    // All of it is someone's, and one that is all the owner's: nothing left to tell apart.
+    expect(of("FONE")).toEqual([129_90, 129_90, null]);
+    expect(of("Compras do ciclo")).toEqual([300_00, null, null]);
+  });
+
   it("leaves the buying choice out with a single card of your own", () => {
     expect(invoicesView(fixture).buyToday).toEqual([]);
   });
@@ -211,6 +231,7 @@ describe("parcels view", () => {
       ofCeiling: 22,
       previous: { month: "2026-09", amount: 667_00, started: 1, ended: 1 },
       left: 420_00 * 6 + 80_00 * 3 + 150_00 * 7,
+      after: 420_00 * 5 + 80_00 * 2 + 150_00 * 6,
       last: "2027-04",
     });
     expect(mine?.months.map((m) => [m.key, m.amount, m.ending])).toEqual([
