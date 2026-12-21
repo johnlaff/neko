@@ -1,13 +1,16 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { BUILD } from "./api.ts";
 
-/** The service worker's copy of the last good answers (see public/sw.js). */
-const DATA_CACHE = "neko-data-v1";
+/** The service worker's copy of the last good answers: the same name as DATA in public/sw.js. */
+const DATA_CACHE = "neko-data-v2";
 const WARM = ["me", "projection", "history", "settings"] as const;
 
 /**
  * Opens the app on the last copy this device already has, so the first paint shows numbers
  * instead of a skeleton. The copies count as stale, so every screen still asks the network at
  * once and replaces them; logging out deletes the cache, so nothing is warmed after that.
+ * Only a copy this same build asked for: an older one may lack a field these screens read, and a
+ * screen that breaks on it never gets to ask for a new one.
  */
 export const warmFromDevice = async (queryClient: QueryClient) => {
   if (!("caches" in globalThis)) return;
@@ -15,7 +18,9 @@ export const warmFromDevice = async (queryClient: QueryClient) => {
     const cache = await caches.open(DATA_CACHE);
     await Promise.all(
       WARM.map(async (key) => {
-        const hit = await cache.match(`/api/${key}`);
+        const [kept] = await cache.keys(`/api/${key}`);
+        if (kept?.headers.get("x-neko-build") !== BUILD) return;
+        const hit = await cache.match(kept);
         if (!hit?.ok) return;
         queryClient.setQueryData([key], await hit.json(), { updatedAt: 0 });
       }),
