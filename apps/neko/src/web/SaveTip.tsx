@@ -18,8 +18,9 @@ const goneFor = () => {
 /**
  * Dia de guardar, on the payday only (pay yourself first): how much fits, the proof that the
  * account still holds, and one button. It opens the same form as Lançar à mão, already filled, which
- * says what the reserve gets to and writes only on Lançar. The cross puts it away until the next
- * payday, on this device.
+ * says what the reserve gets to and writes only on Lançar. Both sentences are about the amount the
+ * tip offers: with another one typed, the reserve's goes, and past the offer so does the account's,
+ * which no longer holds. The cross puts it away until the next payday, on this device.
  */
 export const SaveTip = ({
   save,
@@ -40,6 +41,9 @@ export const SaveTip = ({
 }) => {
   const [gone, setGone] = useState(() => goneFor() === save.date);
   const [open, setOpen] = useState(false);
+  // The amount in the form; null while the field has none.
+  const [typed, setTyped] = useState<Cents | null>(save.amount);
+  const past = open && typed !== null && typed > save.amount;
   if (gone) return null;
   return (
     <section className="panel save" aria-labelledby="h-save">
@@ -51,8 +55,8 @@ export const SaveTip = ({
         <button
           type="button"
           className="icon"
-          aria-label="Agora não"
-          title="Agora não"
+          aria-label="Dispensar até o próximo salário"
+          title="Dispensar até o próximo salário"
           onClick={(e) => {
             try {
               localStorage.setItem(KEY, save.date);
@@ -66,13 +70,21 @@ export const SaveTip = ({
           <IconClose />
         </button>
       </div>
-      <p className="muted">
-        Pela planilha, ficam pelo menos <strong>{money(save.leftAtLowest)}</strong> na conta até{" "}
-        <span className="nowrap">{shortDate(save.until)}</span>.
+      <p className="muted" aria-live="polite">
+        {past ? (
+          <>
+            Passa do que dá pra guardar hoje: <strong>{money(save.amount)}</strong>.
+          </>
+        ) : (
+          <>
+            Pela planilha, ficam pelo menos <strong>{money(save.leftAtLowest)}</strong> na conta até{" "}
+            <span className="nowrap">{shortDate(save.until)}</span>.
+          </>
+        )}
       </p>
       {open ? (
         <>
-          {step && <p className="muted">{saveStepText(step)}.</p>}
+          {step && typed === save.amount && <p className="muted">{saveStepText(step)}.</p>}
           <EntryForm
             draft={{
               type: "new",
@@ -82,7 +94,11 @@ export const SaveTip = ({
               description: "Reserva",
             }}
             today={today}
-            onClose={() => setOpen(false)}
+            onAmount={setTyped}
+            onClose={() => {
+              setOpen(false);
+              setTyped(save.amount);
+            }}
           />
         </>
       ) : writing ? (

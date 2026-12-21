@@ -20,6 +20,8 @@ interface Screen {
   viewport?: { width: number; height: number };
   /** Only what the window shows: a sheet, or a page scrolled down. */
   window?: true;
+  /** A state only a phone has. */
+  phone?: true;
 }
 
 const SCREENS: Screen[] = [
@@ -97,6 +99,7 @@ const SCREENS: Screen[] = [
     name: "hoje-faixa",
     path: "/",
     window: true,
+    phone: true,
     data: ceiling(60_000),
     reach: async (page) => {
       await page.evaluate(() => window.scrollTo(0, 640));
@@ -264,10 +267,9 @@ for (const screen of SCREENS) {
     const { side, variant } = info.project.metadata as { side: string; variant: string };
     await page.clock.setFixedTime(NOW);
     const body = screen.data ? changed(screen.data) : projection;
-    if (screen.viewport) {
+    if (screen.viewport || screen.phone)
       test.skip(!variant.startsWith("celular"), "Desenhada só nos projetos do celular.");
-      await page.setViewportSize(screen.viewport);
-    }
+    if (screen.viewport) await page.setViewportSize(screen.viewport);
     await open(page, screen.path, body);
     await expect(page.locator("h1").first()).toBeAttached();
     if (screen.waiting) {

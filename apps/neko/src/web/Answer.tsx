@@ -300,9 +300,10 @@ export const Answer = ({
             {stalledText(stalled)}
           </p>
         )}
-        {/* What the ceiling adds up, so the figure is never a mystery. */}
+        {/* What the ceiling adds up, so the figure is never a mystery. Each line wears its part of
+          the bar; past the ceiling the bar splits another way, and the two wear the same. */}
         {cards && (
-          <dl className="top-stats">
+          <dl className={`top-stats${a.over ? " past" : ""}`}>
             <div>
               <dt>Faturas de {monthName(Number(cs.due.slice(5, 7)))}</dt>
               <dd>{money(cs.bills ?? 0)}</dd>

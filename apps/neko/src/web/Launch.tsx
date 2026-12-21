@@ -479,6 +479,7 @@ export const EntryForm = ({
   cards = [],
   today,
   launchKey,
+  onAmount,
   onClose,
   onDone = onClose,
 }: {
@@ -486,6 +487,8 @@ export const EntryForm = ({
   cards?: readonly string[];
   today: LocalDate;
   launchKey?: string;
+  /** Told the amount as it is typed, null while the field has none. */
+  onAmount?: (amount: Cents | null) => void;
   onClose: () => void;
   onDone?: () => void;
 }) => {
@@ -581,7 +584,10 @@ export const EntryForm = ({
           autoFocus={!say}
           placeholder="0,00"
           value={typed}
-          onChange={(e) => setTyped(e.target.value)}
+          onChange={(e) => {
+            setTyped(e.target.value);
+            onAmount?.(toCents(e.target.value) as Cents | null);
+          }}
         />
       </span>
       {!draft && (

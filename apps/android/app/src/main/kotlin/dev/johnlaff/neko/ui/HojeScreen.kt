@@ -314,7 +314,7 @@ internal fun MiaLine(nota: MiaNote, onOpen: () -> Unit, onGone: () -> Unit, inTo
             ) { MiaMark(26.dp) }
             // Her title, then at most three lines of what she found; with large text, all of it. What to
             // do about it is a tap away, in Mia, and TalkBack reads the line whole.
-            val large = LocalDensity.current.fontScale >= 1.3f
+            val large = largeText()
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 // The chevron says the line opens, as on the alert rows; the mark with amber eyes says
                 // whose line it is, and TalkBack hears her name. The cross stands on this line alone:
@@ -487,16 +487,26 @@ private fun UpcomingRow(u: dev.johnlaff.neko.data.UpcomingItem) {
                 )
             }
         }
+        val amount = @Composable {
+            Text(
+                signed(u.amount, if (income) '+' else '−'),
+                color = if (income) l.pos else l.text,
+                style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
+                maxLines = 1, softWrap = false,
+            )
+        }
+        // With large text the name keeps the line whole, the amount under it.
+        val large = largeText()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(u.description.ifBlank { "Sem descrição" }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                u.description.ifBlank { "Sem descrição" },
+                style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+                maxLines = if (large) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis,
+            )
+            if (large) amount()
             KIND_NAME[u.kind]?.let { Text(it, color = l.faint, style = MaterialTheme.typography.bodySmall) }
         }
-        Text(
-            signed(u.amount, if (income) '+' else '−'),
-            color = if (income) l.pos else l.text,
-            style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
-            maxLines = 1, softWrap = false,
-        )
+        if (!large) amount()
     }
 }
 

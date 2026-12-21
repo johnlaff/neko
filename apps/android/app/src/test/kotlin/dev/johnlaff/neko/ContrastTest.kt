@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.luminance
 import dev.johnlaff.neko.ui.DarkLedger
 import dev.johnlaff.neko.ui.Ledger
 import dev.johnlaff.neko.ui.LightLedger
+import dev.johnlaff.neko.ui.PIX_PART
+import dev.johnlaff.neko.ui.TRACK
 import dev.johnlaff.neko.ui.bandColor
 import dev.johnlaff.neko.ui.onHero
 import org.junit.Assert.assertTrue
@@ -67,8 +69,8 @@ class ContrastTest {
                 }
                 // The bar in the top: what is spent and what went past it, on the track. It sits past
                 // the middle of the top, below where the left glow ends (80% x 62% of its height).
-                val track = Color.White.copy(alpha = 0.16f).compositeOver(stop)
-                if (g != "glow") listOf("spent" to h.text, "past" to h.past).forEach { (n, ink) ->
+                val track = TRACK.compositeOver(stop)
+                if (g != "glow") listOf("spent" to h.text, "pix" to PIX_PART.compositeOver(track), "past" to h.past).forEach { (n, ink) ->
                     if (ratio(ink, track) < 3.0) failures += "$name $state top: $n on the track at $g: %.2f".format(ratio(ink, track))
                 }
                 // The icon of the top's own box, in the same tint on the darker tile.

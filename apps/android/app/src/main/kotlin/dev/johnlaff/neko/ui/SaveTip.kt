@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -24,8 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -53,8 +56,10 @@ internal object SaveTipGone {
 /**
  * Dia de guardar, on the payday only (pay yourself first), as the site's (web/SaveTip.tsx): how much
  * fits, the proof that the account still holds, and one button. It opens the same form as Lançar à
- * mão, already filled, which says what the reserve gets to and writes only on Lançar. The cross puts
- * it away until the next payday, on this phone.
+ * mão, already filled, which says what the reserve gets to and writes only on Lançar. Both sentences
+ * are about the amount the tip offers: with another one typed, the reserve's goes, and past the offer
+ * so does the account's, which no longer holds. The cross puts it away until the next payday, on this
+ * phone.
  */
 @Composable
 internal fun SaveTip(
@@ -71,33 +76,52 @@ internal fun SaveTip(
     val l = LocalLedger.current
     val context = LocalContext.current
     var open by rememberSaveable { mutableStateOf(false) }
+    // The amount in the form; null while the field has none.
+    var typed by rememberSaveable { mutableStateOf<Long?>(s.amount) }
+    val past = open && typed?.let { it > s.amount } == true
+    val title = @Composable { modifier: Modifier ->
+        Text("Dá pra guardar ${money(s.amount)} hoje", modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+    }
+    // With large text the title takes the card's whole width, under the icon and the cross.
+    val large = largeText()
     Panel(gap = 10.dp) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             FactTile(PiggyIcon, l.pos, l.surface2)
-            Text(
-                "Dá pra guardar ${money(s.amount)} hoje",
-                Modifier.weight(1f).align(Alignment.CenterVertically).semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall,
-            )
+            if (large) Spacer(Modifier.weight(1f)) else title(Modifier.weight(1f).align(Alignment.CenterVertically))
             // Its 48 target reaches into the card's own padding, so the cross stands on its corner.
             Box(
                 Modifier.offset(x = 8.dp, y = (-8).dp).size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onGone),
                 contentAlignment = Alignment.Center,
-            ) { Icon(painterResource(R.drawable.ic_close), "Agora não", tint = l.muted, modifier = Modifier.size(18.dp)) }
+            ) { Icon(painterResource(R.drawable.ic_close), "Dispensar até o próximo salário", tint = l.muted, modifier = Modifier.size(18.dp)) }
         }
+        if (large) title(Modifier)
         Text(
             buildAnnotatedString {
-                append("Pela planilha, ficam pelo menos ")
-                withStyle(SpanStyle(color = l.text, fontWeight = FontWeight.SemiBold)) { append(money(s.leftAtLowest)) }
-                append(" na conta até ${shortDate(s.until).replace(' ', '\u00A0')}.")
+                val strong = SpanStyle(color = l.text, fontWeight = FontWeight.SemiBold)
+                if (past) {
+                    append("Passa do que dá pra guardar hoje: ")
+                    withStyle(strong) { append(money(s.amount)) }
+                    append(".")
+                } else {
+                    append("Pela planilha, ficam pelo menos ")
+                    withStyle(strong) { append(money(s.leftAtLowest)) }
+                    append(" na conta até ${shortDate(s.until).replace(' ', '\u00A0')}.")
+                }
             },
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             color = l.muted,
             style = MaterialTheme.typography.bodyMedium,
         )
         if (open && launcher != null) {
-            step?.let { Text("${Learn.saveStepText(it)}.", color = l.muted, style = MaterialTheme.typography.bodyMedium) }
+            step?.takeIf { typed == s.amount }?.let { Text("${Learn.saveStepText(it)}.", color = l.muted, style = MaterialTheme.typography.bodyMedium) }
             EntryForm(
-                launcher, today, { open = false }, onLaunched,
+                launcher, today,
+                {
+                    open = false
+                    typed = s.amount
+                },
+                onLaunched,
+                onAmount = { typed = it },
                 draft = buildJsonObject {
                     put("type", "new")
                     put("kind", "reserva")

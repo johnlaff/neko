@@ -448,8 +448,10 @@ borrow a status colour.
   status bar is the top's own, moving with it: no band of another colour, and its words fade out in
   the 16 before the clock. Once it is gone, a phone at least 480 tall keeps the answer in one line
   on the edge, the **strip**: the words, the figure and "24% usado" on the same ground, with the
-  same round corners. It takes no press and screen readers skip it, because it only repeats the
-  top; what the keyboard reaches stops under it. On a desk (72rem, 1152 dp) the top takes two
+  same round corners. Screen readers skip it, because it only repeats the top, and a tap on it goes
+  back up there: never through to what passes under it. What the keyboard reaches stops under it,
+  however tall its text; on a narrow phone with large text (under 16rem of room) it drops the chip,
+  so the amount has the line. On a desk (72rem, 1152 dp) the top takes two
   columns, the answer on the left and the bar with its words on the right, level in the middle.
   Before the first reading the top is already there, neutral, its head saying "Lendo a planilha…"
   (and its read button turning; past 8 seconds it says "Ainda lendo a planilha…"), and the answer's
@@ -614,13 +616,15 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
   are still holds 3:1, and the name for screen readers; the rail rings its current tab (and Mia's
   button on her screen) the same way. On Mia's own screen her button only marks
   where you are: it says "Mia", has no shortcut and does nothing.
-- **Bar (Hoje):** smooth, 10 tall, no ticks: white is what was spent, white at 55% the Pix beside
-  the bills (the same order and shades as the two sums under it), `past` what went past the pace or
-  the ceiling. A part of any size shows at least 6 wide. Its ends are words: "Gasto" or "Usado" on
+- **Bar (Hoje):** smooth, 10 tall, no ticks: white is what was spent, white at 70% the Pix beside
+  the bills (3:1 on the track; the same order and shades as the two sums under it, which wear one
+  shade past the ceiling, where the bar splits another way), `past` what went past the pace or the
+  ceiling. A part of any size shows at least 6 wide. Its ends are words: "Gasto" or "Usado" on
   the left, the whole ("Teto", "Mês", "Plano do ciclo") on the right.
 - **Tip (Hoje):** at most one at a time, a card with an icon, a title with the value ("Dá pra
-  guardar R$ … hoje"), one sentence and one soft button; the form opens inside it. Its × puts it
-  away until the next payday, on that device; never a carousel.
+  guardar R$ … hoje"), one sentence and one soft button; the form opens inside it. The
+  sentence is about the amount it offers: past it, the form says so instead. Its × puts it away
+  until the next payday, on that device; never a carousel.
 - **Alerts (Hoje, Mês):** one card, a row each: a neutral icon tile with the colour on the icon, the
   subject on top, the amount under it, the same words never twice. Hoje shows two and "Mais N
   avisos" opens the rest in place.
@@ -628,7 +632,8 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
   (the best, a mark reached, or what keeps it going). It opens a sheet with the last seven days,
   their marks named, and the rule.
 - **Next 7 days (Hoje):** a day is a small heading with what leaves in it; a row is the subject over
-  its kind, the amount at the right. Whole days show up to about four rows, "Ver mais N dias" opens the rest.
+  its kind, the amount at the right, or under the subject with large text (19rem or less of
+  window: a phone at 130%). Whole days show up to about four rows, "Ver mais N dias" opens the rest.
 - **Calendar (Mês):** one mark per day; the read day is filled in ink, today is ringed only when
   another day is open, days ahead are dashed ("Previsão da planilha").
 - **Year chart (Mês):** months ahead are outlined pills, named "Previsão da planilha" too.
@@ -643,7 +648,7 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
   reads as a second filled button.
 - **Sheet:** one per task, enters from its edge, leaves quicker, keeps its content while leaving.
 - **Mia's line (Hoje):** her mark (which says who speaks), the title in semibold and what she found
-  in at most three lines; the row opens it in Mia, the × puts it away. It is the top's one box when
+  in at most three lines (all of it with large text); the row opens it in Mia, the × puts it away. It is the top's one box when
   the month has none of its own and the window has room (760 tall, or nothing to launch). Otherwise
   it is a card: first under the top, or under Para lançar on a visit that opens with something to
   launch, so Lançar fits the first screen.

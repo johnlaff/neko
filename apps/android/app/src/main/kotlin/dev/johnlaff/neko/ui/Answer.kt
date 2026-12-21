@@ -196,11 +196,21 @@ internal fun shortPhone(): Boolean {
     return with(LocalDensity.current) { window.width.toDp() < 544.dp && window.height.toDp() <= 704.dp }
 }
 
+/** The window's width in characters' measure: what the text's size leaves of it (the site's rem). */
+@Composable
+private fun textRoom(): Dp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() / fontScale }
+
+/** Large text on a phone (130% or more on a 390 one): two things side by side go one under the other. */
+@Composable
+internal fun largeText(): Boolean = textRoom() <= 304.dp
+
 /** The top once it scrolled away: the same words and colour in one line (Panels.hero's `strip`). */
 @Composable
 internal fun AnswerStrip(cs: CanSpend) {
     val l = LocalLedger.current
     val a = answerOf(cs)
+    // Large text on a narrow phone: the amount needs the whole line, and the share is in the top.
+    val roomy = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.width.toDp() - 40.dp) / fontScale } >= 256.dp
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(a.title, color = l.muted, style = MaterialTheme.typography.labelMedium)
@@ -210,7 +220,7 @@ internal fun AnswerStrip(cs: CanSpend) {
                 style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp, lineHeight = 26.sp, letterSpacing = (-0.02).em),
             )
         }
-        a.used?.let { used ->
+        a.used?.takeIf { roomy }?.let { used ->
             Box(
                 Modifier.heightIn(min = 28.dp).background(l.surface2, CircleShape).padding(horizontal = 11.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center,
@@ -218,6 +228,12 @@ internal fun AnswerStrip(cs: CanSpend) {
         }
     }
 }
+
+/** The Pix beside the bills, in the bar and under it: 3:1 on the track in every state (ContrastTest). */
+internal val PIX_PART = Color.White.copy(alpha = 0.7f)
+
+/** What of the bar is still empty. */
+internal val TRACK = Color.White.copy(alpha = 0.16f)
 
 /**
  * How much is spent, in one smooth bar (the site's Bar, web/Figures.tsx): two parts side by side on
@@ -233,7 +249,7 @@ internal fun SpentBar(of: Long, first: Long, second: Long, past: Boolean, modifi
     fun share(n: Long) = if (of > 0) n.coerceIn(0L, of).toFloat() / of else 0f
     val a by animateFloatAsState(share(first), move, label = "first")
     val b by animateFloatAsState(share(second), move, label = "second")
-    val tint = if (past) l.past else Color.White.copy(alpha = 0.55f)
+    val tint = if (past) l.past else PIX_PART
     Canvas(modifier.fillMaxWidth().height(10.dp).clearAndSetSemantics {}) {
         val round = CornerRadius(5.dp.toPx())
         val gap = 3.dp.toPx()
@@ -241,7 +257,7 @@ internal fun SpentBar(of: Long, first: Long, second: Long, past: Boolean, modifi
         val least = 6.dp.toPx()
         val track = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, round)) }
         clipPath(track) {
-            drawRect(Color.White.copy(alpha = 0.16f))
+            drawRect(TRACK)
             var one = if (first > 0) maxOf(a * size.width, least) else 0f
             var two = if (second > 0) maxOf(b * size.width, least) else 0f
             // Full, the two give up the gap between them in their own measure.
@@ -382,15 +398,17 @@ private fun TopStats(cs: CanSpend) {
     }
     val bills = "Faturas de ${monthName(cs.due.substring(5, 7).toInt())}"
     val pix = "Pix e débito de ${monthName(cs.closing.substring(5, 7).toInt())}"
-    val second = Color.White.copy(alpha = 0.55f)
+    // Each line wears its part of the bar; past the ceiling the bar splits another way, and the two
+    // wear the same.
+    val first = if (answerOf(cs).over) PIX_PART else Color.White
     BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         val narrow = with(LocalDensity.current) { maxWidth < 144.sp.toDp() * 2 + 12.dp }
         if (narrow) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            stat(bills, cs.bills, Color.White, Modifier.fillMaxWidth())
-            stat(pix, cs.pix, second, Modifier.fillMaxWidth())
+            stat(bills, cs.bills, first, Modifier.fillMaxWidth())
+            stat(pix, cs.pix, PIX_PART, Modifier.fillMaxWidth())
         } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            stat(bills, cs.bills, Color.White, Modifier.weight(1f))
-            stat(pix, cs.pix, second, Modifier.weight(1f))
+            stat(bills, cs.bills, first, Modifier.weight(1f))
+            stat(pix, cs.pix, PIX_PART, Modifier.weight(1f))
         }
     }
 }

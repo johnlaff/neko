@@ -493,6 +493,8 @@ fun EntryForm(
     cards: List<String> = emptyList(),
     key: String? = null,
     startTyped: String = "",
+    /** Told the amount as it is typed, null while the field has none. */
+    onAmount: (Long?) -> Unit = {},
 ) {
     val l = LocalLedger.current
     val scope = rememberCoroutineScope()
@@ -558,7 +560,10 @@ fun EntryForm(
         OutlinedTextField(
             visualTransformation = cover.shown,
             value = typed,
-            onValueChange = { typed = it },
+            onValueChange = {
+                typed = it
+                onAmount(toCents(it))
+            },
             label = { Text("Valor") },
             singleLine = true,
             prefix = { Text("R$ ", color = l.faint) },

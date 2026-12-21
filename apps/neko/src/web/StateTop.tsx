@@ -55,8 +55,8 @@ export const StateTop = ({
   heightKey?: string;
   /**
    * The answer in one line, on a phone: once the top scrolls away it stays on the window's edge, in
-   * the same colour. A picture of what the top already says, so a screen reader skips it: nothing in
-   * it takes a press.
+   * the same colour. A picture of what the top already says, so a screen reader skips it. A tap
+   * anywhere on it goes back up to the top, never through to a button hidden under it.
    */
   strip?: ReactNode;
   children: ReactNode;
@@ -124,8 +124,8 @@ export const StateTop = ({
     };
     // A line along the window's top edge: the top is under the bar while it crosses it.
     const watch = new IntersectionObserver(
-      ([e]) => {
-        under = e?.isIntersecting ?? false;
+      (seen) => {
+        under = seen.at(-1)?.isIntersecting ?? false;
         apply();
       },
       { rootMargin: "0px 0px -99% 0px" },
@@ -141,23 +141,48 @@ export const StateTop = ({
       apply();
     };
   }, [tone, strips]);
+  // What the keyboard reaches going back up, or an address opens (#para-lancar), stops under the
+  // strip, however tall its text, never behind it. Its height is 0 where it is not drawn
+  // (styles.css). Measured before any effect scrolls the page, and again when it changes.
+  useLayoutEffect(() => {
+    const line = stripRef.current;
+    if (!strips || !line) return;
+    const page = document.documentElement;
+    const clear = () => {
+      page.style.scrollPaddingTop = line.offsetHeight > 0 ? `${line.offsetHeight + 8}px` : "";
+    };
+    clear();
+    const sized = new ResizeObserver(clear);
+    sized.observe(line);
+    return () => {
+      sized.disconnect();
+      page.style.scrollPaddingTop = "";
+    };
+  }, [strips]);
   // The strip takes over where the top's own round edge would pass it, so one becomes the other.
   useEffect(() => {
     const el = ref.current;
     const line = stripRef.current;
     if (!strips || !el || !line || !("IntersectionObserver" in window)) return;
+    const up = () => {
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+    };
+    line.addEventListener("click", up);
     let watch: IntersectionObserver | undefined;
-    // Its height follows the text size and the window: 0 where it is not drawn (styles.css).
+    // Its height follows the text size and the window.
     const sized = new ResizeObserver(() => {
       watch?.disconnect();
       watch = new IntersectionObserver(
-        ([e]) => line.toggleAttribute("data-on", e?.isIntersecting === false),
+        // The last of what it saw: a resize and a scroll in one frame come together.
+        (seen) => line.toggleAttribute("data-on", seen.at(-1)?.isIntersecting === false),
         { rootMargin: `${-line.offsetHeight}px 0px 100% 0px` },
       );
       watch.observe(el);
     });
     sized.observe(line);
     return () => {
+      line.removeEventListener("click", up);
       sized.disconnect();
       watch?.disconnect();
     };

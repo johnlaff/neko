@@ -52,12 +52,13 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
 - "24% usado" abre "Como é calculado" numa folha: a conta em palavras, o que a barra e a cor dizem e
   a hora da leitura. Depois de passar, traz também "Ver as faturas", onde estão as compras.
 - Ao rolar no celular, a resposta fica numa faixa de uma linha na borda da tela, na mesma cor (o
-  quê, o número e o quanto foi usado). Ela só repete o topo: não recebe toque e o leitor de tela a
-  pula. Janela com menos de 480 de altura não tem faixa.
+  quê, o número e o quanto foi usado). Ela só repete o topo: o leitor de tela a pula, e um
+  toque nela volta para o topo, nunca passa para um botão escondido atrás. Janela com menos de 480 de altura não tem faixa.
 - Depois do topo vêm Para lançar e Lançar à mão (cheio quando não há nada para lançar nem diferença
   de saldo, discreto quando há); Simular fica no Mês. Em seguida, só o que importa no dia: a dica do
-  dia do salário ("Dá pra guardar R$ … hoje", uma por vez, com o formulário dentro dela; o × a tira
-  até o próximo salário, naquele aparelho), os avisos numa lista (dois à vista, "Mais N avisos"), a
+  dia do salário ("Dá pra guardar R$ … hoje", uma por vez, com o formulário dentro dela; o que ela diz vale para
+  o valor que ela sugere, e um valor maior vira "Passa do que dá pra guardar hoje"; o × a tira até o
+  próximo salário, naquele aparelho), os avisos numa lista (dois à vista, "Mais N avisos"), a
   sequência numa linha, Próximos 7 dias (dias inteiros até umas quatro linhas, "Ver mais N dias") e
   a revisão do Diário previsto a cada 3 meses.
 - O site abre com a última leitura guardada no aparelho e a hora dela no lugar do dia, enquanto pede

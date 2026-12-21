@@ -87,6 +87,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -111,6 +112,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.focus.FocusRequester
 import dev.johnlaff.neko.R
 import dev.johnlaff.neko.ui.Format.shortDate
+import kotlinx.coroutines.launch
 
 /** Room under the last panel so the floating dock and its fade never cover it (the site's 112). */
 internal val DOCK_ROOM = 112.dp
@@ -502,12 +504,20 @@ fun <T> ScreenFrame(
                 label = "strip",
             )
             val shape = RoundedCornerShape(bottomStart = Radii.hero, bottomEnd = Radii.hero)
+            // While it shows, a tap on it goes back up to the top, never through to a button hidden
+            // under it; a drag that starts on it still scrolls the list, as on the site.
+            val scope = rememberCoroutineScope()
+            val drag = androidx.compose.foundation.gestures.rememberScrollableState { d -> list.dispatchRawDelta(d) }
+            val press = if (!stripOn) Modifier else Modifier
+                .pointerInput(list) { detectTapGestures { scope.launch { list.animateScrollToItem(0) } } }
+                .scrollable(drag, androidx.compose.foundation.gestures.Orientation.Vertical, reverseDirection = true)
             MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = MaterialTheme.typography.inColor(Color.White)) {
                 CompositionLocalProvider(LocalLedger provides l.onHero(tone)) {
                     Box(
                         Modifier.align(Alignment.TopCenter).fillMaxWidth()
                             .onSizeChanged { stripPx = it.height }
                             .graphicsLayer { alpha = shown }
+                            .then(press)
                             .clip(shape).heroGround(tone)
                             .topEdge(shape, if (l.bg.luminance() < 0.5f) Color.White.copy(alpha = 0.08f) else Color.Unspecified)
                             .windowInsetsPadding(top).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 18.dp)

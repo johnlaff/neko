@@ -574,11 +574,24 @@ test("the payday's tip opens the launch already filled, and its cross puts it aw
   // What it does to the reserve: R$ 16.800 kept plus R$ 11.200 passes 3 months of cost.
   await expect(tip).toContainText("Com isso, a reserva cobre 3 meses de custo de vida");
   const form = tip.getByRole("form");
-  await expect(form.getByRole("textbox", { name: "Valor" })).toHaveValue("11200,00");
+  const amount = form.getByRole("textbox", { name: "Valor" });
+  await expect(amount).toHaveValue("11200,00");
+  // Another amount: what the tip said of its own no longer holds, so it goes.
+  await amount.fill("12000");
+  await expect(tip).toContainText("Passa do que dá pra guardar hoje: R$ 11.200,00.");
+  await expect(tip).not.toContainText("ficam pelo menos");
+  await expect(tip).not.toContainText("Com isso, a reserva cobre");
+  await amount.fill("500");
+  await expect(tip).toContainText("ficam pelo menos R$ 510,48 na conta até 31 dez.");
+  await expect(tip).not.toContainText("Com isso, a reserva cobre");
+  await amount.fill("11200");
+  await expect(tip).toContainText("Com isso, a reserva cobre 3 meses de custo de vida");
   // Nothing is written until Lançar.
+  await amount.fill("12000");
   await form.getByRole("button", { name: "Cancelar" }).click();
   await expect(tip.getByRole("button", { name: "Lançar na Economia" })).toBeVisible();
-  await tip.getByRole("button", { name: "Agora não" }).click();
+  await expect(tip).toContainText("ficam pelo menos R$ 510,48 na conta até 31 dez.");
+  await tip.getByRole("button", { name: "Dispensar até o próximo salário" }).click();
   await expect(tip).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Próximos 7 dias" })).toBeVisible();
@@ -596,11 +609,103 @@ test("once the top scrolls away, a strip keeps its words in sight and out of the
   await page.evaluate(() => window.scrollTo(0, 640));
   await expect(strip).toBeVisible();
   await expect(strip).toHaveText("Ainda cabem no tetoR$ 1.900,0024% usado");
-  // Seen, never read twice nor pressed: the top above has it all.
+  // Seen, never read twice: the top above has it all.
   await expect(strip).toHaveAttribute("aria-hidden", "true");
   await expect(strip.locator("a, button")).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(strip).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("a tap on the strip goes back to the top, never through to the Lançar under it", async ({
+  page,
+}) => {
+  const errors = await open(page, "/", changed(ceiling(60_000)));
+  const sent: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && new URL(r.url()).pathname === "/api/entries") sent.push(r.url());
+  });
+  const strip = page.locator(".top-strip");
+  const launch = page
+    .getByRole("region", { name: "Para lançar" })
+    .getByRole("button", { name: /^Lançar/ })
+    .first();
+  // The page scrolled so the button stands behind the strip, in the middle of its height.
+  await launch.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    window.scrollTo(0, window.scrollY + r.top + r.height / 2 - 40);
+  });
+  await expect(strip).toBeVisible();
+  const at = await launch.boundingBox();
+  if (!at) throw new Error("Lançar has no box");
+  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(strip).toBeHidden();
+  expect(sent).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("what the keyboard reaches going back up stops under the strip, however tall its text", async ({
+  page,
+}) => {
+  const errors = await open(page, "/", changed(ceiling(60_000)));
+  await expect(page.getByRole("heading", { name: "Próximos 7 dias" })).toBeVisible();
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const strip = page.locator(".top-strip");
+  await expect(strip).toBeVisible();
+  // Up through everything that takes the keyboard, while the strip is on screen.
+  await page.locator(".dock-tabs a").first().focus();
+  for (let i = 0; i < 40 && (await strip.isVisible()); i++) {
+    await page.keyboard.press("Shift+Tab");
+    const hidden = await page.evaluate(() => {
+      const strip = document.querySelector(".top-strip");
+      const el = document.activeElement;
+      if (!strip?.hasAttribute("data-on") || !el || el === document.body) return null;
+      // The dock, and the skip link, which stands over the strip.
+      if (el.closest(".dock, .skip")) return null;
+      const top = el.getBoundingClientRect().top;
+      return top < strip.getBoundingClientRect().bottom ? `${el.textContent} ${top}` : null;
+    });
+    expect(hidden).toBeNull();
+  }
+  expect(errors).toEqual([]);
+});
+
+test("with the browser's text at 150%, Hoje keeps every name and amount whole", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  // The browser's own text size, which the rem breakpoints follow (a font-size on <html> does not).
+  const browser = await page.context().newCDPSession(page);
+  await browser.send("Page.setFontSizes", { fontSizes: { standard: 24, fixed: 20 } });
+  const errors = await open(page, "/", changed(ceiling(60_000)));
+  await expect(page.getByRole("heading", { name: "Próximos 7 dias" })).toBeVisible();
+  // The amount goes under the name, which keeps the line; the tip's title fits its card.
+  const names = await page
+    .locator(".day .name")
+    .evaluateAll((all) => all.map((e) => e.getBoundingClientRect().width));
+  expect(Math.min(...names)).toBeGreaterThan(200);
+  // All of Mia's line, as on Android with large text.
+  expect(
+    await page.locator(".mia-line-says").evaluate((e) => e.scrollHeight - e.clientHeight),
+  ).toBeLessThanOrEqual(1);
+  // The strip's amount has the line to itself.
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await expect(page.locator(".top-strip strong")).toBeVisible();
+  await expect(page.locator(".top-strip .chip")).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("in Windows high contrast the strip has a ground and an edge of its own", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
+  const errors = await open(page, "/", changed(ceiling(60_000)));
+  await expect(page.getByRole("heading", { name: "Próximos 7 dias" })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 640));
+  const strip = page.locator(".top-strip");
+  await expect(strip).toBeVisible();
+  await expect(strip).toHaveCSS("background-color", "rgb(0, 0, 0)");
+  await expect(strip).toHaveCSS("border-bottom-width", "1px");
   expect(errors).toEqual([]);
 });
 
@@ -1141,10 +1246,15 @@ test("the evening notification opens Hoje at Para lançar, its title in focus", 
   const errors = await open(page, "/#para-lancar");
   const queue = page.getByRole("region", { name: "Para lançar" });
   await expect(queue.getByRole("heading", { name: "Para lançar" })).toBeFocused();
+  // Its card stands 24 under the strip that takes the top's place: its margin and the ring's room.
   await expect
-    .poll(() => queue.evaluate((el) => Math.round(el.getBoundingClientRect().top)))
-    // 16 under the strip that takes the top's place.
-    .toBe(100);
+    .poll(() =>
+      queue.evaluate((el) => {
+        const strip = document.querySelector<HTMLElement>(".top-strip");
+        return Math.round(el.getBoundingClientRect().top - (strip?.offsetHeight ?? 0));
+      }),
+    )
+    .toBe(24);
   expect(errors).toEqual([]);
 });
 
