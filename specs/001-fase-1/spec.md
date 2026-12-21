@@ -36,7 +36,7 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   dele ou de 75% do teto em diante, coral depois de passar, marrom sem cartão), tudo em branco
   sobre a cor. A cabeça traz o dia ("Segunda, 5 de outubro"), o olho, ler de novo e a engrenagem de
   Ajustes; a hora da leitura toma o lugar do dia quando alguém pediu para ler de novo, quando a
-  leitura falhou ou está atrasada, e fica sempre em "Como é calculado" (o nome da tela fica para
+  leitura falhou ou quando a tela ainda mostra a cópia do aparelho, e fica sempre em "Como é calculado" (o nome da tela fica para
   leitores de tela). A resposta diz o quê ("Ainda cabem no Diário", "Ainda cabem no teto", "Ainda
   cabem no Nubank" ou "Passou do …") e o número, com "24% usado" ao lado
   (`CanSpend.usedPercent`: arredondado para baixo, e nunca abaixo de 101% depois de passar).
@@ -60,8 +60,12 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   até o próximo salário, naquele aparelho), os avisos numa lista (dois à vista, "Mais N avisos"), a
   sequência numa linha, Próximos 7 dias (dias inteiros até umas quatro linhas, "Ver mais N dias") e
   a revisão do Diário previsto a cada 3 meses.
+- O site abre com a última leitura guardada no aparelho e a hora dela no lugar do dia, enquanto pede
+  a nova (o app também); sair da conta apaga essa cópia, e uma cópia pedida por outra versão do site
+  não é usada. Ajustes espera sempre os valores de agora, porque o formulário salva tudo junto.
 - Antes da primeira leitura o topo já está lá, neutro, com "Lendo a planilha…" no lugar do dia
-  ("Ainda lendo a planilha…" depois de 8 segundos) e as linhas da resposta em formas de vidro da mesma altura, o topo da altura da última resposta
+  ("Ainda lendo a planilha…" depois de 8 segundos) e as linhas da resposta em formas de vidro da
+  mesma altura, o topo da altura da última resposta
   nessa largura; a leitura traz só a cor (de uma vez) e os números, e o teclado fica no botão do
   topo onde estava. Quando a cor muda depois de um lançamento ou de um desfazer, ela passa em
   250 ms e o leitor de tela ouve o estado novo ("Passou do teto em R$ …", "No ritmo"). Ler de novo

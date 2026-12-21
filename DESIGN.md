@@ -590,7 +590,7 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
   time will take; the read button turns and says "Lendo a planilha" while it reads, on Android's
   wide window too) and the answer on the ground of the month's state, all white. The head leads with
   the day ("Segunda, 5 de outubro"); the time of the reading takes its place when a reading was
-  asked for, failed or is late, and is always in "Como é calculado". The answer is four things: what
+  asked for or failed, or while the copy kept on the device is on screen, and is always in "Como é calculado". The answer is four things: what
   still fits or by how much it went past ("Ainda cabem no Diário"), the figure, the bar with its two
   ends in words (with the ceiling, also the two sums it adds up, bills and Pix), and one box at
   most: with the Diário above its pace the amount per day until the month ends, with a card's cycle

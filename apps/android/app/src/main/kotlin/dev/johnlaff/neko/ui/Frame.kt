@@ -184,7 +184,8 @@ fun <T> ScreenFrame(
     loadingTop: Boolean = false,
     /**
      * In a top, the day that leads its head ("Segunda, 5 de outubro"). When the sheet was read takes
-     * its place when something is off, or right after a read the person asked for.
+     * its place when something is off, while the phone's own copy is on screen, or right after a read
+     * the person asked for.
      */
     day: ((T) -> String)? = null,
     content: Panels.(T) -> Unit,
@@ -255,7 +256,7 @@ fun <T> ScreenFrame(
                     // The day stays whole and so does the time, as on the site: a narrow head
                     // breaks before the day, and with large text after its comma too.
                     val moment = readAtText(at).replace(Regex("(?<!,) "), "\u00A0")
-                    val today = v?.let { day?.invoke(it) }?.takeIf { inTop && !failed && !refreshing && !asked }
+                    val today = v?.let { day?.invoke(it) }?.takeIf { inTop && !failed && !refreshing && !asked && !state.kept }
                     val read = when {
                         // Before the first reading the line is already in place, and the reading
                         // only changes its words.

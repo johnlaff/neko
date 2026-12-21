@@ -36,8 +36,8 @@ const useSlow = (reading: boolean) => {
  * with the way to Ajustes (no longer a tab); Ajustes has the way back. Mia is the round button
  * beside the tabs, not part of the head. In the top (inTop) the screen's name is for screen
  * readers only and the day leads the row, as on the approved canvas: when the sheet was read is in
- * "Como é calculado", and takes the day's place when something is off or right after a read the
- * person asked for, so the press has its answer.
+ * "Como é calculado", and takes the day's place when something is off, while this device's copy is
+ * on screen (warm.ts), or right after a read the person asked for, so the press has its answer.
  */
 export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: boolean }) => {
   const q = useProjection();
@@ -56,6 +56,8 @@ export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: b
   const reading = (asked && q.isFetching) || q.isPending;
   const slow = useSlow(reading);
   const warn = q.data?.offline === true || q.isError;
+  // This device's copy, shown until the first read of the visit lands: never read here, so no time.
+  const kept = q.dataUpdatedAt === 0;
   // The day stays whole and so does the time: a narrow head breaks before the day, and with large
   // text after its comma too.
   const readAt = q.data && readAtLabel(q.data.sheet.readAt).replace(/(?<!,) /g, "\u00a0");
@@ -113,7 +115,7 @@ export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: b
             ) : (
               "Sem conexão"
             )
-          ) : inTop && !warn && !answered ? (
+          ) : inTop && !warn && !answered && !kept ? (
             <>
               {longDay(q.data.projection.today)}
               <span className="sr-only">. Planilha lida {readAt}</span>

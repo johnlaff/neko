@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.data.json
 import dev.johnlaff.neko.ui.Format
@@ -33,6 +34,16 @@ class HojeNewsTest {
 
     @After fun show() {
         Format.hidden = false
+    }
+
+    /** The phone's own copy is not of now: its time leads the head until the new reading lands. */
+    @Test fun theKeptCopySaysWhenItWasRead() {
+        var state by mutableStateOf(TodayState(view, kept = true))
+        compose.setContent { NekoTheme { HojeScreen(state, {}, {}, launcher = Fakes.launcher) } }
+        assertEquals(1, compose.onAllNodesWithText("Planilha lida 5 out, 08:00".replace("5 out, 08", "5\u00a0out, 08")).fetchSemanticsNodes().size)
+        state = TodayState(view)
+        compose.waitForIdle()
+        assertEquals(1, compose.onAllNodesWithText("Segunda, 5 de outubro").fetchSemanticsNodes().size)
     }
 
     @Test fun theNewsNamesTheExcessAndGoesOnceValuesHide() {
