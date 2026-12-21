@@ -161,6 +161,18 @@ const SCREENS: Screen[] = [
         .click(),
   },
   {
+    // Atualizar while Neko itself is down: the longest notice of the foot, off the line above it.
+    name: "hoje-bancos-sem-resposta",
+    path: "/",
+    reach: async (page) => {
+      await page.route("**/api/banks/refresh", (route) => route.fulfill({ status: 500 }));
+      const queue = page.getByRole("region", { name: "Para lançar" });
+      await queue.getByRole("button", { name: "Atualizar" }).click();
+      // The base drawn before this PR blames a bank: draw it as it was.
+      await queue.getByText("O que foi lido antes continua aqui").waitFor();
+    },
+  },
+  {
     name: "hoje-lancar-a-mao",
     path: "/",
     // A card takes purchases once its closing day is set in Ajustes.

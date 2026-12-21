@@ -1111,6 +1111,32 @@ test("Mia's line on Hoje goes with its cross, the next panel takes the focus and
   expect(errors).toEqual([]);
 });
 
+test("Atualizar blames a bank only when Neko answered and a bank did not", async ({ page }) => {
+  let answer: "down" | "bank" | "offline" = "down";
+  const errors = await open(page, "/");
+  await page.route("**/api/banks/refresh", (route) => {
+    if (answer === "offline") return route.abort("internetdisconnected");
+    return answer === "down"
+      ? route.fulfill({ status: 500 })
+      : route.fulfill({ json: { ok: false, signIn: false } });
+  });
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  const update = queue.getByRole("button", { name: "Atualizar" });
+  await update.click();
+  await expect(queue.getByText(/^O Neko não conseguiu atualizar os bancos\./)).toBeVisible();
+  await expect(queue.getByText(/Algum banco não respondeu/)).toHaveCount(0);
+  answer = "bank";
+  await update.click();
+  await expect(queue.getByText(/^Algum banco não respondeu ao Meu Pluggy\./)).toBeVisible();
+  // The browser logs the 500 itself.
+  expect(errors.filter((e) => !e.includes("500"))).toEqual([]);
+  // With no internet it says so at once, instead of waiting for the connection to come back.
+  answer = "offline";
+  await page.context().setOffline(true);
+  await update.click();
+  await expect(queue.getByText(/^O Neko não conseguiu atualizar os bancos\./)).toBeVisible();
+});
+
 test("the evening notification opens Hoje at Para lançar, its title in focus", async ({ page }) => {
   const errors = await open(page, "/#para-lancar");
   const queue = page.getByRole("region", { name: "Para lançar" });
