@@ -1275,6 +1275,8 @@ const Refresh = ({
   const queryClient = useQueryClient();
   const refresh = useMutation({
     mutationFn: api.refreshBanks,
+    // Offline, React Query would hold the call until the connection is back; the app says it failed.
+    networkMode: "always",
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["projection"] }),
   });
   const needsSignIn = refresh.data?.signIn === true;
@@ -1282,14 +1284,17 @@ const Refresh = ({
     ? "Atualizando os bancos…"
     : needsSignIn
       ? "Para atualizar os bancos na hora, entre no Meu Pluggy pelo app no celular: Atualizar e depois Entrar."
-      : refresh.isError || refresh.data?.ok === false
-        ? "Algum banco não respondeu ao Meu Pluggy. O que foi lido antes continua aqui; tente mais tarde."
-        : // The read time is the oldest bank's: with a stalled one, that bank's own, so name it instead.
-          stalled.length > 0
-          ? stalledShort(stalled)
-          : syncedAt
-            ? `Bancos lidos ${readAtLabel(syncedAt).replaceAll(" ", "\u00a0")}`
-            : "Bancos ainda não lidos";
+      : // Neko itself did not answer (or there is no internet): no bank is to blame.
+        refresh.isError
+        ? "O Neko não conseguiu atualizar os bancos. O que foi lido antes continua aqui; tente mais tarde."
+        : refresh.data?.ok === false
+          ? "Algum banco não respondeu ao Meu Pluggy. O que foi lido antes continua aqui; tente mais tarde."
+          : // The read time is the oldest bank's: with a stalled one, that bank's own, so name it instead.
+            stalled.length > 0
+            ? stalledShort(stalled)
+            : syncedAt
+              ? `Bancos lidos ${readAtLabel(syncedAt).replaceAll(" ", "\u00a0")}`
+              : "Bancos ainda não lidos";
   return (
     <p className="q-sync">
       <span aria-live="polite">{text}</span>

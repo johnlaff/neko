@@ -61,6 +61,11 @@ NEKO_REAL_SHEET=<sheet.json> ./real-prints.sh <out-dir>        # screens with re
 | `STATEMENT_PDF_PASSWORDS` | Passwords banks lock e-mailed PDF bills with, comma-separated | Locked bills are not read |
 | `BILL_SENDERS` | Domains of billers (light, phone) whose e-mails `fatura@` keeps | Those e-mails are refused |
 
+A deploy stops when the live Worker lacks one it should have (`apps/neko/scripts/check-secrets.mjs`
+holds the list; add a new secret there too). Only this repository may deploy to the Worker `neko`: a
+deploy from anywhere else replaces the code and its configuration. An old copy of the project did it
+on 2026-12-21, and `SHEET_ID` and `ALLOWED_EMAILS` were lost.
+
 ### Public values (`apps/neko/wrangler.jsonc`, `vars`)
 
 `SITE_URL` (the site's origin, used for the Pluggy webhook and Mia 2), `ANDROID_PACKAGE` and
@@ -84,8 +89,8 @@ is no config file for it.
 
 ## Deploying
 
-Merging to `main` deploys: `ci.yml` runs the checks, then `pnpm run deploy` (Vite build plus
-`wrangler deploy`). `pnpm deploy` does the same from a machine with Cloudflare credentials.
+Merging to `main` deploys: `ci.yml` runs the checks, then `pnpm run deploy` (the secrets check, the
+Vite build and `wrangler deploy`). `pnpm run deploy` does the same from a machine with Cloudflare credentials.
 Only the live version answers (`preview_urls: false`). The Worker runs on the Workers Paid plan,
 because a full read needs more than the free plan's CPU limit.
 
