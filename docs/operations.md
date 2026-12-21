@@ -90,7 +90,7 @@ is no config file for it.
 ## Deploying
 
 Merging to `main` deploys: `ci.yml` runs the checks, then `pnpm run deploy` (the secrets check, the
-Vite build and `wrangler deploy`). `pnpm deploy` does the same from a machine with Cloudflare credentials.
+Vite build and `wrangler deploy`). `pnpm run deploy` does the same from a machine with Cloudflare credentials.
 Only the live version answers (`preview_urls: false`). The Worker runs on the Workers Paid plan,
 because a full read needs more than the free plan's CPU limit.
 

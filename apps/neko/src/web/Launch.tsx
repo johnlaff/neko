@@ -1275,6 +1275,8 @@ const Refresh = ({
   const queryClient = useQueryClient();
   const refresh = useMutation({
     mutationFn: api.refreshBanks,
+    // Offline, React Query would hold the call until the connection is back; the app says it failed.
+    networkMode: "always",
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["projection"] }),
   });
   const needsSignIn = refresh.data?.signIn === true;

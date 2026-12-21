@@ -50,7 +50,7 @@ de saldo, fatura e projeção continuam vindo só da planilha.
   e a usa às 06:00, às 21:00 e no Atualizar de Para lançar, o que a mantém viva. Sem sessão, tudo
   segue como antes. Se a chamada ao próprio Neko falha (servidor fora ou sem internet), o rodapé diz
   "O Neko não conseguiu atualizar os bancos."; "Algum banco não respondeu ao Meu Pluggy." fica só
-  para quando o Neko respondeu e um banco não.
+  para quando o Neko respondeu e a leitura dos bancos não veio completa.
 - **Entrar no Meu Pluggy (2026-12):** em 15/12/2026 o Meu Pluggy virou o Pluggy Passport
   (`passport.pluggy.ai`, mesma API `/api/me`, `/api/my/items`, `/api/connect-token`) e o login
   passou ao WorkOS AuthKit: e-mail e código, com verificação de robô que só um navegador de verdade
