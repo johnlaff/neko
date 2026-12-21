@@ -1795,8 +1795,7 @@ fieldset.panel > legend {
   font-weight: 600;
 }
 @media (prefers-reduced-motion: reduce) {
-  .masthead button.spinning svg .turn,
-  .q-sync > button.refresh:disabled > svg {
+  .masthead button.spinning svg .turn {
     animation: none;
   }
 }
@@ -4119,187 +4118,96 @@ details.mia-chart-table th[scope="row"] {
   font-size: 0.875rem;
 }
 
-/* Para lançar: a deck, one item at a time. The card in front is the panel itself; the edges of
-   the ones waiting peek out under it. A finger swipes it sideways; the page still scrolls. */
-.panel.q-deck {
-  position: relative;
+/* Para lançar (specs/005-lancamentos): one card at a time. Its title and the pill sit over the
+   card; what goes to the sheet is always the same box; colour only on an icon. */
+.q-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+/* Room under the card while Desfazer floats over it */
+main:has(.toast) .q-stack {
+  margin-bottom: 4.5rem;
+}
+.q-deck {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  /* A finger swipes it sideways; the page still scrolls. */
   touch-action: pan-y pinch-zoom;
-  margin-bottom: 12px;
   /* Where the evening notification lands: a little air above it. */
   scroll-margin-top: 16px;
 }
-.q-deck::before,
-.q-deck::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  height: 16px;
-  border: 1px solid var(--border);
-  border-top: 0;
-  border-radius: 0 0 var(--radius) var(--radius);
-  background: var(--surface);
-  opacity: 0;
-  transition:
-    opacity 200ms ease-out,
-    translate 240ms cubic-bezier(0.2, 0, 0, 1);
-}
-.q-deck::before {
-  inset: auto 10px -7px;
-}
-.q-deck::after {
-  inset: auto 22px -13px;
-  background: color-mix(in oklch, var(--surface) 70%, var(--bg));
-}
-.q-deck:not([data-under="0"])::before,
-.q-deck[data-under="2"]::after {
-  opacity: 1;
-}
-.q-deck[data-under="0"]::before,
-.q-deck:not([data-under="2"])::after {
-  translate: 0 -8px;
-}
-/* The targets reach past the head's line and the column's edge, so the › ends where the amounts do */
-.q-nav {
-  display: flex;
-  align-items: center;
-  margin: -12px -19px -12px 0;
-}
-.q-nav > button.icon {
-  color: var(--muted);
-}
-/* At the ends the arrow stays focusable (aria-disabled), only faded and without its hover */
-.q-nav > button.icon[aria-disabled="true"] {
-  opacity: 0.35;
-  background: transparent;
-  cursor: default;
-}
-.q-nav > button.icon svg {
-  width: 18px;
-  height: 18px;
-}
-/* "5 de 6" is a button: it opens the list of items, under it, to go straight to one */
-.q-jump {
-  position: relative;
-}
-.q-count {
-  min-width: 3.5em;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  text-align: center;
-  font: inherit;
-  font-size: 0.8125rem;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-.q-count:hover {
-  background: color-mix(in oklch, var(--text) 6%, transparent);
-}
-.q-count > svg {
-  width: 14px;
-  height: 14px;
-  rotate: 90deg;
-  transition: rotate 180ms ease-out;
-}
-.q-count[aria-expanded="true"] > svg {
-  rotate: -90deg;
-}
-.q-jump-list {
-  position: absolute;
-  z-index: 3;
-  inset-block-start: calc(100% + 4px);
-  inset-inline-end: 0;
-  width: min(20rem, calc(100vw - 2 * var(--gutter)));
-  max-height: min(22rem, 60vh);
-  overflow: auto;
-  list-style: none;
-  margin: 0;
-  padding: 6px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-inner);
-  background: var(--surface);
-  box-shadow: 0 8px 24px color-mix(in oklch, var(--text) 14%, transparent);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .q-jump-list {
-    transition:
-      opacity 160ms ease-out,
-      translate 160ms ease-out;
-  }
-  @starting-style {
-    .q-jump-list {
-      opacity: 0;
-      translate: 0 -4px;
-    }
-  }
-}
-.q-jump-list button {
-  width: 100%;
-  min-height: 44px;
+.q-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 10px;
-  border: 0;
-  /* Concentric with the list: its 16 less its 6 of padding and its 1 of border. */
-  border-radius: 9px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 0.875rem;
-  text-align: start;
-  cursor: pointer;
+  padding: 0 4px;
 }
-.q-jump-list button:hover {
-  background: color-mix(in oklch, var(--text) 6%, transparent);
+.q-top > h2,
+.q-closed .q-title > h2 {
+  font: 600 1.25rem / 1.25 var(--sans);
+  letter-spacing: -0.01em;
 }
-/* The item in front, marked as a choice already made */
-.q-jump-list button[aria-current="true"] {
-  background: var(--pill-active);
-  font-weight: 600;
-}
-.q-jump-list .num {
+/* "5 de 6": where you are, and the list of all of them behind it. 32 px drawn, 44 to tap. */
+button.q-count {
+  position: relative;
   flex: none;
-  min-width: 1.25em;
-  color: var(--faint);
-  font-variant-numeric: tabular-nums;
-}
-.q-jump-list .name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.q-jump-list .amount {
-  flex: none;
+  min-height: 32px;
+  gap: 4px;
+  padding: 0 10px 0 12px;
+  background: var(--surface-2);
   color: var(--muted);
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
-.queue {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
+button.q-count::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
 }
+button.q-count > svg {
+  width: 14px;
+  height: 14px;
+  rotate: 90deg;
+}
+/* The quiet button beside Lançar, and the two even answers of a question */
+button.soft,
+.button.soft {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.q-stalled :is(button.soft, .button.soft) {
+  background: var(--surface-3);
+}
+@media (hover: hover) {
+  button.soft:hover,
+  .button.soft:hover,
+  button.q-count:hover {
+    background: var(--surface-3);
+  }
+  .q-stalled :is(button.soft, .button.soft):hover {
+    background: var(--pill-active);
+  }
+}
+button.round {
+  flex: none;
+  width: 48px;
+  padding: 0;
+}
+:is(button, .button).soft > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
 /* The item in front comes in from the side it was asked from, and leaves to the left when done.
    The first one is simply there when Hoje opens: only a move of yours slides. */
-.q-item {
-  display: grid;
-  gap: 12px;
-}
-.queue.moved > .q-item {
+.q-slide.moved {
   animation: q-in var(--t-enter) var(--ease-enter) both;
 }
-.queue.moved.back > .q-item {
+.q-slide.moved.back {
   animation-name: q-in-back;
 }
 @keyframes q-in {
@@ -4314,7 +4222,16 @@ details.mia-chart-table th[scope="row"] {
     translate: -28px 0;
   }
 }
-.q-item.leaving {
+@keyframes q-fade {
+  from {
+    opacity: 0;
+  }
+}
+.q-card,
+.q-stalled {
+  padding: 16px;
+}
+.q-card.leaving {
   opacity: 0;
   translate: -28px 0;
   transition:
@@ -4322,190 +4239,428 @@ details.mia-chart-table th[scope="row"] {
     translate var(--t-exit) var(--ease-exit);
 }
 @media (prefers-reduced-motion: reduce) {
-  .queue.moved > .q-item,
-  .queue.moved.back > .q-item {
+  .q-slide.moved,
+  .q-slide.moved.back {
     animation-name: q-fade;
     animation-duration: 120ms;
   }
-  .q-item.leaving {
+  .q-card.leaving {
     translate: none;
     transition: opacity 120ms linear;
   }
-  .q-deck::before,
-  .q-deck::after {
-    transition: opacity 120ms linear;
-  }
 }
-@keyframes q-fade {
-  from {
-    opacity: 0;
-  }
-}
-/* While writing, the item dims and locks; the button saying "Lançando…" stays readable */
-.q-item.busy > :not(.q-actions, form.entry),
-.q-item.busy .q-actions > :not([aria-busy="true"]),
-.q-item.busy form.entry > :not(.q-actions) {
+/* While writing, the card dims and locks; the button saying "Lançando…" stays readable */
+.q-card.busy > :not(.q-actions, .q-check, .q-other),
+.q-card.busy .q-check > :not(.q-actions),
+.q-card.busy .q-other > :not(.q-actions),
+.q-card.busy .q-actions > :not([aria-busy="true"]) {
   opacity: 0.6;
   transition: opacity 120ms ease-out;
 }
+
+/* Whose it is, what it is over when, and the value */
 .q-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  column-gap: 12px;
+  display: flex;
   align-items: center;
+  gap: 12px;
 }
-.q-head > .avatar > svg {
+.q-head .avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.q-head .avatar > svg {
+  width: 20px;
+  height: 20px;
+}
+.q-head .avatar.brand > svg {
+  width: 26px;
+  height: 26px;
+}
+.avatar.q-mia {
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text);
+}
+.q-head .avatar.q-mia > svg {
+  width: 28px;
+  height: auto;
+}
+.q-title {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.q-title > strong {
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.q-head > .q-title > :is(strong, h2) {
+  font-size: 1rem;
+  line-height: 1.3;
+}
+.q-sub {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.q-amount {
+  flex: none;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.q-value {
+  flex: none;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.q-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+/* What was said to Mia, as it was said */
+.q-said {
+  padding: 12px 14px;
+  border-radius: 16px 16px 16px 6px;
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+}
+
+/* How a bill moves and why: the figure, the biggest purchases, and one row with the rest, so what
+   is in sight always adds up. */
+.q-bill,
+.q-figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.q-figure {
+  gap: 6px;
+}
+.q-trend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.q-trend > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--warn);
+}
+.q-figure .big-money .cur {
+  font-size: min(1.0625rem, 4.6vw);
+}
+.q-figure .big-money .int {
+  font-size: min(2.75rem, 12vw);
+}
+.q-figure .big-money .dec {
+  font-size: min(1.3125rem, 5.7vw);
+}
+.q-buys,
+.q-list,
+.q-box ul,
+.q-menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.q-figure + .q-buys {
+  margin-top: 8px;
+}
+.q-buys > li,
+.q-list > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+.q-buys > li + li,
+.q-list > li + li,
+.q-buys + .q-rest,
+.q-buys + .q-buys,
+.q-rest + .q-rest {
+  border-top: 1px solid var(--border);
+}
+:is(.q-buys, .q-list) .avatar:not(.brand) {
+  color: var(--text);
+}
+:is(.q-buys, .q-list) .avatar {
+  flex: none;
+  border-radius: 11px;
+}
+:is(.q-buys, .q-list) .avatar.q-mia {
+  border-radius: 999px;
+}
+:is(.q-buys, .q-list) .avatar > svg {
   width: 16px;
   height: 16px;
 }
-.q-head > .name {
-  overflow-wrap: anywhere;
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.3;
+:is(.q-buys, .q-list) .avatar.brand > svg {
+  width: 20px;
+  height: 20px;
 }
-.q-head > .meta {
-  color: var(--faint);
-  font-size: 0.8125rem;
-}
-.q-note {
-  margin: 0;
+.q-buys.fixes > li {
+  padding-inline-start: 44px;
+  color: var(--muted);
   font-size: 0.875rem;
-  color: var(--muted);
 }
-/* A choice between whole launches: one track, the picked one raised, so it reads as "this or that"
-   and never as a second Lançar */
-/* A light outline, not a fill: the grey of "Na planilha" below stays the only box on the card */
-fieldset.q-choice {
-  display: flex;
-  gap: 0;
-  margin: 0;
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: transparent;
+.q-buys.fixes .q-value {
+  font-weight: 500;
 }
-/* Its name above the track, as "Na planilha" names the box under it */
-.q-choice-head {
-  margin: 0 0 -6px;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-fieldset.q-choice > label {
-  position: relative;
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 40px;
-  padding: 0 10px;
+p.q-rest,
+.q-rest > summary {
   display: flex;
   align-items: center;
-  justify-content: center;
-  text-align: center;
-  border-radius: 21px;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
   color: var(--muted);
   font-size: 0.875rem;
-  font-weight: 500;
-  transition:
-    background-color 160ms ease-out,
-    color 160ms ease-out;
 }
-/* The radio fills its segment, unseen: the whole segment is the target */
-fieldset.q-choice > label > input {
+/* Under the purchases, the rest starts where their names do */
+.q-buys + .q-rest,
+.q-buys + .q-rest ~ .q-rest {
+  padding-inline-start: 44px;
+}
+.q-buys + .q-rest > .q-buys,
+.q-buys + .q-rest ~ .q-rest > .q-buys {
+  margin-inline-start: -44px;
+}
+.q-rest > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.q-rest > summary::-webkit-details-marker {
+  display: none;
+}
+.q-rest > summary > span:first-child {
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.q-rest > summary svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  rotate: 90deg;
+  transition: rotate 180ms ease-out;
+}
+.q-rest[open] > summary svg {
+  rotate: -90deg;
+}
+/* Open, the row leaves its sum to the purchases under it, so what shows still adds up */
+.q-rest[open] > summary > .q-value {
+  visibility: hidden;
+}
+
+/* What Lançar writes, always the same box: the day and the column, before → after */
+.q-box {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-inner);
+  background: var(--surface-2);
+  font-size: 0.875rem;
+}
+.q-box ul {
+  display: grid;
+  gap: 8px;
+}
+.q-box.one,
+.q-box li,
+dl.q-box > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+/* A small phone: a size down, so a bill of thousands still fits on one line */
+@media (max-width: 23.5rem) {
+  .q-box {
+    padding-inline: 12px;
+    font-size: 0.8125rem;
+  }
+  .q-box .q-move {
+    gap: 4px;
+  }
+}
+dl.q-box {
+  gap: 0;
+  padding-block: 2px;
+}
+dl.q-box > div {
+  padding: 10px 0;
+}
+dl.q-box > div + div {
+  border-top: 1px solid var(--surface-3);
+}
+dl.q-box dd {
+  margin: 0 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+.q-box strong {
+  font-weight: 600;
+}
+.q-box-head,
+.q-box.one > .q-where,
+.q-box dt,
+.q-before {
+  color: var(--muted);
+}
+/* The values keep to one line: with no room beside its name, the pair goes under it. */
+.q-move {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.q-move > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--faint);
+}
+
+/* One pick of two whole launches: a track with the picked one filled in ink */
+fieldset.q-choice {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.q-choice > legend {
+  float: left;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.q-choice > span {
+  clear: both;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 24px;
+  background: var(--surface-2);
+}
+.q-choice label {
+  position: relative;
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.q-choice label > input {
   position: absolute;
-  inset: 0;
+  inset: -4px 0;
   width: 100%;
-  height: 100%;
+  height: calc(100% + 8px);
+  min-height: 0;
   margin: 0;
   opacity: 0;
   cursor: pointer;
 }
-fieldset.q-choice > label > input:disabled {
-  cursor: default;
+.q-choice label:has(> input:checked) {
+  background: var(--text);
+  color: var(--bg);
 }
-fieldset.q-choice > label:hover {
-  color: var(--text);
-}
-fieldset.q-choice > label:has(> input:focus-visible) {
+.q-choice label:has(> input:focus-visible) {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
-fieldset.q-choice > label:has(> input:checked) {
-  background: var(--seg-on);
-  color: var(--text);
+@media (hover: hover) {
+  .q-choice label:hover:not(:has(> input:checked)) {
+    color: var(--text);
+  }
+}
+
+/* A total the purchases do not explain: a question, and its two answers */
+.q-check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.q-check-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--warn);
+}
+.q-check-icon > svg {
+  width: 16px;
+  height: 16px;
+}
+.q-check > p {
+  display: grid;
+  gap: 4px;
+}
+.q-check > p > strong {
   font-weight: 600;
-  box-shadow:
-    inset 0 0 0 1px var(--seg-edge),
-    0 1px 2px rgb(0 0 0 / 0.16);
+  line-height: 1.35;
 }
-/* What Lançar writes, as the sheet will read it: where, then before → after */
-.q-impact {
-  container-type: inline-size;
-  display: grid;
-  gap: 6px;
-  padding: 10px 12px;
-  border-radius: var(--radius-inner);
-  background: var(--pill-active);
-}
-.q-impact-head {
-  margin: 0;
-  font-size: 0.75rem;
+.q-check > p > span {
   color: var(--muted);
+  font-size: 0.8125rem;
 }
-.q-impact ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
+.q-check > .q-actions {
+  grid-column: 1 / -1;
+}
+
+/* Lançar fills the row; what else can be done stays beside it, and two answers share it */
+.q-actions {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
-/* A ledger line: where and the new value on top, what it was and the change under them */
-.q-impact li.q-change {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 12px;
-  row-gap: 1px;
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
+.q-actions > :is(button, .button) {
+  flex: 1 1 0;
+  /* Enlarged text breaks between words, never inside "Ajustar"; where even that does not fit
+     beside Lançar, the second answer takes a row of its own instead of widening the page. */
+  min-width: min-content;
+  padding-inline: 14px;
 }
-.q-where {
-  color: var(--text);
-  overflow-wrap: break-word;
+.q-actions > button.q-go {
+  flex-grow: 2;
 }
-/* Narrow, or with large text: the value goes under the place instead of squeezing it */
-@container (max-width: 18em) {
-  .q-impact li.q-change {
-    grid-template-columns: 1fr;
-  }
-  .q-impact .q-new,
-  .q-impact .q-diff {
-    justify-self: start;
-  }
+.q-actions > button.q-go ~ button {
+  flex-grow: 0;
+  flex-basis: auto;
 }
-.q-new {
-  justify-self: end;
-  color: var(--text);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.q-was,
-.q-diff {
-  font-size: 0.8125rem;
-  color: var(--muted);
-}
-.q-diff {
-  justify-self: end;
-  white-space: nowrap;
-}
-/* Why the line moves, on a line of its own across the row */
-.q-why {
-  grid-column: 1 / -1;
-  font-size: 0.8125rem;
-  color: var(--muted);
-}
-.q-impact details.formula > ul {
-  margin-top: 8px;
+.q-actions > button[aria-busy="true"] {
+  opacity: 1;
+  cursor: progress;
 }
 .q-spinner {
+  flex: none;
   width: 14px;
   height: 14px;
   border-radius: 50%;
@@ -4519,204 +4674,433 @@ fieldset.q-choice > label:has(> input:checked) {
     animation-duration: 2s;
   }
 }
-/* Lançar fills the row; Ajustar stays beside it, and a question's two answers share it */
-.q-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.q-actions > button {
-  flex: 1 1 0;
-  /* Enlarged text breaks between words, never inside "Ajustar"; where even that does not fit
-     beside Lançar, the second answer takes a row of its own instead of widening the page. */
-  min-width: min-content;
-}
-.q-actions > button.q-go {
-  flex-grow: 2;
-}
-.q-actions > button[aria-busy="true"] {
-  opacity: 1;
-  cursor: progress;
-}
-/* Detalhes and Ignorar: quiet, under the answer, at either end */
-.q-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: -6px 0 -10px;
-}
-button.q-toggle {
-  min-height: 44px;
-  padding: 0;
-  gap: 6px;
-  background: none;
-  color: var(--faint);
-  font-size: 0.8125rem;
-  font-weight: inherit;
-}
-button.q-toggle:hover {
-  background: none;
-  color: var(--muted);
-}
-button.q-toggle > svg {
-  order: 1;
-  width: 16px;
-  height: 16px;
-  rotate: 90deg;
-  transition: rotate 160ms ease-out;
-}
-button.q-toggle[aria-expanded="true"] > svg {
-  rotate: -90deg;
-}
-.q-foot > button.q-ignore {
-  margin-left: auto;
-  min-height: 44px;
-  /* Its words end on the edge the amounts use; the target grows to the left */
-  padding: 0 0 0 8px;
-  /* An action, in Atualizar's tone; the toggle beside it stays faint */
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-.q-foot > button.q-ignore:hover {
-  color: var(--text);
-}
-/* Room under the card while Desfazer floats over it */
-main:has(.toast) .q-deck {
-  margin-bottom: 4.5rem;
-}
 button.small:not(.ghost) {
   min-height: 36px;
   padding: 6px 14px;
   font-size: 0.875rem;
 }
-/* Detalhes opens by height like the disclosures above and Android's Reveal, where it can */
+/* "···" */
+.q-more {
+  position: relative;
+  flex: none;
+}
+.q-menu {
+  position: absolute;
+  z-index: 3;
+  inset-block-end: calc(100% + 6px);
+  inset-inline-end: 0;
+  width: max-content;
+  min-width: 11rem;
+  max-width: calc(100vw - 4 * var(--gutter));
+  padding: 6px;
+  border: 1px solid var(--surface-3);
+  border-radius: var(--radius-inner);
+  background: var(--surface-2);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
+}
+.q-menu.down {
+  inset-block: calc(100% + 6px) auto;
+}
+.q-menu :is(a, button) {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .q-menu :is(a, button):hover {
+    background: var(--surface-3);
+  }
+}
+.q-menu svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
 @media (prefers-reduced-motion: no-preference) {
-  .q-foot + .q-bank {
-    overflow: clip;
+  .q-menu {
     transition:
-      block-size 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
-      opacity 200ms ease-out;
+      opacity 160ms ease-out,
+      translate 160ms ease-out;
   }
   @starting-style {
-    .q-foot + .q-bank {
-      block-size: 0;
+    .q-menu {
       opacity: 0;
+      translate: 0 4px;
     }
   }
 }
-.q-bank {
-  list-style: none;
-  margin: 4px 0 0;
-  padding: 0;
+
+/* Outro valor: what the bank's app shows, typed big */
+.q-other {
   display: grid;
-  gap: 4px;
-  font-size: 0.8125rem;
-  color: var(--muted);
-}
-.q-bank > li {
-  display: flex;
-  justify-content: space-between;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
-.q-bank .pos {
-  color: var(--pos);
-}
-/* Nothing left: the verdict first, then the two Saldos side by side, as two columns of a ledger */
-.q-saldo {
-  display: grid;
-  gap: 12px;
-}
-.q-verdict {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font: 600 1.25rem / 1.25 var(--sans);
-  letter-spacing: -0.01em;
-  color: var(--warn);
-}
-.q-verdict.even {
-  color: var(--pos);
-}
-.q-verdict > svg {
-  width: 22px;
-  height: 22px;
-}
-/* Two figures side by side, split by a hairline: no box of their own inside the panel (never a
-   card in a card). */
-.q-compare {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: 0;
-}
-.q-compare > div {
-  display: grid;
-  gap: 2px;
-  padding: 2px 12px;
-}
-.q-compare > div:first-child {
-  padding-left: 0;
-}
-.q-compare > div + div {
-  border-left: 1px solid var(--border);
-}
-.q-compare dt {
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-.q-compare dd {
-  margin: 0;
+.q-ask {
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
 }
-.q-saldo-when {
-  font-size: 0.8125rem;
+/* A field on a card: the box takes the ink border while it is typed in */
+.q-amount-field,
+.q-field,
+.q-say-field {
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-inner);
+  background: var(--surface-2);
+}
+.q-amount-field:focus-within,
+.q-field:focus-within,
+.q-say-field:focus-within {
+  border-color: var(--text);
+}
+:is(.q-amount-field, .q-field, .q-say-field, .q-value-field) > input {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  outline: none;
+}
+.q-amount-field {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 14px;
+}
+.q-amount-field > span {
   color: var(--muted);
+  font-size: 1.125rem;
+  font-weight: 500;
 }
-/* The panel's foot: when the banks were read, and what Ignorar set aside */
-.q-tail {
-  display: grid;
-  margin: 0 -18px -18px;
-  padding: 0 18px 6px;
-  border-top: 1px solid var(--border);
+.q-amount-field > input {
+  font-size: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
-.q-sync {
+
+/* Under the card: launching by hand at one end, what was already answered at the other */
+.q-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  column-gap: 12px;
-  margin: 0;
-  font-size: 0.8125rem;
-  color: var(--faint);
+  gap: 0 16px;
+  padding: 0 4px;
+  margin-top: -4px;
 }
-.q-sync > .text-link {
+:is(button, a).q-add,
+button.q-foot-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   min-height: 44px;
-  gap: 6px;
-  font-size: 0.8125rem;
-  color: var(--muted);
+  padding: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
 }
-.q-sync > .text-link > svg {
+button.q-foot-link {
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+button.q-foot-link:only-child {
+  margin-inline-start: auto;
+}
+@media (hover: hover) {
+  :is(button, a).q-add:hover {
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  button.q-foot-link:hover {
+    background: none;
+    color: var(--text);
+  }
+}
+.q-add > svg {
+  width: 18px;
+  height: 18px;
+}
+.q-foot-link > svg {
+  flex: none;
   width: 14px;
   height: 14px;
 }
-.q-sync > button.refresh:disabled > svg {
-  animation: spin 800ms linear infinite;
+button.q-foot-link[aria-disabled="true"] {
+  opacity: 1;
+}
+/* What the last try to read the banks said, clear of what is around it */
+.q-refresh-said {
+  padding: 0 4px 8px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.q-refresh-said:empty {
+  display: none;
+}
+.q-stalled > .q-refresh-said {
+  padding: 0;
+}
+/* Whole on one line each: side by side where both fit, one over the other where they do not */
+.q-stalled > .q-actions > * {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+@media (max-width: 23.5rem) {
+  .q-stalled > .q-actions > * {
+    padding-inline: 10px;
+    font-size: 0.875rem;
+  }
+}
+.sheet-body > .q-foot {
+  padding: 0;
 }
 
-fieldset.how {
+/* A bank that stopped being read: its logo with a clock */
+.q-stalled .q-head {
+  align-items: start;
+}
+.q-stalled .q-title > h2 {
+  font-size: 0.9375rem;
+}
+.q-stalled-mark {
+  position: relative;
+  flex: none;
+}
+.q-stalled-mark > span:last-child {
+  position: absolute;
+  inset: auto -5px -5px auto;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--warn);
+}
+.q-stalled-mark > span:last-child > svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* The list of items, and what was launched or set aside today */
+.q-list > li {
+  flex-wrap: wrap;
+}
+.q-list > li > .q-title {
+  flex-basis: 8rem;
+}
+.q-list > li > p.q-sub {
+  flex-basis: 100%;
+  margin-top: -4px;
+  padding-inline-start: 44px;
+}
+.q-list .text-link {
+  gap: 6px;
+  min-height: 44px;
+  margin-block: -6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.q-list .text-link > svg {
+  width: 14px;
+  height: 14px;
+}
+.q-group {
+  margin-bottom: -10px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.q-list + .q-group {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.q-closed .q-list:last-child {
+  margin-bottom: -8px;
+}
+.q-picks > li {
+  padding: 0;
+}
+.q-picks > li + li {
+  border: 0;
+}
+.q-picks button {
+  width: calc(100% + 20px);
+  margin-inline: -10px;
+  min-height: 56px;
+  justify-content: start;
+  gap: 12px;
+  padding: 10px;
+  border-radius: var(--radius-inner);
+  background: transparent;
+  color: var(--text);
+  font-weight: 400;
+  text-align: start;
+}
+.q-picks button[aria-current="true"] {
+  background: var(--surface-2);
+}
+@media (hover: hover) {
+  .q-picks button:hover {
+    background: var(--surface-2);
+  }
+}
+
+/* Dia fechado: the tick in jade, the one thing here that means good */
+.q-done {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+}
+.q-done.open {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.q-done > svg {
+  width: 26px;
+  height: 26px;
+}
+.q-closed .q-title > .q-sub {
+  font-size: 0.875rem;
+}
+
+/* An entry before it is written: by hand, or an item of the queue being adjusted */
+.q-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.q-value-field {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1.5px solid transparent;
+}
+.q-value-field:focus-within {
+  border-bottom-color: var(--text);
+}
+.q-value-field > span:not(.sr-only) {
+  color: var(--muted);
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+.q-value-field > input {
+  font-size: min(2.75rem, 12vw);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+}
+fieldset.q-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-fieldset.how > button.chip-button {
-  flex: 0 1 auto;
+/* 36 drawn, 44 to tap: the rows' gap is part of the target */
+.q-chips > .chip-radio {
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-input);
+  background: transparent;
+  font-weight: 600;
 }
-.entry-row {
+.q-chips > .chip-radio > input {
+  inset: -4px 0;
+  height: calc(100% + 8px);
+  min-height: 0;
+}
+.q-chips > .chip-radio:has(> input:checked) {
+  border-color: var(--text);
+  background: var(--text);
+}
+.q-chips svg {
+  width: 16px;
+  height: 16px;
+}
+.q-chips .avatar {
+  width: 20px;
+  height: 20px;
+  margin-inline-start: -4px;
+  border-radius: 6px;
+}
+.q-chips .avatar.mono {
+  font-size: 0.5625rem;
+}
+.q-field {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 12px;
+  gap: 2px;
+  padding: 10px 14px;
+  color: var(--muted);
+  font-size: 0.8125rem;
 }
+.q-field > input {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.q-say {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.q-say > label {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.q-say-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 14px;
+}
+.q-say-field > input {
+  flex: 1;
+  font-size: 1rem;
+}
+.q-say-field > .brand-mark,
+.q-say-field > svg {
+  flex: none;
+}
+.q-filled {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.q-filled > svg {
+  width: 14px;
+  height: 14px;
+  color: var(--pos);
+}
+:is(.q-entry, .q-other) .hint:empty {
+  display: none;
+}
+
 .toast {
   position: fixed;
   left: 50%;
@@ -4757,38 +5141,6 @@ fieldset.how > button.chip-button {
 form.entry {
   text-align: start;
 }
-.entry-row > .field,
-.entry-row input {
-  min-width: 0;
-}
-/* Lançar com a Mia: a sentence and Preencher above the fields it fills */
-.say {
-  display: grid;
-  gap: 6px;
-}
-.say-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-  align-items: stretch;
-}
-/* Wide enough for Preenchendo…, so the field does not jump while Mia works */
-.say-row button {
-  min-width: 8.5rem;
-}
-.say-row input {
-  min-width: 0;
-}
-.say .hint {
-  margin: 0;
-}
-/* Inside Para lançar the form is part of the item, not a second card */
-.panel form.entry.panel {
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
 
 /* Diário previsto: how far ahead of the Diário the month went, under the dial */
 .behind {
@@ -4803,58 +5155,6 @@ form.entry {
   display: grid;
   gap: 10px;
   padding: 12px 16px 16px;
-}
-/* Para lançar's ignored items, behind a tap at its foot: each one comes back with a tap. */
-.q-ignored {
-  margin: -2px 0 8px;
-}
-.q-ignored .q-bank > li {
-  align-items: center;
-  min-height: 44px;
-}
-/* Lançados hoje and Ignorados share one quiet line; opened with both, each list carries its name,
-   with room above the second so the two read apart. */
-.q-group {
-  margin: 4px 0 0;
-  color: var(--faint);
-  font-size: 0.75rem;
-}
-.q-bank + .q-group {
-  margin-top: 16px;
-}
-.q-done {
-  display: grid;
-  min-width: 0;
-}
-.q-done-name {
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
-.q-done-name .amount {
-  font-variant-numeric: tabular-nums;
-}
-.q-done-where {
-  color: var(--faint);
-  font-size: 0.75rem;
-}
-.q-done-changed {
-  color: var(--faint);
-  font-size: 0.75rem;
-}
-/* Desfazer and Trazer de volta: quiet actions in Ignorar's tone; the accent stays on the answer */
-.q-ignored .q-bank .text-link {
-  color: var(--muted);
-}
-.q-ignored .q-bank .text-link:hover {
-  color: var(--text);
-}
-/* Outro valor's two lines under the field, close together */
-.q-notes {
-  display: grid;
-  gap: 4px;
-}
-.q-notes > .hint {
-  margin: 0;
 }
 /* A second line under a row's meta (Faturas no banco: what of the bank's amount are parcels). */
 .meta-line {
@@ -5010,102 +5310,6 @@ details.bank-lines summary {
 .figure-stack > .text-link {
   margin: -10px 0;
 }
-/* How a bill moves and why, like a receipt: the change on top, the purchases under it, the rows in
-   sight always adding up to it, plain ledger rows above what the sheet gets */
-.q-bills {
-  display: grid;
-  gap: 16px;
-}
-.q-bill {
-  display: grid;
-  gap: 10px;
-  font-variant-numeric: tabular-nums;
-}
-.q-delta {
-  margin: 0;
-  font-size: 1.25rem;
-  line-height: 1.25;
-  color: var(--muted);
-}
-.q-delta > strong {
-  color: var(--text);
-  font-weight: 600;
-}
-.q-delta-sub {
-  margin: -6px 0 2px;
-  font-size: 0.8125rem;
-  color: var(--muted);
-}
-/* A change nothing explains: the one line in the receipt that asks for a look first. */
-.q-warn {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  margin: -6px 0 2px;
-  font-size: 0.8125rem;
-  color: var(--text);
-}
-.q-warn strong {
-  font-weight: 600;
-}
-.q-warn > svg {
-  flex: none;
-  width: 1.125em;
-  height: 1.125em;
-  margin-top: 0.1em;
-  color: var(--warn);
-}
-/* One line a purchase: the name, its day beside it, the amount at the edge */
-.q-bill .text {
-  display: block;
-}
-.q-bill .text > small {
-  margin-left: 4px;
-  font-size: 0.8125rem;
-  white-space: nowrap;
-}
-.q-bill .amount {
-  white-space: nowrap;
-}
-.q-bill .amount.pos {
-  color: var(--pos);
-}
-.q-buys-head {
-  margin: 0;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-/* The rest of the purchases, folded into one row that still counts in the sum */
-.q-bill details.q-more summary {
-  justify-content: space-between;
-  gap: 12px;
-  margin: -12px 0;
-  color: var(--text);
-  font-size: 0.875rem;
-}
-.q-more summary > span:first-child {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-}
-.q-more[open] > summary svg {
-  rotate: -90deg;
-}
-/* Open, the folded row leaves its sum to the purchases under it, so what shows still adds up */
-.q-more[open] > summary > .amount {
-  visibility: hidden;
-}
-.q-more > ul {
-  margin: 12px 0 2px;
-  padding-left: 12px;
-  border-left: 2px solid var(--border);
-}
-/* What no purchase explains: the bank's rounding, a parcel already shown */
-.q-adjust > li {
-  color: var(--muted);
-}
-
 /* Faturas: the bank's bill PDF, an optional read under the cards. */
 .statement {
   display: grid;
@@ -5799,7 +6003,7 @@ dialog.sheet:not([open]) {
   justify-content: space-between;
   gap: 12px;
   margin: 0 calc(-1 * var(--gutter));
-  padding: 14px 6px 4px var(--gutter);
+  padding: 18px var(--gutter) 4px;
   background: var(--surface);
 }
 .sheet-head::before {
@@ -5816,6 +6020,19 @@ dialog.sheet:not([open]) {
 }
 .sheet-head > h2 {
   font-size: 1rem;
+}
+.sheet-head > .meta {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.sheet-head > button.icon {
+  background: var(--surface-2);
+}
+@media (hover: hover) {
+  .sheet-head > button.icon:hover {
+    background: var(--surface-3);
+  }
 }
 .sheet-head > h2.named {
   font: 600 1.25rem / 1.25 var(--sans);
@@ -6698,22 +6915,6 @@ fieldset.chip-radios.person-when {
 .today .behind {
   text-align: left;
 }
-/* A bank not read for days: the head's offline pattern (a solid dot, semibold), so it never reads
-   as one more sentence about the pace. */
-.behind.stalled {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-weight: 600;
-}
-.behind.stalled > .dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-  translate: 0 -1px;
-}
 /* Hoje's answer inside the top: the panel's rhythm without its box, at a reading measure on a
    wide screen (the head stays across). */
 .state-top > .today {
@@ -6831,11 +7032,6 @@ details.formula > summary.top-toggle:focus-visible {
 .quick.one {
   grid-template-columns: 1fr;
 }
-.quick.one.quiet button.add {
-  background: transparent;
-  color: var(--text);
-  border: 1px solid var(--border-input);
-}
 /* Mia's line on Hoje: her title, then at most three lines of what she found (the store and the
    amount first, and the step to take still fits); the whole note is a tap away, in Mia. */
 .mia-line-says.clamp {
@@ -6929,8 +7125,9 @@ details.formula > summary.top-toggle:focus-visible {
     .button,
     button.ghost:not(.tip-ok),
     button.q-go,
+    .soft,
+    button.q-count,
     button.send,
-    button.add,
     button.small,
     button.chip-button,
     .masthead .icon,
@@ -6975,14 +7172,10 @@ details.formula > summary.top-toggle:focus-visible {
   .button:not(.ghost),
   button.q-go:not(.ghost),
   button.send:not(.ghost),
-  button.add:not(.ghost),
   button.small:not(.ghost) {
     forced-color-adjust: none;
     background: ButtonText;
     color: ButtonFace;
-  }
-  .quick.one.quiet button.add {
-    forced-color-adjust: auto;
   }
   /* Off, a filled button reads as off in the system's own words: GrayText, no fill. */
   :is(
@@ -6990,7 +7183,6 @@ details.formula > summary.top-toggle:focus-visible {
     .button:not(.ghost),
     button.q-go:not(.ghost),
     button.send:not(.ghost),
-    button.add:not(.ghost),
     button.small:not(.ghost)
   ):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]),
   main.mia-page form.mia-form > button:disabled {
@@ -7000,18 +7192,22 @@ details.formula > summary.top-toggle:focus-visible {
     outline-offset: -1px;
     opacity: 1;
   }
-  /* The jump list's rows are plain buttons but no fill: rows, with the one in front chosen. */
-  .q-jump-list button:not([aria-current="true"]) {
+  /* The rows of a list are plain buttons but no fill, with the one in front chosen. */
+  .q-picks button:not([aria-current="true"]),
+  .q-menu button {
     forced-color-adjust: auto;
+    background: Canvas;
+    color: ButtonText;
+    outline: none;
   }
-  .q-jump-list button[aria-current="true"] :is(.num, .amount) {
+  .q-picks button[aria-current="true"] * {
     color: HighlightText;
   }
   /* Where you are and what is picked: the tab, the item in front, the chosen segment. */
   .dock-tabs a[aria-current="page"],
   a.mia-tab[aria-current="page"],
-  .q-jump-list button[aria-current="true"],
-  fieldset.q-choice > label:has(> input:checked) {
+  .q-picks button[aria-current="true"],
+  .q-choice label:has(> input:checked) {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
@@ -7023,9 +7219,6 @@ details.formula > summary.top-toggle:focus-visible {
   }
   a.mia-tab[aria-current="page"] .brand-eye {
     fill: HighlightText;
-  }
-  fieldset.q-choice {
-    border-color: CanvasText;
   }
   /* Parcelas' glance: this month filled, the months ahead outlined. */
   .mini-cols > span {
@@ -7058,7 +7251,13 @@ details.formula > summary.top-toggle:focus-visible {
   .state-top .masthead a.icon:has(.icon-label) {
     color: ButtonText;
   }
-  .q-impact,
+  .q-box,
+  .q-said,
+  .q-choice > span,
+  .q-amount-field,
+  .q-field,
+  .q-say-field,
+  .q-menu,
   .dock-tabs,
   a.mia-tab:not(:focus-visible),
   .state-top,
@@ -7077,7 +7276,6 @@ details.formula > summary.top-toggle:focus-visible {
   .week-legend .edited .mark,
   .split-key > span::before,
   .masthead .read-dot,
-  .behind.stalled > .dot,
   .alert-dot,
   p.sim-bare::before,
   .mia-chart-legend > span.bar::before {
@@ -7100,7 +7298,7 @@ details.formula > summary.top-toggle:focus-visible {
   /* A focus ring on what keeps its own colours here is drawn in the system's, not the theme's. */
   :root :focus-visible,
   .chip-radio:has(> input:focus-visible),
-  fieldset.q-choice > label:has(> input:focus-visible) {
+  .q-choice label:has(> input:focus-visible) {
     outline-color: CanvasText;
   }
 }

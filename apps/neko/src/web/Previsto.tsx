@@ -6,7 +6,7 @@ import { AmountInput } from "./AmountInput.tsx";
 import { ApiError, api, once, reasonOf } from "./api.ts";
 import { money, shortDate, toCents } from "./format.ts";
 import { IconChevron } from "./icons.tsx";
-import { showToast } from "./Launch.tsx";
+import { showToast } from "./lancar/launch.tsx";
 
 /**
  * The Diário previsto (specs/005-lancamentos, Fase 3): a switch in Ajustes that fills the days
@@ -323,7 +323,7 @@ export const PrevistoReview = ({
         {writing && r.real !== p.value && (
           <button
             type="button"
-            className="ghost small"
+            className="soft"
             aria-disabled={busy}
             onClick={() => busy || change.mutate(r.real)}
           >
@@ -332,7 +332,7 @@ export const PrevistoReview = ({
         )}
         <button
           type="button"
-          className="ghost small"
+          className="soft"
           aria-disabled={busy}
           onClick={() => busy || keep.mutate()}
         >

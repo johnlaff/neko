@@ -135,6 +135,11 @@ export const IconTrendUp = () => (
     <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />
   </Svg>
 );
+export const IconTrendDown = () => (
+  <Svg>
+    <path d="M3 7l6 6 4-4 8 8M15 17h6v-6" />
+  </Svg>
+);
 export const IconIncome = () => (
   <Svg>
     <path d="M12 4v12M7 11l5 5 5-5M5 20h14" />
@@ -150,5 +155,35 @@ export const IconLaptop = () => (
   <Svg>
     <rect x="4.5" y="5" width="15" height="10.5" rx="1.5" />
     <path d="M2.5 19h19" />
+  </Svg>
+);
+/** From what the sheet holds to what it will hold. */
+export const IconArrow = () => (
+  <Svg>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </Svg>
+);
+/** Pix, drawn as a line like the other icons: its diamond. */
+export const IconPix = () => (
+  <Svg>
+    <path d="M12 3.5 20.5 12 12 20.5 3.5 12z" />
+    <path d="M8.5 9.5 12 13l3.5-3.5" />
+  </Svg>
+);
+/** The rest of what can be done with an item. */
+export const IconMore = () => (
+  <Svg>
+    <g fill="currentColor">
+      <circle cx="5" cy="12" r="1.3" />
+      <circle cx="12" cy="12" r="1.3" />
+      <circle cx="19" cy="12" r="1.3" />
+    </g>
+  </Svg>
+);
+/** A bank that stopped being read. */
+export const IconClock = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
   </Svg>
 );

@@ -10,7 +10,7 @@ import { Devices } from "../Devices.tsx";
 import { DOTS, money, toCents } from "../format.ts";
 import { resetHints } from "../Hint.tsx";
 import { IconChevron } from "../icons.tsx";
-import { LaunchToast } from "../Launch.tsx";
+import { LaunchToast } from "../lancar/launch.tsx";
 import { IDEAS, LEARN_INTRO } from "../learn.ts";
 import { PrevistoSetting } from "../Previsto.tsx";
 import { useValuesHidden, valuesHidden } from "../privacy.ts";

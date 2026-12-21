@@ -41,6 +41,10 @@ export const IDEAS: readonly { readonly title: string; readonly body: string }[]
     body: "Conta com data e valor certos vai em Saída. O gasto do dia a dia é diário. No cartão, a compra entra só na fatura, no dia do vencimento.",
   },
   {
+    title: "Fatura e reembolso",
+    body: "No cartão de outra pessoa, a fatura vai para Saída e o reembolso para Entrada, os dois no dia do vencimento. O reembolso é o total da fatura, menos o que já voltou antes desse dia. Em Só a fatura, só a Saída muda: o reembolso fica em Para lançar, para quando você decidir.",
+  },
+  {
     title: "Os dias à frente",
     body: "Deixe previsto o gasto de cada dia futuro e troque pelo real quando o dia passar. Sem isso, o saldo de lá parece maior.",
   },
@@ -58,6 +62,33 @@ export const IDEAS: readonly { readonly title: string; readonly body: string }[]
   },
 ];
 
+/** Para lançar's fixed sentences, in the same words on the site and the app (ui/Learn.kt). */
+export const LAUNCH = {
+  /** Writing is off in Ajustes. */
+  off: "Para lançar daqui, ligue Lançar pelo Neko em Ajustes.",
+  /** The Saldo that is not the bank's: which way, over the figure, and the question under it. */
+  bankMore: ["O banco tem a mais", "Entrou algo que não está na planilha?"],
+  bankLess: ["O banco tem a menos", "Saiu algo que não está na planilha?"],
+  /** Nothing waits: the Saldo matches with no run to count, is being read, or has none to match. */
+  even: "O saldo da planilha bate com o do banco",
+  checking: "Conferindo o saldo com o banco…",
+  checkedLater: "O saldo é conferido na próxima leitura da planilha",
+  noBalance: "Sem saldo do banco para conferir hoje",
+  /** A launch whose cell the owner changed since. */
+  changed: "Mudou na planilha depois. Desfazer daqui apagaria a sua mudança.",
+  undoThere: "A planilha mudou depois. Desfaça direto na planilha.",
+  /** The banks asked to be read again. */
+  bankSilent:
+    "Algum banco não respondeu ao Meu Pluggy. O que foi lido antes continua aqui; tente mais tarde.",
+  refreshFailed:
+    "O Neko não conseguiu atualizar os bancos. O que foi lido antes continua aqui; tente mais tarde.",
+  /** Lançar à mão, from a sentence. */
+  say: "Escreva numa frase ou preencha embaixo",
+  notUnderstood: "A Mia não entendeu. Diga o valor e o tipo.",
+  resting: "A Mia descansa até o mês que vem. Preencha embaixo.",
+  silent: "A Mia não respondeu. Preencha embaixo.",
+} as const;
+
 /** Hoje's streak, in the same words on the site and the app (ui/Learn.kt). */
 export const HABIT = {
   rule: "Conta os dias em que a planilha mudou e os dias em que você abriu o Neko com tudo lançado. Um dia sem lançar não quebra a sequência se o dia seguinte contar.",
@@ -65,7 +96,7 @@ export const HABIT = {
   atRisk: "Lance hoje para continuar",
   /** Today's edit mended yesterday. */
   mended: "Ontem recuperado",
-  /** Today counts because Para lançar said "Tudo lançado", with no change to the sheet. */
+  /** Today counts because Para lançar said "Dia fechado", with no change to the sheet. */
   checkedToday: "Hoje conferido",
   /** The filled mark in the legend: a day the sheet changed and a day checked look the same. */
   done: "Lançado ou conferido",

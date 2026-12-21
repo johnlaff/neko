@@ -20,26 +20,12 @@ import { BrandMark } from "../BrandMark.tsx";
 import { RowAvatar } from "../CardAvatar.tsx";
 import { CategoryIcon } from "../CategoryIcon.tsx";
 import { BigMoney, ItemName, Ruler } from "../Figures.tsx";
-import {
-  days,
-  money,
-  monthName,
-  relativeDay,
-  sheetCellUrl,
-  shortDate,
-  signed,
-  stalledText,
-} from "../format.ts";
+import { days, money, monthName, relativeDay, sheetCellUrl, shortDate, signed } from "../format.ts";
 import { busyVisit, Hint } from "../Hint.tsx";
-import {
-  IconCard,
-  IconChevron,
-  IconExternal,
-  IconIncome,
-  IconPlus,
-  IconReceipt,
-} from "../icons.tsx";
-import { LaunchToast, ManualLaunch, ParaLancar } from "../Launch.tsx";
+import { IconCard, IconChevron, IconExternal, IconIncome, IconReceipt } from "../icons.tsx";
+import { hasDeck, ParaLancar, SheetLaunch } from "../lancar/Deck.tsx";
+import { ManualLaunch } from "../lancar/EntryForm.tsx";
+import { LaunchToast } from "../lancar/launch.tsx";
 import { CARDS_COME_FROM, dailySourceText, HINTS, saveStepText, TOP_COLOUR } from "../learn.ts";
 import { Masthead } from "../Masthead.tsx";
 import { MiaLine } from "../MiaLine.tsx";
@@ -420,11 +406,11 @@ export const Hoje = () => (
       const monthTitle = monthName(Number(p.today.slice(5, 7)));
       const billsTitle = cs ? monthName(Number(cs.due.slice(5, 7))) : "";
       const save = saveToday(p.saving, p.today);
-      // The sheet's balance off from the bank's: Lançar a diferença is the next step, so launching
-      // by hand stays quiet, as while items wait.
-      const gap = saldoView(bank?.saldo)?.draft != null;
-      // A visit that opens with items to launch keeps its first screen for them (latched).
-      const busy = busyVisit((bank?.queue?.length ?? 0) > 0 || gap);
+      // A visit that opens with something to launch, the Saldo's difference included, keeps its
+      // first screen for it (latched).
+      const busy = busyVisit(
+        (bank?.queue?.length ?? 0) > 0 || saldoView(bank?.saldo)?.draft != null,
+      );
       const [shown, rest] = splitDays(groupUpcomingByDay(p.upcoming));
       // The top takes the colour of what the figure says: past it coral, ahead of the pace (or
       // from 75% of the month's ceiling) amber, on track jade, and no figure at all neutral. The
@@ -520,14 +506,6 @@ export const Hoje = () => (
                           : ` · faltam ${days(cs.daysLeft)}`}
                     </span>
                   </p>
-                  {/* The figure counts what the banks show: with one not read for days, it says
-                  so here, in the same glance, not only under Para lançar. */}
-                  {(bank?.stalled?.length ?? 0) > 0 && (
-                    <p className="behind stalled">
-                      <span className="dot" aria-hidden="true" />
-                      {stalledText(bank?.stalled ?? [])}
-                    </p>
-                  )}
                   {/* Behind the Diário, the verdict sits with the figure, before the ruler that
                   shows it: read in the same glance. */}
                   {behind && (
@@ -669,44 +647,29 @@ export const Hoje = () => (
               // What asks for a tap comes right after Lançar: the sheet's points (none when all is
               // well), then what the bank found, then on payday what to save (pay yourself first).
               // What to know follows.
-              queue: bank && (
+              queue: bank && hasDeck(bank, writing ?? false) && (
                 <ParaLancar
                   bank={bank}
-                  readAt={sheet.readAt}
+                  data={{ projection: p, cardsKnown, sheet }}
+                  habit={habit}
                   writing={writing ?? false}
-                  today={p.today}
-                  counted={habit?.editedToday === true || habit?.checkedToday === true}
-                  stallSaid={cs !== null}
+                  todayUrl={todayUrl}
                 />
               ),
               notaAfter: busy && nota && <MiaLine nota={nota} onGone={afterNote} />,
-              // One filled button per view: with items waiting, it is the queue's Lançar and
-              // launching by hand is the quiet way in, after the queue; with none, this one. Simular
-              // lives on Mês, beside the balance it plays with.
-              quick: (writing || todayUrl) && (
-                <div
-                  className={`quick one${writing && ((bank?.queue?.length ?? 0) > 0 || gap) ? " quiet" : ""}`}
-                >
+              // With no bank to propose anything, launching by hand is the screen's one button; with
+              // Para lançar on screen it is the quiet way in under it. Simular lives on Mês, beside
+              // the balance it plays with.
+              quick: !hasDeck(bank ?? undefined, writing ?? false) && (writing || todayUrl) && (
+                <div className="quick one">
                   {writing ? (
                     <ManualLaunch
-                      cards={cardsKnown.filter((c) => !c.closingEstimated).map((c) => c.name)}
+                      data={{ projection: p, cardsKnown }}
                       today={p.today}
+                      className="button"
                     />
                   ) : (
-                    todayUrl && (
-                      <a
-                        className="button"
-                        href={todayUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={() => used("lancar")}
-                        aria-keyshortcuts="L"
-                        title="Lançar na planilha (L)"
-                      >
-                        <IconPlus />
-                        Lançar na planilha
-                      </a>
-                    )
+                    todayUrl && <SheetLaunch href={todayUrl} className="button" />
                   )}
                 </div>
               ),
