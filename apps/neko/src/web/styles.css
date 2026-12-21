@@ -4690,6 +4690,10 @@ button.small:not(.ghost) {
   font-size: 0.8125rem;
   color: var(--faint);
 }
+/* One line sits in the button's 44px; a longer notice keeps its distance from the line above it */
+.q-sync > span {
+  padding-block: 8px;
+}
 .q-sync > .text-link {
   min-height: 44px;
   gap: 6px;
