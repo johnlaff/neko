@@ -183,7 +183,14 @@ fun BigMoney(
     // so the tracking is taken from each one's box instead.
     val track = with(density) { bigSize.toPx() * 0.045f }
     val int = m.groupValues[2]
-    Row(describe) {
+    // On a card, as tall as its digits' size (the site's line-height 1), so the words over and under
+    // it stay close: the font's own line is a third taller, and Compose does not go under it.
+    val tight = if (!card) Modifier else Modifier.layout { measurable, constraints ->
+        val p = measurable.measure(constraints)
+        val height = bigSize.roundToPx()
+        layout(p.width, height) { p.place(0, (height - p.height) / 2) }
+    }
+    Row(describe.then(tight)) {
         // The site's gaps: 7 after R$ (its 4 and 3), 4 before the cents.
         Text("${m.groupValues[1]}R$", style = small, modifier = Modifier.alignByBaseline().padding(end = 7.dp))
         int.forEach { ch ->

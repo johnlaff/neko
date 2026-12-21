@@ -6,12 +6,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -164,7 +166,8 @@ internal fun HistoryLists(
 /** A quiet line under the deck that answers a tap: 13 in the muted tone, a finger tall. */
 @Composable
 private fun FootLink(text: String, spoken: String, busy: Boolean = false, icon: (@Composable () -> Unit)? = null, onClick: () -> Unit) = Row(
-    Modifier.clickable(role = Role.Button) { if (!busy) onClick() }.heightIn(min = 48.dp).semantics(mergeDescendants = true) {
+    // Whole on its line, so the foot breaks between its two sides and never inside this one.
+    Modifier.width(IntrinsicSize.Max).clickable(role = Role.Button) { if (!busy) onClick() }.heightIn(min = 48.dp).semantics(mergeDescendants = true) {
         contentDescription = spoken
         if (busy) disabled()
     },
@@ -319,10 +322,13 @@ internal fun StalledCard(stalled: List<StalledBank>, banks: RefreshBanks) {
                 Text(Format.stalledText(stalled), color = l.muted, style = LaunchType.sub)
             }
         }
-        Answers {
-            Answer(if (banks.reading) "Lendo…" else "Tentar agora", Modifier.weight(1f), busy = banks.reading, raised = true, icon = RefreshIcon, onClick = banks::run)
-            Answer("Ver no Meu Pluggy", Modifier.weight(1f), raised = true) { context.open(MEU_PLUGGY) }
+        // What the try said goes with the two buttons, so with nothing said it takes no room.
+        Column {
+            Answers {
+                Answer(if (banks.reading) "Lendo…" else "Tentar agora", Modifier.weight(1f), busy = banks.reading, raised = true, icon = RefreshIcon, onClick = banks::run)
+                Answer("Ver no Meu Pluggy", Modifier.weight(1f), raised = true) { context.open(MEU_PLUGGY) }
+            }
+            RefreshSaid(banks, Modifier.padding(top = 12.dp))
         }
-        RefreshSaid(banks)
     }
 }

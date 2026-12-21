@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -16,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollToNode
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -297,121 +300,112 @@ class ScreenshotTest {
         HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher)
     }
 
-    // Para lançar: one item at a time, the count over it, the edges of the rest under it.
-    @Test fun filaLight() {
-        org.robolectric.RuntimeEnvironment.setQualifiers("+h2000dp")
-        shot("fila-light", night = false) {
-            androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
-                dev.johnlaff.neko.ui.ParaLancar(view, Fakes.launcher) {}
-            }
-        }
+    /** Para lançar by itself: the card in front and what is around it. */
+    private fun deck(
+        name: String,
+        night: Boolean,
+        view: TodayView = this.view,
+        launcher: dev.johnlaff.neko.ui.Launcher = Fakes.launcher,
+        tap: String? = null,
+        screen: Boolean = false,
+        then: (() -> Unit)? = null,
+    ) = shot(name, night, tap = tap, screen = screen, then = then) {
+        Box(Modifier.padding(16.dp)) { dev.johnlaff.neko.ui.ParaLancar(view, launcher, dev.johnlaff.neko.ui.rememberLaunches()) {} }
     }
+
+    private fun first(which: (dev.johnlaff.neko.data.QueueItem) -> Boolean) = view.copy(queue = view.queue.orEmpty().sortedByDescending(which))
+    private val risen = first { it.kind == "cartao" && it.ask == null }
+    private val toCheck = first { it.ask != null }
+
+    // Para lançar: one item at a time, the count over it, launching by hand and what was answered under it.
+    @Test fun filaLight() = deck("fila-light", night = false)
 
     // A bill that went up: how much on top, the biggest purchases, the rest in one row with its
-    // sum and the bank's rounding in its own, so the rows always add up to the rise.
-    @Test fun filaFaturaDark() = shot("fila-fatura-dark", night = true) {
-        androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
-            dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = view.queue.orEmpty().sortedByDescending { it.kind == "cartao" && it.options.size == 1 }), Fakes.launcher) {}
+    // sum, so what is in sight always adds up to the rise.
+    @Test fun filaFaturaDark() = deck("fila-fatura-dark", night = true, risen)
+    @Test fun filaFaturaAbertaLight() = deck("fila-fatura-aberta-light", night = false, risen, tap = "Mais 3 compras e um ajuste")
+
+    // A bill whose purchases don't add up, on someone else's card: the bank's total as a question,
+    // and what goes to the sheet, the bill with the payback or by itself.
+    @Test fun filaNaoBateDark() = deck("fila-nao-bate-dark", night = true, toCheck)
+    @Test fun filaEscolhaDark() = deck("fila-escolha-dark", night = true, toCheck, tap = "Só a fatura")
+
+    // The same with values hidden: nothing to answer before they are seen.
+    @Test fun filaNaoBateOcultaLight() {
+        dev.johnlaff.neko.ui.Format.hidden = true
+        try {
+            deck("fila-nao-bate-oculta-light", night = false, toCheck)
+        } finally {
+            dev.johnlaff.neko.ui.Format.hidden = false
         }
     }
 
-    @Test fun filaFaturaAbertaLight() = shot("fila-fatura-aberta-light", night = false, tap = "Mais 3 compras") {
-        androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
-            dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = view.queue.orEmpty().sortedByDescending { it.kind == "cartao" && it.options.size == 1 }), Fakes.launcher) {}
-        }
-    }
-
-    // A bill whose purchases don't add up: Outro valor takes the value the bank's app shows.
-    @Test fun filaOutroValorLight() {
-        org.robolectric.RuntimeEnvironment.setQualifiers("+h1400dp")
-        shot("fila-outro-valor-light", night = false, tap = "Outro valor") {
-            androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
-                dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = view.queue.orEmpty().sortedByDescending { it.adjust != null }), Fakes.launcher) {}
-            }
-        }
-    }
-
-    // A bill whose purchases don't add up: the bank's total to check, and Outro valor beside it.
-    @Test fun filaNaoBateDark() = shot("fila-nao-bate-dark", night = true) {
-        androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
-            dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = view.queue.orEmpty().sortedByDescending { it.adjust != null }), Fakes.launcher) {}
-        }
+    // Outro valor takes the value the bank's app shows, and the box says what it writes.
+    @Test fun filaOutroValorLight() = deck("fila-outro-valor-light", night = false, toCheck, tap = "Não, outro valor") {
+        compose.onNode(hasSetTextAction()).performTextInput("1.874,30")
+        compose.mainClock.advanceTimeBy(1_000)
     }
 
     // "1 de 6" opens the list of what's left, to go straight to one item.
-    @Test fun filaIrDiretoDark() = shot("fila-ir-direto-dark", night = true, tap = "1 de 6", screen = true) {
-        androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
-            dev.johnlaff.neko.ui.ParaLancar(view, Fakes.launcher) {}
-        }
+    @Test fun filaIrDiretoDark() = deck("fila-ir-direto-dark", night = true, tap = "1 de 6", screen = true)
+
+    // Today's launches and the ignored, behind one tap, each with its way back.
+    @Test fun filaLancadosLight() = deck("fila-lancados-light", night = false, tap = "2 lançados hoje · 1 ignorado", screen = true)
+
+    // What Mia proposed in a conversation, with the words it came from, and a question Neko asks about an account.
+    @Test fun filaMiaDark() = deck("fila-mia-dark", night = true, view.copy(queue = listOf(Fakes.queueStates.getValue("mia"))))
+    @Test fun filaPerguntaLight() = deck("fila-pergunta-light", night = false, view.copy(queue = listOf(Fakes.queueStates.getValue("question"))))
+
+    // Ajustar: the item's own value, name and day over the card.
+    @Test fun filaAjustarLight() = deck("fila-ajustar-light", night = false, tap = "Ajustar", screen = true) {
+        compose.mainClock.advanceTimeBy(1_000)
     }
 
-    // Today's launches and the ignored, behind one tap; each launch with Desfazer while the sheet
-    // still holds what Neko wrote.
-    @Test fun filaLancadosLight() {
-        org.robolectric.RuntimeEnvironment.setQualifiers("+h2000dp")
-        shot("fila-lancados-light", night = false, tap = "2 lançados hoje · 1 ignorado") {
-            androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
-                dev.johnlaff.neko.ui.ParaLancar(view, Fakes.launcher) {}
-            }
-        }
-    }
+    @Test fun saldoHojeDark() = deck("saldo-hoje-dark", night = true, view.copy(queue = emptyList()))
 
-    // Someone else's card: the bill and her payback together, or only the bill, and what each
-    // writes, opened (fila-nao-bate-dark is the same item closed).
-    @Test fun filaEscolhaDark() {
-        org.robolectric.RuntimeEnvironment.setQualifiers("+h1400dp")
-        shot("fila-escolha-dark", night = true, tap = "Como é calculado") {
-            androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
-                dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = view.queue.orEmpty().sortedByDescending { it.options.size > 1 }), Fakes.launcher) {}
-            }
-        }
-    }
-
-    // What Mia proposed in a conversation: a new line like any other, saying where it came from.
-    @Test fun filaMiaDark() = shot("fila-mia-dark", night = true) {
-        val item = view.queue!!.first { it.kind == "diario" }.copy(
-            key = "mia:1", title = "Mercado", bank = emptyList(), note = "Veio da sua conversa com a Mia.",
-        )
-        androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
-            dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = listOf(item)), Fakes.launcher) {}
-        }
-    }
-
-    @Test fun saldoHojeDark() = shot("saldo-hoje-dark", night = true, scrollTo = "Para lançar") {
-        HojeScreen(TodayState(view.copy(queue = emptyList())), {}, {}, launcher = Fakes.launcher)
-    }
+    // Everything answered: the day is closed, with what was answered open under it.
+    private val closed = view.copy(queue = emptyList(), saldo = view.saldo!!.let { it.copy(bank = it.sheet, diff = 0, draft = null) }, allLaunched = true)
+    @Test fun diaFechadoDark() = deck("dia-fechado-dark", night = true, closed)
 
     // A class the sheet planned and the bank has not paid yet: nothing to launch, the line named.
-    @Test fun saldoEsperandoLight() = shot("saldo-esperando-light", night = false, scrollTo = "Para lançar") {
-        val saldo = view.saldo!!.let {
+    @Test fun saldoEsperandoLight() = shot("saldo-esperando-light", night = false, scrollTo = "Dia fechado") {
+        val saldo = closed.saldo!!.let {
             it.copy(
-                bank = it.sheet + 19_900, diff = 19_900, draft = null,
+                bank = it.sheet + 19_900, diff = 19_900,
                 waiting = listOf(dev.johnlaff.neko.data.SaldoWaiting("2026-10-04", "saida", "Aulas de inglês", 19_900)),
             )
         }
-        HojeScreen(TodayState(view.copy(queue = emptyList(), saldo = saldo)), {}, {}, launcher = Fakes.launcher)
+        HojeScreen(TodayState(closed.copy(saldo = saldo)), {}, {}, launcher = Fakes.launcher)
     }
 
-    // Atualizar while Neko itself is down: the longest notice of the foot, off the line above it.
-    @Test fun bancosSemRespostaDark() = shot("bancos-sem-resposta-dark", night = true, tap = "Atualizar") {
-        val down = object : dev.johnlaff.neko.ui.Launcher by Fakes.launcher {
+    // Reading the banks again while Neko itself is down: the longest notice of the foot, off the line above it.
+    @Test fun bancosSemRespostaDark() = deck(
+        "bancos-sem-resposta-dark", night = true, closed,
+        object : dev.johnlaff.neko.ui.Launcher by Fakes.launcher {
             override suspend fun refreshBanks(): dev.johnlaff.neko.ui.Banks = error("no network in screenshots")
-        }
-        Box(Modifier.padding(16.dp)) { dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = emptyList()), down) {} }
-    }
+        },
+        tap = "Bancos lidos às 06:00",
+    )
 
-    // A bank Meu Pluggy stopped reading: the quiet queue says what it may be missing.
-    @Test fun bancoParadoLight() = shot("banco-parado-light", night = false, scrollTo = "Para lançar") {
-        val stalled = listOf(dev.johnlaff.neko.data.StalledBank("Banco Azul", "2026-10-02"))
-        HojeScreen(TodayState(view.copy(queue = emptyList(), stalled = stalled)), {}, {}, launcher = Fakes.launcher)
-    }
+    // A bank Meu Pluggy stopped reading: its own card says what Para lançar may be missing.
+    @Test fun bancoParadoLight() = deck("banco-parado-light", night = false, view.copy(queue = view.queue.orEmpty().take(1), stalled = listOf(dev.johnlaff.neko.data.StalledBank("Nubank", "2026-10-02"))))
 
-    @Test fun lancarDark() = shot("lancar-dark", night = true, scrollTo = "Lançar à mão") {
+    @Test fun lancarDark() = shot("lancar-dark", night = true, screen = true, then = ::byHand) {
         HojeScreen(TodayState(view.copy(entryCards = listOf("Cartão Azul"))), {}, {}, launcher = Fakes.launcher, launchOpen = true)
     }
 
+    private fun byHand() {
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("12,50")
+        compose.onAllNodes(hasSetTextAction())[1].performTextInput("Padaria")
+        compose.mainClock.advanceTimeBy(1_000)
+    }
+
     // Lançar com a Mia: the sentence above the fields it fills.
-    @Test fun lancarMiaLight() = shot("lancar-mia-light", night = false, scrollTo = "Lançar à mão") {
+    @Test fun lancarMiaLight() = shot("lancar-mia-light", night = false, screen = true, then = {
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("Padaria 12,50 no Pix")
+        compose.onAllNodes(hasSetTextAction())[0].performImeAction()
+        compose.mainClock.advanceTimeBy(1_000)
+    }) {
         HojeScreen(TodayState(view.copy(entryCards = listOf("Cartão Azul"))), {}, {}, launcher = Fakes.miaLauncher, launchOpen = true)
     }
 
@@ -747,6 +741,8 @@ class ScreenshotTest {
         tap: String? = null,
         /** The whole screen with its windows, for what opens over it (a sheet). */
         screen: Boolean = false,
+        /** What to do before the picture, after `tap`: text to type, time to pass. */
+        then: (() -> Unit)? = null,
         content: @androidx.compose.runtime.Composable () -> Unit,
     ) {
         // Each screen shows its own first-time tip, whatever the test before it showed.
@@ -760,6 +756,7 @@ class ScreenshotTest {
         scrollTo?.let { compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(it)) }
         // The first one on screen, when a name shows twice (a list and the sheet it opens).
         tap?.let { compose.onAllNodesWithText(it).onFirst().performClick() }
+        then?.invoke()
         if (screen) {
             compose.waitForIdle()
             captureScreenRoboImage("screenshots/$name.png")

@@ -43,8 +43,8 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   passou. A escala cresce além do teto, então o que passou aparece no tamanho real. Com o teto
   do mês, uma linha diz quanto é de cartões e quanto de Pix, e um chip avisa de 75% em diante e em
   100%. Passou do teto: só o quanto e "Ver as faturas", onde estão as compras, sem meta por dia, e
-  uma dica própria explica o que passou. Depois do número vêm Para lançar e Lançar à mão (cheio quando
-  não há nada para lançar nem diferença de saldo, discreto quando há); Simular fica no Mês.
+  uma dica própria explica o que passou. Depois do número vem Para lançar, com Lançar à mão no pé
+  (um botão cheio quando não há fila nenhuma para mostrar); Simular fica no Mês.
   O site abre com a última leitura guardada no aparelho e a hora dela no topo, enquanto pede a nova;
   sair da conta apaga essa cópia, e uma cópia pedida por outra versão do site não é usada. Ajustes
   espera sempre os valores de agora, porque o formulário salva tudo junto.

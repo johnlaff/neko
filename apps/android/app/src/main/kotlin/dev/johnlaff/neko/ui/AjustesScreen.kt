@@ -72,7 +72,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.core.net.toUri
 import androidx.compose.ui.semantics.stateDescription
 import dev.johnlaff.neko.R
 import kotlinx.coroutines.delay

@@ -6,7 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -32,7 +34,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -286,7 +287,7 @@ private fun Segments(name: String, labels: List<String>, picked: Int, enabled: B
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(name, color = l.muted, style = LaunchType.note)
         Row(
-            Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(Radii.panel)).padding(4.dp).selectableGroup(),
+            Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(Radii.panel)).padding(4.dp).height(IntrinsicSize.Min).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             labels.forEachIndexed { i, label ->
@@ -295,7 +296,7 @@ private fun Segments(name: String, labels: List<String>, picked: Int, enabled: B
                 val ink by animateColorAsState(if (on) l.bg else l.muted, tween(160), label = "segment ink")
                 Box(
                     // Each as wide as its words ask, as the site's flex does.
-                    Modifier.weight(label.length + 6f).heightIn(min = 40.dp).clip(CircleShape).background(ground)
+                    Modifier.weight(label.length + 6f).fillMaxHeight().heightIn(min = 40.dp).clip(CircleShape).background(ground)
                         .selectable(on, enabled = enabled, role = Role.RadioButton) { onPick(i) }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center,

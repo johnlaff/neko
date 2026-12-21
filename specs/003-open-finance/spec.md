@@ -45,9 +45,10 @@ de saldo, fatura e projeção continuam vindo só da planilha.
   busca os dados na API da Pluggy. O Meu Pluggy atualiza uma vez por dia sozinho, e a API recusa
   atualizar os itens que o Neko lê (400 "MeuPluggy item cant be updated").
 - **Atualizar na hora (não oficial, 2026-11):** só o site do Meu Pluggy, com alguém logado, pede a
-  leitura dos bancos agora (botão Atualizar: `connect-token` e `PATCH` no item original). O Neko
+  leitura dos bancos agora (`connect-token` e `PATCH` no item original). O Neko
   guarda a sessão do dono lá, cifrada no D1 com chave derivada de `SESSION_SECRET` (`meu_pluggy`),
-  e a usa às 06:00, às 21:00 e no Atualizar de Para lançar, o que a mantém viva. Sem sessão, tudo
+  e a usa às 06:00, às 21:00 e num toque em "Bancos lidos às …", no pé de Para lançar (ou em "Tentar
+  agora", no cartão de um banco parado), o que a mantém viva. Sem sessão, tudo
   segue como antes. Se a chamada ao próprio Neko falha (servidor fora ou sem internet), o rodapé diz
   "O Neko não conseguiu atualizar os bancos."; "Algum banco não respondeu ao Meu Pluggy." fica só
   para quando o Neko respondeu e a leitura dos bancos não veio completa.

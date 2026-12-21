@@ -101,7 +101,7 @@ private fun ColumnScope.Rest(text: String, amount: String, key: String, names: B
                 else Modifier.clickable(role = Role.Button) { open = !open }.semantics { stateDescription = if (open) "Aberto" else "Fechado" },
             )
             .heightIn(min = 48.dp)
-            .padding(start = if (names) NAME_START else 0.dp),
+            .padding(start = if (names) NAME_START else 0.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

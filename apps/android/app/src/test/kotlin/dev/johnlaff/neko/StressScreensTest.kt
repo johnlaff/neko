@@ -1,12 +1,15 @@
 package dev.johnlaff.neko
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import dev.johnlaff.neko.data.AjustesView
 import dev.johnlaff.neko.data.BuyGroup
 import dev.johnlaff.neko.data.InvoicesView
 import dev.johnlaff.neko.data.MonthsView
+import dev.johnlaff.neko.data.StalledBank
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.ui.AjustesScreen
 import dev.johnlaff.neko.ui.PurchasesSwitch
@@ -15,10 +18,12 @@ import dev.johnlaff.neko.ui.RemindersSwitch
 import dev.johnlaff.neko.ui.FaturasScreen
 import dev.johnlaff.neko.ui.HojeScreen
 import dev.johnlaff.neko.ui.MesScreen
+import dev.johnlaff.neko.ui.ParaLancar
 import dev.johnlaff.neko.ui.SaveState
 import dev.johnlaff.neko.ui.SimularScreen
 import dev.johnlaff.neko.ui.ScreenState
 import dev.johnlaff.neko.ui.Tab
+import dev.johnlaff.neko.ui.rememberLaunches
 import java.io.File
 import org.junit.Rule
 import org.junit.Test
@@ -81,26 +86,20 @@ class StressScreensTest {
         HojeScreen(ScreenState(today), {}, {}, launcher = Fakes.launcher)
     }
 
-    // Para lançar with every action in view: a bill that went up, then someone else's card with
-    // its choice, on a small phone with large text.
-    @Test fun filaFatura() = compose.shot(path("fila-fatura"), night = true, Device.SmallLargeText) {
-        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) {
-            dev.johnlaff.neko.ui.ParaLancar(today.copy(queue = today.queue.orEmpty().sortedByDescending { it.kind == "cartao" && it.options.size == 1 }), Fakes.launcher) {}
-        }
+    // Para lançar with every action in view, on a small phone with large text: a bill that went up,
+    // someone else's bill to check, a bank that stopped over an entry of its own, and the day closed.
+    private fun deck(name: String, night: Boolean, device: Device, view: TodayView) = compose.shot(path(name), night, device) {
+        Box(Modifier.padding(16.dp)) { ParaLancar(view, Fakes.launcher, rememberLaunches()) {} }
     }
 
-    // A bill whose purchases don't add up: "Lançar R$ X" beside "Outro valor", on a small phone with large text.
-    @Test fun filaNaoBate() = compose.shot(path("fila-nao-bate"), night = false, Device.SmallLargeText) {
-        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) {
-            dev.johnlaff.neko.ui.ParaLancar(today.copy(queue = today.queue.orEmpty().sortedByDescending { it.adjust != null }), Fakes.launcher) {}
-        }
-    }
+    private val risen = today.copy(queue = today.queue.orEmpty().sortedByDescending { it.kind == "cartao" && it.ask == null })
+    private val toCheck = today.copy(queue = today.queue.orEmpty().sortedByDescending { it.ask != null })
 
-    @Test fun filaEscolha() = compose.shot(path("fila-escolha"), night = false, Device.SmallLargeText) {
-        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) {
-            dev.johnlaff.neko.ui.ParaLancar(today.copy(queue = today.queue.orEmpty().sortedByDescending { it.options.size > 1 }), Fakes.launcher) {}
-        }
-    }
+    @Test fun filaFatura() = deck("fila-fatura", night = true, Device.SmallLargeText, risen)
+    @Test fun filaNaoBate() = deck("fila-nao-bate", night = false, Device.SmallLargeText, toCheck)
+    @Test fun filaNaoBateHugeText() = deck("fila-nao-bate-200", night = false, Device.HugeText, toCheck)
+    @Test fun filaParado() = deck("fila-parado", night = true, Device.SmallLargeText, today.copy(stalled = listOf(StalledBank("Banco Muito Comprido do Brasil", "2026-10-02"))))
+    @Test fun filaFechado() = deck("fila-fechado", night = false, Device.SmallLargeText, today.copy(queue = emptyList(), saldo = null, allLaunched = true))
 
     @Test fun hojeHugeText() = compose.shot(path("hoje-200"), night = false, Device.HugeText, Tab.Hoje) {
         HojeScreen(ScreenState(today), {}, {}, launcher = Fakes.launcher)

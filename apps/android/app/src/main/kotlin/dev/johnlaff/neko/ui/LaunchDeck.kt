@@ -56,7 +56,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -228,10 +227,10 @@ internal fun ParaLancar(
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (entry != null) Row(
                 Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text("Para lançar", title.weight(1f, fill = false), color = l.text, style = headline)
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { Count(place, total, enabled = !typing) { listing = true } }
+                Count(place, total, enabled = !typing) { listing = true }
             }
             AnimatedContent(
                 entry,

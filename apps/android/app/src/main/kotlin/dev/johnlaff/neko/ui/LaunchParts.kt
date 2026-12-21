@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
@@ -77,7 +78,6 @@ import dev.johnlaff.neko.data.QueueItem
 import dev.johnlaff.neko.data.QueueLine
 import dev.johnlaff.neko.ui.Format.money
 import dev.johnlaff.neko.ui.Format.signed
-import kotlin.math.abs
 
 /* The pieces every card of Para lançar is made of (specs/005-lancamentos, as web/lancar/parts.tsx). */
 
@@ -99,9 +99,33 @@ internal object LaunchType {
     val amount = style(19f, 25f, FontWeight.SemiBold).copy(letterSpacing = (-0.01).em)
 }
 
-/** Text at 150% or more: what sat beside a name goes under it. */
+/**
+ * A row's words and, at its right edge, its value or its action. That one goes under the words with
+ * text at 150% or more, and whenever it would leave a word of theirs broken in two.
+ */
 @Composable
-internal fun largeText() = LocalDensity.current.fontScale >= 1.5f
+private fun WordsAndEnd(modifier: Modifier, end: (@Composable () -> Unit)?, words: @Composable ColumnScope.() -> Unit) {
+    val large = LocalDensity.current.fontScale >= 1.5f
+    Layout(
+        {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp), content = words)
+            if (end != null) Box { end() }
+        },
+        modifier,
+    ) { parts, c ->
+        val free = c.copy(minWidth = 0, minHeight = 0)
+        val edge = parts.getOrNull(1)?.measure(free)
+        val room = c.maxWidth - if (edge != null) edge.width + 12.dp.roundToPx() else 0
+        val beside = edge == null || (!large && parts[0].minIntrinsicWidth(c.maxHeight) <= room)
+        val text = parts[0].measure(free.copy(maxWidth = if (beside) room.coerceAtLeast(0) else c.maxWidth))
+        val under = if (beside) 0 else text.height + 2.dp.roundToPx()
+        val height = maxOf(text.height, under + (edge?.height ?: 0))
+        layout(c.maxWidth, height) {
+            text.place(0, if (beside) (height - text.height) / 2 else 0)
+            edge?.place(if (beside) c.maxWidth - edge.width else 0, if (beside) (height - edge.height) / 2 else under)
+        }
+    }
+}
 
 /** A hairline between two rows of a card. */
 @Composable
@@ -176,16 +200,12 @@ internal fun ItemHead(
     menu: (@Composable () -> Unit)? = null,
 ) {
     val l = LocalLedger.current
-    // With large text the value goes under the name instead of squeezing it.
-    val under = amount != null && largeText()
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         mark()
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        WordsAndEnd(Modifier.weight(1f), amount) {
             Text(title, color = l.text, style = LaunchType.title)
             if (sub.isNotEmpty()) Text(sub, color = l.muted, style = LaunchType.sub)
-            if (under) amount()
         }
-        if (!under) amount?.invoke()
         menu?.invoke()
     }
 }
@@ -202,16 +222,13 @@ internal fun ListLine(
     end: (@Composable () -> Unit)? = null,
 ) {
     val l = LocalLedger.current
-    val under = end != null && largeText()
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             mark()
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            WordsAndEnd(Modifier.weight(1f), end) {
                 Text(title, color = l.text, style = LaunchType.name)
                 if (sub.isNotEmpty()) Text(sub, color = l.muted, style = LaunchType.sub)
-                if (under) end()
             }
-            if (!under) end?.invoke()
         }
         if (note != null) Text(note, Modifier.padding(start = NAME_START), color = l.muted, style = LaunchType.sub)
     }
@@ -350,6 +367,7 @@ internal fun Answers(modifier: Modifier = Modifier, content: @Composable FlowRow
     modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalArrangement = Arrangement.spacedBy(8.dp),
+    itemVerticalAlignment = Alignment.CenterVertically,
     content = content,
 )
 

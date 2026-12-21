@@ -1147,6 +1147,7 @@ test("nothing waiting and the Saldo even: the day is closed, with its launches o
   expect(errors.filter((e) => !e.includes("500"))).toEqual([]);
   // With no internet it says so at once, instead of waiting for the connection to come back.
   await page.unroute("**/api/banks/refresh");
+  await page.route("**/api/banks/refresh", (route) => route.abort("internetdisconnected"));
   await page.context().setOffline(true);
   await day.getByRole("button", { name: /^Bancos lidos/ }).click();
   await expect(day.getByRole("status")).toContainText("O Neko não conseguiu atualizar os bancos.");
