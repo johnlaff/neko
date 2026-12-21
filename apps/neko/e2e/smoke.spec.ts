@@ -1311,7 +1311,10 @@ test("a sheet out of its format stays so until it is read: a later failure bring
   await page.unroute("**/api/projection");
   await answer(503, "{}");
   await failed.getByRole("button", { name: "Tentar de novo" }).focus();
+  // A key pressed before the answer lands is ignored: the next one waits for it.
+  const again = page.waitForResponse("**/api/projection");
   await page.keyboard.press("Enter");
+  await again;
   await expect(failed.getByRole("button", { name: "Tentar de novo" })).toBeFocused();
   await expect(failed).toBeVisible();
   await expect(page.locator("#h-dial")).toHaveCount(0);
