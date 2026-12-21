@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "deploy": "vite build && wrangler deploy",
+    "deploy": "node scripts/check-secrets.mjs && vite build && wrangler deploy",
     "typecheck": "tsc -p tsconfig.worker.json && tsc -p tsconfig.web.json",
     "test": "vitest run",
     "e2e": "playwright test",

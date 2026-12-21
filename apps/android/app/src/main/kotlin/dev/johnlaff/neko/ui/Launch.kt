@@ -164,8 +164,11 @@ interface Launcher {
     val fill: (suspend (String, List<String>) -> MiaEntry?)? get() = null
 }
 
-/** What Atualizar did: every bank read, one did not answer, or Neko must sign in to Meu Pluggy first. */
-enum class Banks { Done, Failed, SignIn }
+/**
+ * What Atualizar did: every bank read, one did not answer, Neko itself did not answer (or there is
+ * no internet), or Neko must sign in to Meu Pluggy first.
+ */
+enum class Banks { Done, Failed, NoAnswer, SignIn }
 
 /** An undo id for Ignorar: Desfazer brings the item back instead of undoing a launch. */
 const val IGNORED = "ignored:"
@@ -1149,13 +1152,16 @@ private fun Refresh(syncedAt: String?, stalled: List<StalledBank>, launcher: Lau
                 signedIn == false -> "O Meu Pluggy não confirmou a entrada. Tente Entrar de novo."
                 openFailed -> "O Meu Pluggy não abriu. Tente mais tarde."
                 needsSignIn -> "Para atualizar os bancos na hora, entre no Meu Pluggy."
+                answer == Banks.NoAnswer -> "O Neko não conseguiu atualizar os bancos. O que foi lido antes continua aqui; tente mais tarde."
                 answer == Banks.Failed -> "Algum banco não respondeu ao Meu Pluggy. O que foi lido antes continua aqui; tente mais tarde."
                 // The read time is the oldest bank's: with a stalled one, that bank's own, so name it instead (web).
                 stalled.isNotEmpty() -> Format.stalledShort(stalled)
                 syncedAt != null -> "Bancos lidos ${readAtText(syncedAt).replace(' ', '\u00a0')}"
                 else -> "Bancos ainda não lidos"
             },
-            Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, color = l.faint, style = MaterialTheme.typography.bodySmall,
+            // One line sits in the button's 44 dp; a notice of three keeps its distance from the line above it.
+            Modifier.weight(1f).padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            color = l.faint, style = MaterialTheme.typography.bodySmall,
         )
         if (launcher == null) return@Row
         if (needsSignIn) Row(
@@ -1182,7 +1188,7 @@ private fun Refresh(syncedAt: String?, stalled: List<StalledBank>, launcher: Lau
                     reading = true
                     openFailed = false
                     scope.launch {
-                        answer = runCatching { launcher.refreshBanks() }.getOrDefault(Banks.Failed)
+                        answer = runCatching { launcher.refreshBanks() }.getOrDefault(Banks.NoAnswer)
                         reading = false
                     }
                 }

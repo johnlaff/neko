@@ -209,6 +209,23 @@ class QueueSemanticsTest {
         compose.onNodeWithContentDescription("Anterior").assertExists()
     }
 
+    @Config(qualifiers = "w400dp-h1400dp")
+    @Test fun atualizarBlamesABankOnlyWhenNekoAnsweredAndABankDidNot() {
+        var down = true
+        val launcher = object : dev.johnlaff.neko.ui.Launcher by Fakes.launcher {
+            override suspend fun refreshBanks() = if (down) error("500") else dev.johnlaff.neko.ui.Banks.Failed
+        }
+        compose.setContent { NekoTheme { ParaLancar(view.copy(queue = emptyList()), launcher) {} } }
+        compose.onNodeWithText("Atualizar").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("O Neko não conseguiu atualizar os bancos.", substring = true).assertExists()
+        compose.onNodeWithText("Algum banco não respondeu", substring = true).assertDoesNotExist()
+        down = false
+        compose.onNodeWithText("Atualizar").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Algum banco não respondeu ao Meu Pluggy.", substring = true).assertExists()
+    }
+
     // A tall screen, so the whole card is in view to tap.
     @Config(qualifiers = "w400dp-h1400dp")
     @Test fun outroValorSendsTheBankValueAndCancelGivesTheFocusBack() {
