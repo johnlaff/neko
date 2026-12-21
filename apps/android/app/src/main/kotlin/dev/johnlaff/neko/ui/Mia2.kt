@@ -706,7 +706,7 @@ fun Mia2Screen(
                 if (cleared != null) Row(
                     Modifier
                         .fillMaxWidth()
-                        .background(l.text, RoundedCornerShape(12.dp))
+                        .background(l.text, RoundedCornerShape(Radii.inner))
                         .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
                         .semantics { liveRegion = LiveRegionMode.Polite },
                     verticalAlignment = Alignment.CenterVertically,
@@ -857,14 +857,14 @@ fun Mia2Screen(
                                 onClick = halt,
                                 border = BorderStroke(1.dp, l.borderInput),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = l.text),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = androidx.compose.foundation.shape.CircleShape,
                             ) { Text("Parar", style = MaterialTheme.typography.labelLarge) }
                         } else {
                             Button(
                                 onClick = { send(chat.typed) },
                                 enabled = chat.typed.isNotBlank() && !mia2OnlyStem(chat.typed),
                                 colors = ButtonDefaults.buttonColors(containerColor = l.text, contentColor = l.bg),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = androidx.compose.foundation.shape.CircleShape,
                                 // The theme's text styles carry a color, which would win over the button's: dark on light
                                 // when it can send, faded when it cannot.
                             ) { Text("Enviar", style = MaterialTheme.typography.labelLarge.copy(color = Color.Unspecified)) }
@@ -897,7 +897,7 @@ private fun Mia2TurnItem(
     seen: MutableSet<String> = remember { HashSet() },
 ) {
     val l = LocalLedger.current
-    // Her first paragraph is the answer, in the serif; under the Neko's verdict it is the reason.
+    // Her first paragraph is the answer, at the answer size; under the Neko's verdict it is the reason.
     val first = if (t.parts.any { it is Mia2Veredicto }) null else t.parts.firstOrNull { it is Mia2Texto }?.id
     // Her pieces come in order: a chart, or her next text, waits for the words before it.
     val at = t.parts.indexOfFirst { "${t.n}:${it.id}" in moving }
@@ -1043,7 +1043,7 @@ fun mia2PurchaseLabel(v: Mia2Veredicto): String {
 }
 
 /**
- * "Posso comprar?": the Neko's verdict, never her words, in the serif of every verdict here, its
+ * "Posso comprar?": the Neko's verdict, never her words, in the size of every verdict here, its
  * tone and an icon so it never rests on color alone; her text under it gives the reason.
  */
 @Composable
@@ -1062,7 +1062,7 @@ private fun Mia2Verdict(v: Mia2Veredicto) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // Grows with the word when the text is enlarged.
             Icon(icon, contentDescription = null, tint = tone, modifier = Modifier.size(with(LocalDensity.current) { 22.sp.toDp() }))
-            Text(word, color = tone, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = Faustina, fontSize = 22.sp, lineHeight = 26.sp))
+            Text(word, color = tone, style = MaterialTheme.typography.headlineSmall)
         }
         Text(
             label,
@@ -1206,7 +1206,7 @@ private fun Mia2Rich(p: Mia2Texto, open: (String, String?) -> Unit, lead: Boolea
                     }
                 }
             } else {
-                // Her first paragraph is the answer, set in the book serif like every verdict in the Neko.
+                // Her first paragraph is the answer, at the answer size like every verdict in the Neko.
                 val text = buildAnnotatedString {
                     b.lines.forEachIndexed { i, line ->
                         if (i > 0) append("\n")
@@ -1215,7 +1215,7 @@ private fun Mia2Rich(p: Mia2Texto, open: (String, String?) -> Unit, lead: Boolea
                 }
                 ValueText(
                     s?.fade(text, "$k", l.text) ?: text,
-                    if (lead && k == 0) MaterialTheme.typography.bodyLarge.copy(fontFamily = Faustina, fontSize = 19.sp, lineHeight = 27.sp)
+                    if (lead && k == 0) MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp, lineHeight = 27.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
                     else MaterialTheme.typography.bodyLarge,
                 )
             }

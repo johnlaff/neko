@@ -220,7 +220,11 @@ com valores diferentes, valor negativo.
    escolhida em Ajustes, 21h por padrão) abre o Neko em Para lançar.
    - Um item por vez ("5 de 6"): cada item guarda o número com que apareceu, e o que foi
      respondido nesta visita continua na conta, mesmo quando Hoje lê de novo sem ele; só volta com
-     Desfazer, que o traz de volta mesmo se a leitura seguinte for igual à anterior. Respondido, o
+     Desfazer, que o traz de volta mesmo se a leitura seguinte for igual à anterior. O que foi
+     respondido fica fora da fila, em qualquer aba, até uma leitura mais nova que a resposta
+     (`readAt`): se ela falhar, o item já gravado não é oferecido de novo. O Worker garante o mesmo:
+     um item com decisão de lançado por outro envio é recusado ("Este item já está na planilha")
+     até o Desfazer. Respondido, o
      foco vai para a primeira resposta do próximo item, ou para o título Para lançar quando não há
      resposta para tocar (Lançar desligado, celular em modo toque, fila no fim, ou o Lançar e o
      Outro valor de uma fatura que não bate, que nunca pegam o foco sozinhos para um Enter não

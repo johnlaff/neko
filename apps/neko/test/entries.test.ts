@@ -1,7 +1,13 @@
 import { cents, type Draft, localDate } from "@neko/engine";
 import { describe, expect, it } from "vitest";
 import type { QueueItemView } from "../src/shared/queue.ts";
-import { adjustedLaunch, adjustQuiet, Busy, withLock } from "../src/worker/entries.ts";
+import {
+  adjustedLaunch,
+  adjustQuiet,
+  Busy,
+  refuseLaunched,
+  withLock,
+} from "../src/worker/entries.ts";
 import type { Env } from "../src/worker/env.ts";
 import worker from "../src/worker/index.ts";
 import { loadSettings, saveSettings } from "../src/worker/settings.ts";
@@ -83,6 +89,26 @@ describe("launch routes", () => {
     ]);
     await post("/queue/account", { account: "acc-1", use: "guardado" });
     expect((await loadSettings(db)).accountUse).toEqual({ "acc-1": "guardado" });
+  });
+});
+
+describe("an item already launched", () => {
+  it("is refused under another id, and goes again only after Desfazer", async () => {
+    const { db } = await setup();
+    const decide = (key: string, state: string, entry: string | null) =>
+      db
+        .prepare(
+          "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES (?, ?, ?, ?)",
+        )
+        .bind(key, state, entry, "2026-10-05T11:00:00.000Z")
+        .run();
+    await decide("mov:abc", "launched", "one");
+    // The same request again reports what it wrote; another one of the same item writes nothing.
+    await expect(refuseLaunched(db, "mov:abc", "one")).resolves.toBeUndefined();
+    await expect(refuseLaunched(db, "mov:abc", "two")).rejects.toThrow(WriteError);
+    await expect(refuseLaunched(db, "mov:other", "two")).resolves.toBeUndefined();
+    await db.prepare("DELETE FROM queue_decision WHERE entry_id = ?").bind("one").run();
+    await expect(refuseLaunched(db, "mov:abc", "two")).resolves.toBeUndefined();
   });
 });
 

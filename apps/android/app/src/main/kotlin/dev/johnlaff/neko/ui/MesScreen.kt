@@ -82,7 +82,7 @@ fun MesScreen(
             onOpened()
         }
     }
-    ScreenFrame("Mês", state, { it.readAt }, onRefresh, miaTopic = "mes") { v ->
+    ScreenFrame("Mês", state, { it.readAt }, onRefresh) { v ->
         val idx = v.months.indexOfFirst { it.key == (picked ?: v.current) }.takeIf { it >= 0 }
             ?: v.months.indexOfFirst { it.key == v.current }.coerceAtLeast(0)
         val m = v.months.getOrNull(idx)
@@ -149,7 +149,7 @@ internal fun ReservePanel(r: Reserve, s: ReserveSteps, year: YearTotals?) {
         if (r.kept > 0) {
             Text(
                 buildAnnotatedString {
-                    withStyle(SpanStyle(color = l.text, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)) { append(money(r.kept)) }
+                    withStyle(SpanStyle(color = l.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)) { append(money(r.kept)) }
                     append("  guardados na planilha")
                 },
                 color = l.muted,
@@ -212,7 +212,6 @@ private fun MonthNav(m: MonthItem, prev: (() -> Unit)?, next: (() -> Unit)?) {
             MonthArrow(R.drawable.ic_chevron_left, "Mês anterior", prev)
             Text(
                 "${capitalize(monthName(m.month))} ${m.year}",
-                // Geist, so the screen keeps one serif title (DESIGN.md rule 3).
                 style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),

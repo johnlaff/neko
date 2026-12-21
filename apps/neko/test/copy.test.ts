@@ -58,6 +58,7 @@ import {
   stepsMeta,
   stepsRule,
   streakLabel,
+  TOP_COLOUR,
   TOTALS,
 } from "../src/web/learn.ts";
 import { milestoneText } from "../src/web/Streak.tsx";
@@ -127,6 +128,7 @@ const contract = () => ({
     hints: HINTS,
     intro: LEARN_INTRO,
     cardsComeFrom: CARDS_COME_FROM,
+    topColour: TOP_COLOUR,
     ideas: IDEAS,
     habit: HABIT,
     reserve: RESERVE,

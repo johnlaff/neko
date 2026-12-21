@@ -95,8 +95,8 @@ fun LoginScreen(onSignedIn: () -> Unit) {
             },
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().height(52.dp),
-            // Buttons round 10, as everywhere: pills are only for chips (DESIGN.md).
-            shape = RoundedCornerShape(10.dp),
+            // Buttons are pills, as everywhere (DESIGN.md).
+            shape = androidx.compose.foundation.shape.CircleShape,
             colors = ButtonDefaults.buttonColors(containerColor = l.text, contentColor = l.bg),
         ) {
             // The theme's text styles carry a color, which would win over the button's content color.

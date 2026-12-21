@@ -120,7 +120,7 @@ fun FaturasScreen(
     // Parcelas opened from a card's bill goes back to that card.
     val back = { page = page?.takeIf { it.startsWith("parcelas:") }?.let { "cartao:" + it.removePrefix("parcelas:") } }
     BackHandler(enabled = page != null) { back() }
-    ScreenFrame("Faturas", state, { it.readAt }, onRefresh, miaTopic = "faturas") { v ->
+    ScreenFrame("Faturas", state, { it.readAt }, onRefresh) { v ->
         val month = v.months.firstOrNull { it.key == (picked ?: v.current) } ?: v.months.lastOrNull()
         if (!v.hasCards || month == null) {
             item {
@@ -240,7 +240,6 @@ fun FaturasScreen(
                 value = money(t.amount),
                 avatar = initialOf(t.name),
                 avatarVector = categoryIcon(t.description),
-                purchase = true,
                 meta = t.meta,
                 nameStyle = MaterialTheme.typography.headlineSmall,
             )
@@ -403,9 +402,10 @@ private fun OwedPanel(m: InvoiceMonth, onOpen: (String) -> Unit) {
                     name = o.person,
                     value = money(o.total),
                     modifier = Modifier.clickable(onClickLabel = "abrir") { onOpen(o.person) },
-                    // A person, not a card: one initial, in the accent's tint (as on the site).
+                    // A person, not a card: one initial on a round tile (as on the site); green
+                    // stays for what is good.
                     avatar = o.person.take(1).uppercase(),
-                    accent = true,
+                    person = true,
                     meta = what.joinToString(" e ") + if (o.later > 0) " · mais ${money(o.later)} em parcelas" else "",
                     next = true,
                 )

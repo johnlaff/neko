@@ -26,6 +26,10 @@ export const toggleValues = () => {
   for (const l of listeners) l();
 };
 
+/**
+ * Amounts are formatted while rendering: what shows them reads the switch here and is drawn again in
+ * place, so the keyboard, what is open and what is under way stay where they are.
+ */
 export const useValuesHidden = () =>
   useSyncExternalStore((l) => {
     listeners.add(l);

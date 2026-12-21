@@ -258,6 +258,19 @@ const place = (draft: CellDraft, cards: readonly CardConfig[]): Placement[] => {
   }
 };
 
+/**
+ * An item already launched, asked again under another id: a screen still on an old reading (the one
+ * after the launch failed) or a second device. The queue offers no launched item, so it is never a
+ * new purchase; Desfazer takes the decision away and the item can go again.
+ */
+export const refuseLaunched = async (db: D1Database, key: string, id: string): Promise<void> => {
+  const taken = await db
+    .prepare("SELECT 1 FROM queue_decision WHERE key = ? AND state = 'launched' AND entry_id <> ?")
+    .bind(key, id)
+    .first();
+  if (taken) throw new WriteError("este item já está na planilha. Leia a planilha de novo");
+};
+
 export const entries = new Hono<AppEnv>();
 
 entries.onError((err, c) => {
@@ -315,14 +328,16 @@ entries.post("/", async (c) => {
       if (body.key) await remember(body.key);
       return finished;
     }
-    const result = await withLock(env.DB, async () => {
+    // The decision is kept before the next write starts, so the same item never passes twice.
+    return withLock(env.DB, async () => {
+      if (body.key) await refuseLaunched(env.DB, body.key, body.id);
       await healOrphans(env.DB, api, new Date(Date.now() - LOCK_MS).toISOString());
-      return draft.type === "forecast"
+      const result = await (draft.type === "forecast"
         ? writeForecast(env.DB, api, body.id, draft.days, draft.value)
-        : commitEntry(env.DB, api, body.id, placements, body.fingerprints);
+        : commitEntry(env.DB, api, body.id, placements, body.fingerprints));
+      if (result.state === "done" && body.key) await remember(body.key);
+      return result;
     });
-    if (result.state === "done" && body.key) await remember(body.key);
-    return result;
   };
   const remember = async (key: string) => {
     const at = new Date().toISOString();

@@ -269,11 +269,11 @@ private fun Moves(moves: List<DayMove>) {
                     "diario" -> "D"
                     else -> name.take(1).uppercase()
                 },
-                // Each line shows what it is, as on the site: an entry, a bill, a card or the diário (Hoje's mark).
+                // Each line shows what it is, as on the site: an entry, a bill, a card or the diário (the calendar).
                 avatarIcon = when (m.kind) {
                     "income" -> R.drawable.ic_income
                     "card" -> R.drawable.ic_card
-                    "diario" -> R.drawable.tab_hoje
+                    "diario" -> R.drawable.tab_mes
                     else -> R.drawable.ic_receipt
                 },
                 avatarVector = if (m.kind == "card" || m.kind == "diario") null else categoryIcon(m.description),

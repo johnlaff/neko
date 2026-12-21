@@ -1,11 +1,13 @@
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
+import { Link, useCanGoBack, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { Fragment, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ApiError, api, type MiaReply } from "./api.ts";
 import { BrandMark } from "./BrandMark.tsx";
 import { maskMoney, money, monthName, shortDate } from "./format.ts";
 import { IconChevron, IconChevronLeft } from "./icons.tsx";
 import { Mia2Screen, useMia2Open } from "./Mia2.tsx";
+import { useValuesHidden } from "./privacy.ts";
+import { ErrorBlock } from "./useProjection.tsx";
 
 /** The screen Mia was opened from: her first questions are about it. */
 export type MiaTopic = "hoje" | "faturas" | "mes";
@@ -236,28 +238,74 @@ export const refocusOpener = () => {
  * Mia in the head of Hoje, Faturas and Mês, beside "ler de novo": her screen from any tab, her
  * first questions about the one it was opened from.
  */
-export const MiaHead = ({ topic }: { topic: MiaTopic }) => {
+/** The tabs Mia can be asked about from her button, and what she is asked about there. */
+const MIA_TOPIC: Record<string, MiaTopic> = {
+  "/": "hoje",
+  "/faturas": "faturas",
+  "/mes": "mes",
+  // Ajustes has no numbers of its own: she starts with Hoje's.
+  "/ajustes": "hoje",
+};
+
+/**
+ * Mia's round button beside the tabs (Visor's and Pierre's bar): her mark with its amber eyes,
+ * the only amber in the bar. She starts on the screen it was pressed from, or continues the
+ * conversation that is open. Nothing while she is off: the tabs take the whole bar.
+ */
+/** Whether Mia is on, as last known, so her button is in the bar from the first frame. */
+const MIA_ON = "neko.miaOn";
+
+export const MiaTab = () => {
   const status = useMiaStatus();
   const { talk } = useChat();
   const open2 = useMia2Open();
-  if (!status.data?.ligada) return null;
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const known = status.data?.ligada;
+  useEffect(() => {
+    if (known === undefined) return;
+    try {
+      localStorage.setItem(MIA_ON, known ? "1" : "0");
+    } catch {
+      // Private mode: she waits for her status, as before.
+    }
+  }, [known]);
+  // Until her status lands, the last known one (on, the first time): the tabs never move aside
+  // for her a moment after the screen.
+  const on =
+    known ??
+    (() => {
+      try {
+        return localStorage.getItem(MIA_ON) !== "0";
+      } catch {
+        return false;
+      }
+    })();
+  if (!on) return null;
+  const topic = MIA_TOPIC[path] ?? "hoje";
+  // On her own screen the button only marks where you are: named "Mia", no action promised.
+  const here = path === "/mia";
   // With a conversation open she continues it, as the Hoje row says; otherwise she starts on this screen.
-  const label =
-    talk.length > 0 || open2
+  const label = here
+    ? "Mia"
+    : talk.length > 0 || open2
       ? "Continuar a conversa com a Mia"
       : `Perguntar à Mia ${miaSubject(topic)}`;
   return (
     <Link
-      onClick={opened(".mia-head")}
+      // There a press would start over the topic and the way back.
+      onClick={here ? (e) => e.preventDefault() : opened(".mia-tab")}
       to="/mia"
       search={topic === "hoje" ? {} : { de: topic }}
-      className="icon mia-head"
+      className="mia-tab"
       aria-label={label}
-      aria-keyshortcuts="M"
-      title={`${label} (M)`}
+      aria-keyshortcuts={here ? undefined : "M"}
+      title={here ? label : `${label} (M)`}
     >
-      <BrandMark width={24} className="mia-mark" />
-      <span className="mia-name">Mia</span>
+      <BrandMark width={30} className="mia-mark" />
+      {/* Her name under her mark on the rail, as each tab's; on the phone's bar the mark alone. */}
+      <span className="tab-name" aria-hidden="true">
+        Mia
+      </span>
     </Link>
   );
 };
@@ -284,9 +332,54 @@ export const useKeyboardResizes = () => {
  */
 export const MiaScreen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined }) => {
   const status = useMiaStatus();
-  // Her agent when it is on; the first Mia otherwise. Nothing until the status says which.
-  if (!status.data) return null;
+  // Her agent when it is on; the first Mia otherwise. Until the status says which, her bar with the
+  // way back, and why when it does not come.
+  if (!status.data) return <MiaWaiting />;
   return status.data.versao === 2 ? <Mia2Screen topic={topic} /> : <Mia1Screen topic={topic} />;
+};
+
+/** Mia before her status is read, or when it could not be: a phone has no tabs here, only the bar. */
+const MiaWaiting = () => {
+  const navigate = useNavigate();
+  const canGoBack = useCanGoBack();
+  const router = useRouter();
+  const status = useMiaStatus();
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => title.current?.focus({ preventScroll: true }), []);
+  return (
+    <>
+      <header className="mia-bar">
+        <button
+          type="button"
+          className="icon"
+          onClick={() => (canGoBack ? router.history.back() : navigate({ to: "/" }))}
+          aria-label="Voltar"
+          aria-keyshortcuts="Escape"
+          title="Voltar (Esc)"
+        >
+          <IconChevronLeft />
+        </button>
+        <h1 ref={title} tabIndex={-1}>
+          <BrandMark width={28} className="mia-mark" />
+          Mia
+        </h1>
+      </header>
+      <div className="mia-body">
+        {status.isError ? (
+          <ErrorBlock
+            title="A Mia não abriu"
+            text="Pode ser a conexão. Seus números seguem nas telas."
+            retry={() => status.refetch()}
+            busy={status.isFetching}
+          />
+        ) : (
+          <p className="muted mia-lead" role="status">
+            Abrindo a conversa…
+          </p>
+        )}
+      </div>
+    </>
+  );
 };
 
 const Mia1Screen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined }) => {
@@ -296,6 +389,7 @@ const Mia1Screen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined }) => {
   const router = useRouter();
   const status = useMiaStatus();
   const { talk, pending, failed, limited } = useChat();
+  useValuesHidden();
   const [typed, setTyped] = useState("");
   const last = useRef<HTMLLIElement>(null);
   const body = useRef<HTMLDivElement>(null);

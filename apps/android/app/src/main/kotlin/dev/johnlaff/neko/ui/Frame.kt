@@ -13,9 +13,20 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -40,6 +51,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -50,12 +67,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -78,7 +93,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
@@ -89,12 +107,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.focus.FocusRequester
 import dev.johnlaff.neko.R
 import dev.johnlaff.neko.ui.Format.shortDate
 
-/** Room under the last panel so the floating dock never covers it. */
-internal val DOCK_ROOM = 88.dp
+/** Room under the last panel so the floating dock and its fade never cover it (the site's 112). */
+internal val DOCK_ROOM = 112.dp
 
 /** The widest a screen's column gets, as on the site. */
 private val MAX_WIDTH = 640.dp
@@ -112,6 +131,17 @@ class Panels {
 
     internal val above = mutableListOf<Panel>()
     internal val columns = mutableListOf(mutableListOf<Panel>())
+    internal var heroState: HeroState? = null
+    internal var heroContent: (@Composable () -> Unit)? = null
+
+    /**
+     * The screen's answer inside its top, in the colour of [state] (Hoje's figure): the head sits
+     * in it too, everything white on the colour (Theme.kt onHero).
+     */
+    fun hero(state: HeroState, content: @Composable () -> Unit) {
+        heroState = state
+        heroContent = content
+    }
 
     /** `key` names a panel that holds state (what is being typed): it keeps it when others come or go. */
     fun item(key: String? = null, content: @Composable () -> Unit) {
@@ -131,7 +161,8 @@ class Panels {
 
 /**
  * What every screen shares: the title with when the sheet was read, pull to read again, and the
- * calm loading and error panels while there is nothing to show yet.
+ * calm loading and error panels while there is nothing to show yet. A screen with an answer in
+ * its top (Panels.hero) draws the head inside that top, in the colour of its state.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -141,8 +172,12 @@ fun <T> ScreenFrame(
     readAt: (T) -> String,
     onRefresh: () -> Unit,
     trailing: @Composable () -> Unit = {},
-    /** The screen Mia's mark in the head asks her about; null leaves the mark out. */
-    miaTopic: String? = null,
+    /** Ajustes, a page reached from Hoje: the way back before the title, and no tabs under it on a phone. */
+    onBack: (() -> Unit)? = null,
+    /** Hoje: the way to Ajustes, a round button in its top (Ajustes is no longer a tab). */
+    onAjustes: (() -> Unit)? = null,
+    /** Hoje: before the first reading the top is already in place, neutral, with the head in it. */
+    loadingTop: Boolean = false,
     content: Panels.(T) -> Unit,
 ) {
     val l = LocalLedger.current
@@ -182,74 +217,376 @@ fun <T> ScreenFrame(
     ) {
         val rail = LocalRail.current
         val panels = v?.let { Panels().apply { content(it) } }
-        val head = @Composable {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(title, style = MaterialTheme.typography.displayLarge, modifier = Modifier.semantics { heading() })
-                        val at = v?.let(readAt).orEmpty()
-                        val offline = state.error == ReadError.Offline && v != null
-                        val read = when {
-                            refreshing && at.isNotEmpty() -> "Lendo a planilha…"
-                            offline && at.isNotEmpty() -> "Sem conexão · Lida ${readAtText(at)}"
-                            offline -> "Sem conexão. Esta é a última leitura"
-                            at.isNotEmpty() -> "Planilha lida ${readAtText(at)}"
-                            else -> null
+        // In the top (inTop) the screen's name is for screen readers only and the line of when the
+        // sheet was read leads the row, as on the approved canvas and the site.
+        val head = @Composable { inTop: Boolean ->
+                // The round buttons' touch is 48 around a 44 tile: 4 apart keeps the tiles 8 apart.
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    onBack?.let { back -> RoundButton(R.drawable.ic_chevron_left, "Voltar", back) }
+                    val at = v?.let(readAt).orEmpty()
+                    // A read that failed keeps the last one on screen and says so here, as the
+                    // lost connection does (as on the site).
+                    val failed = state.error != null
+                    // Offline is the one state the head must not let you miss: a solid dot before
+                    // the words, kept while a read again is on its way.
+                    val warn = failed && !state.loading
+                    // The day stays whole and so does the time, as on the site: a narrow head
+                    // breaks before the day, and with large text after its comma too.
+                    val day = readAtText(at).replace(Regex("(?<!,) "), "\u00A0")
+                    val read = when {
+                        refreshing && at.isNotEmpty() -> "Lendo a planilha…"
+                        // Before the first reading the line is already in place, and the reading
+                        // only changes its words.
+                        v == null && (state.loading || !failed) -> "Lendo a planilha…"
+                        // Nothing read yet: the error under the head says why and how to try again.
+                        v == null -> if (state.error == ReadError.Offline) "Sem conexão" else "Falha ao ler"
+                        failed && at.isNotEmpty() && state.error == ReadError.Offline -> "Sem conexão · Lida $day"
+                        failed && at.isNotEmpty() -> "Falha ao ler · Lida $day"
+                        failed -> "Sem conexão. Esta é a última leitura"
+                        at.isNotEmpty() -> "Planilha lida $day"
+                        else -> null
+                    }
+                    val named = if (inTop) {
+                        Modifier.semantics(mergeDescendants = true) {
+                            heading()
+                            contentDescription = listOfNotNull(title, read).joinToString(". ")
+                            // Pull to refresh has no button: the heading offers the same read.
+                            customActions = listOf(CustomAccessibilityAction("Ler a planilha de novo") { onRefresh(); true })
                         }
-                        // Offline is the one state the head must not let you miss: a solid dot before the words.
+                    } else Modifier
+                    Column(Modifier.weight(1f).then(named)) {
+                        if (!inTop) Text(title, style = MaterialTheme.typography.displayLarge, modifier = Modifier.semantics { heading() })
+                        val ledger = LocalLedger.current
                         read?.let {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                if (offline) Box(Modifier.size(8.dp).background(l.warn, CircleShape))
+                                if (warn) Box(Modifier.size(8.dp).background(ledger.warn, CircleShape))
+                                val base = if (inTop) {
+                                    MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
+                                } else MaterialTheme.typography.labelMedium
                                 Text(
                                     it,
-                                    color = if (offline) l.warn else l.faint,
-                                    style = MaterialTheme.typography.labelMedium.let { s ->
-                                        if (offline) s.copy(fontWeight = FontWeight.SemiBold) else s
-                                    },
+                                    color = if (warn) ledger.warn else ledger.muted,
+                                    style = if (warn) base.copy(fontWeight = FontWeight.SemiBold) else base,
+                                    // A new read (or the lost connection) is said, without cutting in.
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                                 )
                             }
                         }
                     }
-                    // Mia beside the title on the tabs she can talk about, as in the site's head.
-                    if (miaTopic != null) MiaHead(miaTopic)
                     HideValues()
+                    // On a wide window, read with a mouse or a keyboard, the read again has a
+                    // button of its own beside its name, as the site's head; a phone pulls.
+                    if (rail) RoundButton(
+                        R.drawable.ic_sheet_refresh, "Ler a planilha", onRefresh, named = true,
+                        busy = "Lendo a planilha".takeIf { state.loading },
+                    )
                     trailing()
+                    onAjustes?.let { open -> RoundButton(R.drawable.tab_ajustes, "Ajustes", open, named = true) }
                 }
         }
-        if (rail && panels != null) {
-            // A wide window: the head and the full-width panels, then the columns side by side, each
-            // stacking its own panels so a short one leaves no hole beside a tall one.
+        // Before Hoje's first reading its top is already there, neutral, with the head in it: the
+        // reading brings only the colour and the numbers, never a new layout (as on the site).
+        val firstRead = loadingTop && v == null && state.error == null
+        // A first reading that fails keeps the neutral top and its head, the error under it.
+        val waiting = loadingTop && v == null
+        val heroContent = panels?.heroContent ?: if (firstRead) TopSkeleton else null
+        val wideTop = rail && with(LocalDensity.current) {
+            androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp()
+        } >= WIDE_MAX_WIDTH
+        // The top in the colour of the state: the head and the screen's answer on the glow, white.
+        val heroState = panels?.heroState ?: if (waiting) HeroState.Neutral else null
+        val hero = heroState?.let { st ->
+            @Composable { shape: androidx.compose.ui.graphics.Shape, inner: Modifier ->
+                // A launch or an undo that changes the month's state moves its colour with the
+                // figure, in the same 250 ms (instant with Android's "Remove animations"). Only from
+                // a colour already shown: the first, as the reading lands, comes at once with its
+                // numbers (as on the site).
+                val target = l.tone(st)
+                var settled by remember { mutableStateOf(false) }
+                LaunchedEffect(st) { if (st != HeroState.Neutral) settled = true }
+                val spec: androidx.compose.animation.core.AnimationSpec<Color> =
+                    if (settled) androidx.compose.animation.core.tween(Motion.CHANGE_MS, easing = Motion.Standard)
+                    else androidx.compose.animation.core.snap()
+                val t = HeroTone(
+                    androidx.compose.animation.animateColorAsState(target.glow, spec, label = "glow").value,
+                    androidx.compose.animation.animateColorAsState(target.side, spec, label = "side").value,
+                    androidx.compose.animation.animateColorAsState(target.top, spec, label = "top").value,
+                    androidx.compose.animation.animateColorAsState(target.bottom, spec, label = "bottom").value,
+                )
+                // On the dark page the top's deep bottom nearly meets the ground: a white hairline
+                // at 8% draws its edge (the site's --top-edge); the light page needs none.
+                val edge = if (l.bg.luminance() < 0.5f) Color.White.copy(alpha = 0.08f) else Color.Unspecified
+                // White on the colour, text without a colour of its own included (the theme's is for the page).
+                MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = MaterialTheme.typography.inColor(Color.White)) {
+                    CompositionLocalProvider(LocalLedger provides l.onHero(t), androidx.compose.material3.LocalContentColor provides Color.White) {
+                        Column(
+                            Modifier.fillMaxWidth().clip(shape).heroGround(t).topEdge(shape, edge).then(inner),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            head(true)
+                            // The answer keeps a reading measure on a wide top, as the site's 40rem;
+                            // as wide as a desk's, it takes two columns.
+                            heroContent?.let {
+                                Box(if (wideTop) Modifier.fillMaxWidth() else Modifier.widthIn(max = 640.dp)) {
+                                    CompositionLocalProvider(LocalWideTop provides wideTop) { it() }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // The first reading on a wide window already takes this layout, so the answer lands in place.
+        if (rail && (panels != null || waiting)) {
+            // A wide window: the head (or the top with it) and the full-width panels, then the
+            // columns side by side, each stacking its own panels so a short one leaves no hole
+            // beside a tall one.
             Column(
                 Modifier.fillMaxHeight().padding(start = RAIL_ROOM).widthIn(max = WIDE_MAX_WIDTH).fillMaxWidth()
                     .align(Alignment.TopCenter).safeDrawingPadding().verticalScroll(rememberScrollState())
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                head()
-                panels.above.forEach { it.content() }
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
-                    panels.columns.forEach { col ->
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            col.forEach { p -> if (p.key == null) p.content() else androidx.compose.runtime.key(p.key) { p.content() } }
+                if (hero != null) hero(RoundedCornerShape(Radii.hero), Modifier.padding(horizontal = 24.dp, vertical = 20.dp))
+                else head(false)
+                if (panels == null) {
+                    if (state.error != null) ErrorPanel(state, onRefresh) else Skeleton(figure = false)
+                } else {
+                    panels.above.forEach { it.content() }
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+                        panels.columns.forEach { col ->
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                col.forEach { p -> if (p.key == null) p.content() else androidx.compose.runtime.key(p.key) { p.content() } }
+                            }
                         }
                     }
                 }
             }
             return@PullToRefreshBox
         }
-        LazyColumn(
-            // A phone-width column on tablets in portrait, not a stretched one.
-            Modifier.fillMaxHeight().padding(start = if (rail) RAIL_ROOM else 0.dp)
-                .widthIn(max = MAX_WIDTH).fillMaxWidth().align(Alignment.TopCenter).safeDrawingPadding(),
-            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = if (rail) 16.dp else DOCK_ROOM),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item { head() }
-            when {
-                v == null && state.error != null -> item { ErrorPanel(state, onRefresh) }
-                v == null -> item { Skeleton() }
-                else -> panels?.let { p -> (p.above + p.columns.flatten()).forEach { panel -> item(key = panel.key) { panel.content() } } }
+        val top = androidx.compose.foundation.layout.WindowInsets.safeDrawing
+            .only(androidx.compose.foundation.layout.WindowInsetsSides.Top)
+        val side = Modifier.padding(horizontal = 16.dp)
+        // Once the column stops at its width and no longer reaches the screen's edges (a tablet in
+        // portrait), the top is a card of its own, round on every corner, as the site's from 34rem.
+        val screenWidth = with(LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() }
+        val card = screenWidth - (if (rail) RAIL_ROOM else 0.dp) > MAX_WIDTH
+        // While the top runs under the status bar its icons are white (the tops are dark in both themes).
+        val list = androidx.compose.foundation.lazy.rememberLazyListState()
+        androidx.compose.runtime.DisposableEffect(list) {
+            DockScroll.list = list
+            onDispose { if (DockScroll.list === list) DockScroll.list = null }
+        }
+        val barPx = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(LocalDensity.current)
+        val underBar by remember(hero != null, card, barPx) {
+            androidx.compose.runtime.derivedStateOf {
+                hero != null && !card &&
+                    list.layoutInfo.visibleItemsInfo.firstOrNull()?.let { it.index == 0 && it.offset + it.size > barPx } == true
             }
         }
+        WhiteStatusIcons(underBar)
+        // Only Hoje's top on a phone runs under the status bar; every other list starts below it.
+        val bleed = hero != null && !card
+        val topRoom = top.asPaddingValues().calculateTopPadding()
+        LazyColumn(
+            // A phone-width column on tablets in portrait, not a stretched one. The top bleeds to the
+            // edges and under the status bar; everything else keeps the 16 gutter.
+            Modifier.fillMaxHeight().padding(start = if (rail) RAIL_ROOM else 0.dp)
+                .widthIn(max = MAX_WIDTH).fillMaxWidth().align(Alignment.TopCenter)
+                .windowInsetsPadding(
+                    androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(
+                        androidx.compose.foundation.layout.WindowInsetsSides.Horizontal + androidx.compose.foundation.layout.WindowInsetsSides.Bottom,
+                    ),
+                ),
+            state = list,
+            contentPadding = PaddingValues(top = if (bleed) 0.dp else topRoom, bottom = if (rail || onBack != null) 16.dp else DOCK_ROOM),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (hero != null && card) item {
+                Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+                    hero(RoundedCornerShape(Radii.hero), Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 22.dp))
+                }
+            } else if (hero != null) item {
+                hero(
+                    RoundedCornerShape(bottomStart = Radii.hero, bottomEnd = Radii.hero),
+                    Modifier.windowInsetsPadding(top).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 22.dp),
+                )
+            } else item { Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) { head(false) } }
+            when {
+                v == null && state.error != null -> item { Box(side) { ErrorPanel(state, onRefresh) } }
+                v == null -> item { Box(side) { Skeleton(figure = !firstRead) } }
+                else -> panels?.let { p -> (p.above + p.columns.flatten()).forEach { panel -> item(key = panel.key) { Box(side) { panel.content() } } } }
+            }
+        }
+        // What scrolls up meets the page's ground behind the status bar (Android's status bar
+        // protection), so the clock never sits on a line of text; the top, while there, is the ground.
+        if (!underBar) {
+            Box(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                    .windowInsetsTopHeight(top).background(l.bg.copy(alpha = 0.94f)),
+            )
+        }
+        // While the top scrolls under the status bar, the bar keeps the top's own colours as they
+        // were where it began, so the top's words pass under them and never under the clock.
+        val tone = heroState?.let { l.tone(it) }
+        val heroPx by remember { androidx.compose.runtime.derivedStateOf { list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }?.size ?: 0 } }
+        val scrolled by remember { androidx.compose.runtime.derivedStateOf { list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset > 0 } }
+        if (underBar && scrolled && tone != null && heroPx > 0) {
+            val heroHeight = with(LocalDensity.current) { heroPx.toDp() }
+            Box(
+                Modifier.align(Alignment.TopCenter).padding(start = if (rail) RAIL_ROOM else 0.dp)
+                    .widthIn(max = MAX_WIDTH).fillMaxWidth()
+                    .windowInsetsPadding(
+                        androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(
+                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal,
+                        ),
+                    )
+                    .windowInsetsTopHeight(top).clipToBounds(),
+            ) {
+                Box(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).height(heroHeight).heroGround(tone))
+            }
+        }
+    }
+}
+
+/** How many tops run under each window's status bar now: while any does, its icons are white. */
+private val topsUnderBar = java.util.WeakHashMap<android.view.Window, Int>()
+
+/** The list on screen now, so a drag that starts on the band under the tabs scrolls it, as on the site. */
+internal object DockScroll {
+    var list: androidx.compose.foundation.gestures.ScrollableState? = null
+}
+
+/**
+ * The status bar's icons over Hoje's top: white while the top runs under the bar (dark in both
+ * themes), the theme's again once it scrolls away or the screen goes. Counted, so a screen sliding
+ * out after the next one came in never undoes it.
+ */
+@Composable
+private fun WhiteStatusIcons(on: Boolean) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val dark = androidx.compose.foundation.isSystemInDarkTheme()
+    androidx.compose.runtime.DisposableEffect(on, dark) {
+        val window = view.context.findActivity()?.window
+        val bars = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        fun count() = window?.let { topsUnderBar[it] } ?: 0
+        if (on && window != null) topsUnderBar[window] = count() + 1
+        bars?.isAppearanceLightStatusBars = !dark && count() == 0
+        onDispose {
+            if (on && window != null) topsUnderBar[window] = (count() - 1).coerceAtLeast(0)
+            bars?.isAppearanceLightStatusBars = !dark && count() == 0
+        }
+    }
+}
+
+private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+/**
+ * The top's edge, inside its shape: all round on a card, only along the bottom and its corners on
+ * a top that runs to the screen's edges (the site's inset box-shadow).
+ */
+private fun Modifier.topEdge(shape: androidx.compose.ui.graphics.Shape, color: Color) =
+    if (!color.isSpecified) this else drawWithContent {
+        drawContent()
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val px = 1.dp.toPx()
+        // Twice as thick, half clipped away by the shape: 1 px inside.
+        val bleeds = shape is RoundedCornerShape && outline is androidx.compose.ui.graphics.Outline.Rounded &&
+            outline.roundRect.topLeftCornerRadius.x == 0f
+        if (bleeds) {
+            val r = outline.roundRect.bottomLeftCornerRadius.y
+            clipRect(top = size.height - r - px) { drawOutline(outline, color, style = androidx.compose.ui.graphics.drawscope.Stroke(px * 2)) }
+        } else {
+            drawOutline(outline, color, style = androidx.compose.ui.graphics.drawscope.Stroke(px * 2))
+        }
+    }
+
+/**
+ * The top's ground, as the site's `.state-top`: a glow at the top left (an ellipse 120% wide and
+ * 80% tall, gone at 62%), a second at the top right (100% by 75%, gone at 60%), over a wash from
+ * the top colour to the bottom one. Drawn behind, so it runs under the status bar too.
+ */
+fun Modifier.heroGround(t: HeroTone) = drawBehind {
+    drawRect(Brush.verticalGradient(listOf(t.top, t.bottom)))
+    fun glow(color: Color, cx: Float, rx: Float, ry: Float, stop: Float) {
+        if (rx <= 0f || ry <= 0f) return
+        scale(1f, ry / rx, pivot = Offset(cx, 0f)) {
+            drawRect(
+                Brush.radialGradient(0f to color, stop to color.copy(alpha = 0f), center = Offset(cx, 0f), radius = rx),
+                topLeft = Offset(0f, 0f),
+                size = androidx.compose.ui.geometry.Size(size.width, size.height * rx / ry),
+            )
+        }
+    }
+    // The site's layers, bottom up: the wash, the right glow, then the left one over it.
+    glow(t.side, size.width, size.width, size.height * 0.75f, 0.6f)
+    glow(t.glow, 0f, size.width * 1.2f, size.height * 0.8f, 0.62f)
+}
+
+/**
+ * A round button in a head (values, Ajustes, the way back), on a quiet tile as the site's: a glass
+ * in the top, surface2 on the page. The tile is 44 like the site's; the touch is Android's 48.
+ */
+@Composable
+internal fun RoundButton(icon: Int, label: String, onClick: () -> Unit, named: Boolean = false, busy: String? = null) {
+    Box(
+        Modifier
+            .heightIn(min = 48.dp)
+            .widthIn(min = 48.dp)
+            .clip(CircleShape)
+            // While [busy] it says so, turns and takes no press, but keeps the focus (as the site's).
+            .clickable(role = Role.Button) { if (busy == null) onClick() }
+            .semantics {
+                contentDescription = busy ?: label
+                if (busy != null) disabled()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        HeadTile(icon, (busy ?: label).takeIf { named }, busy = busy != null)
+    }
+}
+
+/**
+ * The 44 tile of a head's round button: a glass in the top, a quiet tile on the page. On a wide window
+ * a button with a [name] says it beside its icon, as the site's from 52.5rem, on the dark glass in
+ * the top (white words keep 4.5:1 over the brightest glow).
+ */
+@Composable
+private fun HeadTile(icon: Int, name: String? = null, busy: Boolean = false) {
+    val l = LocalLedger.current
+    val top = l.past.isSpecified
+    // On the light page the quiet tile disappears: there it is a card's white with its hairline.
+    val worded = name != null && LocalRail.current
+    val tile = when {
+        !top && l.bg.luminance() > 0.5f -> Modifier.background(l.surface, CircleShape).border(1.dp, l.border, CircleShape)
+        top && !worded -> Modifier.background(Color.White.copy(alpha = 0.14f), CircleShape)
+        else -> Modifier.background(l.surface2, CircleShape)
+    }
+    val glyph = @Composable { ink: Color ->
+        if (busy) androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), color = ink, strokeWidth = 2.dp)
+        else androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
+    }
+    if (name != null && worded) {
+        Row(
+            Modifier.heightIn(min = 44.dp).then(tile).padding(start = 10.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val ink = if (top) l.text else l.muted
+            glyph(ink)
+            Text(name, color = ink, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        }
+        return
+    }
+    Box(
+        Modifier.size(44.dp).then(tile),
+        contentAlignment = Alignment.Center,
+    ) {
+        glyph(l.text)
     }
 }
 
@@ -258,7 +595,7 @@ fun <T> ScreenFrame(
  * shimmer, the site's skeleton, instead of a sentence.
  */
 @Composable
-private fun Skeleton() {
+private fun Skeleton(figure: Boolean = true) {
     val l = LocalLedger.current
     val shimmer = rememberInfiniteTransition(label = "skeleton")
     val x by shimmer.animateFloat(-1f, 2f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "x")
@@ -275,11 +612,119 @@ private fun Skeleton() {
     }
     Panel(Modifier.semantics { contentDescription = "Lendo a planilha" }) {
         Box(Modifier.fillMaxWidth(0.4f).height(14.dp).clip(RoundedCornerShape(8.dp)).then(block))
-        // Hoje's answer: the figure, then the ruler and its legend.
-        Box(Modifier.fillMaxWidth(0.55f).height(48.dp).clip(RoundedCornerShape(8.dp)).then(block))
-        Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(3.dp)).then(block))
+        if (figure) {
+            // Hoje's answer: the figure, then the ruler and its legend.
+            Box(Modifier.fillMaxWidth(0.55f).height(48.dp).clip(RoundedCornerShape(Radii.inner)).then(block))
+            Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(3.dp)).then(block))
+        } else repeat(3) {
+            // Under a top already in place: the rows of the first panel.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(32.dp).clip(RoundedCornerShape(Radii.icon)).then(block))
+                Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(8.dp)).then(block))
+            }
+        }
         Box(Modifier.fillMaxWidth(0.6f).height(14.dp).clip(RoundedCornerShape(8.dp)).then(block))
-        Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(10.dp)).then(block))
+        Box(Modifier.fillMaxWidth().height(48.dp).clip(CircleShape).then(block))
+    }
+}
+
+/**
+ * Hoje's answer while the sheet is first read (the head says so), in its top: the answer's own rows
+ * (the title, the figure between its two lines, the ruler and its legend, "Como é calculado"), each
+ * a white glass shape inside a line of the same height, so the reading brings the words and numbers
+ * at the height they will take. On a desk-wide top the same two columns as the answer (as the site).
+ */
+private val TopSkeleton = @Composable {
+    val l = LocalLedger.current
+    val shimmer = rememberInfiniteTransition(label = "top-skeleton")
+    val x by shimmer.animateFloat(-1f, 2f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "x")
+    val glow = Color.White.copy(alpha = 0.06f)
+    val block = Modifier.drawWithContent {
+        drawRect(l.pill)
+        drawRect(Brush.horizontalGradient(listOf(Color.Transparent, glow, Color.Transparent), startX = size.width * (x - 0.5f), endX = size.width * (x + 0.5f)))
+    }
+    val density = LocalDensity.current
+    val type = MaterialTheme.typography
+    fun dp(sp: androidx.compose.ui.unit.TextUnit) = with(density) { sp.toDp() }
+    // A line of [height] holding a glass shape [share] of its width, three quarters of its text tall.
+    val line = @Composable { height: androidx.compose.ui.unit.Dp, text: androidx.compose.ui.unit.TextUnit, share: Float ->
+        Box(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.CenterStart) {
+            // Round ends, as the site's shapes.
+            Box(Modifier.fillMaxWidth(share).height(dp(text) * 0.75f).clip(RoundedCornerShape(50)).then(block))
+        }
+    }
+    val big = figureSize()
+    val answer = @Composable {
+        line(maxOf(24.dp, dp(22.sp)), 15.sp, 0.4f)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            line(dp(type.labelMedium.lineHeight), type.labelMedium.fontSize, 0.3f)
+            line(maxOf(dp(58.sp), dp(big)), big, 0.55f)
+            line(dp(type.labelMedium.lineHeight), type.labelMedium.fontSize, 0.6f)
+        }
+    }
+    val ruler = @Composable {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Box(Modifier.fillMaxWidth().height(20.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(3.dp)).then(block))
+            }
+            line(dp(type.bodySmall.lineHeight), type.bodySmall.fontSize, 0.7f)
+        }
+    }
+    // The answer's height at the last reading lands the first reading in the same room.
+    val room = TopRoom.read()
+    Column(
+        // Shorter answers too (no ceiling yet): its height, the shapes past it cut.
+        (if (room != null) Modifier.height(room).clipToBounds() else Modifier)
+            .semantics { contentDescription = "Lendo a planilha" },
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (LocalWideTop.current)
+            Row(horizontalArrangement = Arrangement.spacedBy(56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { answer() }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { ruler() }
+            }
+        else {
+            answer()
+            ruler()
+        }
+        line(48.dp, type.labelMedium.fontSize, 0.3f)
+    }
+}
+
+/**
+ * Hoje's answer height at its last reading, on a window this wide with text this size: the next
+ * visit's first reading lands in the same room, whatever the month's state makes the answer say
+ * (as the site's). Kept while "Como é calculado" is closed.
+ */
+internal object TopRoom {
+    private const val PREFS = "neko.ui"
+    private const val KEY = "topHeight"
+
+    @Composable
+    private fun window(): String {
+        val config = androidx.compose.ui.platform.LocalConfiguration.current
+        return "${config.screenWidthDp}:${config.fontScale}"
+    }
+
+    @Composable
+    fun read(): androidx.compose.ui.unit.Dp? {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val window = window()
+        return androidx.compose.runtime.remember(window) {
+            val kept = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getString(KEY, null)
+            kept?.takeIf { it.startsWith("$window:") }?.substringAfterLast(':')?.toFloatOrNull()?.takeIf { it > 0f }?.dp
+        }
+    }
+
+    /** A setter for the answer to call with its height. */
+    @Composable
+    fun keeper(): (androidx.compose.ui.unit.Dp) -> Unit {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val window = window()
+        return { height ->
+            context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit()
+                .putString(KEY, "$window:${height.value}").apply()
+        }
     }
 }
 
@@ -301,26 +746,46 @@ fun readAtText(iso: String): String = runCatching {
 @Composable
 private fun ErrorPanel(state: ScreenState<*>, onRetry: () -> Unit) {
     val l = LocalLedger.current
+    // Centred, with the outlined pill, as the site's error block.
     Panel {
         val structure = state.error == ReadError.SheetStructure
-        QuietMark(64.dp)
+        val centre = Modifier.align(Alignment.CenterHorizontally)
+        QuietMark(64.dp, centre)
         Text(
             if (structure) "A planilha mudou de formato" else "A planilha não foi lida",
             style = MaterialTheme.typography.headlineSmall,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = centre,
         )
         Text(
-            if (structure) "${state.detail ?: ""} Fora do formato esperado, nada foi calculado."
+            if (structure) listOfNotNull(state.detail, "Fora do formato esperado, nada foi calculado.").joinToString(" ")
             else "Pode ser a conexão ou o Google fora do ar. A planilha não foi alterada.",
             color = l.muted,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = centre,
         )
-        TextButton(onClick = onRetry, enabled = !state.loading) {
-            Text(if (state.loading) "Tentando…" else "Tentar de novo", color = l.text)
+        // Still focusable while it runs (said as off), so the keys stay on it if it fails again, as the site's.
+        androidx.compose.material3.OutlinedButton(
+            onClick = { if (!state.loading) onRetry() },
+            shape = CircleShape,
+            modifier = centre.heightIn(min = 48.dp).semantics { if (state.loading) disabled() },
+            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = l.text),
+            border = androidx.compose.foundation.BorderStroke(1.dp, l.muted),
+            contentPadding = PaddingValues(horizontal = 20.dp),
+        ) {
+            Text(if (state.loading) "Tentando…" else "Tentar de novo", style = MaterialTheme.typography.labelLarge)
         }
     }
 }
 
 /** True on a wide window (tablet, unfolded phone, desktop): the dock stands on the left as a rail. */
 val LocalRail = staticCompositionLocalOf { false }
+
+/**
+ * A top as wide as a desk's (1152dp and up, the site's 72rem): Hoje lays its answer on the left and
+ * the ruler with its words on the right, instead of one column and an empty half.
+ */
+val LocalWideTop = staticCompositionLocalOf { false }
 
 /**
  * The ways into Mia from the tabs (the head mark), null while she is off: opens her
@@ -383,74 +848,166 @@ private val Tab.icon: Int
 val RAIL_FROM = 840.dp
 private val RAIL_ROOM = 128.dp
 
+/** The tabs on the bar: Ajustes is a page reached from Hoje's top, not a tab. */
+private val DOCK_TABS = listOf(Tab.Hoje, Tab.Faturas, Tab.Mes)
+
+/** What Mia's round button asks her about: the tab under it (Ajustes opens her on Hoje). */
+private val Tab.miaTopic: String
+    get() = when (this) {
+        Tab.Faturas -> "faturas"
+        Tab.Mes -> "mes"
+        else -> "hoje"
+    }
+
 /**
- * The floating pill dock, the site's: each tab an icon over its name, the current place in sage,
- * the others quiet. On a wide
- * window it stands on the left, level with the screen's title, as on the site.
+ * The tab bar, the site's (Visor's and Pierre's): a floating pill with the three tabs, the current
+ * one with its name on a raised pill and the others by their icon, and Mia's round button beside
+ * it. On a wide window it stands on the left, level with the screen's title, each tab its icon
+ * over its name, with Mia under them.
  */
 @Composable
 fun Dock(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
     val l = LocalLedger.current
     val haptics = LocalHapticFeedback.current
     val rail = LocalRail.current
-    val shape = RoundedCornerShape(16.dp)
-    // Tab names grow with the system text up to 130%: past that the four no longer fit one line,
-    // and the screens above already carry the large text.
-    val scale = LocalDensity.current.fontScale
-    val label = MaterialTheme.typography.labelMedium.fontSize * (minOf(scale, 1.3f) / scale)
+    val dark = l.bg.luminance() < 0.5f
+    // The site's shadow: deeper on the dark ground, a soft brown one on the light.
+    val lift = Shadow(
+        radius = if (dark) 30.dp else 28.dp,
+        color = if (dark) Color.Black.copy(alpha = 0.45f) else Color(0x24281E14),
+        spread = if (dark) (-8).dp else 0.dp,
+        offset = androidx.compose.ui.unit.DpOffset(0.dp, if (dark) 10.dp else 8.dp),
+    )
+    // Tab names grow with the system text up to 130%: past that the pill no longer fits, and the
+    // screens above already carry the large text.
+    val density = LocalDensity.current
+    val scale = density.fontScale
+    val size = MaterialTheme.typography.labelLarge.fontSize * (minOf(scale, 1.3f) / scale)
+    // A bar too narrow for the current name beside two icons (a small phone, large text) keeps its
+    // icon and its pill; the name stays for screen readers (the site's container query).
+    var named by remember { mutableStateOf(true) }
     val item: @Composable (Tab, Modifier) -> Unit = { tab, m ->
         val on = tab == current
-        val pill by animateColorAsState(if (on) l.surface2 else Color.Transparent, tween(200), label = "pill")
-        val ink by animateColorAsState(if (on) l.text else l.muted, tween(200), label = "ink")
-        Column(
-            m
-                .background(pill, RoundedCornerShape(12.dp))
-                .clickable(role = Role.Tab) {
-                    if (!on) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    onSelect(tab)
-                }
-                .semantics(mergeDescendants = true) { selected = on }
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 14.dp, vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
+        val pill by animateColorAsState(if (on) l.surface3 else Color.Transparent, tween(Motion.CHANGE_MS, easing = Motion.Standard), label = "pill")
+        val ink by animateColorAsState(if (on) l.text else l.muted, tween(Motion.CHANGE_MS, easing = Motion.Standard), label = "ink")
+        // Without its name, the current tab also takes a ring: the pill alone is under 3:1 on the bar.
+        // On the rail too, where the current tab's pill is under 3:1 on the bar.
+        val ring = if (on && (!named || rail)) Modifier.border(1.5.dp, l.muted, CircleShape) else Modifier
+        // On the rail the pill is drawn, not clipped: a name grown with the text may pass its round
+        // edge, as on the site, instead of being cut.
+        val shaped = if (rail) {
+            Modifier.background(pill, CircleShape).then(ring)
+        } else Modifier.clip(CircleShape).background(pill).then(ring)
+        val click = shaped
+            .clickable(
+                interactionSource = null,
+                indication = if (rail) androidx.compose.material3.ripple(bounded = false, radius = 30.dp) else androidx.compose.material3.ripple(),
+                role = Role.Tab,
+            ) {
+                if (!on) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onSelect(tab)
+            }
+            .semantics(mergeDescendants = true) {
+                selected = on
+                // Only the current tab shows its name; the others say it to a screen reader.
+                if ((!on || !named) && !rail) contentDescription = tab.label
+            }
+        val icon = @Composable {
             androidx.compose.material3.Icon(
                 androidx.compose.ui.res.painterResource(tab.icon),
                 contentDescription = null,
                 tint = ink,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(22.dp),
             )
+        }
+        val name = @Composable { weight: FontWeight, fontSize: androidx.compose.ui.unit.TextUnit ->
             Text(
                 tab.label,
                 color = ink,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-                    fontSize = label,
-                ),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = weight, fontSize = fontSize),
                 maxLines = 1,
                 softWrap = false,
             )
         }
+        if (rail) {
+            Column(
+                m.then(click).heightIn(min = 68.dp).padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+            ) {
+                icon()
+                // Grows with the text up to 108%, as the site's: past it "Faturas" nears the current
+                // tab's ring where the pill rounds.
+                name(FontWeight.Medium, MaterialTheme.typography.labelSmall.fontSize * (minOf(scale, 1.08f) / scale))
+            }
+        } else {
+            Row(
+                m.then(click).heightIn(min = 48.dp).widthIn(min = 48.dp).padding(horizontal = if (on && named) 14.dp else 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            ) {
+                icon()
+                if (on && named) name(FontWeight.SemiBold, size)
+            }
+        }
     }
-    val frame = Modifier
-        .background(l.surface, shape)
-        .border(1.dp, l.border, shape)
-        .selectableGroup()
-        .padding(4.dp)
+    val bar = Modifier
+        .dropShadow(CircleShape, lift)
+        .background(l.surface, CircleShape)
+        .border(1.dp, l.border, CircleShape)
     if (rail) {
+        // 72 wide, as the site's rail (its 100 less 14 each side).
         Column(
-            modifier.safeDrawingPadding().padding(start = 12.dp, top = 16.dp).width(IntrinsicSize.Max).then(frame),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier.safeDrawingPadding().padding(start = 16.dp, top = 20.dp).width(72.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Tab.entries.forEach { item(it, Modifier.fillMaxWidth()) }
+            val shape = CircleShape
+            Column(
+                Modifier.fillMaxWidth().dropShadow(shape, lift).background(l.surface, shape).border(1.dp, l.border, shape)
+                    .selectableGroup().padding(6.dp),
+                // 8 apart, as the site's: a focused tab's ring never touches the current tab's pill.
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DOCK_TABS.forEach { item(it, Modifier.fillMaxWidth()) }
+            }
+            MiaTab(current.miaTopic, Modifier.dropShadow(CircleShape, lift))
         }
     } else {
-        Row(
-            modifier.navigationBarsPadding().padding(bottom = 12.dp).then(frame),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        // What scrolls under the bar fades out before it, so the bar never sits on a cut line, and
+        // from the bar's top down the page's ground hides what is under it. The fade and the ground
+        // take a press and do nothing, so nothing half hidden there can be pressed; a drag that
+        // starts on them still scrolls the list (DockScroll), as on the site.
+        val ground = l.bg
+        val drag = androidx.compose.foundation.gestures.rememberScrollableState { d -> DockScroll.list?.dispatchRawDelta(d) ?: 0f }
+        Column(
+            modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures {} }
+                .scrollable(drag, androidx.compose.foundation.gestures.Orientation.Vertical, reverseDirection = true),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Tab.entries.forEach { item(it, Modifier) }
+            Box(Modifier.fillMaxWidth().height(32.dp).background(Brush.verticalGradient(listOf(Color.Transparent, ground))))
+            Row(
+                Modifier.fillMaxWidth().background(ground)
+                    .navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp).wrapContentWidth()
+                    .widthIn(max = 416.dp).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    Modifier.weight(1f)
+                        .onSizeChanged { px ->
+                            // Two icon tabs (48 each), the named one and the pill's edges, with the
+                            // name at its size (capped at 130%).
+                            named = px.width >= with(density) { (200.dp + 40.dp * minOf(scale, 1.3f)).toPx() }
+                        }
+                        .then(bar).selectableGroup().heightIn(min = 62.dp).padding(7.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DOCK_TABS.forEach { item(it, Modifier) }
+                }
+                MiaTab(current.miaTopic, Modifier.dropShadow(CircleShape, lift))
+            }
         }
     }
 }
@@ -469,8 +1026,8 @@ fun ListRow(
     avatarVector: androidx.compose.ui.graphics.vector.ImageVector? = null,
     /** A card's name: when it names a known bank, the avatar is that bank's mark. */
     card: String? = null,
-    /** A purchase: a rounded square, as on the site, so a store's letter never reads as a person. */
-    purchase: Boolean = false,
+    /** A person, not a card or a store: the one round avatar, as on the site (.avatar.person). */
+    person: Boolean = false,
     meta: String? = null,
     valueColor: Color = LocalLedger.current.text,
     accent: Boolean = false,
@@ -482,22 +1039,22 @@ fun ListRow(
     open: Boolean? = null,
     /** A line that opens a page or a sheet of its own: a chevron pointing on, after the value. */
     next: Boolean = false,
-    /** The name's style: a sheet's item takes the serif at the answer size (headlineSmall). */
+    /** The name's style: a sheet's item takes the answer size (headlineSmall). */
     nameStyle: androidx.compose.ui.text.TextStyle = androidx.compose.ui.text.TextStyle.Default,
 ) {
     val l = LocalLedger.current
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         val bank = card?.let(::institutionOf)
         if (bank != null) {
-            Box(Modifier.size(36.dp).background(Color(bank.bg), CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).background(Color(bank.bg), androidx.compose.foundation.shape.RoundedCornerShape(Radii.icon)), contentAlignment = Alignment.Center) {
                 androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(bank.mark), contentDescription = null, tint = Color(bank.fg), modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(12.dp))
         } else avatar?.let {
             Box(
                 Modifier.size(36.dp).background(
-                    if (accent) l.accent.copy(alpha = 0.16f) else l.surface2,
-                    if (purchase) androidx.compose.foundation.shape.RoundedCornerShape(11.dp) else CircleShape,
+                    l.surface2,
+                    if (person) CircleShape else androidx.compose.foundation.shape.RoundedCornerShape(Radii.icon),
                 ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -758,22 +1315,19 @@ fun Disclosure(open: Boolean, color: Color, modifier: Modifier = Modifier) {
  */
 @Composable
 fun HideValues() {
-    val l = LocalLedger.current
     val context = androidx.compose.ui.platform.LocalContext.current
     val hidden = Format.hidden
     Box(
         Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .toggleable(value = hidden, role = Role.Switch) { dev.johnlaff.neko.security.Privacy.toggle(context) }
-            .semantics { contentDescription = "Esconder valores" }
-            .size(48.dp),
+            .heightIn(min = 48.dp)
+            .widthIn(min = 48.dp)
+            .clip(CircleShape)
+            // A button named by what a tap does now, the words it shows on a wide window, as the
+            // site's (WCAG 2.5.3: the name a screen reader or Voice Access uses is the one seen).
+            .clickable(role = Role.Button) { dev.johnlaff.neko.security.Privacy.toggle(context) }
+            .semantics { contentDescription = if (hidden) "Mostrar valores" else "Esconder valores" },
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.material3.Icon(
-            androidx.compose.ui.res.painterResource(if (hidden) dev.johnlaff.neko.R.drawable.ic_eye_off else dev.johnlaff.neko.R.drawable.ic_eye),
-            contentDescription = null,
-            tint = l.muted,
-            modifier = Modifier.size(22.dp),
-        )
+        HeadTile(if (hidden) R.drawable.ic_eye_off else R.drawable.ic_eye, if (hidden) "Mostrar valores" else "Esconder valores")
     }
 }

@@ -102,6 +102,11 @@ class MainActivity : ComponentActivity() {
                 var simOpen by rememberSaveable { mutableStateOf(false) }
                 // A tab reached from one of Mia's answers: back returns to her, as the site's history does.
                 var fromMia by rememberSaveable { mutableStateOf(false) }
+                // Where Ajustes was opened from (a tab, or "simular"): its Voltar and back return
+                // there, as the site's history does (Corrigir em Ajustes from Faturas lands on Faturas).
+                var ajustesFrom by rememberSaveable { mutableStateOf("hoje") }
+                // The tab under it, Simular's included (Hoje from the launcher's shortcut, Mês from Mês).
+                var ajustesTab by rememberSaveable { mutableStateOf(Tab.Hoje) }
                 // The tab Mia was opened from, so her first questions are about it.
                 var miaTopic by rememberSaveable { mutableStateOf("hoje") }
                 // The tab under her, where closing her lands.
@@ -129,6 +134,16 @@ class MainActivity : ComponentActivity() {
                 val go = { t: Tab ->
                     tab = t
                     model.show(t)
+                }
+                val openAjustes = { from: String ->
+                    fromMia = false
+                    ajustesFrom = from
+                    ajustesTab = if (tab == Tab.Ajustes) Tab.Hoje else tab
+                    go(Tab.Ajustes)
+                }
+                val leaveAjustes = {
+                    go(ajustesTab)
+                    if (ajustesFrom == "simular") simOpen = true
                 }
                 LaunchedEffect(request, session) {
                     val r = request ?: return@LaunchedEffect
@@ -179,6 +194,8 @@ class MainActivity : ComponentActivity() {
                         go(miaTab)
                         miaOpen = true
                         fromMia = false
+                    } else if (tab == Tab.Ajustes) {
+                        leaveAjustes()
                     } else {
                         go(Tab.Hoje)
                     }
@@ -203,6 +220,13 @@ class MainActivity : ComponentActivity() {
                             // Each tab keeps its scroll, picked month and open panels while away.
                             val saved = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
                             val mia by model.mia.collectAsStateWithLifecycle()
+                            // Whether Mia is on, as last known: her button is in the bar from the
+                            // first frame instead of pushing the tabs aside when her status lands
+                            // (as the site's).
+                            val ui = remember { getSharedPreferences("neko.ui", MODE_PRIVATE) }
+                            val miaKnown = mia?.ligada
+                            LaunchedEffect(miaKnown) { if (miaKnown != null) ui.edit().putBoolean("miaOn", miaKnown).apply() }
+                            val miaOn = miaKnown ?: ui.getBoolean("miaOn", true)
                             val toScreen = { tela: String ->
                                 go(when (tela) { "faturas" -> Tab.Faturas; "mes" -> Tab.Mes; else -> Tab.Hoje })
                             }
@@ -229,7 +253,7 @@ class MainActivity : ComponentActivity() {
                                 label = "over",
                             ) { place ->
                             if (place == "simular") {
-                                SimularScreen(model::scenarios, onBack = { simOpen = false }, onAjustes = { simOpen = false; go(Tab.Ajustes) })
+                                SimularScreen(model::scenarios, onBack = { simOpen = false }, onAjustes = { simOpen = false; openAjustes("simular") })
                             } else if (place == "mia" && mia?.versao == 2) {
                                 Mia2Screen(
                                     mia, model.mia2Talk, model.mia2Chat, model.viewModelScope,
@@ -247,7 +271,7 @@ class MainActivity : ComponentActivity() {
                                     onMonth = { key -> leaveMia { toMonth(key) } },
                                     topic = miaTopic,
                                 )
-                            } else CompositionLocalProvider(LocalMia provides miaEntry.takeIf { mia?.ligada == true }) {
+                            } else CompositionLocalProvider(LocalMia provides miaEntry.takeIf { miaOn }) {
                             Box(Modifier.fillMaxSize()) {
                             AnimatedContent(tab, transitionSpec = { tabChange(initialState, targetState, shift) }, label = "tab") { t ->
                                 saved.SaveableStateProvider(t.name) {
@@ -255,7 +279,7 @@ class MainActivity : ComponentActivity() {
                                     Tab.Hoje -> {
                                         val today by model.today.collectAsStateWithLifecycle()
                                         HojeScreen(
-                                            today, model::refresh, { go(Tab.Ajustes) },
+                                            today, model::refresh, { openAjustes("hoje") },
                                             bringQueue = queuePending,
                                             onQueueShown = { queuePending = false },
                                             review = model::review,
@@ -285,7 +309,7 @@ class MainActivity : ComponentActivity() {
                                                 person = model::markPerson,
                                             )
                                         }
-                                        FaturasScreen(invoices, { model.refresh(Tab.Faturas) }, onAjustes = { go(Tab.Ajustes) }, onHoje = { go(Tab.Hoje) }, actions = actions, statement = model.statement, onStatement = model::readStatement)
+                                        FaturasScreen(invoices, { model.refresh(Tab.Faturas) }, onAjustes = { openAjustes("faturas") }, onHoje = { go(Tab.Hoje) }, actions = actions, statement = model.statement, onStatement = model::readStatement)
                                     }
                                     Tab.Mes -> {
                                         val months by model.months.collectAsStateWithLifecycle()
@@ -315,12 +339,14 @@ class MainActivity : ComponentActivity() {
                                             launcher = model.launcher,
                                             usage = usage,
                                             purchases = purchasesSwitch(),
+                                            onBack = { leaveAjustes() },
                                         )
                                     }
                                 }
                                 }
                             }
-                            Dock(tab, { t -> fromMia = false; go(t) }, Modifier.align(if (rail) Alignment.TopStart else Alignment.BottomCenter))
+                            // Ajustes is a page reached from Hoje's top: no tabs under it on a phone, the rail stays on a wide window.
+                            if (rail || tab != Tab.Ajustes) Dock(tab, { t -> fromMia = false; go(t) }, Modifier.align(if (rail) Alignment.TopStart else Alignment.BottomCenter))
                             }
                             }
                             }

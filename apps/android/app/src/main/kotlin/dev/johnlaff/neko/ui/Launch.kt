@@ -61,6 +61,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -401,7 +402,7 @@ private fun Impact(lines: List<QueueLine>, key: String) {
     val l = LocalLedger.current
     var all by rememberSaveable(key) { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().background(l.pill, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().background(l.pill, RoundedCornerShape(Radii.inner)).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val allNew = lines.all { it.before == null && it.change != "economia" }
@@ -437,7 +438,7 @@ internal fun Small(
 ) {
     val l = LocalLedger.current
     val label = if (answer) MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp) else MaterialTheme.typography.labelLarge
-    val shape = RoundedCornerShape(10.dp)
+    val shape = androidx.compose.foundation.shape.CircleShape
     // Room above and below, and centred, when large text wraps a label (as the site's small buttons).
     val padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp)
     if (filled) Button(
@@ -550,7 +551,9 @@ fun EntryForm(
             date = e.date ?: today
             name = e.description?.take(80) ?: ""
         }
+        val cover = amountCover()
         OutlinedTextField(
+            visualTransformation = cover.shown,
             value = typed,
             onValueChange = { typed = it },
             label = { Text("Valor") },
@@ -560,7 +563,7 @@ fun EntryForm(
             textStyle = AMOUNT_FIELD,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
             colors = colors,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().then(cover.watch),
         )
         if (draft == null) {
             Text("Tipo", color = l.muted, style = MaterialTheme.typography.labelLarge)
@@ -659,7 +662,9 @@ private fun SaySentence(cards: List<String>, fill: suspend (String, List<String>
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val cover = amountCover()
             OutlinedTextField(
+                visualTransformation = cover.shown,
                 value = frase,
                 onValueChange = { if (it.length <= 300) frase = it },
                 label = { Text("Numa frase") },
@@ -668,7 +673,7 @@ private fun SaySentence(cards: List<String>, fill: suspend (String, List<String>
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { send() }),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.text, unfocusedBorderColor = l.borderInput),
-                modifier = Modifier.weight(1f).focusRequester(sentence),
+                modifier = Modifier.weight(1f).focusRequester(sentence).then(cover.watch),
             )
             // A fixed width, so the sentence field does not jump while Mia works.
             Small(if (busy) "Preenchendo…" else "Preencher", filled = false, enabled = frase.isNotBlank() && !busy, modifier = Modifier.widthIn(min = 136.dp)) { send() }
@@ -704,7 +709,7 @@ private val NextIcon = stroke("next", "m9 6 6 6-6 6")
 private fun Mark(item: QueueItem) {
     val l = LocalLedger.current
     val tint = l.muted
-    Box(Modifier.size(32.dp).background(l.surface2, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(32.dp).background(l.surface2, RoundedCornerShape(Radii.icon)), contentAlignment = Alignment.Center) {
         val vector = when (item.kind) {
             "previsto" -> TodayIcon
             "cartao" -> null
@@ -731,7 +736,7 @@ private fun Segments(labels: List<String>, picked: Int, enabled: Boolean, onPick
     val l = LocalLedger.current
     Row(
         // A light outline, not a fill: the grey "Na planilha" box below stays the only box (web .q-choice).
-        Modifier.fillMaxWidth().border(1.dp, l.border, RoundedCornerShape(12.dp)).padding(2.dp).selectableGroup(),
+        Modifier.fillMaxWidth().border(1.dp, l.border, RoundedCornerShape(Radii.panel)).padding(2.dp).selectableGroup(),
     ) {
         labels.forEachIndexed { i, label ->
             val on = i == picked
@@ -741,9 +746,9 @@ private fun Segments(labels: List<String>, picked: Int, enabled: Boolean, onPick
                 Modifier
                     .weight(1f)
                     .heightIn(min = 40.dp)
-                    .shadow(if (on) 1.dp else 0.dp, RoundedCornerShape(9.dp))
-                    .background(bg, RoundedCornerShape(9.dp))
-                    .border(1.dp, edge, RoundedCornerShape(9.dp))
+                    .shadow(if (on) 1.dp else 0.dp, RoundedCornerShape(21.dp))
+                    .background(bg, RoundedCornerShape(21.dp))
+                    .border(1.dp, edge, RoundedCornerShape(21.dp))
                     .selectable(on, enabled = enabled, role = Role.RadioButton) { onPick(i) }
                     .padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
@@ -764,7 +769,7 @@ private fun Segments(labels: List<String>, picked: Int, enabled: Boolean, onPick
 private fun Modifier.named(label: String, name: String) = semantics { contentDescription = "$label, $name" }
 
 /** The amount being typed, as the site's .affix.big input: Geist Medium, tabular figures. */
-private val AMOUNT_FIELD = androidx.compose.ui.text.TextStyle(fontFamily = Geist, fontWeight = FontWeight.Medium, fontSize = 24.sp, lineHeight = 30.sp, fontFeatureSettings = "tnum")
+private val AMOUNT_FIELD = androidx.compose.ui.text.TextStyle(fontFamily = Geist, fontWeight = FontWeight.Medium, fontSize = 26.sp, lineHeight = 32.sp, fontFeatureSettings = "tnum")
 
 /**
  * Outro valor (web OtherValue, specs/005-lancamentos): the bill's value as the bank's app shows it,
@@ -814,7 +819,9 @@ private fun OtherValue(
         }
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val cover = amountCover()
         OutlinedTextField(
+            visualTransformation = cover.shown,
             value = typed,
             onValueChange = { if (!busy) typed = it },
             label = { Text("Valor da fatura no app do banco") },
@@ -839,7 +846,7 @@ private fun OtherValue(
                 if (amount != null) runCatching { go.requestFocus() }
             }),
             colors = colors,
-            modifier = Modifier.fillMaxWidth().focusRequester(field),
+            modifier = Modifier.fillMaxWidth().focusRequester(field).then(cover.watch),
         )
         error?.let { Failed(it) }
         // The same row as the item's own answers: Lançar two thirds, Cancelar the rest (web .q-actions).
@@ -1235,15 +1242,12 @@ fun ParaLancar(
         }
     }
     val saldo = v.saldo
-    // What this visit answered, each with the read of Hoje it was answered on (web answered). It
-    // stays out of that read; a later read leaves it out by itself, or lists it again after Desfazer
-    // and it is back. Answered items count as done, so "5 de 6" never moves when Hoje is read again.
-    // The keys outlive a turn of the phone; the reads don't, so after one only what the new read
-    // leaves out still counts.
-    val read = remember(items) { Any() }
-    var answered by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    var readOf by remember { mutableStateOf(emptyMap<String, Any>()) }
-    val gone = answered.filter { k -> readOf[k] === read || items.none { it.key == k } }.toSet()
+    // What was answered, by the reading of the sheet it was answered on (web answers). It stays out
+    // until a newer reading says what became of it, after another tab or a turn of the phone too: a
+    // read that fails never offers again what was already written. Answered items count as done, so
+    // "5 de 6" never moves when Hoje is read again.
+    var answered by rememberSaveable { mutableStateOf(emptyMap<String, String>()) }
+    val gone = answered.filter { (k, on) -> v.readAt <= on || items.none { it.key == k } }.keys
     // Each item keeps the number it first showed up with, so skipping one and answering the next
     // never renumbers it; one that arrives later takes its place after the item before it (web seen).
     val seen = remember { mutableListOf<String>() }
@@ -1251,7 +1255,7 @@ fun ParaLancar(
         if (it.key !in seen) seen.add(if (n == 0) 0 else seen.indexOf(items[n - 1].key) + 1, it.key)
     }
     // After a turn of the phone only the answered keys are left: they came before the rest.
-    answered.filter { it !in seen }.reversed().forEach { seen.add(0, it) }
+    answered.keys.filter { it !in seen }.reversed().forEach { seen.add(0, it) }
     var focusNext by remember { mutableStateOf(false) }
     val left = items.filter { it.key !in gone }
     // The title takes the focus only when parked there, like the site's h2 with tabIndex -1: with
@@ -1288,7 +1292,7 @@ fun ParaLancar(
     }
     Box(Modifier.fillMaxWidth().padding(bottom = 12.dp).bringIntoViewRequester(requester)) {
         // The edges of the cards waiting, under the one in front.
-        val shape = RoundedCornerShape(12.dp)
+        val shape = RoundedCornerShape(Radii.panel)
         listOf(2 to 22.dp, 1 to 10.dp).forEach { (n, inset) ->
             val shown by animateFloatAsState(if (under >= n) 1f else 0f, tween(200), label = "edge$n")
             Box(
@@ -1337,7 +1341,7 @@ fun ParaLancar(
                     Box {
                         Row(
                             Modifier.heightIn(min = 48.dp).widthIn(min = 44.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(CircleShape)
                                 .clickable(role = Role.Button) { jumping = !jumping }
                                 .semantics {
                                     contentDescription = Format.jumpLabel(n, total)
@@ -1355,7 +1359,7 @@ fun ParaLancar(
                             expanded = jumping,
                             onDismissRequest = { jumping = false },
                             modifier = Modifier.widthIn(min = 260.dp, max = 320.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(Radii.inner),
                             containerColor = l.surface,
                             tonalElevation = 0.dp,
                             shadowElevation = 8.dp,
@@ -1387,7 +1391,8 @@ fun ParaLancar(
                                     // The item in front, marked as the choice already made (web aria-current).
                                     modifier = Modifier
                                         .padding(horizontal = 6.dp)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        // Concentric with the menu: its 16 less its 6 of padding.
+                                        .clip(RoundedCornerShape(10.dp))
                                         .then(if (now) Modifier.background(l.pill) else Modifier)
                                         .semantics { selected = now },
                                 )
@@ -1443,8 +1448,7 @@ fun ParaLancar(
                     onTyping = { if (shown.key == item.key) typing = it },
                 ) {
                     back = false
-                    answered = answered + shown.key
-                    readOf = readOf + (shown.key to read)
+                    answered = answered + (shown.key to v.readAt)
                     // The next item's first answer takes the focus, so a run of items goes tap by tap.
                     focusNext = true
                 }
@@ -1638,7 +1642,7 @@ fun UndoBar(
     Row(
         modifier
             .fillMaxWidth()
-            .background(l.text, RoundedCornerShape(12.dp))
+            .background(l.text, RoundedCornerShape(Radii.inner))
             .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,

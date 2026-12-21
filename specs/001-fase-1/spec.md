@@ -32,16 +32,35 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   (padrão = diário previsto × dias do ciclo); `month`, com o Diário previsto ligado, o gasto do mês
   contra o Diário (005, Fase 3); `cards`, com o teto do mês em Ajustes, as faturas do dono do mês
   que vem mais o Pix contra o teto (006).
-- Hoje mostra a resposta primeiro (quanto ainda cabe, ou quanto passou, e os dias que faltam; no
+- Hoje mostra a resposta primeiro, num topo na cor do estado do mês (verde no ritmo, âmbar acima
+  dele ou de 75% do teto em diante, coral depois de passar, marrom sem cartão), tudo em branco
+  sobre a cor, com a hora em que a planilha foi lida, o olho, ler de novo e a engrenagem de Ajustes
+  (o nome da tela fica para leitores de tela) (quanto ainda cabe, ou quanto passou, e os dias que faltam; no
   ciclo do cartão, o dia em que ele fecha, com "≈" quando o fechamento é estimado) e, embaixo, uma
-  régua com legenda: tinta até o gasto, âmbar onde passou do ritmo e coral depois do teto, com um
+  régua com legenda: branco até o gasto e um branco mais claro onde passou do ritmo ou do teto, com um
   traço no ritmo (no previsto até ontem com o Diário) ou no teto (com o teto do mês, que não tem
-  ritmo igual, e depois de passar). Depois de passar não há âmbar: só tinta até o teto e o coral do
-  que passou. A escala cresce além do teto, então o que passou aparece no tamanho real. Com o teto
+  ritmo igual, e depois de passar). Depois de passar: só branco até o teto e o mais claro do que
+  passou. A escala cresce além do teto, então o que passou aparece no tamanho real. Com o teto
   do mês, uma linha diz quanto é de cartões e quanto de Pix, e um chip avisa de 75% em diante e em
   100%. Passou do teto: só o quanto e "Ver as faturas", onde estão as compras, sem meta por dia, e
-  uma dica própria explica o coral. Depois do número vêm Para lançar e Lançar à mão (cheio quando
+  uma dica própria explica o que passou. Depois do número vêm Para lançar e Lançar à mão (cheio quando
   não há nada para lançar nem diferença de saldo, discreto quando há); Simular fica no Mês.
+  Antes da primeira leitura o topo já está lá, neutro, com "Lendo a planilha…" na linha da hora e
+  as linhas da resposta em formas de vidro da mesma altura, o topo da altura da última resposta
+  nessa largura; a leitura traz só a cor (de uma vez) e os números, e o teclado fica no botão do
+  topo onde estava. Quando a cor muda depois de um lançamento ou de um desfazer, ela passa em
+  250 ms e o leitor de tela ouve o estado novo ("Passou do teto em R$ …", "No ritmo"). Ler de novo
+  e falhar mantém a última leitura na tela, com "Falha ao ler · Lida …" e o ponto no topo; sem
+  nenhuma leitura (ou com a planilha fora do formato) o erro fica no lugar da resposta, sob o topo
+  neutro com "Falha ao ler" (ou "Sem conexão"), e a planilha é pedida no máximo mais uma vez;
+  "Tentar de novo" fica na tela dizendo "Tentando…" até a resposta, com o teclado nele, que depois
+  vai para o número. Fora do formato, continua assim até uma leitura dar certo: uma falha depois não
+  traz os números antigos de volta.
+  V esconde os valores no lugar: o teclado, o que está aberto e o que está em andamento continuam.
+  Um campo com valor vira pontos até a pessoa entrar nele para escrever. A tecla de uma aba apertada
+  num controle da tela leva o teclado ao nome da próxima tela. Numa janela muito estreita (celular
+  com zoom de 200%) a barra de abas desce enquanto a página rola para baixo e volta ao rolar para
+  cima ou quando o teclado chega nela; o botão da Mia já está na barra desde o primeiro quadro.
 - Mês mostra o termômetro do método como calendário: cada dia com a faixa do saldo num traço sob
   o número. Uma marca por dia, como no seletor de data do Material: os dias são números soltos,
   sem quadrado, o dia que o topo lê fica cheio (quando é hoje, o topo diz "Hoje"), só hoje tem

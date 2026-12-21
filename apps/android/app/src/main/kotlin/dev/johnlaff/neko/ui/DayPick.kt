@@ -140,7 +140,7 @@ internal fun DayField(
         label = { Text("Dia") },
         singleLine = true,
         isError = isError,
-        trailingIcon = { Icon(painterResource(R.drawable.tab_hoje), contentDescription = null, tint = l.muted, modifier = Modifier.size(20.dp)) },
+        trailingIcon = { Icon(painterResource(R.drawable.tab_mes), contentDescription = null, tint = l.muted, modifier = Modifier.size(20.dp)) },
         interactionSource = taps,
         colors = colors,
         // A keyboard opens it too: Enter, Space or the D-pad's centre, as a button would.

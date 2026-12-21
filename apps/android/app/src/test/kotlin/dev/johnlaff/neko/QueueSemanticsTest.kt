@@ -11,7 +11,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsFocused
@@ -28,8 +31,10 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.data.json
+import dev.johnlaff.neko.ui.Format
 import dev.johnlaff.neko.ui.NekoTheme
 import dev.johnlaff.neko.ui.ParaLancar
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,7 +48,18 @@ import java.io.File
 class QueueSemanticsTest {
     @get:Rule val compose = createComposeRule()
 
+    @After fun show() {
+        Format.hidden = false
+    }
+
     private val view: TodayView = json.decodeFromString(File("src/test/resources/today.json").readText())
+
+    /** As the first touch on a phone does: the window enters touch mode (Robolectric starts in keyboard mode). */
+    private fun touchMode(host: android.view.View) = compose.runOnIdle {
+        val root = host.rootView.parent
+        root.javaClass.getDeclaredMethod("ensureTouchModeLocally", Boolean::class.javaPrimitiveType)
+            .apply { isAccessible = true }.invoke(root, true)
+    }
 
     private fun role(r: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, r)
 
@@ -104,12 +120,7 @@ class QueueSemanticsTest {
             host = LocalView.current
             NekoTheme { ParaLancar(view.copy(queue = launches.take(2)), Fakes.launcher) {} }
         }
-        // As the first touch on a phone does: the window enters touch mode (Robolectric starts in keyboard mode).
-        compose.runOnIdle {
-            val root = host.rootView.parent
-            root.javaClass.getDeclaredMethod("ensureTouchModeLocally", Boolean::class.javaPrimitiveType)
-                .apply { isAccessible = true }.invoke(root, true)
-        }
+        touchMode(host)
         compose.runOnIdle { check(input.inputMode == InputMode.Touch) { "not in touch mode: ${input.inputMode}" } }
         compose.onNodeWithText("Ignorar").performClick()
         compose.waitForIdle()
@@ -151,6 +162,29 @@ class QueueSemanticsTest {
         compose.waitForIdle()
         restore.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("2 de 3").assertExists()
+    }
+
+    @Test fun anAnsweredItemStaysOutOnTheWayBackFromAnotherTabUntilANewReading() {
+        val queue = launches.take(2)
+        var shown by mutableStateOf(view.copy(queue = queue))
+        var tab by mutableStateOf("hoje")
+        compose.setContent {
+            val tabs = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+            NekoTheme { tabs.SaveableStateProvider(tab) { if (tab == "hoje") ParaLancar(shown, Fakes.launcher) {} } }
+        }
+        compose.onNodeWithText("Ignorar").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("2 de 2").assertExists()
+        // The read that followed failed: Mês and back finds the same old reading, still listing it.
+        tab = "mes"
+        compose.waitForIdle()
+        tab = "hoje"
+        compose.waitForIdle()
+        compose.onNodeWithText("2 de 2").assertExists()
+        // A later reading decides by itself: it lists the item again, so it is back.
+        shown = view.copy(queue = queue, readAt = "2099-01-01T00:00:00.000Z")
+        compose.waitForIdle()
+        compose.onNodeWithText("1 de 2").assertExists()
     }
 
     // A tall screen, so Outro valor is in view to tap.
@@ -212,6 +246,30 @@ class QueueSemanticsTest {
 
     // A tall screen, so the whole card is in view to tap.
     @Config(qualifiers = "w400dp-h1400dp")
+    @Test fun hidingTheValuesCoversTheAmountInAnOpenFormUntilTheOwnerGoesIntoIt() {
+        val item = view.queue.orEmpty().first { it.title.contains("Feira", ignoreCase = true) }
+        lateinit var host: android.view.View
+        compose.setContent {
+            host = LocalView.current
+            NekoTheme { ParaLancar(view.copy(queue = listOf(item)), Fakes.launcher) {} }
+        }
+        touchMode(host)
+        compose.onNodeWithText("Ajustar").performClick()
+        compose.waitForIdle()
+        val value = compose.onNode(hasText("Valor") and hasSetTextAction())
+        value.performClick()
+        value.assertIsFocused().assertTextContains("42,50")
+        // The form stays, with what was typed under the dots.
+        Format.hidden = true
+        compose.waitForIdle()
+        value.assertIsNotFocused().assertTextContains(Format.DOTS)
+        value.performClick()
+        value.assertTextContains("42,50")
+        Format.hidden = false
+        compose.waitForIdle()
+        value.assertTextContains("42,50")
+    }
+
     @Test fun todaysLaunchesWaitBehindATapWithDesfazer() {
         compose.setContent { NekoTheme { ParaLancar(view, Fakes.launcher) {} } }
         compose.onNodeWithText("2 lançados hoje", substring = true).performClick()

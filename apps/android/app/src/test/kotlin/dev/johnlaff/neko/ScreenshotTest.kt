@@ -2,6 +2,7 @@ package dev.johnlaff.neko
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.padding
@@ -215,7 +216,7 @@ class ScreenshotTest {
     }
 
     @Test fun ajustesDark() = shot("ajustes-dark", night = true) {
-        AjustesScreen(ScreenState(ajustes.copy(phone = listOf(PhoneTrust("Bradesco", judged = 3, matched = 3), PhoneTrust("Inter")))), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices, LockSwitch(on = true), launcher = Fakes.launcher, purchases = PurchasesSwitch(on = true, last = "R$ 45,90 em Livraria Central"))
+        AjustesScreen(ScreenState(ajustes.copy(phone = listOf(PhoneTrust("Bradesco", judged = 3, matched = 3), PhoneTrust("Inter")))), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices, LockSwitch(on = true), launcher = Fakes.launcher, purchases = PurchasesSwitch(on = true, last = "R$ 45,90 em Livraria Central"), onBack = {})
     }
 
     // The Diário previsto (specs/005-lancamentos, Fase 3): the value with the bank's suggestion,
@@ -255,6 +256,36 @@ class ScreenshotTest {
             accumulated = 60_000, bills = 45_000, pix = 15_000, left = 190_000, overBy = 0, used = 0, due = "2026-11-30",
         )
         HojeScreen(TodayState(view.copy(canSpend = teto, previsto = null)), {}, {}, launcher = Fakes.launcher)
+    }
+
+    // No figure for the month yet (no ceiling or plan): the top in the neutral colour.
+    @Test fun hojeSemTetoDark() = shot("hoje-sem-teto-dark", night = true) {
+        HojeScreen(TodayState(view.copy(canSpend = null, previsto = null)), {}, {}, launcher = Fakes.launcher)
+    }
+
+    // Values hidden: dots in the figure's place, the eye crossed out, the top keeps its colour.
+    @Test fun hojeEscondidoLight() {
+        dev.johnlaff.neko.ui.Format.hidden = true
+        try {
+            shot("hoje-escondido-light", night = false) { HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher) }
+        } finally {
+            dev.johnlaff.neko.ui.Format.hidden = false
+        }
+    }
+
+    // Offline with the last read on screen: the head's solid dot and its words, on the top.
+    @Test fun hojeSemConexaoDark() = shot("hoje-sem-conexao-dark", night = true) {
+        HojeScreen(TodayState(view, error = dev.johnlaff.neko.ui.ReadError.Offline), {}, {}, launcher = Fakes.launcher)
+    }
+
+    // A read again that failed: the last reading stays, and the head says so with its dot.
+    @Test fun hojeLeituraFalhouLight() = shot("hoje-leitura-falhou-light", night = false) {
+        HojeScreen(TodayState(view, error = dev.johnlaff.neko.ui.ReadError.Other), {}, {}, launcher = Fakes.launcher)
+    }
+
+    // A first reading that failed: the neutral top keeps its head, the error under it.
+    @Test fun hojeErroDark() = shot("hoje-erro-dark", night = true) {
+        HojeScreen(TodayState(null, error = dev.johnlaff.neko.ui.ReadError.SheetStructure), {}, {}, launcher = Fakes.launcher)
     }
 
     @Test fun proximosDark() = shot("proximos-dark", night = true, scrollTo = "Próximos 7 dias") {
@@ -594,10 +625,13 @@ class ScreenshotTest {
         )
     }
 
-    // Mia's mark in the head of a tab, and her screen opened from it.
+    // The tab bar with Mia's round button beside it, and her screen opened from it.
     @Test fun miaTopoDark() = shot("mia-topo-dark", night = true) {
         androidx.compose.runtime.CompositionLocalProvider(dev.johnlaff.neko.ui.LocalMia provides Fakes.miaEntry) {
-            FaturasScreen(ScreenState(invoices), {}, {})
+            Box(Modifier.fillMaxSize()) {
+                FaturasScreen(ScreenState(invoices), {}, {})
+                dev.johnlaff.neko.ui.Dock(dev.johnlaff.neko.ui.Tab.Faturas, {}, Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
+            }
         }
     }
 

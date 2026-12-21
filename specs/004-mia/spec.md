@@ -7,8 +7,8 @@ mercado em setembro?", "outubro está melhor que setembro?" ou "posso comprar um
 3x?", só com o que o Neko já calculou. O estudo da API e a pesquisa de mercado que embasaram as
 escolhas ficam fora do repositório.
 
-Critério de aceite: com a chave configurada, a marca da Mia (o traço do Neko de olhos âmbar) no
-topo de Hoje, Faturas e Mês, no site e no Android, abre a conversa. Todo valor em dinheiro da
+Critério de aceite: com a chave configurada, o botão redondo da Mia (o traço do Neko de olhos
+âmbar) ao lado da barra de abas de Hoje, Faturas e Mês, no site e no Android, abre a conversa. Todo valor em dinheiro da
 resposta tem origem numa ferramenta do Neko ou numa conta feita sobre esses números, e o que não
 tem origem nunca chega à tela como conferido.
 
@@ -146,7 +146,8 @@ compra negada e reembolso que não veio. Assinatura nova ou mais cara continua e
 
 ### A linha da Mia em Hoje (`shared/note.ts`, `worker/note.ts`)
 
-No topo de Hoje, a marca da Mia, um título curto e, embaixo, a frase em até três linhas, onde o passo a dar ainda cabe (cortada com
+Logo abaixo do topo de Hoje (numa visita que abre com algo para lançar, abaixo de Para lançar, para
+o Lançar caber na primeira tela), a marca da Mia, um título curto e, embaixo, a frase em até três linhas, onde o passo a dar ainda cabe (cortada com
 reticências quando não cabe; sem corte com texto grande ou quando o toque só abre Faturas, com a Mia
 desligada; a frase inteira está a um toque, e o leitor de tela lê tudo): a cobrança repetida
 mais nova primeiro, depois a assinatura fora do padrão, o estorno e, por fim, a rotina dela enquanto
@@ -191,7 +192,7 @@ A tela própria da Mia (`/mia` no site) abre em tela cheia, sem a barra de abas,
 acima do teclado e sugestões de pergunta sobre a tela de onde ela foi aberta (`?de=faturas`,
 `?de=mes`; atalho M no site). Voltar retorna à tela anterior e a conversa continua até "Nova
 conversa". No computador, a Mia vira um chat de tela larga, com o campo já focado e o atalho "/".
-Sem a chave, a marca não aparece.
+Sem a chave, o botão não aparece.
 
 ## Fora do escopo
 

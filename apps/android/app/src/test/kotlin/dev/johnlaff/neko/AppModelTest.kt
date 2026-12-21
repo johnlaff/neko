@@ -147,6 +147,24 @@ class AppModelTest {
         assertNull(m.today.value.view)
     }
 
+    @Test fun aSheetOutOfItsFormatStaysSoUntilItIsRead() {
+        val m = model()
+        until("Hoje read") { m.today.value.view != null }
+        answers["/today"] = json(422, """{"error":"sheet-structure","message":"A coluna Saldo sumiu."}""")
+        m.refresh(Tab.Hoje)
+        until("out of format") { m.today.value.error == ReadError.SheetStructure }
+        // Google down on the next try: the old figures are not back as if only the read had failed.
+        answers["/today"] = json(503, "{}")
+        m.refresh(Tab.Hoje)
+        until("tried again") { !m.today.value.loading }
+        assertEquals(ReadError.SheetStructure, m.today.value.error)
+        assertEquals("A coluna Saldo sumiu.", m.today.value.detail)
+        answers["/today"] = ok("today.json")
+        m.refresh(Tab.Hoje)
+        until("read at last") { m.today.value.error == null && !m.today.value.loading }
+        assertNotNull(m.today.value.view)
+    }
+
     @Test fun aLostSessionSignsOutAndForgetsEveryReading() {
         val m = model()
         until("prefetched") { m.invoices.value.view != null }

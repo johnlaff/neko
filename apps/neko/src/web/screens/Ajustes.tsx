@@ -1,17 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { PrevistoView } from "../../shared/types.ts";
+import { AmountInput } from "../AmountInput.tsx";
 import { api, type KeptSetting, type UserSettings } from "../api.ts";
 import { Banks } from "../Banks.tsx";
 import { Board } from "../Board.tsx";
 import { ConfirmSetting } from "../Confirm.tsx";
 import { Devices } from "../Devices.tsx";
-import { money, toCents } from "../format.ts";
+import { DOTS, money, toCents } from "../format.ts";
 import { resetHints } from "../Hint.tsx";
 import { IconChevron } from "../icons.tsx";
 import { LaunchToast } from "../Launch.tsx";
 import { IDEAS, LEARN_INTRO } from "../learn.ts";
 import { PrevistoSetting } from "../Previsto.tsx";
+import { useValuesHidden, valuesHidden } from "../privacy.ts";
 import { Reminders } from "../Reminders.tsx";
 import { Usage } from "../Usage.tsx";
 import { ErrorBlock, Skeleton, useProjection } from "../useProjection.tsx";
@@ -158,9 +160,9 @@ const Form = ({
               </span>
               <span className="affix">
                 <span aria-hidden="true">R$</span>
-                <input
+                <AmountInput
                   inputMode="decimal"
-                  placeholder={auto}
+                  placeholder={valuesHidden() && auto !== "" ? DOTS : auto}
                   value={v.daily}
                   aria-invalid={shows("daily", badMoney(v.daily))}
                   onChange={(e) => change({ daily: e.target.value })}
@@ -203,7 +205,7 @@ const Form = ({
               </span>
               <span className="affix">
                 <span aria-hidden="true">R$</span>
-                <input
+                <AmountInput
                   inputMode="decimal"
                   placeholder="Sem teto"
                   value={v.budget}
@@ -286,6 +288,7 @@ export const Ajustes = () => {
   const queryClient = useQueryClient();
   const settings = useQuery({ queryKey: ["settings"], queryFn: api.settings });
   const projection = useProjection();
+  useValuesHidden();
 
   if (settings.isError || projection.isError)
     return (
@@ -456,9 +459,10 @@ const HowItWorks = ({ reviewed: s }: { reviewed: UserSettings }) => {
         ))}
         {/* Only where there is a keyboard to press them. */}
         <p className="learn-text keys">
-          Atalhos: <kbd>1</kbd> a <kbd>4</kbd> trocam de tela, <kbd>R</kbd> lê a planilha,{" "}
-          <kbd>L</kbd> abre o lançamento, <kbd>←</kbd> <kbd>→</kbd> trocam o mês, <kbd>M</kbd> abre
-          a Mia, <kbd>/</kbd> leva ao campo dela e <kbd>Esc</kbd> volta dela.
+          Atalhos: <kbd>1</kbd> a <kbd>3</kbd> trocam de tela, <kbd>4</kbd> abre Ajustes em Hoje,{" "}
+          <kbd>R</kbd> lê a planilha, <kbd>L</kbd> abre o lançamento, <kbd>←</kbd> <kbd>→</kbd>{" "}
+          trocam o mês, <kbd>V</kbd> esconde os valores, <kbd>M</kbd> abre a Mia, <kbd>/</kbd> leva
+          ao campo dela e <kbd>Esc</kbd> volta dela e dos Ajustes.
         </p>
         <button
           type="button"

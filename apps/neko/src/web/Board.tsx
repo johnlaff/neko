@@ -29,15 +29,18 @@ export const Board = <K extends string>({
   useLayoutEffect(() => {
     const el = board.current;
     if (!el) return;
+    const rows = (height: number) => String(Math.max(1, Math.ceil((height + GAP) / ROW)));
     // Measured before paint, so a panel that grows (a section opened) pushes the next one down.
     const sized = new ResizeObserver((entries) => {
       for (const { target, contentRect } of entries)
-        (target as HTMLElement).style.setProperty(
-          "--rows",
-          String(Math.max(1, Math.ceil((contentRect.height + GAP) / ROW))),
-        );
+        (target as HTMLElement).style.setProperty("--rows", rows(contentRect.height));
     });
-    for (const cell of el.children) sized.observe(cell);
+    for (const cell of el.children) {
+      // The first frame already has every panel in its place: the observer's first answer only
+      // comes after a paint, which drew them stacked at the top for a moment.
+      (cell as HTMLElement).style.setProperty("--rows", rows(cell.getBoundingClientRect().height));
+      sized.observe(cell);
+    }
     return () => sized.disconnect();
   }, []);
   const keys = Object.keys(panels) as K[];

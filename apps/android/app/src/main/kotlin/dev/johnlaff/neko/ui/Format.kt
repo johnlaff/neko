@@ -22,7 +22,9 @@ object Format {
     private val WEEKDAYS = listOf("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
 
     /** Shown in place of every amount while values are hidden, as on the site. */
-    const val HIDDEN_MONEY = "R$\u00A0••••"
+    /** What stands for a number while values are hidden, where the R$ is already on screen. */
+    const val DOTS = "••••"
+    const val HIDDEN_MONEY = "R$\u00A0$DOTS"
 
     /** Any amount written into a sentence by the Worker or Mia: `R$ 64,00`, `−R$ 1.234,56`, `R$ 5`. */
     private val MONEY_IN_TEXT = Regex("""(?:[−+-][\s\u00A0]?)?R\$[\s\u00A0]?[−+-]?[\s\u00A0]?[\d.,]*\d""")

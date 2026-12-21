@@ -4,7 +4,9 @@ import { valuesHidden } from "./privacy.ts";
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 /** Shown in place of every amount while values are hidden. */
-export const HIDDEN_MONEY = "R$\u00a0••••";
+/** What stands for a number while values are hidden, where the R$ is already on screen. */
+export const DOTS = "••••";
+export const HIDDEN_MONEY = `R$\u00a0${DOTS}`;
 /** Any amount written into a sentence by the Worker or Mia: `R$ 64,00`, `−R$ 1.234,56`, `R$ +5`. */
 const MONEY_IN_TEXT = /(?:[−+-]\s?)?R\$\s?[−+-]?\s?[\d.,]*\d/g;
 /** A sentence with its amounts hidden, so text that comes ready (Mia's line) hides like the rest. */

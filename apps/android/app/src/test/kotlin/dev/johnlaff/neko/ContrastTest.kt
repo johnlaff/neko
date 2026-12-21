@@ -8,6 +8,7 @@ import dev.johnlaff.neko.ui.DarkLedger
 import dev.johnlaff.neko.ui.Ledger
 import dev.johnlaff.neko.ui.LightLedger
 import dev.johnlaff.neko.ui.bandColor
+import dev.johnlaff.neko.ui.onHero
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -32,16 +33,8 @@ class ContrastTest {
                 if (r < 4.5) failures += "$name $t on $g: %.2f".format(r)
             }
         }
-        // Chips and alerts: the status color on its own 12% / 10% tint over the panel.
-        listOf("pos" to l.pos, "warn" to l.warn, "neg" to l.neg, "muted" to l.muted).forEach { (t, ink) ->
-            listOf(0.10f, 0.12f).forEach { a ->
-                val tint = ink.copy(alpha = a).compositeOver(l.surface)
-                val r = ratio(ink, tint)
-                if (r < 4.5) failures += "$name $t chip on its tint: %.2f".format(r)
-                val body = ratio(l.text, tint)
-                if (body < 4.5) failures += "$name text on $t tint: %.2f".format(body)
-            }
-        }
+        // The current tab's name on its raised pill.
+        if (ratio(l.text, l.surface3) < 4.5) failures += "$name text on surface3: %.2f".format(ratio(l.text, l.surface3))
         // The light accent button's label and the selected simulator choice.
         if (ratio(l.bg, l.accent) < 4.5) failures += "$name bg on accent: %.2f".format(ratio(l.bg, l.accent))
         if (ratio(l.bg, l.text) < 4.5) failures += "$name bg on text"
@@ -58,6 +51,25 @@ class ContrastTest {
             listOf("surface" to l.surface, "day tile" to tile).forEach { (g, ground) ->
                 val r = ratio(stroke, ground)
                 if (r < 3.0) failures += "$name $band stroke on $g: %.2f".format(r)
+            }
+        }
+        // The top in the colour of each state: every text white (or 88% white) on each stop of the
+        // ground (the glows are its brightest), and on the dark glass of a box or the ruler's track.
+        listOf("good" to l.heroGood, "attention" to l.heroAttention, "negative" to l.heroNegative, "neutral" to l.heroNeutral).forEach { (state, t) ->
+            val h = l.onHero(t)
+            listOf("glow" to t.glow, "side" to t.side, "top" to t.top, "bottom" to t.bottom).forEach { (g, stop) ->
+                val glass = h.surface2.compositeOver(stop)
+                listOf("text" to h.text, "muted" to h.muted).forEach { (n, ink) ->
+                    listOf(g to stop, "glass on $g" to glass, "raised glass on $g" to h.surface3.compositeOver(stop)).forEach { (where, ground) ->
+                        val r = ratio(ink.compositeOver(ground), ground)
+                        if (r < 4.5) failures += "$name $state top: $n on $where: %.2f".format(r)
+                    }
+                }
+                // The ruler in the top: the room left (its outline), the ink and the past stretch on the track.
+                val outline = ratio(h.borderInput.compositeOver(glass), glass)
+                if (outline < 3.0) failures += "$name $state top: track outline on $g: %.2f".format(outline)
+                val past = h.past.compositeOver(glass)
+                if (ratio(past, glass) < 3.0) failures += "$name $state top: past stretch on the track at $g: %.2f".format(ratio(past, glass))
             }
         }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())

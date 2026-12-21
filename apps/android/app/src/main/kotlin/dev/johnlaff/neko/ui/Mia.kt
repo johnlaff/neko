@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -181,29 +182,61 @@ fun miaWaiting(seconds: Int): String = when {
 }
 
 /**
- * Mia in the head of Hoje, Faturas and Mês (the site's MiaHead): her screen from any tab, her first
- * questions about the one it was opened from.
+ * Mia's round button beside the tabs (the site's MiaTab): her screen from any tab, her first
+ * questions about the one it was opened from. Her mark alone, its eyes amber, says who answers;
+ * her name is the button's label.
  */
 @Composable
-fun MiaHead(topic: String) {
+fun MiaTab(topic: String, modifier: Modifier = Modifier) {
     val entry = LocalMia.current ?: return
     // With a conversation open she continues it, as Hoje's row says; otherwise she starts on this screen.
     val label = if (entry.talking()) "Continuar a conversa com a Mia" else "Perguntar à Mia ${miaSubject(topic)}"
-    // Her mark with her name, as on the site, so the head says who answers.
     val l = LocalLedger.current
-    Row(
-        Modifier
+    val rail = LocalRail.current
+    if (rail) {
+        // On the rail she is named under her mark, as each tab is (the site's too): a pill as wide
+        // as the tabs', her name growing with the text up to 108%.
+        val scale = LocalDensity.current.fontScale
+        androidx.compose.foundation.layout.Column(
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = 68.dp)
+                .focusRequester(rememberMiaReturn("head"))
+                .background(l.surface, CircleShape)
+                .border(1.dp, l.border, CircleShape)
+                .clickable(
+                    interactionSource = null,
+                    indication = androidx.compose.material3.ripple(bounded = false, radius = 36.dp),
+                    role = Role.Button,
+                ) { entry.open(topic, "head") }
+                .clearAndSetSemantics { contentDescription = label; role = Role.Button }
+                .padding(vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+        ) {
+            MiaMark(26.dp)
+            Text(
+                "Mia",
+                color = l.text,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = MaterialTheme.typography.labelSmall.fontSize * (minOf(scale, 1.08f) / scale)),
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        return
+    }
+    Box(
+        modifier
+            .size(62.dp)
             .focusRequester(rememberMiaReturn("head"))
-            .clip(RoundedCornerShape(10.dp))
+            .background(l.surface, CircleShape)
+            .border(1.dp, l.border, CircleShape)
+            .clip(CircleShape)
             .clickable(role = Role.Button) { entry.open(topic, "head") }
-            .clearAndSetSemantics { contentDescription = label; role = Role.Button }
-            .heightIn(min = 48.dp)
-            .padding(start = 6.dp, end = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .clearAndSetSemantics { contentDescription = label; role = Role.Button },
+        contentAlignment = Alignment.Center,
     ) {
-        MiaMark(24.dp)
-        Text("Mia", color = l.text, style = MaterialTheme.typography.labelLarge)
+        MiaMark(30.dp)
     }
 }
 
@@ -421,7 +454,7 @@ fun MiaScreen(
                             onClick = { send(chat.typed) },
                             enabled = chat.typed.isNotBlank() && chat.pending == null,
                             colors = ButtonDefaults.buttonColors(containerColor = l.text, contentColor = l.bg),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = androidx.compose.foundation.shape.CircleShape,
                             // The theme's text styles carry a color, which would win over the button's: dark on light
                             // when it can send, faded when it cannot.
                         ) { Text("Enviar", style = MaterialTheme.typography.labelLarge.copy(color = Color.Unspecified)) }
@@ -437,7 +470,7 @@ fun MiaScreen(
 private fun MiaEmpty(title: String, starters: List<String>, onAsk: (String) -> Unit) {
     val l = LocalLedger.current
     Column(Modifier.padding(top = 56.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Geist, as every heading under the serif screen title (DESIGN rule 3).
+        // A heading under the screen's title, a step smaller (DESIGN rule 3).
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         Text(
             "A Mia responde com os números das telas do Neko, e cada um leva à tela de onde veio.",

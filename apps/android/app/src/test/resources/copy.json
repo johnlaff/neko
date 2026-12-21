@@ -10,10 +10,18 @@
     },
     "intro": "Todas as dicas do app, num lugar só.",
     "cardsComeFrom": "Os cartões vêm das notas de Saída, abaixo da linha CARTÕES.",
+    "topColour": {
+      "pace": "A cor do topo diz o mesmo: verde no ritmo, âmbar acima dele, coral quando passa.",
+      "ceiling": "A cor do topo diz o mesmo: verde até 75% do teto, âmbar depois, coral quando passa."
+    },
     "ideas": [
       {
         "title": "De onde vêm os números",
         "body": "Tudo vem da sua planilha. O Neko lê e faz as contas, e só escreve nela quando você escolhe Lançar."
+      },
+      {
+        "title": "A cor do topo",
+        "body": "O topo de Hoje muda com o mês: verde no ritmo, âmbar acima do ritmo ou depois de 75% do teto, coral quando passa e marrom enquanto não há número. As palavras no topo dizem o mesmo."
       },
       {
         "title": "Saída ou diário",

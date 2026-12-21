@@ -10,7 +10,7 @@ import {
 } from "@neko/engine";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { saldoView } from "../../shared/queue.ts";
 import { HEALTH_DAYS, inMes, issueKey, saveStep, saveToday } from "../../shared/today.ts";
 import { AlertList, insightView, issueText } from "../Alerts.tsx";
@@ -40,7 +40,8 @@ import {
   IconReceipt,
 } from "../icons.tsx";
 import { LaunchToast, ManualLaunch, ParaLancar } from "../Launch.tsx";
-import { CARDS_COME_FROM, dailySourceText, HINTS, saveStepText } from "../learn.ts";
+import { CARDS_COME_FROM, dailySourceText, HINTS, saveStepText, TOP_COLOUR } from "../learn.ts";
+import { Masthead } from "../Masthead.tsx";
 import { MiaLine } from "../MiaLine.tsx";
 import { PrevistoReview } from "../Previsto.tsx";
 import { Streak } from "../Streak.tsx";
@@ -289,16 +290,255 @@ const splitDays = (days: readonly UpcomingDay[]) => {
 const showsStreak = (h: Habit | null | undefined): h is Habit =>
   h != null && (h.milestone != null || h.record != null || h.atRisk === true || h.mended === true);
 
-/** Where the keyboard goes when Mia's line is set aside: the figure under it. */
-const toDial = () => document.getElementById("h-dial")?.focus({ preventScroll: true });
+/**
+ * Where the keyboard goes when Mia's line is set aside: the title of the panel that takes its place,
+ * or the figure on top when nothing follows it, brought into view (WCAG 2.4.11).
+ */
+const afterNote = (line: Element | null) => {
+  let next = line?.closest(".cell")?.nextElementSibling;
+  while (next && !next.querySelector("h2")) next = next.nextElementSibling;
+  const to = next?.querySelector<HTMLElement>("h2") ?? document.getElementById("h-dial");
+  if (!to) return;
+  if (!to.hasAttribute("tabindex")) to.tabIndex = -1;
+  // Once the line is gone, so the page has settled where the title now is.
+  requestAnimationFrame(() => to.focus());
+};
 
 /**
  * Hoje answers the daily check-in with three fixed panels: what still fits, Para lançar and the
  * next 7 days. Anything else shows only on the day it matters: Mia's line, a Conferência point, a
  * mark of the run, the review of the Diário previsto, a warning, the payday saving.
  */
+/** The midpoint of two #rrggbb colours (the top's two glows); the first one if either is not hex. */
+const edgeColour = (a: string, b: string) => {
+  const x = /^#([0-9a-f]{6})$/i.exec(a.trim())?.[1];
+  const y = /^#([0-9a-f]{6})$/i.exec(b.trim())?.[1];
+  if (!x || !y) return a.trim();
+  const at = (i: number) =>
+    Math.round(
+      (Number.parseInt(x.slice(i, i + 2), 16) + Number.parseInt(y.slice(i, i + 2), 16)) / 2,
+    )
+      .toString(16)
+      .padStart(2, "0");
+  return `#${at(0)}${at(2)}${at(4)}`;
+};
+
+/**
+ * The top's height at the last answer, on a window this wide: the next visit's first reading
+ * lands in the same room, whatever the month's state makes the answer say.
+ */
+const TOP_HEIGHT = "neko.topHeight";
+const lastTopHeight = () => {
+  try {
+    const [width, height] = (localStorage.getItem(TOP_HEIGHT) ?? "").split(":").map(Number);
+    return width === window.innerWidth && height !== undefined && height > 0 ? height : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * Hoje's top. While it runs under the browser's own bar (an installed app, Chrome on Android), the
+ * bar takes the top's colour, as the Android app's status bar does; it gives the page's back once
+ * the top scrolls away, the screen goes, or the window is wide enough for the top to be a block of
+ * its own (34rem, styles.css). The colour is read again when the system turns light or dark.
+ */
+const StateTop = ({
+  tone,
+  said,
+  stage,
+  children,
+}: {
+  tone: string;
+  /** What the colour says, in words. */
+  said: string;
+  /** The first reading, the answer, or the error in the answer's place. */
+  stage: Stage;
+  children: ReactNode;
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [room] = useState(() => (stage === "reading" ? lastTopHeight() : undefined));
+  // Kept while nothing in it is open, so the next first reading takes the answer's own height.
+  useEffect(() => {
+    const el = ref.current;
+    if (stage !== "answer" || !el || el.querySelector("details[open]")) return;
+    try {
+      localStorage.setItem(TOP_HEIGHT, `${window.innerWidth}:${el.getBoundingClientRect().height}`);
+    } catch {
+      // Private mode: the first reading keeps the shapes' own height.
+    }
+  });
+  // A change of colour under the reader's eyes (a launch, an undo, a new reading) is said aloud;
+  // the first colour, as the reading lands, is not: the head already says the sheet was read.
+  // Once the words change (another amount, values hidden, a reading that failed) the news is old: it
+  // goes, so nobody finds there an amount the screen no longer shows.
+  const [news, setNews] = useState("");
+  const was = useRef(tone);
+  useLayoutEffect(() => {
+    setNews(tone !== was.current && was.current !== "neutral" ? said : "");
+    was.current = tone;
+  }, [tone, said]);
+  // The colour travels only from one already shown: the first lands at once with its numbers.
+  // Its style is taken before the top may travel, so the browser never sees the two together.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || tone === "neutral" || "settled" in el.dataset) return;
+    getComputedStyle(el).getPropertyValue("--wash-glow");
+    el.dataset.settled = "";
+  }, [tone]);
+  useEffect(() => {
+    const el = ref.current;
+    const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
+    if (!el || metas.length === 0 || !("IntersectionObserver" in window)) return;
+    const before = metas.map((m) => m.content);
+    const bleeds = window.matchMedia("not all and (min-width: 34rem)");
+    const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+    let under = false;
+    const apply = () => {
+      // The colour along the top's edge: its two glows meet there, the left one in a corner and
+      // the right in the other. Only the meta of the scheme in use takes it.
+      // Read from the state's own tokens, not the top's colours, which may still be on their way.
+      const style = getComputedStyle(el);
+      const colour = tone
+        ? edgeColour(
+            style.getPropertyValue(`--hero-${tone}-glow`),
+            style.getPropertyValue(`--hero-${tone}-side`),
+          )
+        : "";
+      metas.forEach((m, i) => {
+        const inUse = !m.media || window.matchMedia(m.media).matches;
+        m.content = under && bleeds.matches && inUse && colour ? colour : (before[i] ?? m.content);
+      });
+    };
+    // A line along the window's top edge: the top is under the bar while it crosses it.
+    const watch = new IntersectionObserver(
+      ([e]) => {
+        under = e?.isIntersecting ?? false;
+        apply();
+      },
+      { rootMargin: "0px 0px -99% 0px" },
+    );
+    watch.observe(el);
+    bleeds.addEventListener("change", apply);
+    scheme.addEventListener("change", apply);
+    return () => {
+      watch.disconnect();
+      bleeds.removeEventListener("change", apply);
+      scheme.removeEventListener("change", apply);
+      under = false;
+      apply();
+    };
+  }, [tone]);
+  return (
+    <div
+      ref={ref}
+      className="state-top"
+      data-tone={tone}
+      // Shorter answers too (no ceiling yet): its height, the shapes past it cut.
+      style={stage === "reading" && room ? { height: room, overflow: "clip" } : undefined}
+    >
+      {children}
+      <p className="sr-only" role="status">
+        {news}
+      </p>
+    </div>
+  );
+};
+
+/**
+ * Hoje's answer while the sheet is first read (the head says so): its own rows (the title, the figure between its two
+ * lines, the ruler and its legend, "Como é calculado"), each a glass shape inside a line of the same
+ * text, so the reading brings the words and numbers at the height they will take. On a desk the
+ * same two columns as the answer (styles.css).
+ */
+const TopSkeleton = () => (
+  <section className="today top-skeleton" aria-busy="true" aria-label="Lendo a planilha">
+    <div className="today-answer" aria-hidden="true">
+      <div className="panel-head">
+        <i className="sk w-title" />
+      </div>
+      <p className="hero-figure">
+        <span className="caption">
+          <i className="sk w-short" />
+        </span>
+        <span className="big-money">
+          <span className="int">
+            <i className="sk w-figure" />
+          </span>
+        </span>
+        <span className="caption">
+          <i className="sk w-line" />
+        </span>
+      </p>
+    </div>
+    <div className="today-ruler" aria-hidden="true">
+      <i className="sk ruler-shape" />
+      <p className="ruler-legend">
+        <i className="sk w-short" />
+        <i className="sk w-short" />
+      </p>
+    </div>
+    <p className="formula-shape" aria-hidden="true">
+      <i className="sk w-short" />
+    </p>
+  </section>
+);
+
+/**
+ * Hoje's top with its head, then what follows it: the same element before the first reading and
+ * after it, so the head (and the keyboard on it) stays in place while the colour and the numbers
+ * land, as on Android.
+ */
+type Stage = "reading" | "answer" | "error";
+
+const HojeFrame = ({
+  tone,
+  said = "",
+  stage,
+  top,
+  children,
+}: {
+  tone: string;
+  said?: string;
+  stage: Stage;
+  top: ReactNode;
+  children: ReactNode;
+}) => (
+  <>
+    <StateTop tone={tone} said={said} stage={stage}>
+      <Masthead screen="/" inTop />
+      {top}
+    </StateTop>
+    {children}
+  </>
+);
+
+const hojeLoading = (
+  <HojeFrame tone="neutral" stage="reading" top={<TopSkeleton />}>
+    <div className="skeleton" aria-hidden="true">
+      <div className="panel">
+        <i className="line short" />
+        {[0, 1, 2].map((n) => (
+          <div key={n} className="sk-item">
+            <i className="dot" />
+            <i className="line" />
+          </div>
+        ))}
+      </div>
+      <i className="pill" />
+    </div>
+  </HojeFrame>
+);
+
 export const Hoje = () => (
-  <WithProjection>
+  <WithProjection
+    loading={hojeLoading}
+    failed={(error) => (
+      <HojeFrame tone="neutral" stage="error" top={null}>
+        {error}
+      </HojeFrame>
+    )}
+  >
     {({ projection: p, sheet, daily, habit, bank, writing, cardsKnown, previsto, nota }) => {
       const cs = p.canSpend;
       const todayUrl = p.todayRef
@@ -323,14 +563,43 @@ export const Hoje = () => (
       // A visit that opens with items to launch keeps its first screen for them (latched).
       const busy = busyVisit((bank?.queue?.length ?? 0) > 0 || gap);
       const [shown, rest] = splitDays(groupUpcomingByDay(p.upcoming));
+      // The top takes the colour of what the figure says: past it coral, ahead of the pace (or
+      // from 75% of the month's ceiling) amber, on track jade, and no figure at all neutral. The
+      // same words as the chip and the caption, so the colour never says something they do not.
+      const tone = !cs
+        ? "neutral"
+        : over
+          ? "negative"
+          : behind || (!cards && cs.paceGap < 0) || (cards && (cs.used ?? 0) >= 75)
+            ? "attention"
+            : "good";
+      // What the colour says, in words, for a screen reader when a launch or an undo changes it.
+      const said = !cs
+        ? ""
+        : over
+          ? `${cards ? "Passou do teto" : month ? "Passou do previsto" : "Passou do plano"} em ${money(cs.overBy)}`
+          : cards
+            ? (cs.used ?? 0) >= 75
+              ? cs.used === 100
+                ? "No teto"
+                : "75% ou mais do teto"
+              : "Abaixo de 75% do teto"
+            : tone === "attention"
+              ? behind
+                ? "Acima do previsto até ontem"
+                : "Acima do ritmo"
+              : "No ritmo";
       return (
-        <>
-          <Board
-            panels={{
-              // What the daily watch found, or Mia's routine: one line, above the figure.
-              nota: nota && <MiaLine nota={nota} onGone={toDial} />,
-              dial: cs ? (
-                <section className="panel hero today">
+        <HojeFrame
+          tone={tone}
+          said={said}
+          stage="answer"
+          top={
+            cs ? (
+              <section className="today" aria-labelledby="h-dial">
+                {/* On a desk the top is wide: the answer on the left, the ruler and its words on
+                  the right (styles.css); on a phone and a tablet both wrappers leave no box. */}
+                <div className="today-answer">
                   <div className="panel-head">
                     <h2 id="h-dial" tabIndex={-1}>
                       {month
@@ -391,7 +660,10 @@ export const Hoje = () => (
                   {/* The figure counts what the banks show: with one not read for days, it says
                   so here, in the same glance, not only under Para lançar. */}
                   {(bank?.stalled?.length ?? 0) > 0 && (
-                    <p className="behind">{stalledText(bank?.stalled ?? [])}</p>
+                    <p className="behind stalled">
+                      <span className="dot" aria-hidden="true" />
+                      {stalledText(bank?.stalled ?? [])}
+                    </p>
                   )}
                   {/* Behind the Diário, the verdict sits with the figure, before the ruler that
                   shows it: read in the same glance. */}
@@ -401,6 +673,8 @@ export const Hoje = () => (
                       sem gastar e você volta a ele.
                     </p>
                   )}
+                </div>
+                <div className="today-ruler">
                   <Ruler
                     spent={cs.accumulated}
                     budget={cs.budget}
@@ -458,72 +732,91 @@ export const Hoje = () => (
                       <span aria-hidden="true">›</span>
                     </Link>
                   )}
-                  <details
-                    className="formula"
-                    onToggle={(e) => e.currentTarget.open && used("calculo")}
-                  >
-                    <summary>
-                      <IconChevron />
-                      Como é calculado
-                    </summary>
-                    {cards ? (
+                </div>
+                <details
+                  className="formula"
+                  onToggle={(e) => e.currentTarget.open && used("calculo")}
+                >
+                  <summary className="top-toggle">
+                    <IconChevron />
+                    Como é calculado
+                  </summary>
+                  {cards ? (
+                    <p>
+                      {money(cs.budget)} de teto no mês menos {money(cs.bills ?? 0)} que o banco já
+                      mostra nas faturas de {billsTitle} dos seus cartões (compras, parcelas e
+                      assinaturas) e {money(cs.pix ?? 0)} de Pix e débito de {monthTitle} que a
+                      planilha não planejou. O cartão e as compras de outra pessoa, as contas da
+                      planilha e o que vai para a reserva ficam de fora.
+                    </p>
+                  ) : month ? (
+                    <>
                       <p>
-                        {money(cs.budget)} de teto no mês menos {money(cs.bills ?? 0)} que o banco
-                        já mostra nas faturas de {billsTitle} dos seus cartões (compras, parcelas e
-                        assinaturas) e {money(cs.pix ?? 0)} de Pix e débito de {monthTitle} que a
-                        planilha não planejou. O cartão e as compras de outra pessoa, as contas da
-                        planilha e o que vai para a reserva ficam de fora.
+                        {money(cs.budget)} de Diário previsto no mês ({money(p.dailyForecast)} por
+                        dia) menos {money(cs.accumulated)} gastos até ontem nos seus cartões e no
+                        Pix, como o banco mostra.
                       </p>
-                    ) : month ? (
-                      <>
-                        <p>
-                          {money(cs.budget)} de Diário previsto no mês ({money(p.dailyForecast)} por
-                          dia) menos {money(cs.accumulated)} gastos até ontem nos seus cartões e no
-                          Pix, como o banco mostra.
-                        </p>
-                        <p>
-                          {over
-                            ? "O traço na régua é o previsto do mês, e o coral é o quanto passou dele."
-                            : `O traço na régua é o previsto até ontem: o mês está ${money(Math.abs(cs.paceGap))} ${cs.paceGap >= 0 ? "abaixo" : "acima"} dele.`}
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <p>
-                          {money(cs.budget)}{" "}
-                          {cs.budgetSource === "diario"
-                            ? `de diário no ciclo (${money(p.dailyForecast)} por dia, ${dailySourceText(daily.source)})`
-                            : "de teto para o ciclo"}{" "}
-                          menos {money(cs.accumulated)} na fatura.
-                        </p>
-                        <p>
-                          {over
-                            ? "O traço na régua é o plano do ciclo, e o coral é o quanto passou dele."
-                            : `O traço na régua é o ritmo de hoje: a fatura está ${money(Math.abs(cs.paceGap))} ${cs.paceGap >= 0 ? "abaixo" : "acima"} dele.`}
-                        </p>
-                      </>
-                    )}
-                  </details>
-                </section>
-              ) : (
-                <section className="page-head empty-cards">
-                  <BrandMark width={64} className="quiet-mark" />
-                  <h2>Nenhum cartão na planilha</h2>
-                  <p className="muted">{CARDS_COME_FROM}</p>
-                </section>
-              ),
+                      <p>
+                        {over
+                          ? "O traço na régua é o previsto do mês, e a parte depois dele é o quanto passou."
+                          : `O traço na régua é o previsto até ontem: o mês está ${money(Math.abs(cs.paceGap))} ${cs.paceGap >= 0 ? "abaixo" : "acima"} dele.`}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p>
+                        {money(cs.budget)}{" "}
+                        {cs.budgetSource === "diario"
+                          ? `de diário no ciclo (${money(p.dailyForecast)} por dia, ${dailySourceText(daily.source)})`
+                          : "de teto para o ciclo"}{" "}
+                        menos {money(cs.accumulated)} na fatura.
+                      </p>
+                      <p>
+                        {over
+                          ? "O traço na régua é o plano do ciclo, e a parte depois dele é o quanto passou."
+                          : `O traço na régua é o ritmo de hoje: a fatura está ${money(Math.abs(cs.paceGap))} ${cs.paceGap >= 0 ? "abaixo" : "acima"} dele.`}
+                      </p>
+                    </>
+                  )}
+                  <p>{cards ? TOP_COLOUR.ceiling : TOP_COLOUR.pace}</p>
+                </details>
+              </section>
+            ) : (
+              <section className="page-head empty-cards">
+                <BrandMark width={64} className="quiet-mark" />
+                <h2>Nenhum cartão na planilha</h2>
+                <p className="muted">{CARDS_COME_FROM}</p>
+                {/* The next step, not only where: the sheet's row of today, where the notes are. */}
+                {todayUrl && (
+                  <a className="text-link" href={todayUrl} target="_blank" rel="noreferrer">
+                    Abrir a planilha{"\u00a0"}
+                    <span aria-hidden="true">›</span>
+                  </a>
+                )}
+              </section>
+            )
+          }
+        >
+          <Board
+            panels={{
+              // What the daily watch found, or Mia's routine: one line, first under the top. On a
+              // visit that opens with items to launch it waits under Para lançar, so the queue's
+              // Lançar stays on the first screen.
+              nota: !busy && nota && <MiaLine nota={nota} onGone={afterNote} />,
               // What asks for a tap comes right after Lançar: the sheet's points (none when all is
               // well), then what the bank found, then on payday what to save (pay yourself first).
               // What to know follows.
               queue: bank && (
                 <ParaLancar
                   bank={bank}
+                  readAt={sheet.readAt}
                   writing={writing ?? false}
                   today={p.today}
                   counted={habit?.editedToday === true || habit?.checkedToday === true}
                   stallSaid={cs !== null}
                 />
               ),
+              notaAfter: busy && nota && <MiaLine nota={nota} onGone={afterNote} />,
               // One filled button per view: with items waiting, it is the queue's Lançar and
               // launching by hand is the quiet way in, after the queue; with none, this one. Simular
               // lives on Mês, beside the balance it plays with.
@@ -597,21 +890,21 @@ export const Hoje = () => (
               // Every three months: after what is due this week, the order of real use.
               previsto: <PrevistoReview previsto={previsto} writing={writing ?? false} />,
             }}
-            // Wide screens: each column takes the next panels in the phone's order, so the eye and
-            // the keyboard go down one column and then the next. Today's number and what to do now,
-            // then what to know.
+            // Wide screens: the top goes across, then each column takes the next panels in the
+            // phone's order, so the eye and the keyboard go down one column and then the next. What
+            // to do now, then what to know.
             two={[
-              ["nota", "dial", "queue", "quick", "conference", "save"],
+              ["nota", "queue", "notaAfter", "quick", "conference", "save"],
               ["streak", "insights", "next", "previsto"],
             ]}
             three={[
-              ["nota", "dial"],
-              ["queue", "quick", "conference", "save", "streak"],
+              ["nota", "queue", "notaAfter", "quick"],
+              ["conference", "save", "streak"],
               ["insights", "next", "previsto"],
             ]}
           />
           <LaunchToast />
-        </>
+        </HojeFrame>
       );
     }}
   </WithProjection>

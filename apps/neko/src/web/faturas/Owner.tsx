@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { AmountInput } from "../AmountInput.tsx";
 import { api } from "../api.ts";
 import { capitalize, money, shortDate, toCents } from "../format.ts";
 import { IconChevron } from "../icons.tsx";
@@ -168,7 +169,7 @@ export const OwnerForm = ({
               <span>{person ?? "A pessoa"} paga</span>
               <span className="affix">
                 R$
-                <input
+                <AmountInput
                   inputMode="decimal"
                   autoComplete="off"
                   placeholder="0,00"

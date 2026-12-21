@@ -11,6 +11,16 @@
     ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 100 },
-  "linter": { "rules": { "recommended": true } },
+  "linter": {
+    "rules": {
+      "recommended": true,
+      "a11y": {
+        "noLabelWithoutControl": {
+          "level": "error",
+          "options": { "inputComponents": ["AmountInput"] }
+        }
+      }
+    }
+  },
   "javascript": { "formatter": { "quoteStyle": "double", "semicolons": "always" } }
 }

@@ -107,7 +107,7 @@ class StressScreensTest {
     }
 
     @Test fun ajustesHugeText() = compose.shot(path("ajustes-200"), night = true, Device.HugeText, Tab.Ajustes) {
-        AjustesScreen(ScreenState(ajustes.copy(phone = listOf(PhoneTrust("Mercado Pago", judged = 2, matched = 1), PhoneTrust("Bradesco", judged = 4, matched = 4)))), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices, launcher = Fakes.launcher, usage = Fakes.usage, purchases = PurchasesSwitch(on = true, last = "R$ 1.234,56 em Supermercado Bom Preço da Esquina"))
+        AjustesScreen(ScreenState(ajustes.copy(phone = listOf(PhoneTrust("Mercado Pago", judged = 2, matched = 1), PhoneTrust("Bradesco", judged = 4, matched = 4)))), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices, launcher = Fakes.launcher, usage = Fakes.usage, purchases = PurchasesSwitch(on = true, last = "R$ 1.234,56 em Supermercado Bom Preço da Esquina"), onBack = {})
     }
 
     @Test fun simular() = compose.shot(path("simular"), night = true, Device.SmallLargeText) {
@@ -160,6 +160,11 @@ class StressScreensTest {
         HojeScreen(ScreenState(today), {}, {}, launcher = Fakes.launcher)
     }
 
+    // The first reading on a wide window: the top already in place with the answer's rows, in two columns.
+    @Test fun carregandoTablet() = compose.shot(path("carregando-tablet"), night = true, Device.Tablet, Tab.Hoje) {
+        HojeScreen(ScreenState<TodayView>(loading = true), {}, {}, launcher = Fakes.launcher)
+    }
+
     @Test fun faturasTablet() = compose.shot(path("faturas-tablet"), night = true, Device.Tablet, Tab.Faturas) {
         FaturasScreen(ScreenState(invoices), {}, {})
     }
@@ -169,10 +174,10 @@ class StressScreensTest {
     }
 
     @Test fun ajustes() = compose.shot(path("ajustes"), night = false, Device.SmallLargeText, Tab.Ajustes) {
-        AjustesScreen(ScreenState(ajustes.copy(phone = listOf(PhoneTrust("Mercado Pago", judged = 2, matched = 1), PhoneTrust("Bradesco", judged = 4, matched = 4)))), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices, launcher = Fakes.launcher, usage = Fakes.usage, purchases = PurchasesSwitch(on = true, last = "R$ 1.234,56 em Supermercado Bom Preço da Esquina"))
+        AjustesScreen(ScreenState(ajustes.copy(phone = listOf(PhoneTrust("Mercado Pago", judged = 2, matched = 1), PhoneTrust("Bradesco", judged = 4, matched = 4)))), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices, launcher = Fakes.launcher, usage = Fakes.usage, purchases = PurchasesSwitch(on = true, last = "R$ 1.234,56 em Supermercado Bom Preço da Esquina"), onBack = {})
     }
 
-    // Hoje with Mia on: her mark and name beside the title.
+    // Hoje with Mia on: her round button beside the tabs.
     @Test fun hojeMia() = compose.shot(path("hoje-mia"), night = false, Device.SmallLargeText, Tab.Hoje) {
         androidx.compose.runtime.CompositionLocalProvider(dev.johnlaff.neko.ui.LocalMia provides Fakes.miaEntry) {
             HojeScreen(ScreenState(today), {}, {}, launcher = Fakes.launcher)

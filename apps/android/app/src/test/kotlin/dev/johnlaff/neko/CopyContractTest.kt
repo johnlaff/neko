@@ -50,6 +50,8 @@ class CopyContractTest {
         assertEquals(hints.str("hojePassou"), Learn.HOJE_PASSOU)
         assertEquals(hints.str("faturas"), Learn.FATURAS)
         assertEquals(hints.str("mes"), Learn.MES)
+        assertEquals(l.obj("topColour").str("pace"), Learn.TOP_COLOUR_PACE)
+        assertEquals(l.obj("topColour").str("ceiling"), Learn.TOP_COLOUR_CEILING)
         assertEquals(l.str("intro"), Learn.INTRO)
         assertEquals(l.str("cardsComeFrom"), Learn.CARDS_COME_FROM)
         assertEquals(

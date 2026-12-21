@@ -26,6 +26,7 @@ const CSS_VAR: Record<string, string> = {
   page: "--bg",
   surface: "--surface",
   "surface-2": "--surface-2",
+  "surface-3": "--surface-3",
   border: "--border",
   "border-input": "--border-input",
   muted: "--muted",
@@ -39,12 +40,20 @@ const CSS_VAR: Record<string, string> = {
   "series-3": "--series-3",
 };
 
+/** The top's four states and the four stops of each (Theme.kt's HeroTone, in this order). */
+const STATES = ["good", "attention", "negative", "neutral"] as const;
+const STOPS = ["glow", "side", "top", "bottom"] as const;
+for (const state of STATES) {
+  for (const stop of STOPS) CSS_VAR[`hero-${state}-${stop}`] = `--hero-${state}-${stop}`;
+}
+
 /** Token name → the Android Ledger field (series are one list, in order). */
 const LEDGER: Record<string, string> = {
   primary: "text",
   page: "bg",
   surface: "surface",
   "surface-2": "surface2",
+  "surface-3": "surface3",
   border: "border",
   "border-input": "borderInput",
   muted: "muted",
@@ -89,6 +98,11 @@ describe("DESIGN.md tokens", () => {
       }
       const series = [1, 2, 3].map((n) => argb(tokens[`series-${n}`] ?? "")).join(", ");
       expect(block).toContain(`series = listOf(${series})`);
+      for (const state of STATES) {
+        const field = `hero${state[0]?.toUpperCase()}${state.slice(1)}`;
+        const stops = STOPS.map((stop) => argb(tokens[`hero-${state}-${stop}`] ?? "")).join(", ");
+        expect(block, field).toContain(`${field} = HeroTone(${stops})`);
+      }
     });
   }
 

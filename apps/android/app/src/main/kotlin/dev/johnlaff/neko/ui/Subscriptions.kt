@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -190,7 +189,7 @@ internal fun SubscriptionsPanel(
         OutlinedButton(
             onClick = onReview,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            shape = RoundedCornerShape(10.dp),
+            shape = androidx.compose.foundation.shape.CircleShape,
             colors = ButtonDefaults.outlinedButtonColors(contentColor = l.text),
             border = BorderStroke(1.dp, l.borderInput),
         ) {
@@ -512,7 +511,7 @@ private fun ReviewCard(r: Subscription, name: String, decide: (SubscriptionMark)
                     scope.launch { dx.snapTo(dx.value + amount) }
                 }
             }
-            .background(l.surface2, RoundedCornerShape(10.dp))
+            .background(l.surface2, RoundedCornerShape(Radii.inner))
             // TalkBack decides with its own actions, as the buttons below do.
             .semantics {
                 customActions = listOf(
@@ -523,7 +522,7 @@ private fun ReviewCard(r: Subscription, name: String, decide: (SubscriptionMark)
             .padding(start = 20.dp, top = 22.dp, end = 20.dp, bottom = 20.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(36.dp).background(l.surface, CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).background(l.surface, RoundedCornerShape(Radii.icon)), contentAlignment = Alignment.Center) {
                 val icon = categoryIcon(r.description)
                 if (icon != null) Icon(icon, contentDescription = null, tint = l.muted, modifier = Modifier.size(18.dp))
                 else Icon(painterResource(R.drawable.ic_repeat), contentDescription = null, tint = l.muted, modifier = Modifier.size(18.dp))
@@ -580,7 +579,7 @@ private fun ReviewDone(
     val l = LocalLedger.current
     val cancel = rows.filter { (decided[it.key] ?: if (it.cancel) SubscriptionMark.Cancel else null) == SubscriptionMark.Cancel }
     Panel {
-        Box(Modifier.size(40.dp).background(l.pos.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp).background(l.surface2, RoundedCornerShape(Radii.icon)), contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = l.pos, modifier = Modifier.size(20.dp))
         }
         PageTitle("Pronto")

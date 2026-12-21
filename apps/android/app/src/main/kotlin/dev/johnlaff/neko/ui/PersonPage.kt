@@ -118,7 +118,7 @@ internal fun PersonHead(o: Owed, month: String) {
                 runCatching { context.startActivity(Intent.createChooser(send, "Mandar para ${o.person}")) }
             },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            shape = RoundedCornerShape(10.dp),
+            shape = androidx.compose.foundation.shape.CircleShape,
             colors = ButtonDefaults.buttonColors(containerColor = l.text, contentColor = l.bg),
         ) {
             Icon(painterResource(R.drawable.ic_share), contentDescription = null, tint = l.bg, modifier = Modifier.size(18.dp))
@@ -134,7 +134,7 @@ internal fun PersonHead(o: Owed, month: String) {
                 Text(
                     Format.maskMoney(messageOf(o, month)),
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(Radii.inner)).padding(horizontal = 14.dp, vertical = 12.dp),
                 )
                 Text("O Neko não manda nada sozinho: você escolhe para onde a mensagem vai.", color = l.muted, style = MaterialTheme.typography.bodySmall)
             }
@@ -177,7 +177,6 @@ internal fun PersonLines(o: Owed, actions: FaturasActions, onPick: (OwedItem) ->
                         modifier = Modifier.clickable(onClickLabel = "de quem é") { onPick(i) },
                         avatar = initialOf(bankLineName(itemLine(i))),
                         avatarVector = categoryIcon(i.description),
-                        purchase = true,
                         meta = listOfNotNull(i.card, itemWhen(i), if (i.part < i.amount) shareOf(i) else null).joinToString(" · "),
                         next = true,
                     )

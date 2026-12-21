@@ -154,6 +154,8 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
     .click();
   await expect(page.getByRole("heading", { name: "Cartão Azul", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Faturas de dezembro" })).toBeVisible();
+  // Ajustes is reached from Hoje's top, not from the tabs.
+  await page.getByRole("link", { name: "Hoje", exact: true }).click();
   await page.getByRole("link", { name: "Ajustes", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Bancos" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: /Azul Platinum/ })).toHaveValue("Cartão Azul");
@@ -620,6 +622,13 @@ test("keys switch screens and months, but a calendar arrow stays in the calendar
   await page.locator(".month-nav h2").click();
   await page.keyboard.press("ArrowLeft");
   await expect(month).not.toHaveText(shown);
+  // 4 is the gear in Hoje's top, the one place that opens Ajustes.
+  await page.keyboard.press("1");
+  await expect(page).toHaveURL(/\/$/);
+  // Once Hoje's top is drawn (the screen slides in after the address changes).
+  await expect(
+    page.locator(".state-top").getByRole("link", { name: "Ajustes", exact: true }),
+  ).toBeVisible();
   await page.keyboard.press("4");
   await expect(page).toHaveURL(/\/ajustes$/);
 });
@@ -1034,7 +1043,7 @@ test("with nothing left to launch, Para lançar compares the Saldo with the bank
   expect(errors).toEqual([]);
 });
 
-test("Mia's line on Hoje goes with its cross, the figure takes the focus and the Worker is told", async ({
+test("Mia's line on Hoje goes with its cross, the next panel takes the focus and the Worker is told", async ({
   page,
 }) => {
   const seen: string[] = [];
@@ -1047,7 +1056,10 @@ test("Mia's line on Hoje goes with its cross, the figure takes the focus and the
   await expect(line).toContainText("Cinema Estrela cobrou R$ 64,00 duas vezes no Cartão Azul");
   await line.getByRole("button", { name: "Dispensar" }).click();
   await expect(line).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Diário de outubro" })).toBeFocused();
+  // The keyboard lands on the panel that takes the line's place, in view.
+  const focused = page.locator(":focus");
+  await expect(focused).toHaveJSProperty("tagName", "H2");
+  await expect(focused).toBeInViewport();
   await expect.poll(() => seen.length).toBe(1);
   expect(JSON.parse(seen[0] ?? "{}").id).toMatch(/^vigia:repetida\|/);
   expect(errors).toEqual([]);
@@ -1069,13 +1081,451 @@ test("on a desktop the tabs stand on the left and the panels in three columns", 
   await page.setViewportSize({ width: 1920, height: 1080 });
   const errors = await open(page, "/");
   const tabs = await page.getByRole("navigation", { name: "Telas" }).boundingBox();
-  const dial = await page.getByRole("heading", { name: "Diário de outubro" }).boundingBox();
+  const top = await page.locator(".state-top").boundingBox();
   const queue = await page.getByRole("region", { name: "Para lançar" }).boundingBox();
   const next = await page.getByRole("heading", { name: "Próximos 7 dias" }).boundingBox();
-  expect(tabs && dial && tabs.x + tabs.width < dial.x).toBe(true);
-  // Para lançar stands in the column beside the dial, near the top; what to know goes to the third.
-  expect(dial && queue && queue.x > dial.x + 300 && queue.y < dial.y + 300).toBe(true);
-  expect(queue && next && next.x > queue.x + 300).toBe(true);
+  expect(tabs && top && tabs.x + tabs.width < top.x).toBe(true);
+  // The top in the month's colour goes across; Para lançar starts the first column under it, what
+  // to know goes to the third.
+  expect(top && queue && queue.y >= top.y + top.height && Math.abs(queue.x - top.x) < 2).toBe(true);
+  expect(top && next && next.x + 600 > top.x + top.width - 2 && next.y > top.y + top.height).toBe(
+    true,
+  );
+  expect(queue && next && next.x > queue.x + 600).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("the keyboard keeps its place: hiding values, opening Ajustes from the gear and coming back", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  const top = page.locator(".state-top");
+  await top.getByRole("button", { name: "Esconder valores" }).focus();
+  await page.keyboard.press("Enter");
+  // The values hide in place: the eye keeps the focus, with its new word.
+  await expect(top.getByRole("button", { name: "Mostrar valores" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(top.getByRole("button", { name: "Esconder valores" })).toBeFocused();
+  await top.getByRole("link", { name: "Ajustes", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Ajustes", level: 1 })).toBeFocused();
+  await page.getByRole("link", { name: "Voltar" }).click();
+  await expect(
+    page.locator(".state-top").getByRole("link", { name: "Ajustes", exact: true }),
+  ).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("the first reading lands under the keyboard, and a read again that fails keeps the numbers", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  // The reading held back: the top is already there, neutral, its head saying so.
+  let answer: () => void = () => undefined;
+  const held = new Promise<void>((done) => {
+    answer = done;
+  });
+  await page.route("**/api/projection", async (route) => {
+    await held;
+    await route.fulfill({ contentType: "application/json", body: projection });
+  });
+  await page.reload();
+  const top = page.locator(".state-top");
+  await expect(top).toHaveAttribute("data-tone", "neutral");
+  await expect(top.getByText("Lendo a planilha…")).toBeVisible();
+  await top.getByRole("button", { name: "Esconder valores" }).focus();
+  answer();
+  await expect(page.locator("#h-dial")).toBeVisible();
+  // The same head: the keyboard is still on the eye.
+  await expect(top.getByRole("button", { name: "Esconder valores" })).toBeFocused();
+  // V hides the values from anywhere, and the eye keeps the keyboard with its new word.
+  await page.keyboard.press("v");
+  await expect(top.getByRole("button", { name: "Mostrar valores" })).toBeFocused();
+  await page.keyboard.press("v");
+  // A read again that fails: the last reading stays, the head says it failed, the focus stays.
+  await page.unroute("**/api/projection");
+  await page.route("**/api/projection", (route) =>
+    route.fulfill({ status: 503, contentType: "application/json", body: "{}" }),
+  );
+  const read = top.getByRole("button", { name: "Ler a planilha de novo" });
+  await read.focus();
+  await page.keyboard.press("Enter");
+  await expect(top.getByText(/^Falha ao ler · Lida 5\u00a0out, 08:00$/)).toBeVisible();
+  await expect(page.locator("#h-dial")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(read).toBeFocused();
+  expect(errors.filter((e) => !e.includes("503"))).toEqual([]);
+});
+
+test("a first reading that fails says so in Hoje's top, asking the sheet no more than its one retry", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  for (const [status, body, title, most] of [
+    [503, "{}", "A planilha não foi lida", 2],
+    [
+      422,
+      JSON.stringify({ error: "sheet-structure", message: "Falta a coluna Saldo." }),
+      "A planilha mudou de formato",
+      1,
+    ],
+  ] as const) {
+    let asked = 0;
+    await page.unroute("**/api/projection");
+    await page.route("**/api/projection", (route) => {
+      asked += 1;
+      return route.fulfill({ status, contentType: "application/json", body });
+    });
+    await page.reload();
+    const failed = page.getByRole("alert").filter({ hasText: title });
+    await expect(failed).toBeVisible();
+    // One head, in the neutral top, over the error: no second head reading again behind it.
+    await expect(page.locator(".state-top")).toHaveAttribute("data-tone", "neutral");
+    await expect(page.locator(".masthead")).toHaveCount(1);
+    await expect(page.locator(".masthead .read")).toHaveText("Falha ao ler");
+    await page.waitForTimeout(1500);
+    await expect(failed).toBeVisible();
+    expect(asked).toBeLessThanOrEqual(most);
+    // Trying again from the keyboard keeps the error, busy, and the keys on its button.
+    await page.unroute("**/api/projection");
+    await page.route("**/api/projection", async (route) => {
+      await new Promise((done) => setTimeout(done, 400));
+      return route.fulfill({ status, contentType: "application/json", body });
+    });
+    const retry = failed.getByRole("button", { name: /^(Tentar de novo|Tentando…)$/ });
+    await retry.focus();
+    await page.keyboard.press("Enter");
+    await expect(retry).toHaveText("Tentando…");
+    await expect(retry).toBeFocused();
+    await expect(retry).toHaveText("Tentar de novo", { timeout: 10_000 });
+    await expect(retry).toBeFocused();
+  }
+  expect(errors.filter((e) => !/\b(503|422)\b/.test(e))).toEqual([]);
+});
+
+test("V hides the values in place: the item, its button and what is open stay under the keyboard", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  await page.getByText("Como é calculado").first().focus();
+  await page.keyboard.press("v");
+  await expect(
+    page.locator(".state-top").getByRole("button", { name: "Mostrar valores" }),
+  ).toBeVisible();
+  await expect(page.locator(".state-top summary")).toBeFocused();
+  await page.keyboard.press("v");
+  // On the third item of the queue: the same item, the same button, nothing sent.
+  const sent: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && new URL(r.url()).pathname === "/api/entries") sent.push(r.url());
+  });
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  const next = queue.getByRole("button", { name: "Próximo" });
+  // What is open stays open.
+  await queue.getByRole("button", { name: "Detalhes" }).click();
+  await page.keyboard.press("v");
+  await expect(queue).toContainText("Total do Diário");
+  await page.keyboard.press("v");
+  await next.click();
+  await next.click();
+  const name = await queue.locator(".q-head .name").textContent();
+  const go = queue.locator("button.q-go");
+  await go.focus();
+  await page.keyboard.press("v");
+  await expect(queue.locator(".q-head .name")).toHaveText(name ?? "");
+  await expect(queue).toContainText("3 de 6");
+  await expect(go).toBeFocused();
+  expect(sent).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("V during a read keeps the read going, and its button", async ({ page }) => {
+  const errors = await open(page, "/");
+  await expect(page.locator("#h-dial")).toBeVisible();
+  let asked = 0;
+  let answer: () => void = () => undefined;
+  const held = new Promise<void>((done) => {
+    answer = done;
+  });
+  await page.route("**/api/projection", async (route) => {
+    asked += 1;
+    await held;
+    await route.fulfill({ contentType: "application/json", body: projection });
+  });
+  const top = page.locator(".state-top");
+  await top.getByRole("button", { name: "Ler a planilha de novo" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(top.getByText("Lendo a planilha…")).toBeVisible();
+  await page.keyboard.press("v");
+  await expect(top.getByText("Lendo a planilha…")).toBeVisible();
+  const read = top.getByRole("button", { name: "Lendo a planilha" });
+  await expect(read).toBeFocused();
+  await page.keyboard.press("Enter");
+  answer();
+  await expect(top.getByText(/^Planilha lida/)).toBeVisible();
+  expect(asked).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("a launch whose refresh fails is never offered again, on any tab", async ({ page }) => {
+  const errors = await open(page, "/");
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  await expect(queue).toContainText("Feira do Bairro");
+  await page.route("**/api/projection", (route) =>
+    route.fulfill({ status: 503, contentType: "application/json", body: "{}" }),
+  );
+  await queue.getByRole("button", { name: "Lançar" }).click();
+  await expect(queue).not.toContainText("Feira do Bairro");
+  await expect(page.locator(".state-top").getByText(/^Falha ao ler · Lida/)).toBeVisible();
+  await page.getByRole("link", { name: "Mês", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Mês" })).toBeVisible();
+  await page.getByRole("link", { name: "Hoje", exact: true }).click();
+  await expect(queue).toBeVisible();
+  await expect(queue).not.toContainText("Feira do Bairro");
+  // A reading made after the answer decides by itself: here the item is back (undone elsewhere).
+  const later = JSON.parse(projection);
+  later.sheet.readAt = "2026-10-05T11:30:00.000Z";
+  await page.unroute("**/api/projection");
+  await page.route("**/api/projection", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify(later) }),
+  );
+  await page.keyboard.press("r");
+  await expect(queue).toContainText("Feira do Bairro");
+  expect(errors.filter((e) => !e.includes("503"))).toEqual([]);
+});
+
+test("a sheet out of its format stays so until it is read: a later failure brings no old number back", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  await expect(page.locator("#h-dial")).toBeVisible();
+  const answer = (status: number, body: string) =>
+    page.route("**/api/projection", (route) =>
+      route.fulfill({ status, contentType: "application/json", body }),
+    );
+  const message = "Falta a coluna Saldo.";
+  await answer(422, JSON.stringify({ error: "sheet-structure", message }));
+  await page.keyboard.press("r");
+  const failed = page.getByRole("alert").filter({ hasText: "A planilha mudou de formato" });
+  await expect(failed).toContainText(message);
+  await page.unroute("**/api/projection");
+  await answer(503, "{}");
+  await failed.getByRole("button", { name: "Tentar de novo" }).focus();
+  // A key pressed before the answer lands is ignored: the next one waits for it.
+  const again = page.waitForResponse("**/api/projection");
+  await page.keyboard.press("Enter");
+  await again;
+  await expect(failed.getByRole("button", { name: "Tentar de novo" })).toBeFocused();
+  await expect(failed).toBeVisible();
+  await expect(page.locator("#h-dial")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Para lançar" })).toHaveCount(0);
+  // Read at last: the numbers are back and the keys go to them.
+  await page.unroute("**/api/projection");
+  await answer(200, projection);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#h-dial")).toBeFocused();
+  expect(errors.filter((e) => !/\b(503|422)\b/.test(e))).toEqual([]);
+});
+
+test("an older read that lands late does not end the sheet out of its format", async ({ page }) => {
+  const errors = await open(page, "/");
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  await expect(queue).toContainText("Feira do Bairro");
+  let late: () => void = () => undefined;
+  const held = new Promise<void>((done) => {
+    late = done;
+  });
+  let asked = 0;
+  await page.route("**/api/projection", async (route) => {
+    asked += 1;
+    if (asked === 1) {
+      await held;
+      return route.fulfill({ contentType: "application/json", body: projection }).catch(() => {});
+    }
+    if (asked === 2)
+      return route.fulfill({
+        status: 422,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "sheet-structure", message: "Falta a coluna Saldo." }),
+      });
+    return route.fulfill({ status: 503, contentType: "application/json", body: "{}" });
+  });
+  // One read on its way, and the answer to an item asks for another.
+  await page.keyboard.press("r");
+  await expect.poll(() => asked).toBe(1);
+  await queue.getByRole("button", { name: "Ignorar" }).click();
+  const failed = page.getByRole("alert").filter({ hasText: "A planilha mudou de formato" });
+  await expect(failed).toBeVisible();
+  const landed = page.waitForResponse((r) => r.url().endsWith("/api/projection") && r.ok());
+  late();
+  await landed;
+  await failed.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect.poll(() => asked).toBeGreaterThan(2);
+  await expect(failed.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+  await expect(page.locator("#h-dial")).toHaveCount(0);
+  await expect(queue).toHaveCount(0);
+  expect(errors.filter((e) => !/\b(503|422)\b/.test(e))).toEqual([]);
+});
+
+test("hiding the values covers the amount in an open form too, until the owner goes into it", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  await queue.getByRole("button", { name: "Ajustar" }).click();
+  const value = queue.getByLabel("Valor");
+  await expect(value).toBeFocused();
+  await expect(value).toHaveValue("42,50");
+  await page.locator(".state-top").getByRole("button", { name: "Esconder valores" }).click();
+  // The form stays, with what was typed under the dots.
+  await expect(value).toHaveValue("••••");
+  await expect(queue).not.toContainText("42,50");
+  await value.click();
+  await expect(value).toHaveValue("42,50");
+  await value.fill("43,10");
+  await queue.getByLabel("Nome").click();
+  await expect(value).toHaveValue("••••");
+  await page.locator(".state-top").getByRole("button", { name: "Mostrar valores" }).click();
+  await expect(value).toHaveValue("43,10");
+  expect(errors).toEqual([]);
+});
+
+test("an answer undone before its item is off the deck leaves the item there, ready", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  await expect(queue).toContainText("Feira do Bairro");
+  // Desfazer pressed as soon as it shows, while the item still slides away.
+  await page.evaluate(() => {
+    const undo = () => {
+      const b = document.querySelector<HTMLElement>(".toast button");
+      if (b) b.click();
+      else requestAnimationFrame(undo);
+    };
+    [...document.querySelectorAll<HTMLElement>("#para-lancar button")]
+      .find((b) => b.textContent?.trim() === "Ignorar")
+      ?.click();
+    undo();
+  });
+  await expect(page.locator(".toast")).toContainText("Desfeito: ");
+  await expect(queue).toContainText("Feira do Bairro");
+  await expect(queue.locator(".q-item")).not.toHaveClass(/leaving/);
+  await expect(queue.getByRole("button", { name: "Lançar" })).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test("Mia says why she did not open, with the way back, on a phone too", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors = await open(page, "/");
+  await page.unroute("**/api/mia").catch(() => {});
+  await page.route("**/api/mia", (route) =>
+    route.fulfill({ status: 503, contentType: "application/json", body: "{}" }),
+  );
+  await page.goto("/mia");
+  const failed = page.getByRole("alert").filter({ hasText: "A Mia não abriu" });
+  await expect(failed).toBeVisible();
+  await expect(failed.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+  await page.getByRole("button", { name: "Voltar" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("#h-dial")).toBeVisible();
+  expect(errors.filter((e) => !e.includes("503"))).toEqual([]);
+});
+
+test("a move away from Ajustes by the rail leaves the keys on the rail, with nothing waiting to take them", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const errors = await open(page, "/ajustes");
+  const rail = page.getByRole("navigation", { name: "Telas" });
+  await rail.getByRole("link", { name: "Faturas", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Faturas" })).toBeVisible();
+  await expect(rail.getByRole("link", { name: "Faturas", exact: true })).toBeFocused();
+  await rail.getByRole("link", { name: "Hoje", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#h-dial")).toBeVisible();
+  await expect(rail.getByRole("link", { name: "Hoje", exact: true })).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("a tab's key pressed from a control of the screen lands the keys on the next screen's name", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  await page.locator(".state-top").getByRole("link", { name: "Ajustes" }).focus();
+  await page.keyboard.press("2");
+  await expect(page.getByRole("heading", { level: 1, name: "Faturas" })).toBeFocused();
+  await page.keyboard.press("1");
+  await expect(page.getByRole("heading", { level: 1, name: "Hoje" })).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("in a window at 200% zoom the bar steps down while the page scrolls down, and back up", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 195, height: 422 });
+  const errors = await open(page, "/");
+  const dock = page.locator("nav.dock").first();
+  await expect(page.locator("#h-dial")).toBeVisible();
+  await page.evaluate(() => window.scrollBy(0, 400));
+  await expect(dock).toHaveAttribute("data-tucked");
+  await page.evaluate(() => window.scrollBy(0, -120));
+  await expect(dock).not.toHaveAttribute("data-tucked");
+  // The keyboard on it brings it back too.
+  await page.evaluate(() => window.scrollBy(0, 400));
+  await expect(dock).toHaveAttribute("data-tucked");
+  await dock.getByRole("link", { name: "Faturas" }).focus();
+  await expect(dock).not.toHaveAttribute("data-tucked");
+  expect(errors).toEqual([]);
+});
+
+test("the fade and the band under the tabs take a tap, so nothing half hidden there can be pressed", async ({
+  page,
+}) => {
+  // Short, so Para lançar's first Lançar can be scrolled down to the bar.
+  await page.setViewportSize({ width: 360, height: 620 });
+  const errors = await open(page, "/");
+  const sent: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname.startsWith("/api/entries")) sent.push(r.url());
+  });
+  const dock = await page.locator(".dock").boundingBox();
+  expect(dock).not.toBeNull();
+  const top = dock?.y ?? 0;
+  // A Lançar of Para lançar scrolled until only its top 4px stand above the bar, in the fade: its
+  // words are gone and the press must not write.
+  const lancar = page
+    .getByRole("region", { name: "Para lançar" })
+    .getByRole("button", { name: /^Lançar/ })
+    .first();
+  const box = await lancar.boundingBox();
+  expect(box).not.toBeNull();
+  await page.evaluate((y) => window.scrollTo(0, y), (box?.y ?? 0) - (top - 4));
+  const at = await lancar.boundingBox();
+  expect(Math.round(at?.y ?? 0)).toBe(Math.round(top - 4));
+  const hits = await page.evaluate((top) => {
+    const out: boolean[] = [];
+    for (const x of [2, innerWidth / 2, innerWidth - 2]) {
+      for (let y = Math.ceil(top) - 31; y < innerHeight; y += 6) {
+        out.push(Boolean(document.elementFromPoint(x, y)?.closest(".dock")));
+      }
+    }
+    return out;
+  }, top);
+  expect(hits.every(Boolean)).toBe(true);
+  const url = page.url();
+  await page.touchscreen.tap((at?.x ?? 0) + 20, (at?.y ?? 0) + 1);
+  await page.touchscreen.tap((at?.x ?? 0) + 20, top + 10);
+  await page.touchscreen.tap(180, 614);
+  await page.waitForTimeout(300);
+  expect(sent).toEqual([]);
+  expect(page.url()).toBe(url);
+  // A drag that starts on the band still scrolls the page.
+  const before = await page.evaluate(() => scrollY);
+  await page.mouse.move(180, top + 20);
+  await page.mouse.wheel(0, 200);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before);
   expect(errors).toEqual([]);
 });
 
@@ -1107,10 +1557,11 @@ test.describe("at a desk", () => {
     // The field is ready for the first words, as in every desktop chat, the keys named under it.
     await expect(field).toBeFocused();
     await expect(page.getByText("volta ao campo")).toBeVisible();
-    // The tabs stay at hand as the rail, none of them current: her bar says where he is.
+    // The tabs stay at hand as the rail, none of them current, and her own button under them is.
     const rail = page.getByRole("navigation", { name: "Telas" });
     await expect(rail.getByRole("link")).toHaveCount(4);
-    await expect(rail.locator("[aria-current]")).toHaveCount(0);
+    await expect(rail.locator("[aria-current]")).toHaveCount(1);
+    await expect(rail.locator("a.mia-tab")).toHaveAttribute("aria-current", "page");
     const side = await rail.boundingBox();
     const bar = await page.locator(".mia-bar").boundingBox();
     const form = await page.locator("form.mia-form").boundingBox();

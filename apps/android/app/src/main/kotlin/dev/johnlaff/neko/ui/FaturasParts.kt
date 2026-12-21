@@ -57,7 +57,7 @@ import dev.johnlaff.neko.R
 internal fun Sheet(
     title: String,
     onClose: () -> Unit,
-    /** The title is the name of the one thing the sheet is about: the serif (DESIGN.md). */
+    /** The title is the name of the one thing the sheet is about, at the answer size (DESIGN.md). */
     named: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -67,6 +67,7 @@ internal fun Sheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = l.surface,
         contentColor = l.text,
+        shape = RoundedCornerShape(topStart = Radii.sheet, topEnd = Radii.sheet),
         dragHandle = { BottomSheetDefaults.DragHandle(color = l.borderInput) },
     ) {
         Column(
@@ -136,12 +137,12 @@ internal fun SplitBar(mine: Long, theirs: List<Long>, description: String, modif
     }
 }
 
-/** A person, not a card: one initial in the accent's tint (the site's `.avatar.person`). */
+/** A person, not a card: one initial on the neutral tile (the site's `.avatar.person`). */
 @Composable
 internal fun PersonAvatar(name: String, size: Int = 36) {
     val l = LocalLedger.current
-    Box(Modifier.size(size.dp).background(l.accent.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
-        Text(name.take(1).uppercase(), color = l.accent, style = MaterialTheme.typography.labelLarge)
+    Box(Modifier.size(size.dp).background(l.surface2, CircleShape), contentAlignment = Alignment.Center) {
+        Text(name.take(1).uppercase(), color = l.text, style = MaterialTheme.typography.labelLarge)
     }
 }
 
