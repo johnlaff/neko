@@ -102,6 +102,8 @@ const SCREENS: Screen[] = [
     phone: true,
     data: ceiling(60_000),
     reach: async (page) => {
+      // Once the answer is there: before it the page is too short to scroll this far.
+      await page.getByRole("heading", { name: "Próximos 7 dias" }).waitFor();
       await page.evaluate(() => window.scrollTo(0, 640));
       await page.locator(".top-strip").waitFor({ timeout: 5_000 });
     },
