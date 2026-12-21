@@ -5,14 +5,21 @@ import { API, projection } from "./fixtures.ts";
 // the start that draws from it before the network answers (web/warm.ts).
 test.use({ serviceWorkers: "allow" });
 
+/** As the Worker sends them, every field there. */
+const settings = { ...(API["/api/settings"] as object), reviewed: [] };
+
 /** Answers the API for the page and its service worker; `hold` keeps every answer waiting. */
 const serve = async (context: BrowserContext) => {
-  const net = { hold: false };
+  const net: { hold: boolean; settings: unknown } = {
+    hold: false,
+    settings,
+  };
   await context.route("**/api/**", async (route) => {
     if (net.hold) return;
     const { pathname } = new URL(route.request().url());
     if (pathname === "/api/projection")
       return route.fulfill({ contentType: "application/json", body: projection });
+    if (pathname === "/api/settings") return route.fulfill({ json: net.settings });
     if (pathname in API) return route.fulfill({ json: API[pathname] });
     return route.fulfill({ status: 204 });
   });
@@ -50,4 +57,19 @@ test("a copy an older build asked for is left alone", async ({ page, context }) 
   await page.reload();
   await expect(page.locator("#h-dial")).toBeVisible();
   await expect(page.locator("main")).not.toContainText("Esta tela travou");
+});
+
+test("Ajustes waits for the settings of now, never this device's copy", async ({
+  page,
+  context,
+}) => {
+  const net = await serve(context);
+  await visitTwice(page);
+  await page.goto("/ajustes");
+  const card = page.getByLabel("Cartão principal");
+  await expect(card).toHaveValue("");
+  // Changed on the phone since: the form saves whole, so opening on the copy would undo it.
+  net.settings = { ...settings, usualCard: "Cartão Verde" };
+  await page.reload();
+  await expect(card).toHaveValue("Cartão Verde");
 });

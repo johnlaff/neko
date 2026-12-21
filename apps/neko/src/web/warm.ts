@@ -3,7 +3,8 @@ import { BUILD } from "./api.ts";
 
 /** The service worker's copy of the last good answers: the same name as DATA in public/sw.js. */
 const DATA_CACHE = "neko-data-v2";
-const WARM = ["me", "projection", "history", "settings"] as const;
+/** Not the settings: the form in Ajustes starts from them and saves whole, so an old copy would undo newer ones. */
+const WARM = ["me", "projection", "history"] as const;
 
 /**
  * Opens the app on the last copy this device already has, so the first paint shows numbers
