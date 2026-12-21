@@ -163,7 +163,7 @@ class AppModel(
     fun used(event: String) = side { neko.api.used(event) }
 
     /**
-     * Hoje on screen with Para lançar saying "Tudo lançado": the day counts in the streak (the
+     * Hoje on screen with Para lançar saying "Dia fechado": the day counts in the streak (the
      * Worker checks the queue again), and Hoje is read again quietly to show it. Never from the
      * widget or a background refresh.
      */
@@ -335,6 +335,8 @@ class AppModel(
             readToday(shown = false, after = true)
             r.entryId
         }
+
+        override suspend fun lines(draft: JsonObject, key: String?, adjust: Pair<String, Long>?) = neko.api.lines(draft, key, adjust)
 
         override suspend fun refreshBanks(): Banks =
             neko.api.refreshBanks().also { readToday(shown = false, after = true) }.let {

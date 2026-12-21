@@ -229,10 +229,10 @@ internal fun PrevistoReview(
         // Two even choices sharing the row, as on the site: Neko suggests no value, and Lançar keeps the one fill.
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (writing && r.real != p.value)
-                Small(if (busy == "change") "Trocando…" else "Usar ${money(r.real)}", filled = false, enabled = busy == null, modifier = Modifier.weight(1f).fillMaxHeight()) {
+                Answer(if (busy == "change") "Trocando…" else "Usar ${money(r.real)}", Modifier.weight(1f).fillMaxHeight(), enabled = busy == null) {
                     act("change") { onLaunched(it.previsto(r.real)) }
                 }
-            Small("Manter ${money(p.value)}", filled = false, enabled = busy == null, modifier = Modifier.weight(1f).fillMaxHeight()) {
+            Answer("Manter ${money(p.value)}", Modifier.weight(1f).fillMaxHeight(), enabled = busy == null) {
                 act("keep") {
                     it.keepPrevisto()
                     onKept()

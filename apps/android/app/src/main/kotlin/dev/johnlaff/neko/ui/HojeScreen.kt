@@ -79,6 +79,7 @@ import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.data.UpcomingDay
 import dev.johnlaff.neko.ui.Format.days
 import dev.johnlaff.neko.ui.Format.money
+import dev.johnlaff.neko.ui.Format.plainMoney
 import dev.johnlaff.neko.ui.Format.relativeDay
 import dev.johnlaff.neko.ui.Format.shortDate
 import dev.johnlaff.neko.ui.Format.signed
@@ -103,30 +104,31 @@ fun HojeScreen(
     launchOpen: Boolean = false,
     /** Counts a tap for Ajustes › Uso do Neko: "lancar", "calculo", "ver_faturas". */
     onUse: (String) -> Unit = {},
-    /** Para lançar says "Tudo lançado" and today does not count yet: count it (AppModel.checkDay). */
+    /** Para lançar says "Dia fechado" and today does not count yet: count it (AppModel.checkDay). */
     onDayChecked: () -> Unit = {},
     /** Mia's line tapped: asks her about it, or opens Faturas without her (MainActivity). */
     onNote: (MiaNote) -> Unit = {},
     /** Mia's line set aside with its cross: its id, kept seen on every device (AppModel.seeNote). */
     onNoteGone: (String) -> Unit = {},
 ) {
-    var launching by rememberSaveable { mutableStateOf(launchOpen) }
-    // Each opening is a new form: the list keeps a closed item's saved fields under its key.
-    var forms by rememberSaveable { mutableIntStateOf(0) }
+    // Lançar à mão, over Hoje. The launch is Hoje's: closing the sheet while it writes loses nothing.
+    var byHand by rememberSaveable { mutableStateOf(launchOpen) }
+    val scope = rememberCoroutineScope()
+    val launch = remember { Action(scope) }
+    val context = LocalContext.current
+    val launches = rememberLaunches()
     // What Conferência's last tap hid: kept here, so the panel stays to bring them back.
     var hidPoints by rememberSaveable { mutableStateOf<List<String>?>(null) }
-    var undo by remember { mutableStateOf<String?>(null) }
-    var undoText by remember { mutableStateOf("Lançado na planilha") }
     // Z presses Desfazer from anywhere on Hoje, as on the site; a field that takes the key keeps it.
     var undoAsk by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxSize().onKeyEvent { e ->
         val z = e.type == KeyEventType.KeyDown && e.key == Key.Z && !e.isAltPressed && !e.isShiftPressed && !e.isMetaPressed
-        if (z && undo != null && undo != NOTICE) { undoAsk++; true } else false
+        if (z && launches.toast?.undo != null) { undoAsk++; true } else false
     }) {
     // A stale widget count can open Hoje with nothing waiting: the ask ends there, not on a later read.
     val nothingWaiting = !state.loading && state.view?.let { it.queue == null } == true
     LaunchedEffect(bringQueue, nothingWaiting) { if (bringQueue && nothingWaiting) onQueueShown() }
-    // A quiet day is a day in order: "Tudo lançado" on screen counts it, asked once per reading
+    // A quiet day is a day in order: "Dia fechado" on screen counts it, asked once per reading
     // (as on the site); the reading after shows it counted.
     val view = state.view
     val dayDue = view != null && view.allLaunched && view.habit?.let { it.editedToday || it.checkedToday } != true
@@ -145,30 +147,26 @@ fun HojeScreen(
         // What asks for a tap comes right after the figure, as on the site: what the bank found,
         // then launching by hand, then the sheet's points (none when all is well), then on payday
         // what to save (pay yourself first). What to know follows.
-        if (v.queue != null) item("queue") { ParaLancar(v, launcher, bringQueue, onQueueShown, onToast = { undoText = it }) { undo = it } }
-        if (busy) nota?.invoke()
-        // One filled button per screen: with items waiting, it is the queue's Lançar and launching by
-        // hand is the quiet way in, after the queue; so it is while the sheet's balance is off from the
-        // bank's (Lançar a diferença is the next step then); with neither, this one. Writing on, it opens the
-        // form here; off, today's row in the sheet. Simular lives on Mês, beside the balance it plays with.
         val writes = v.writing && launcher != null
-        if (writes) item("lancar") {
-            LancarButton(filled = v.queue.isNullOrEmpty() && v.saldo?.draft == null, open = launching) {
-                launching = !launching
-                if (launching) {
-                    forms++
-                    onUse("lancar")
-                }
-            }
-        } else v.todayUrl?.let { url -> item("lancar") { SheetButton(url) { onUse("lancar") } } }
-        if (writes && launching && launcher != null) item("form-$forms") {
-            // Opened from the button or the shortcut, the form comes into view.
-            val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-            LaunchedEffect(Unit) { bring.bringIntoView() }
-            Panel(Modifier.bringIntoViewRequester(bring)) {
-                EntryForm(launcher, v.today, { launching = false }, { undoText = "Lançado na planilha"; undo = it }, cards = v.entryCards)
+        val deck = launcher != null && hasDeck(v)
+        val openByHand = {
+            if (writes) {
+                onUse("lancar")
+                launch.reset()
+                byHand = true
+            } else v.todayUrl?.let {
+                onUse("lancar")
+                context.open(it)
             }
         }
+        if (deck) item("queue") {
+            ParaLancar(v, launcher, launches, readFailed = state.error != null, bringQueue, onQueueShown) { openByHand() }
+        }
+        if (busy) nota?.invoke()
+        // One filled button per screen: with Para lançar on screen, launching by hand is the quiet way
+        // in under it; without it, this one. Writing on, it opens the form over Hoje; off, today's row
+        // in the sheet. Simular lives on Mês, beside the balance it plays with.
+        if (!deck && (writes || v.todayUrl != null)) item("lancar") { LancarButton(if (writes) "Lançar à mão" else "Lançar na planilha") { openByHand() } }
         if (v.issues.isNotEmpty() || hidPoints != null) item("conference") { Conference(v, review, hidPoints) { hidPoints = it } }
         v.saving?.let { s -> item("save") { SaveCard(s, v.savingStep) { onMonth(s.date.take(7)) } } }
         // A wide window's second column, as on the site: what to know. Hoje keeps three fixed parts
@@ -181,14 +179,26 @@ fun HojeScreen(
         if (insights.isNotEmpty()) item("insights") { Insights(insights, onAjustes, { onScreen("faturas") }, onMonth) }
         item("next") { Upcoming(v) }
         // Every three months: after what is due this week, the order of real use (as on the site).
-        if (v.previsto?.review != null && v.previsto.on) item("previsto") { PrevistoReview(v.previsto, v.writing, launcher, { undoText = KEPT_TEXT; undo = NOTICE }, onAjustes) { undoText = "Diário previsto: ${money(v.previsto?.review?.real ?: 0L)} por dia"; undo = it } }
+        if (v.previsto?.review != null && v.previsto.on) item("previsto") {
+            PrevistoReview(v.previsto, v.writing, launcher, { launches.say(Toast(KEPT_TEXT)) }, onAjustes) {
+                launches.say(Toast("Diário previsto: ${plainMoney(v.previsto.review.real)} por dia", it))
+            }
+        }
     }
+    if (byHand && launcher != null && view != null && view.writing)
+        EntrySheet(EntryUse.Hand, launcher, view.today, view.entryCards, launch, { byHand = false }) { typed ->
+            // Closed while it was writing, the sheet cannot say it failed: the bar does.
+            launch.run(onFail = { if (!byHand) launches.say(Toast(it)) }) {
+                launches.say(Toast("Lançado na planilha", launcher.launch(typed, null)))
+                byHand = false
+            }
+        }
     UndoBar(
-        undo, launcher, { undo = null },
+        launches.toast, launcher, { launches.say(null) },
         // Over the tab bar on a phone; low on a wide window, where the tabs are a rail (the site's 24).
         Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = if (LocalRail.current) 24.dp else 90.dp),
-        done = undoText,
         ask = undoAsk,
+        onUndone = { it.key?.let(launches::bringBack) },
     )
     }
 }
@@ -227,7 +237,7 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
             // The next step, not only where: the sheet's row of today, where the notes are (as on the site).
             v.todayUrl?.let { url ->
                 val context = LocalContext.current
-                TextAction("Abrir a planilha ›", { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }, color = l.text)
+                TextAction("Abrir a planilha ›", { context.open(url) }, color = l.text)
             }
         }
         return
@@ -289,15 +299,6 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
                 style = MaterialTheme.typography.labelMedium,
             )
         }
-        // The figure counts what the banks show: with one not read for days, it says so here, in the
-        // same glance, not only under Para lançar (as on the site).
-        // Not prose like the pace sentence: the head's offline pattern, a solid dot and semibold words.
-        if (v.stalled.isNotEmpty())
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val dot = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
-                Box(Modifier.height(dot), contentAlignment = Alignment.Center) { Box(Modifier.size(8.dp).background(l.warn, CircleShape)) }
-                Text(Format.stalledText(v.stalled), color = l.warn, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            }
         // How far ahead of the Diário the month went, in days without spending: the verdict sits with
         // the figure, before the ruler that shows it, read in the same glance.
         if (behind)
@@ -469,40 +470,10 @@ private fun Formula(cs: CanSpend, v: TodayView) {
     Text(Learn.TOP_COLOUR_PACE, color = l.muted)
 }
 
-/** Writing off: today's row in the sheet, in the browser; the queue has no Lançar then, so it is filled. */
+/** Launching by hand with no Para lançar on screen: the one filled button of Hoje, as on the site. */
 @Composable
-private fun SheetButton(url: String, onOpen: () -> Unit) {
-    val context = LocalContext.current
-    LancarButton("Lançar na planilha", filled = true) {
-        onOpen()
-        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
-    }
-}
-
-/**
- * Launching by hand, after Para lançar, as on the site. The screen keeps one filled button: the
- * queue's Lançar while items wait, so this one is outlined then (`filled` false), and filled when
- * none does. `open` says whether the form under it is open.
- */
-@Composable
-private fun LancarButton(label: String = "Lançar à mão", filled: Boolean, open: Boolean? = null, onClick: () -> Unit) {
-    val l = LocalLedger.current
-    OutlinedButton(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .then(if (open != null) Modifier.semantics { stateDescription = if (open) "Aberto" else "Fechado" } else Modifier),
-        colors = if (filled) ButtonDefaults.outlinedButtonColors(containerColor = l.text, contentColor = l.bg)
-        else ButtonDefaults.outlinedButtonColors(contentColor = l.text),
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (filled) l.text else l.borderInput),
-        shape = androidx.compose.foundation.shape.CircleShape,
-        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-    ) {
-        Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-        // The theme's text style carries ink: on the filled button the label takes the paper colour.
-        Text(label, color = if (filled) l.bg else l.text, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-    }
-}
+private fun LancarButton(label: String, onClick: () -> Unit) =
+    Answer(label, Modifier.fillMaxWidth(), filled = true, icon = PlusIcon, onClick = onClick)
 
 @Composable
 internal fun Alert(
@@ -810,7 +781,7 @@ private fun Conference(v: TodayView, review: Review?, justHid: List<String>?, se
             Column(
                 Modifier.fillMaxWidth()
                     .clickable(onClickLabel = "abrir na planilha", role = Role.Button) {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, t.url.toUri()))
+                        context.open(t.url)
                     }
                     .padding(vertical = 4.dp),
             ) {

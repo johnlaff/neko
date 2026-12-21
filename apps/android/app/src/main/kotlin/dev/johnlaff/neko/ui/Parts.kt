@@ -153,6 +153,8 @@ fun BigMoney(
     color: Color = LocalLedger.current.text,
     /** On a secondary panel (Assinaturas, Parcelas in Faturas): smaller than the screen's answer (site .sub-figure). */
     secondary: Boolean = false,
+    /** On a card of Para lançar, over what it writes: between the two (site .q-figure). */
+    card: Boolean = false,
 ) {
     val text = Format.money(cents)
     // Hidden, the dots take the integer's place, so the figure keeps its size, as on the site.
@@ -173,9 +175,9 @@ fun BigMoney(
     val width = with(density) { window.toDp() }
     fun capped(size: TextUnit, share: Float): TextUnit = with(density) { minOf(size.toDp(), width * share).toSp() }
     // Currency and cents stay muted whatever the tone, as on the site: only the integer takes it.
-    val small = base.copy(fontSize = capped(20.sp, 0.052f), fontWeight = FontWeight.Medium, color = LocalLedger.current.muted)
-    val cents = small.copy(fontSize = if (secondary) small.fontSize else capped(26.sp, 0.0675f), fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em)
-    val bigSize = figureSize(secondary)
+    val small = base.copy(fontSize = if (card) capped(17.sp, 0.046f) else capped(20.sp, 0.052f), fontWeight = FontWeight.Medium, color = LocalLedger.current.muted)
+    val cents = small.copy(fontSize = if (secondary) small.fontSize else if (card) capped(21.sp, 0.057f) else capped(26.sp, 0.0675f), fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em)
+    val bigSize = if (card) capped(44.sp, 0.12f) else figureSize(secondary)
     val big = base.copy(fontSize = bigSize, fontWeight = FontWeight.SemiBold, lineHeight = bigSize)
     // The site's −0.045em on the integer: each character is its own text here (the digits roll),
     // so the tracking is taken from each one's box instead.
