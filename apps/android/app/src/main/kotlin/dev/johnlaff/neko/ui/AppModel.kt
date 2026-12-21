@@ -480,7 +480,13 @@ class AppModel(
                     signedOut()
                     return@onFailure
                 }
-                state.update { it.copy(loading = false, error = readError(e), detail = (e as? ApiException)?.message) }
+                val error = readError(e)
+                state.update {
+                    // Out of its format until a reading lands: a later failure (the connection, Google)
+                    // says nothing of the format, and taken alone it would bring the old figures back.
+                    if (it.error == ReadError.SheetStructure && error != ReadError.SheetStructure) it.copy(loading = false)
+                    else it.copy(loading = false, error = error, detail = (e as? ApiException)?.message)
+                }
             }
             if (again.remove(state)) load(state, read, shown = false, done = done)
         }

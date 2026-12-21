@@ -92,7 +92,8 @@ fun PanelHead(
     // phone; wrapping keeps both whole.
     FlowRow(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        // In the wide top's own column the state stands beside the title it speaks of, as on the site.
+        horizontalArrangement = if (LocalWideTop.current) Arrangement.spacedBy(4.dp) else Arrangement.SpaceBetween,
         verticalArrangement = Arrangement.spacedBy(6.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
@@ -157,7 +158,8 @@ fun BigMoney(
     // Hidden, the dots take the integer's place, so the figure keeps its size, as on the site.
     val m = Regex("""^(−?)R\$[\s\u00A0]([\d.]+|•+)(,\d{2})?$""").find(text)
     val base = MaterialTheme.typography.bodyLarge.copy(fontFamily = Geist, lineHeight = 58.sp, color = color)
-    val describe = Modifier.clearAndSetSemantics { contentDescription = text }
+    // Hidden, TalkBack says so instead of reading the dots, as on the site.
+    val describe = Modifier.clearAndSetSemantics { contentDescription = if (text == Format.HIDDEN_MONEY) "valor escondido" else text }
     if (m == null) {
         Text(text, style = base, modifier = describe)
         return

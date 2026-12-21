@@ -1236,15 +1236,12 @@ fun ParaLancar(
         }
     }
     val saldo = v.saldo
-    // What this visit answered, each with the read of Hoje it was answered on (web answered). It
-    // stays out of that read; a later read leaves it out by itself, or lists it again after Desfazer
-    // and it is back. Answered items count as done, so "5 de 6" never moves when Hoje is read again.
-    // The keys outlive a turn of the phone; the reads don't, so after one only what the new read
-    // leaves out still counts.
-    val read = remember(items) { Any() }
-    var answered by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    var readOf by remember { mutableStateOf(emptyMap<String, Any>()) }
-    val gone = answered.filter { k -> readOf[k] === read || items.none { it.key == k } }.toSet()
+    // What was answered, by the reading of the sheet it was answered on (web answers). It stays out
+    // until a newer reading says what became of it, after another tab or a turn of the phone too: a
+    // read that fails never offers again what was already written. Answered items count as done, so
+    // "5 de 6" never moves when Hoje is read again.
+    var answered by rememberSaveable { mutableStateOf(emptyMap<String, String>()) }
+    val gone = answered.filter { (k, on) -> v.readAt <= on || items.none { it.key == k } }.keys
     // Each item keeps the number it first showed up with, so skipping one and answering the next
     // never renumbers it; one that arrives later takes its place after the item before it (web seen).
     val seen = remember { mutableListOf<String>() }
@@ -1252,7 +1249,7 @@ fun ParaLancar(
         if (it.key !in seen) seen.add(if (n == 0) 0 else seen.indexOf(items[n - 1].key) + 1, it.key)
     }
     // After a turn of the phone only the answered keys are left: they came before the rest.
-    answered.filter { it !in seen }.reversed().forEach { seen.add(0, it) }
+    answered.keys.filter { it !in seen }.reversed().forEach { seen.add(0, it) }
     var focusNext by remember { mutableStateOf(false) }
     val left = items.filter { it.key !in gone }
     // The title takes the focus only when parked there, like the site's h2 with tabIndex -1: with
@@ -1445,8 +1442,7 @@ fun ParaLancar(
                     onTyping = { if (shown.key == item.key) typing = it },
                 ) {
                     back = false
-                    answered = answered + shown.key
-                    readOf = readOf + (shown.key to read)
+                    answered = answered + (shown.key to v.readAt)
                     // The next item's first answer takes the focus, so a run of items goes tap by tap.
                     focusNext = true
                 }

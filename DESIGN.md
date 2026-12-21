@@ -443,9 +443,11 @@ borrow a status colour.
   screen and says "Falha ao ler · Lida …" in the head's offline pattern; only with nothing read yet
   (or a sheet out of its format) the error takes the answer's place, under the neutral top and its
   head ("Falha ao ler" or "Sem conexão"), and asks the sheet no more than once again; "Tentar de
-  novo" stays, saying "Tentando…", until the answer comes, and keeps the keyboard. The error block
-  is centred with the outlined pill on both platforms. Hiding the
-  values draws the screen again: the keyboard stays on the control it was on. In dark
+  novo" stays, saying "Tentando…", until the answer comes, and keeps the keyboard, which then goes to
+  the figure. A sheet out of its format stays so until a reading lands: a later failure never brings
+  the old figures back. The error block is centred with the outlined pill on both platforms. Hiding
+  the values changes only the amounts, in place: the keyboard, what is open and what is under way
+  stay, and nothing said aloud keeps an amount. In dark
   a white hairline at 8% draws its edge, where the wash nearly meets the page's black.
   In light the grounds are mid-tones of the same hues, so white still holds 4.5:1 and no state
   turns into a black slab on a light page. Everything inside is white, secondary text white at 88%; status colours
@@ -561,7 +563,7 @@ scolds and never invents a daily target. "≈" marks an estimated date.
   again and Ajustes buttons, read again being the pull and a screen-reader action on an Android
   phone and a named button beside the others on a wide window; the screen's name for screen readers
   only; under 96 of room for its words, or under its longest word with large text, the buttons
-  take a row of their own, together; there a reading keeps room for the second line its day and
+  take a row of their own, together (on Android they stay beside the words, which wrap); there a reading keeps room for the second line its day and
   time will take; the read button turns and says "Lendo a planilha" while it reads, on Android's
   wide window too) and the answer on the ground of the month's state, all white; Mia's
   line and the cards follow under it.

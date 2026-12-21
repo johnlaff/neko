@@ -6,6 +6,8 @@ import { BrandMark } from "./BrandMark.tsx";
 import { maskMoney, money, monthName, shortDate } from "./format.ts";
 import { IconChevron, IconChevronLeft } from "./icons.tsx";
 import { Mia2Screen, useMia2Open } from "./Mia2.tsx";
+import { useValuesHidden } from "./privacy.ts";
+import { ErrorBlock } from "./useProjection.tsx";
 
 /** The screen Mia was opened from: her first questions are about it. */
 export type MiaTopic = "hoje" | "faturas" | "mes";
@@ -330,9 +332,54 @@ export const useKeyboardResizes = () => {
  */
 export const MiaScreen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined }) => {
   const status = useMiaStatus();
-  // Her agent when it is on; the first Mia otherwise. Nothing until the status says which.
-  if (!status.data) return null;
+  // Her agent when it is on; the first Mia otherwise. Until the status says which, her bar with the
+  // way back, and why when it does not come.
+  if (!status.data) return <MiaWaiting />;
   return status.data.versao === 2 ? <Mia2Screen topic={topic} /> : <Mia1Screen topic={topic} />;
+};
+
+/** Mia before her status is read, or when it could not be: a phone has no tabs here, only the bar. */
+const MiaWaiting = () => {
+  const navigate = useNavigate();
+  const canGoBack = useCanGoBack();
+  const router = useRouter();
+  const status = useMiaStatus();
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => title.current?.focus({ preventScroll: true }), []);
+  return (
+    <>
+      <header className="mia-bar">
+        <button
+          type="button"
+          className="icon"
+          onClick={() => (canGoBack ? router.history.back() : navigate({ to: "/" }))}
+          aria-label="Voltar"
+          aria-keyshortcuts="Escape"
+          title="Voltar (Esc)"
+        >
+          <IconChevronLeft />
+        </button>
+        <h1 ref={title} tabIndex={-1}>
+          <BrandMark width={28} className="mia-mark" />
+          Mia
+        </h1>
+      </header>
+      <div className="mia-body">
+        {status.isError ? (
+          <ErrorBlock
+            title="A Mia não abriu"
+            text="Pode ser a conexão. Seus números seguem nas telas."
+            retry={() => status.refetch()}
+            busy={status.isFetching}
+          />
+        ) : (
+          <p className="muted mia-lead" role="status">
+            Abrindo a conversa…
+          </p>
+        )}
+      </div>
+    </>
+  );
 };
 
 const Mia1Screen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined }) => {
@@ -342,6 +389,7 @@ const Mia1Screen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined }) => {
   const router = useRouter();
   const status = useMiaStatus();
   const { talk, pending, failed, limited } = useChat();
+  useValuesHidden();
   const [typed, setTyped] = useState("");
   const last = useRef<HTMLLIElement>(null);
   const body = useRef<HTMLDivElement>(null);

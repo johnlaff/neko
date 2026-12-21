@@ -294,7 +294,8 @@ fun <T> ScreenFrame(
             androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp()
         } >= WIDE_MAX_WIDTH
         // The top in the colour of the state: the head and the screen's answer on the glow, white.
-        val hero = (panels?.heroState ?: if (waiting) HeroState.Neutral else null)?.let { st ->
+        val heroState = panels?.heroState ?: if (waiting) HeroState.Neutral else null
+        val hero = heroState?.let { st ->
             @Composable { shape: androidx.compose.ui.graphics.Shape, inner: Modifier ->
                 // A launch or an undo that changes the month's state moves its colour with the
                 // figure, in the same 250 ms (instant with Android's "Remove animations"). Only from
@@ -427,7 +428,7 @@ fun <T> ScreenFrame(
         }
         // While the top scrolls under the status bar, the bar keeps the top's own colours as they
         // were where it began, so the top's words pass under them and never under the clock.
-        val tone = panels?.heroState?.let { l.tone(it) }
+        val tone = heroState?.let { l.tone(it) }
         val heroPx by remember { androidx.compose.runtime.derivedStateOf { list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }?.size ?: 0 } }
         val scrolled by remember { androidx.compose.runtime.derivedStateOf { list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset > 0 } }
         if (underBar && scrolled && tone != null && heroPx > 0) {
@@ -545,12 +546,12 @@ internal fun RoundButton(icon: Int, label: String, onClick: () -> Unit, named: B
             },
         contentAlignment = Alignment.Center,
     ) {
-        HeadTile(icon, label.takeIf { named }, busy = busy != null)
+        HeadTile(icon, (busy ?: label).takeIf { named }, busy = busy != null)
     }
 }
 
 /**
- * The 44 tile of a head's round button: a glass in the top, surface2 on the page. On a wide window
+ * The 44 tile of a head's round button: a glass in the top, a quiet tile on the page. On a wide window
  * a button with a [name] says it beside its icon, as the site's from 52.5rem, on the dark glass in
  * the top (white words keep 4.5:1 over the brightest glow).
  */
@@ -558,13 +559,20 @@ internal fun RoundButton(icon: Int, label: String, onClick: () -> Unit, named: B
 private fun HeadTile(icon: Int, name: String? = null, busy: Boolean = false) {
     val l = LocalLedger.current
     val top = l.past.isSpecified
+    // On the light page the quiet tile disappears: there it is a card's white with its hairline.
+    val worded = name != null && LocalRail.current
+    val tile = when {
+        !top && l.bg.luminance() > 0.5f -> Modifier.background(l.surface, CircleShape).border(1.dp, l.border, CircleShape)
+        top && !worded -> Modifier.background(Color.White.copy(alpha = 0.14f), CircleShape)
+        else -> Modifier.background(l.surface2, CircleShape)
+    }
     val glyph = @Composable { ink: Color ->
         if (busy) androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), color = ink, strokeWidth = 2.dp)
         else androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
     }
-    if (name != null && LocalRail.current) {
+    if (name != null && worded) {
         Row(
-            Modifier.heightIn(min = 44.dp).background(l.surface2, CircleShape).padding(start = 10.dp, end = 12.dp),
+            Modifier.heightIn(min = 44.dp).then(tile).padding(start = 10.dp, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -575,7 +583,7 @@ private fun HeadTile(icon: Int, name: String? = null, busy: Boolean = false) {
         return
     }
     Box(
-        Modifier.size(44.dp).background(if (top) Color.White.copy(alpha = 0.14f) else l.surface2, CircleShape),
+        Modifier.size(44.dp).then(tile),
         contentAlignment = Alignment.Center,
     ) {
         glyph(l.text)

@@ -153,6 +153,29 @@ class QueueSemanticsTest {
         compose.onNodeWithText("2 de 3").assertExists()
     }
 
+    @Test fun anAnsweredItemStaysOutOnTheWayBackFromAnotherTabUntilANewReading() {
+        val queue = launches.take(2)
+        var shown by mutableStateOf(view.copy(queue = queue))
+        var tab by mutableStateOf("hoje")
+        compose.setContent {
+            val tabs = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+            NekoTheme { tabs.SaveableStateProvider(tab) { if (tab == "hoje") ParaLancar(shown, Fakes.launcher) {} } }
+        }
+        compose.onNodeWithText("Ignorar").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("2 de 2").assertExists()
+        // The read that followed failed: Mês and back finds the same old reading, still listing it.
+        tab = "mes"
+        compose.waitForIdle()
+        tab = "hoje"
+        compose.waitForIdle()
+        compose.onNodeWithText("2 de 2").assertExists()
+        // A later reading decides by itself: it lists the item again, so it is back.
+        shown = view.copy(queue = queue, readAt = "2099-01-01T00:00:00.000Z")
+        compose.waitForIdle()
+        compose.onNodeWithText("1 de 2").assertExists()
+    }
+
     // A tall screen, so Outro valor is in view to tap.
     @Config(qualifiers = "w400dp-h1400dp")
     @Test fun theCountOpensTheListAndGoesStraightToAnItem() {

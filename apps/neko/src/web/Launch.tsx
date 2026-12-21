@@ -1,6 +1,14 @@
 import type { Cents, Draft, EntryKind, LocalDate, MiaEntry } from "@neko/engine";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { flushSync } from "react-dom";
 import {
   allLaunched,
@@ -11,7 +19,7 @@ import {
   saldoView,
 } from "../shared/queue.ts";
 import type { BankView, IgnoredItem } from "../shared/types.ts";
-import { ApiError, api, once, reasonOf, used } from "./api.ts";
+import { ApiError, api, once, type ProjectionResponse, reasonOf, used } from "./api.ts";
 import { CategoryIcon } from "./CategoryIcon.tsx";
 import {
   bankLineName,
@@ -22,6 +30,7 @@ import {
   historyCount,
   jumpLabel,
   latestPurchases,
+  maskMoney,
   money,
   morePurchases,
   paybackFollows,
@@ -84,6 +93,18 @@ const useToast = () =>
     () => toast,
   );
 
+/**
+ * What was answered (Lançar, Ignorar), by the reading of the sheet it was answered on. It stays out
+ * of the queue until a newer reading says what became of it, on whatever tab that finds him: a read
+ * that fails, or this device's copy, never offers again what was already written. Desfazer brings
+ * it back at once.
+ */
+const answers = new Map<string, string>();
+const answered = (queryClient: QueryClient, key: string) => {
+  const on = queryClient.getQueryData<ProjectionResponse>(["projection"])?.sheet.readAt;
+  if (on) answers.set(key, on);
+};
+
 const message = reasonOf;
 
 /** One request: the Worker writes only if each changed line still holds what Neko showed. */
@@ -114,6 +135,7 @@ const useLaunch = () => {
     },
     // The toast names what was written, so Desfazer says what it undoes.
     onSuccess: (r, { key, name }) => {
+      if (key) answered(queryClient, key);
       showToast({
         entryId: r.entryId,
         text: name ? `Lançado: ${name}` : "Lançado na planilha",
@@ -141,6 +163,7 @@ export const LaunchToast = () => {
     },
     onSuccess: (undone, t) => {
       const back = undone ? (t.ignored ?? t.key) : undefined;
+      if (back) answers.delete(back);
       showToast({
         entryId: null,
         text: undone ? undoneText(t.text) : "A planilha mudou depois. Desfaça direto na planilha.",
@@ -171,7 +194,7 @@ export const LaunchToast = () => {
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
     >
-      <span>{t.text}</span>
+      <span>{maskMoney(t.text)}</span>
       {(t.entryId || t.ignored) && (
         <button
           type="button"
@@ -886,7 +909,7 @@ const Row = ({
   onChoice,
   onGone,
   onTyping,
-  onReveal,
+  onBusy,
 }: {
   item: QueueItemView;
   writing: boolean;
@@ -897,8 +920,8 @@ const Row = ({
   onGone: (key: string) => void;
   /** Outro valor open: the deck holds still, so a page never drops what is being typed. */
   onTyping: (typing: boolean) => void;
-  /** Shows the hidden values to check a total, keeping the deck on this item. */
-  onReveal: () => void;
+  /** Its answer on the way or just in: the deck keeps it until it slides off. */
+  onBusy: (busy: boolean) => void;
 }) => {
   const id = useId();
   const [adjusting, setAdjusting] = useState(false);
@@ -919,6 +942,7 @@ const Row = ({
       return "ignore" in a;
     },
     onSuccess: (ignored) => {
+      answered(queryClient, item.key);
       if (ignored)
         showToast({ entryId: null, text: `Ignorado: ${bankText(item.title)}`, ignored: item.key });
       leave();
@@ -939,6 +963,10 @@ const Row = ({
   const other = useRef<HTMLButtonElement>(null);
   const [otherPending, setOtherPending] = useState(false);
   const busy = launch.isPending || answer.isPending || leaving || otherPending;
+  useLayoutEffect(() => {
+    onBusy(busy);
+    return () => onBusy(false);
+  }, [busy, onBusy]);
   const error = launch.error ?? answer.error;
   const lines = option?.lines ?? [];
   // Outro valor open: the form says what the bank showed; the receipt, Ignorar and the bank's
@@ -1064,7 +1092,7 @@ const Row = ({
                 aria-describedby={`${id}-name`}
                 onClick={() =>
                   blind
-                    ? onReveal()
+                    ? toggleValues()
                     : !busy &&
                       draft &&
                       launch.mutate(
@@ -1293,18 +1321,6 @@ const useCheckDay = (due: boolean, reading: BankView) => {
   }, [due, reading, mutate]);
 };
 
-/**
- * The deck as it was when "Mostrar valores para conferir" was tapped. Showing the values draws the
- * page again (App.tsx), so the deck comes back on the same item, with what this visit answered and
- * picked, and the focus on its button.
- */
-let resume: {
-  at: number;
-  answered: ReadonlyMap<string, unknown>;
-  choices: Readonly<Record<string, number>>;
-  seen: string[];
-} | null = null;
-
 /** Where the evening notification lands (worker/push.ts PARA_LANCAR). */
 const PARA_LANCAR_ID = "para-lancar";
 
@@ -1314,12 +1330,15 @@ const PARA_LANCAR_ID = "para-lancar";
  */
 export const ParaLancar = ({
   bank,
+  readAt,
   writing,
   today,
   counted,
   stallSaid = false,
 }: {
   bank: BankView;
+  /** When the sheet this queue comes from was read. */
+  readAt: string;
   writing: boolean;
   today: LocalDate;
   /** Today already counts in the streak: the sheet changed or this was already checked. */
@@ -1329,29 +1348,24 @@ export const ParaLancar = ({
 }) => {
   const queue = bank.queue;
   useCheckDay(allLaunched(queue, bank.saldo) && !counted, bank);
-  // What this visit answered, each with the read of the queue it was answered on. It stays out
-  // of that read; a later read leaves it out by itself, or lists it again after Desfazer and it is
-  // back. Answered items count as done, so "5 de 6" never moves when Hoje is read again.
-  const [kept] = useState(() => resume);
-  const [answered, setAnswered] = useState<ReadonlyMap<string, unknown>>(
-    () => kept?.answered ?? new Map(),
-  );
-  // Desfazer brings an item back even when the next read is the very one it was answered on.
-  const undone = useToast()?.back;
-  useEffect(() => {
-    if (undone)
-      setAnswered((a) => {
-        if (!a.has(undone)) return a;
-        const left = new Map(a);
-        left.delete(undone);
-        return left;
-      });
-  }, [undone]);
+  // Desfazer's toast draws the deck again, with the item it brought back.
+  useToast();
   const listed = new Set((queue ?? []).map((i) => i.key));
+  // Answered items count as done, so "5 de 6" never moves when Hoje is read again.
+  // The one in front while its answer lands: it slides off before it goes.
+  const holding = useRef(false);
+  const front = useRef<string | undefined>(undefined);
+  const hold = useCallback((busy: boolean) => {
+    holding.current = busy;
+  }, []);
   const gone = new Set(
-    [...answered].filter(([k, of]) => of === queue || !listed.has(k)).map(([k]) => k),
+    [...answers]
+      .filter(([k, on]) => readAt <= on || !listed.has(k))
+      .map(([k]) => k)
+      .filter((k) => !(holding.current && k === front.current)),
   );
-  const [at, setAt] = useState(() => kept?.at ?? 0);
+  const [at, setAt] = useState(0);
+  const [, redraw] = useState(0);
   const [back, setBack] = useState(false);
   // Hoje opens with its item in place; only a move of yours (a page, an answer) slides the next in.
   const [moved, setMoved] = useState(false);
@@ -1373,21 +1387,15 @@ export const ParaLancar = ({
     return () => document.removeEventListener("pointerdown", away);
   }, [jumping]);
   // Each item's picked option ("Só a fatura"), so a peek at the next item never undoes it.
-  const [choices, setChoices] = useState<Readonly<Record<string, number>>>(
-    () => kept?.choices ?? {},
-  );
+  const [choices, setChoices] = useState<Readonly<Record<string, number>>>({});
   const deck = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (kept) deck.current?.querySelector<HTMLElement>(".q-go")?.focus({ preventScroll: true });
-    resume = null;
-  }, [kept]);
   // A finger's sideways swipe pages the deck, as on Android (64px, mostly sideways). The tap a
   // swipe can end in is dropped, so a swipe across Lançar never writes.
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
   // Each item keeps the number it first showed up with, so skipping one and answering the next
   // never renumbers it. One that arrives later takes its place after the item before it.
-  const seen = useRef<string[]>(kept?.seen ?? []);
+  const seen = useRef<string[]>([]);
   (queue ?? []).forEach((i, n) => {
     const order = seen.current;
     if (order.includes(i.key)) return;
@@ -1418,6 +1426,7 @@ export const ParaLancar = ({
   if (queue.length === 0 && !bank.saldo && stalled.length === 0 && !launched) return null;
   const index = Math.min(at, Math.max(items.length - 1, 0));
   const item = items[index];
+  front.current = item?.key;
   const numbered = seen.current.filter((k) => gone.has(k) || items.some((i) => i.key === k));
   const total = numbered.length;
   const go = (to: number) => {
@@ -1586,16 +1595,14 @@ export const ParaLancar = ({
             choice={choices[item.key] ?? 0}
             onChoice={(c) => setChoices({ ...choices, [item.key]: c })}
             onTyping={setTyping}
-            onReveal={() => {
-              resume = { at: index, answered, choices, seen: seen.current };
-              toggleValues();
-            }}
+            onBusy={hold}
             onGone={(k) => {
+              holding.current = false;
               // Drawn at once, so the next item is there to take the focus.
               flushSync(() => {
                 setMoved(true);
                 setBack(false);
-                setAnswered((a) => new Map(a).set(k, queue));
+                redraw((n) => n + 1);
               });
               // The next item's Lançar takes the focus, so a run of items goes tap by tap. With no
               // answer to take (writing off, the last item gone, or a bank total to check before

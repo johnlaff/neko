@@ -370,10 +370,12 @@ const StateTop = ({
   });
   // A change of colour under the reader's eyes (a launch, an undo, a new reading) is said aloud;
   // the first colour, as the reading lands, is not: the head already says the sheet was read.
+  // Once the words change (another amount, values hidden, a reading that failed) the news is old: it
+  // goes, so nobody finds there an amount the screen no longer shows.
   const [news, setNews] = useState("");
   const was = useRef(tone);
-  useEffect(() => {
-    if (tone !== was.current && was.current !== "neutral" && said) setNews(said);
+  useLayoutEffect(() => {
+    setNews(tone !== was.current && was.current !== "neutral" ? said : "");
     was.current = tone;
   }, [tone, said]);
   // The colour travels only from one already shown: the first lands at once with its numbers.
@@ -807,6 +809,7 @@ export const Hoje = () => (
               queue: bank && (
                 <ParaLancar
                   bank={bank}
+                  readAt={sheet.readAt}
                   writing={writing ?? false}
                   today={p.today}
                   counted={habit?.editedToday === true || habit?.checkedToday === true}

@@ -243,10 +243,13 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
     // A change of colour under the reader's eyes is said aloud; the first colour, as the reading
     // lands, is not: the head already says the sheet was read (as the site's).
     val tone = todayState(cs)
+    // Once the words change (another amount, values hidden) the news is old and goes, so nobody finds
+    // there an amount the screen no longer shows.
+    val words = stateWords(cs)
     var was by remember { mutableStateOf(tone) }
     var said by remember { mutableStateOf("") }
-    LaunchedEffect(tone) {
-        if (tone != was) said = stateWords(cs)
+    LaunchedEffect(tone, words) {
+        said = if (tone != was) words else ""
         was = tone
     }
     val monthTitle = Format.monthName(v.today.substring(5, 7).toInt())
@@ -371,7 +374,7 @@ private fun Hero(v: TodayView, onUse: (String) -> Unit, onWhereItWent: () -> Uni
             Reveal(formula) { Formula(cs, v) }
         }
     }
-    Box(Modifier.size(1.dp).semantics { liveRegion = LiveRegionMode.Polite; if (said.isNotEmpty()) contentDescription = said })
+    Box(Modifier.size(1.dp).semantics { liveRegion = LiveRegionMode.Polite; if (said.isNotEmpty() && said == words) contentDescription = said })
     }
 }
 

@@ -9,14 +9,13 @@ import {
   RouterProvider,
   useRouterState,
 } from "@tanstack/react-router";
-import { Fragment, lazy, Suspense, useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import type { UsageEvent } from "../shared/usage.ts";
 import { api, used } from "./api.ts";
 import { faturasSearch } from "./faturas/search.ts";
-import { IconCard, IconHome, IconToday } from "./icons.tsx";
+import { IconCard, IconHome, IconMonth } from "./icons.tsx";
 import { Masthead, TITLES } from "./Masthead.tsx";
 import { MiaScreen, MiaTab } from "./Mia.tsx";
-import { useValuesHidden } from "./privacy.ts";
 import { syncPush } from "./Reminders.tsx";
 import { reportError } from "./report.ts";
 import { Hoje } from "./screens/Hoje.tsx";
@@ -52,7 +51,7 @@ const SCREEN_USE: Record<string, UsageEvent> = {
 
 /**
  * Keyboard shortcuts: a key presses whatever on screen declares it in aria-keyshortcuts (1 to 3
- * the tabs, 4 Ajustes from Hoje, R read again, L Lançar, arrows the month, M Mia, Esc out of her), so the hint and the action never drift.
+ * the tabs, 4 Ajustes from Hoje, R read again, V hides the values, L Lançar, arrows the month, M Mia, Esc out of her), so the hint and the action never drift.
  * Never while typing in a field or with a dialog open.
  */
 /** A chip (radio or checkbox) only takes arrows and space: a letter or a digit is a shortcut there. */
@@ -80,28 +79,9 @@ const onShortcut = (e: KeyboardEvent) => {
   if (!target || target.getClientRects().length === 0) return;
   if (target instanceof HTMLButtonElement && target.disabled) return;
   e.preventDefault();
-  const at = document.activeElement;
   // A field takes the keyboard; anything else is pressed.
   if (target instanceof HTMLInputElement) target.focus();
   else target.click();
-  // A tab pressed from a control of the screen: the control goes with the screen, so the keys
-  // land on the next screen's name (as Ajustes' from the gear), not on the page.
-  if (
-    target.closest(".dock") &&
-    at instanceof HTMLElement &&
-    at !== document.body &&
-    !at.closest(".dock")
-  ) {
-    // Watched for a moment: a key pressed again mid-way skips the first move, and the page may
-    // drop the keys once more as the screen is drawn.
-    let frames = 40;
-    const land = () => {
-      if (document.activeElement === document.body || document.activeElement === null)
-        document.querySelector<HTMLElement>("main .masthead h1")?.focus({ preventScroll: true });
-      if (frames-- > 0) requestAnimationFrame(land);
-    };
-    requestAnimationFrame(land);
-  }
 };
 
 /**
@@ -157,7 +137,7 @@ const Tabs = ({ wide = false }: { wide?: boolean }) => {
           <span className="tab-name">Faturas</span>
         </Link>
         <Link to="/mes" aria-keyshortcuts="3" title="Mês (3)">
-          <IconToday />
+          <IconMonth />
           <span className="tab-name">Mês</span>
         </Link>
       </div>
@@ -167,8 +147,6 @@ const Tabs = ({ wide = false }: { wide?: boolean }) => {
 };
 
 const Shell = () => {
-  // Amounts are formatted while rendering, so the screen remounts when values hide or show.
-  const hidden = useValuesHidden();
   const path = useRouterState({ select: (s) => s.location.pathname });
   useEffect(prefetchScreens, []);
   useEffect(syncPush, []);
@@ -198,9 +176,7 @@ const Shell = () => {
         {path === "/mia" && <Tabs wide />}
         {/* Its own page: nothing of it is reused by the tabs' page, nor theirs by it. */}
         <main key="whole" className={path === "/mia" ? "mia-page" : "sim-page"}>
-          <Fragment key={hidden ? "hidden" : "shown"}>
-            <Outlet />
-          </Fragment>
+          <Outlet />
         </main>
       </>
     );
@@ -218,9 +194,7 @@ const Shell = () => {
         {/* Hoje draws its head inside its top, in the colour of the month's state (neutral while
         the sheet is first read, and over the error when nothing could be read). */}
         {path !== "/" && <Masthead />}
-        <Fragment key={hidden ? "hidden" : "shown"}>
-          <Outlet />
-        </Fragment>
+        <Outlet />
       </main>
     </>
   );
@@ -313,6 +287,25 @@ router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation, pathChanged })
   const from = place(fromLocation.pathname);
   const to = place(toLocation.pathname);
   document.documentElement.dataset.nav = to >= from ? "forward" : "back";
+});
+
+/**
+ * The keyboard follows the screen: a control that leaves with it hands the keys to the next one's
+ * name, and out of Ajustes they go back to the gear that opened it. A press on the tabs, which stay,
+ * keeps them there; Mia and Simular place them themselves.
+ */
+let left: string | null = null;
+router.subscribe("onBeforeNavigate", ({ fromLocation, pathChanged }) => {
+  // A key pressed again mid-way finds the keys already dropped: the first screen left still counts.
+  if (pathChanged && document.activeElement?.closest("main")) left ??= fromLocation?.pathname ?? "";
+});
+router.subscribe("onRendered", () => {
+  const from = left;
+  left = null;
+  if (from === null || document.activeElement?.closest("main, nav")) return;
+  const gear = document.querySelector<HTMLElement>('.masthead a[href="/ajustes"]');
+  const to = from === "/ajustes" && gear?.getClientRects().length ? gear : null;
+  (to ?? document.querySelector<HTMLElement>("main h1"))?.focus({ preventScroll: true });
 });
 
 declare module "@tanstack/react-router" {

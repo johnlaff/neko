@@ -12,6 +12,7 @@ import { IconChevron } from "../icons.tsx";
 import { LaunchToast } from "../Launch.tsx";
 import { IDEAS, LEARN_INTRO } from "../learn.ts";
 import { PrevistoSetting } from "../Previsto.tsx";
+import { useValuesHidden } from "../privacy.ts";
 import { Reminders } from "../Reminders.tsx";
 import { Usage } from "../Usage.tsx";
 import { ErrorBlock, Skeleton, useProjection } from "../useProjection.tsx";
@@ -286,6 +287,7 @@ export const Ajustes = () => {
   const queryClient = useQueryClient();
   const settings = useQuery({ queryKey: ["settings"], queryFn: api.settings });
   const projection = useProjection();
+  useValuesHidden();
 
   if (settings.isError || projection.isError)
     return (
@@ -458,8 +460,8 @@ const HowItWorks = ({ reviewed: s }: { reviewed: UserSettings }) => {
         <p className="learn-text keys">
           Atalhos: <kbd>1</kbd> a <kbd>3</kbd> trocam de tela, <kbd>4</kbd> abre Ajustes em Hoje,{" "}
           <kbd>R</kbd> lê a planilha, <kbd>L</kbd> abre o lançamento, <kbd>←</kbd> <kbd>→</kbd>{" "}
-          trocam o mês, <kbd>M</kbd> abre a Mia, <kbd>/</kbd> leva ao campo dela e <kbd>Esc</kbd>{" "}
-          volta dela.
+          trocam o mês, <kbd>V</kbd> esconde os valores, <kbd>M</kbd> abre a Mia, <kbd>/</kbd> leva
+          ao campo dela e <kbd>Esc</kbd> volta dela e dos Ajustes.
         </p>
         <button
           type="button"

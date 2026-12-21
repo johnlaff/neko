@@ -230,6 +230,7 @@ main:focus {
   width: min(calc(100% - 2 * var(--gutter)), 26rem);
   display: flex;
   gap: 10px;
+  --lift: 0 10px 30px -8px rgb(0 0 0 / 0.45);
 }
 .dock-tabs,
 a.mia-tab {
@@ -237,7 +238,7 @@ a.mia-tab {
   background: var(--surface);
   box-shadow:
     inset 0 0 0 1px var(--border),
-    0 10px 30px -8px rgb(0 0 0 / 0.45);
+    var(--lift);
 }
 .dock-tabs {
   container: tabs / inline-size;
@@ -388,9 +389,14 @@ a.mia-tab[aria-current="page"] {
   .page {
     padding-bottom: calc(env(safe-area-inset-bottom) + 170px);
   }
-  /* Half the fade: here every line of the screen counts. */
+  /* Half the fade, and only the tabs' row on the page's colour: here every line of the screen
+     counts, and Mia floats over it alone. */
   .dock::before {
+    bottom: 52px;
     height: 16px;
+  }
+  .dock::after {
+    height: calc(52px + env(safe-area-inset-bottom) + 16px);
   }
   /* Scrolling down, the bar steps under the screen's edge with its fade (App.tsx); up, it is back. */
   .dock[data-tucked] {
@@ -406,11 +412,8 @@ a.mia-tab[aria-current="page"]:active {
   scale: none;
 }
 @media (prefers-color-scheme: light) {
-  .dock-tabs,
-  a.mia-tab {
-    box-shadow:
-      inset 0 0 0 1px var(--border),
-      0 8px 28px rgb(40 30 20 / 0.14);
+  .dock {
+    --lift: 0 8px 28px rgb(40 30 20 / 0.14);
   }
 }
 /* Mia's and Ajustes' own copy of the tabs: only as the rail of a wide screen, never over their
@@ -884,6 +887,10 @@ button[aria-disabled="true"] {
   opacity: 0.5;
   cursor: default;
 }
+/* The read button turning is news, not a way closed: it keeps its full ink. */
+.masthead button.spinning[aria-disabled="true"] {
+  opacity: 1;
+}
 button[aria-disabled="true"]:active {
   scale: none;
 }
@@ -1303,6 +1310,13 @@ input.switch:checked::after {
   /* Round at 44 however long the line beside them gets: the line wraps instead. */
   flex: none;
   background: var(--surface-2);
+}
+/* On the light page the quiet tile disappears: there it is a card's white with its hairline. */
+@media (prefers-color-scheme: light) {
+  .page > .masthead .icon {
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
 }
 @media (hover: hover) {
   .masthead button.icon:hover,
@@ -1729,9 +1743,13 @@ fieldset.columns {
     clip-path: none;
   }
   /* The pill alone is under 3:1 on the rail: a ring says where you are, as the narrow bar's. */
-  .dock-tabs a[aria-current="page"],
-  a.mia-tab[aria-current="page"] {
+  .dock-tabs a[aria-current="page"] {
     box-shadow: inset 0 0 0 1.5px var(--muted);
+  }
+  a.mia-tab[aria-current="page"] {
+    box-shadow:
+      inset 0 0 0 1.5px var(--muted),
+      var(--lift);
   }
   .dock-tabs a:not([aria-current="page"]) > .tab-name {
     position: static;
@@ -1739,6 +1757,31 @@ fieldset.columns {
     height: auto;
     overflow: visible;
     clip-path: none;
+  }
+}
+/* A wide window too short for the rail's names (a laptop at high zoom): icons alone, still 44, so
+   Mia stays on screen under the tabs. */
+@media (min-width: 52.5rem) and (max-height: 22rem) {
+  .dock {
+    top: 12px;
+    gap: 8px;
+  }
+  .dock-tabs {
+    gap: 4px;
+    padding: 4px;
+  }
+  .dock-tabs a,
+  a.mia-tab {
+    min-height: 44px;
+  }
+  a.mia-tab > .tab-name,
+  .dock-tabs a > .tab-name,
+  .dock-tabs a:not([aria-current="page"]) > .tab-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 fieldset.panel {
@@ -4690,6 +4733,12 @@ fieldset.how > button.chip-button {
   background: var(--text);
   color: var(--bg);
 }
+/* At 200% zoom Mia has a row of her own over the tabs: the toast stands over both. */
+@media (max-width: 14.375rem) {
+  .toast {
+    bottom: calc(env(safe-area-inset-bottom) + 134px);
+  }
+}
 /* Beside the rail on a wide screen, nothing under it: low and centred on the page. */
 @media (min-width: 52.5rem) {
   .toast {
@@ -6768,6 +6817,10 @@ details.formula > summary.top-toggle:focus-visible {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
+  /* The state beside the title it speaks of, not at the far end of its column. */
+  .today-answer > .panel-head {
+    justify-content: flex-start;
+  }
   /* "Como é calculado" runs under both, so opening it grows the top downward and nothing moves
      under the pointer. */
   .state-top > .today > details.formula,
@@ -6880,8 +6933,10 @@ details.formula > summary.top-toggle:focus-visible {
     button.add,
     button.small,
     button.chip-button,
-    button.icon,
-    a.icon
+    .masthead .icon,
+    .month-nav button.icon,
+    .mia-bar button.icon,
+    .sim-bar button.icon
   ):not(:focus-visible),
   .chip-radio:not(:has(> input:focus-visible)) {
     outline: 1px solid ButtonText;
@@ -7022,6 +7077,7 @@ details.formula > summary.top-toggle:focus-visible {
   .week-legend .edited .mark,
   .split-key > span::before,
   .masthead .read-dot,
+  .behind.stalled > .dot,
   .alert-dot,
   p.sim-bare::before,
   .mia-chart-legend > span.bar::before {

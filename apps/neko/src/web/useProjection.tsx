@@ -1,12 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { ApiError, api, type ProjectionResponse, used } from "./api.ts";
 import { BrandMark } from "./BrandMark.tsx";
-
-// A screen that mounts while the reading has failed does not read again by itself: "Tentar de
-// novo" and the read button do (a head mounted only for the error would otherwise loop).
-export const useProjection = () =>
-  useQuery({ queryKey: ["projection"], queryFn: api.projection, retryOnMount: false });
+import { useValuesHidden } from "./privacy.ts";
 
 /**
  * A sheet out of its format. A read again that fails keeps the last reading on screen, and the
@@ -14,8 +10,33 @@ export const useProjection = () =>
  * format, the error takes the screen's place: numbers computed from a sheet it no longer
  * understands would mislead.
  */
-const isStructure = (error: unknown) =>
+const isStructure = (error: unknown): error is ApiError =>
   error instanceof ApiError && error.code === "sheet-structure";
+
+/**
+ * Out of its format until a reading lands: a later failure (the connection, Google) says nothing of
+ * the format, and taken alone it would bring back the figures and the queue of before. Signed out
+ * is told as it is, so the login shows.
+ */
+let outOfFormat: ApiError | null = null;
+const readProjection = async (): Promise<ProjectionResponse & { offline?: true }> => {
+  try {
+    const data: ProjectionResponse & { offline?: true } = await api.projection();
+    // This device's copy is older than the answer that found the format changed.
+    if (data.offline && outOfFormat) throw outOfFormat;
+    outOfFormat = null;
+    return data;
+  } catch (e) {
+    if (isStructure(e)) outOfFormat = e;
+    else if (outOfFormat && !(e instanceof ApiError && e.status === 401)) throw outOfFormat;
+    throw e;
+  }
+};
+
+// A screen that mounts while the reading has failed does not read again by itself: "Tentar de
+// novo" and the read button do (a head mounted only for the error would otherwise loop).
+export const useProjection = () =>
+  useQuery({ queryKey: ["projection"], queryFn: readProjection, retryOnMount: false });
 
 /** Placeholder with the shape of the screen, so the layout does not jump when data lands. */
 export const Skeleton = () => (
@@ -53,24 +74,42 @@ export const ErrorBlock = ({
   text: string;
   retry: () => void;
   busy?: boolean;
-}) => (
-  <section className="panel state" role="alert">
-    <BrandMark width={64} className="quiet-mark" />
-    <h2>{title}</h2>
-    <p className="muted">{text}</p>
-    <button
-      type="button"
-      className="ghost"
-      // Still focusable while it runs, so the keys stay on it if it fails again.
-      aria-disabled={busy || undefined}
-      onClick={() => {
-        if (!busy) retry();
-      }}
-    >
-      {busy ? "Tentando…" : "Tentar de novo"}
-    </button>
-  </section>
-);
+}) => {
+  const again = useRef<HTMLButtonElement>(null);
+  // The answer takes the error's place, button and all: the keys go to the figure that came, or to
+  // the screen's name. Run while the button is still on the page.
+  useLayoutEffect(
+    () => () => {
+      if (document.activeElement !== again.current) return;
+      requestAnimationFrame(() => {
+        if (document.activeElement !== document.body) return;
+        const to =
+          document.getElementById("h-dial") ?? document.querySelector<HTMLElement>("main h1");
+        to?.focus({ preventScroll: true });
+      });
+    },
+    [],
+  );
+  return (
+    <section className="panel state" role="alert">
+      <BrandMark width={64} className="quiet-mark" />
+      <h2>{title}</h2>
+      <p className="muted">{text}</p>
+      <button
+        ref={again}
+        type="button"
+        className="ghost"
+        // Still focusable while it runs, so the keys stay on it if it fails again.
+        aria-disabled={busy || undefined}
+        onClick={() => {
+          if (!busy) retry();
+        }}
+      >
+        {busy ? "Tentando…" : "Tentar de novo"}
+      </button>
+    </section>
+  );
+};
 
 /** Loading and error states shared by every screen, so each screen only renders data. */
 export const WithProjection = ({
@@ -85,6 +124,7 @@ export const WithProjection = ({
   failed?: (error: ReactNode) => ReactNode;
 }) => {
   const q = useProjection();
+  useValuesHidden();
   // Trying again with nothing read sends the reading back to pending: the error stays on screen,
   // busy, until the answer comes, so the keys stay on its button and it can say "Tentando…".
   const last = useRef<unknown>(null);

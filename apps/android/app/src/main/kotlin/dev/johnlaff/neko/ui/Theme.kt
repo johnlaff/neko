@@ -178,14 +178,14 @@ fun NekoTheme(content: @Composable () -> Unit) {
     val type = Typography(
         displayLarge = title.copy(fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = (-0.025).em),
         headlineSmall = title.copy(fontSize = 20.sp, lineHeight = 25.sp, letterSpacing = (-0.01).em),
-        titleMedium = base.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp),
+        titleMedium = base.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium, lineHeight = 22.sp),
         bodyLarge = base.copy(fontSize = 15.sp, lineHeight = 22.sp),
         bodyMedium = base.copy(fontSize = 14.sp, lineHeight = 20.sp),
         labelLarge = base.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
         labelMedium = base.copy(fontSize = 13.sp, lineHeight = 18.sp),
         // Roles a screen asks for must exist, or Material fills them with its own face and its wide
         // letter spacing (bodySmall is the site's 0.8125rem secondary text).
-        titleLarge = base.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp),
+        titleLarge = base.copy(fontSize = 18.sp, fontWeight = FontWeight.Medium, lineHeight = 24.sp),
         titleSmall = base.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium, lineHeight = 20.sp),
         bodySmall = base.copy(fontSize = 13.sp, lineHeight = 18.sp),
         labelSmall = base.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp),
