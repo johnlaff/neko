@@ -29,6 +29,7 @@ export const Sheet = ({
   initialFocus,
   describedBy,
   named = false,
+  item,
 }: {
   open: boolean;
   /** Read out when it opens, and shown on top beside the close button. */
@@ -41,15 +42,17 @@ export const Sheet = ({
   initialFocus?: RefObject<HTMLElement | null>;
   /** The id of the text an alert asks about, read out with its title. */
   describedBy?: string;
+  /** What the sheet is about, on top in the title's place (its icon, name and value). */
+  item?: ReactNode;
   /** The title is the name of the one thing the sheet is about, at the answer size (DESIGN.md). */
   named?: boolean;
 }) => {
   const ref = useRef<HTMLDialogElement>(null);
   // What it held on its way out: callers clear their own state on close, so the last open's title
   // and content stay for the exit (LEAVE_MS), and each open gets a fresh body (`opens`).
-  const last = useRef({ title, children });
+  const last = useRef({ title, children, item });
   useLayoutEffect(() => {
-    if (open) last.current = { title, children };
+    if (open) last.current = { title, children, item };
   });
   const [opens, setOpens] = useState(0);
   const [was, setWas] = useState(open);
@@ -64,7 +67,7 @@ export const Sheet = ({
     const t = setTimeout(() => setLeaving(false), LEAVE_MS);
     return () => clearTimeout(t);
   }, [leaving]);
-  const shown = open ? { title, children } : last.current;
+  const shown = open ? { title, children, item } : last.current;
   // Before paint, in the same commit that makes it inert: the native close hands the focus back to
   // what opened it before anything can blur to the page.
   useLayoutEffect(() => {
@@ -108,7 +111,7 @@ export const Sheet = ({
       {(open || leaving) && (
         <div key={opens} className="sheet-body">
           <div className="sheet-head">
-            <h2 className={named ? "named" : undefined}>{shown.title}</h2>
+            {shown.item ?? <h2 className={named ? "named" : undefined}>{shown.title}</h2>}
             <button type="button" className="icon" aria-label="Fechar" onClick={onClose}>
               <IconClose />
             </button>

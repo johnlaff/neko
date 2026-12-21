@@ -108,7 +108,9 @@ export interface InvoiceRow {
     readonly mine: number;
     readonly theirs: readonly { readonly person: string; readonly amount: number }[];
   } | null;
-  /** The bank's side of this bill; null without a bank, or once it is due. */
+  /** One of the linked banks has this card, so its purchases can show up here. */
+  readonly linked: boolean;
+  /** The bank's side of this bill; null while the bank has nothing on it. */
   readonly bank: {
     readonly amount: number;
     readonly parcels: number;
@@ -627,6 +629,8 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
       })
       .sort((a, b) => b.total - a.total || a.person.localeCompare(b.person));
   };
+  // Which cards the linked banks have, by any sign of them: a limit, their digits, a bill.
+  const linked = new Set([...limits, ...ends, ...checks].map((x) => normalizeName(x.card)));
   const historyOf = (card: string) =>
     months.map((m) => ({
       month: m.month,
@@ -651,6 +655,7 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
         owner: c.others ? cardOwner(c.card, people) : null,
         reimbursed: c.reimbursed,
         split: splitOf(lines),
+        linked: linked.has(normalizeName(c.card)),
         bank: check
           ? {
               amount: check.bank,

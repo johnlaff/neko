@@ -12,7 +12,7 @@ import {
 import { lazy, Suspense, useEffect, useRef } from "react";
 import type { UsageEvent } from "../shared/usage.ts";
 import { api, used } from "./api.ts";
-import { faturasSearch } from "./faturas/search.ts";
+import { type FaturasSearch, faturasPage, faturasSearch } from "./faturas/search.ts";
 import { IconCard, IconHome, IconMonth } from "./icons.tsx";
 import { Masthead, TITLES } from "./Masthead.tsx";
 import { MiaScreen, MiaTab } from "./Mia.tsx";
@@ -148,6 +148,18 @@ const Tabs = ({ wide = false }: { wide?: boolean }) => {
 
 const Shell = () => {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  // A card's bill, a person: a page over Faturas, with a head of its own (faturas/search.ts). Read
+  // from the screen on show, not from the address on its way: the two heads never stand together.
+  const page = useRouterState({
+    select: (s) => {
+      const m = s.matches.at(-1);
+      const search: FaturasSearch = m?.routeId === "/faturas" ? m.search : {};
+      return faturasPage(search) ? (search.revisar ? "review" : "page") : null;
+    },
+  });
+  const over = page !== null;
+  // The review is one decision after another: it has the whole screen, as on the approved canvas.
+  const review = page === "review";
   useEffect(prefetchScreens, []);
   useEffect(syncPush, []);
   // Each screen shown counts once, and again when Neko comes back to the front, as on Android.
@@ -161,8 +173,9 @@ const Shell = () => {
   }, [path]);
   // The browser's tab, its history and a screen reader name the screen, not only the app.
   useEffect(() => {
-    document.title = TITLES[path] ? `${TITLES[path]} · Neko` : "Neko";
-  }, [path]);
+    // A page over a screen names itself (Masthead).
+    if (!over) document.title = TITLES[path] ? `${TITLES[path]} · Neko` : "Neko";
+  }, [path, over]);
   useEffect(() => {
     window.addEventListener("keydown", onShortcut);
     return () => window.removeEventListener("keydown", onShortcut);
@@ -181,7 +194,7 @@ const Shell = () => {
       </>
     );
   // Ajustes opens from Hoje's top as a page of its own, with the way back and no tabs on a phone.
-  const pushed = path === "/ajustes";
+  const pushed = path === "/ajustes" || review;
   return (
     <>
       {/* The tabs come first, as they read on a wide screen: the rail before the page. A link
@@ -193,7 +206,7 @@ const Shell = () => {
       <main id="tela" tabIndex={-1} className={pushed ? "page pushed" : "page"}>
         {/* Hoje draws its head inside its top, in the colour of the month's state (neutral while
         the sheet is first read, and over the error when nothing could be read). */}
-        {path !== "/" && <Masthead />}
+        {path !== "/" && !over && <Masthead />}
         <Outlet />
       </main>
     </>
@@ -214,7 +227,7 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/faturas",
-    // ?m=2026-12 opens that month; ?cartao=, ?pessoa=, ?revisar=true or ?parcelas=true open a page over it.
+    // ?m=2026-12 opens that month; ?cartao=, ?pessoa=, ?parcelas=true, ?assinaturas=true or ?revisar=true open a page over it.
     validateSearch: faturasSearch,
     component: lazyRouteComponent(screens.faturas, "Faturas"),
   }),

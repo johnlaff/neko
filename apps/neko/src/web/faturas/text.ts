@@ -8,44 +8,71 @@ const dayIndex = (iso: string) => Date.parse(`${iso}T12:00:00Z`) / 86_400_000;
 /** `2027-06` → `jun/27`, the way a bill says when a plan ends. */
 export const monthYear = (key: string) => `${monthOf(key).slice(0, 3)}/${key.slice(2, 4)}`;
 
+const daysTo = (date: string, today: string) => Math.round(dayIndex(date) - dayIndex(today));
+
+/** Non-breaking: a wrap falls at the "·", never inside the date. */
+const whole = (text: string) => text.replaceAll(" ", "\u00a0");
+
 /** `vence hoje`, `vence amanhã`, `vence 12 nov`. */
 export const dueText = (due: string, today: string) => {
-  const d = Math.round(dayIndex(due) - dayIndex(today));
-  // Non-breaking: a wrap falls at the "·", never inside the date.
-  return (d === 0 ? "vence hoje" : d === 1 ? "vence amanhã" : `vence ${shortDate(due)}`).replaceAll(
-    " ",
-    " ",
+  const d = daysTo(due, today);
+  return whole(d === 0 ? "vence hoje" : d === 1 ? "vence amanhã" : `vence ${shortDate(due)}`);
+};
+
+/** Whose bill it is, when not the owner's own; null for his. */
+export const billOwner = (c: InvoiceRow) =>
+  c.owner ? `De ${c.owner}` : c.others ? "De outra pessoa" : c.reimbursed ? "Reembolsada" : null;
+
+/**
+ * The bill in one line on its card: whose it is when not the owner's, else where it stands; then
+ * the day it is due, only the day since the month is the screen's.
+ */
+export const cardLine = (c: InvoiceRow, today: string) => {
+  const who = billOwner(c);
+  const day = Number(c.due.slice(8, 10));
+  const d = daysTo(c.due, today);
+  const due = whole(
+    c.state === "due"
+      ? `venceu dia ${day}`
+      : d === 0
+        ? "vence hoje"
+        : d === 1
+          ? "vence amanhã"
+          : `vence dia ${day}`,
   );
+  const state =
+    who ??
+    (c.state === "due" || c.state === "future"
+      ? null
+      : c.state === "closed" || c.bank?.closed
+        ? "Fechada"
+        : c.bank?.onlyParcels
+          ? "Só parcelas por enquanto"
+          : closesIn(c.closesInDays, c.closingEstimated));
+  return state ? `${state} · ${due}` : capitalize(due);
 };
 
-const billState = (c: InvoiceRow, today: string) => {
-  if (c.state === "due") return `Venceu ${shortDate(c.due)}`;
-  const due = dueText(c.due, today);
-  if (c.state === "closed" || c.bank?.closed) return `Fechada · ${due}`;
-  if (c.state === "future") return capitalize(due);
-  const open = c.bank?.onlyParcels
-    ? "Só parcelas por enquanto"
-    : closesIn(c.closesInDays, c.closingEstimated);
-  return `${open} · ${due}`;
+/** Where the bill's cycle stands, for the pill on its page: `Deve fechar 5 nov`, `Fechada`. */
+export const closeText = (c: InvoiceRow, today: string) => {
+  if (c.state === "due" || c.state === "closed" || c.bank?.closed) return "Fechada";
+  const d = daysTo(c.closing, today);
+  const verb = c.closingEstimated ? "Deve fechar" : "Fecha";
+  return whole(`${verb} ${d === 0 ? "hoje" : d === 1 ? "amanhã" : shortDate(c.closing)}`);
 };
 
-/** Where the bill stands, in one line: the row's only words besides its name. */
-export const stateLine = (c: InvoiceRow, today: string) => {
-  const who = c.owner
-    ? `De ${c.owner} · `
-    : c.others
-      ? "De outra pessoa · "
-      : c.reimbursed
-        ? "Reembolsada · "
-        : "";
-  return who + billState(c, today);
+/** Under the card's name on its page: `Fatura de novembro · vence 12 nov`. */
+export const billTitle = (c: InvoiceRow, today: string) => {
+  const due = c.state === "due" ? whole(`venceu ${shortDate(c.due)}`) : dueText(c.due, today);
+  return capitalize(
+    [billOwner(c), `fatura de ${monthOf(c.due.slice(0, 7))}`, due].filter(Boolean).join(" · "),
+  );
 };
 
 const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
 /** A purchase's day on its bill: `Hoje`, `Ontem, 19 nov`, `Segunda, 17 nov`. */
 export const buyDay = (date: string, today: string) => {
-  const d = Math.round(dayIndex(today) - dayIndex(date));
+  const d = -daysTo(date, today);
   if (d === 0) return "Hoje";
   if (d === 1) return `Ontem, ${shortDate(date)}`;
   return `${WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()] ?? ""}, ${shortDate(date)}`;
@@ -53,20 +80,17 @@ export const buyDay = (date: string, today: string) => {
 
 export const isParcel = (l: Pick<BankLineView, "installments">) => (l.installments ?? 1) > 1;
 
-/** `4 de 10 · acaba em jun/27`, or `10 de 10 · última`. */
-export const parcelText = (
-  l: Pick<BankLineView, "installment" | "installments" | "endsIn">,
-): string | null => {
-  if (l.installment === null || l.installments === null || l.installments <= 1) return null;
-  const of = `${l.installment} de ${l.installments}`;
-  if (l.installment >= l.installments) return `${of} · última`;
-  return l.endsIn ? `${of} · acaba em ${monthYear(l.endsIn)}` : of;
-};
-
 /** A purchase's first letter, for its avatar when no category fits: the way banks show a store. */
 export const initialOf = (name: string) => name.match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase() ?? "";
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Names in a sentence: `Fone`, `Fone e Sofá`, `Fone, Sofá e Curso`. */
+export const listed = (names: readonly string[]) =>
+  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} e ${names.at(-1)}`;
+
+/** A person's initial, for their avatar. */
+export const personInitial = (name: string) => name.slice(0, 1).toUpperCase();
 
 /** `junho`, or `junho de 2027` outside today's year. */
 export const monthLong = (key: string, today: string) =>

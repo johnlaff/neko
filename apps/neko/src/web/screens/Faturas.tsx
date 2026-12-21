@@ -1,128 +1,70 @@
 import { normalizeName } from "@neko/engine";
-import {
-  type MutationState,
-  useMutation,
-  useMutationState,
-  useQueryClient,
-} from "@tanstack/react-query";
 import { Link, useCanGoBack, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { paintOf } from "../../shared/institutions.ts";
 import {
   type BuyGroup,
   type InvoiceMonthView,
-  type InvoiceRow,
+  type InvoicesView,
   invoicesView,
-  type OwedView,
 } from "../../shared/screens.ts";
-import type { StatementAnswer } from "../../shared/types.ts";
-import { api, reasonOf } from "../api.ts";
 import { Board } from "../Board.tsx";
 import { BrandMark } from "../BrandMark.tsx";
 import { CardAvatar } from "../CardAvatar.tsx";
-import { BigMoney, Columns } from "../Figures.tsx";
+import { BigMoney, Columns, paintStyle } from "../Figures.tsx";
+import { BankCard } from "../faturas/BankCard.tsx";
 import { CardBill } from "../faturas/CardBill.tsx";
-import { Parcels, ParcelsPanel } from "../faturas/Parcels.tsx";
+import { Parcels } from "../faturas/Parcels.tsx";
 import { Person } from "../faturas/Person.tsx";
-import { Review, Subscriptions } from "../faturas/Subscriptions.tsx";
-import type { FaturasSearch } from "../faturas/search.ts";
-import { monthOf, plural, shortMonth, stateLine } from "../faturas/text.ts";
-import {
-  bankText,
-  capitalize,
-  days,
-  merchantName,
-  money,
-  readAtLabel,
-  shortDate,
-} from "../format.ts";
-import { Hint } from "../Hint.tsx";
-import { IconChevron, IconChevronLeft } from "../icons.tsx";
-import { CARDS_COME_FROM, HINTS } from "../learn.ts";
-import { WithProjection } from "../useProjection.tsx";
+import { nameOf, Review, Subscriptions } from "../faturas/Subscriptions.tsx";
+import { type FaturasSearch, faturasPage } from "../faturas/search.ts";
+import { cardLine, monthOf, personInitial, plural, shortMonth } from "../faturas/text.ts";
+import { capitalize, days, money, shortDate } from "../format.ts";
+import { IconAlert, IconCard, IconChevron, IconMonth, IconRepeat } from "../icons.tsx";
+import { CARDS_COME_FROM } from "../learn.ts";
+import { Masthead } from "../Masthead.tsx";
+import { Sheet } from "../Sheet.tsx";
+import { Skeleton, WithProjection } from "../useProjection.tsx";
 
-/** A card's bill in the month's list: a tap opens its own page. */
-const InvoiceLine = ({ c, month, today }: { c: InvoiceRow; month: string; today: string }) => {
-  const gap = c.bank?.gap ?? 0;
-  return (
-    <li className="bill invoice nav">
-      <Link
-        className="row-toggle"
-        to="/faturas"
-        search={{ m: month, cartao: c.card }}
-        aria-label={`${c.card}, ${money(c.amount)}: abrir a fatura`}
-      />
-      <CardAvatar name={c.card} />
-      <span className="name">
-        {c.card}
-        {/* The bank only shows up when the sheet should change. */}
-        {c.bank?.disagrees && (
-          <span className="chip warn">
-            Banco {gap > 0 ? "+" : "−"}
-            {money(Math.abs(gap))}
-          </span>
-        )}
-      </span>
-      <span className="value">
-        <span className="opens">
-          {money(c.amount)}
-          <IconChevron />
-        </span>
-      </span>
-      <span className="meta">{stateLine(c, today)}</span>
-    </li>
-  );
-};
+/** What was opened last from the month's bills: the keys go back to it with the way back. */
+let opened: string | null = null;
+const opens = (id: string) => ({ id, onClick: () => (opened = id) });
 
-/** One person in A receber: what they pay back on the month's bills, opening their page. */
-const OwedLine = ({ o, month }: { o: OwedView; month: string }) => {
-  const what = [o.card?.card, o.lines > 0 ? plural(o.lines, "compra", "compras") : null].filter(
-    Boolean,
-  );
-  return (
-    <li className="bill invoice nav">
-      <Link
-        className="row-toggle"
-        to="/faturas"
-        search={{ m: month, pessoa: o.person }}
-        aria-label={`${o.person}, ${money(o.total)}: abrir`}
-      />
-      <span className="avatar person" aria-hidden="true">
-        {o.person.slice(0, 1).toUpperCase()}
+/** A row that opens a page: what it is, a line about it, and the way in. */
+const NavRow = ({
+  id,
+  icon,
+  title,
+  sub,
+  search,
+}: {
+  id: string;
+  icon: ReactNode;
+  title: string;
+  sub: ReactNode;
+  search: FaturasSearch;
+}) => (
+  <li>
+    <Link className="nav-row" to="/faturas" search={search} {...opens(id)}>
+      {icon}
+      <span className="nav-row-text">
+        <b>{title}</b>
+        <span>{sub}</span>
       </span>
-      <span className="name">{o.person}</span>
-      <span className="value">
-        <span className="opens">
-          {money(o.total)}
-          <IconChevron />
-        </span>
-      </span>
-      <span className="meta">
-        {what.join(" e ")}
-        {o.later > 0 && ` · mais ${money(o.later)} em parcelas`}
-      </span>
-    </li>
-  );
-};
-
-/** Someone else's part of the month's bills: what each will pay back. */
-const Owed = ({ m }: { m: InvoiceMonthView }) => (
-  <section className="panel">
-    <div className="panel-head">
-      <h2>A receber</h2>
-      <span className="meta">Faturas de {monthOf(m.key)}</span>
-    </div>
-    <ul className="rows lead invoices owed">
-      {m.owed.map((o) => (
-        <OwedLine key={o.person} o={o} month={m.key} />
-      ))}
-    </ul>
-    <p className="hint">
-      Fica fora do teto. A parte de cada pessoa aparece em Para lançar como Entrada.
-    </p>
-  </section>
+      <IconChevron />
+    </Link>
+  </li>
 );
 
-const BuyLine = ({ g, best }: { g: BuyGroup; best: boolean }) => (
-  <li className={`bill${best ? " best" : ""}`}>
+const Round = ({ warn = false, children }: { warn?: boolean; children: ReactNode }) => (
+  <span className={warn ? "round-icon warn" : "round-icon"} aria-hidden="true">
+    {children}
+  </span>
+);
+
+/** Cards to buy with today: how long each gives to pay, longest first. */
+const BuyLine = ({ g }: { g: BuyGroup }) => (
+  <li className="bill">
     <CardAvatar name={g.cards[0] ?? ""} />
     <span className="name">{g.cards.join(", ")}</span>
     <span className="value">Paga em {days(g.payInDays)}</span>
@@ -133,167 +75,388 @@ const BuyLine = ({ g, best }: { g: BuyGroup; best: boolean }) => (
   </li>
 );
 
-/** What a read of the bill PDF came to, in a sentence. */
-const statementText = (a: StatementAnswer): string => {
-  if (a.read) {
-    const bill = `Fatura que vence em ${shortDate(a.due)} lida`;
-    return a.added.length === 0
-      ? `${bill}: ${plural(a.lines, "linha", "linhas")} em ${plural(a.cards, "cartão", "cartões")}, e o banco já tinha mandado todas.`
-      : `${bill}. Entraram nela ${plural(a.added.length, "linha", "linhas")} que o banco não tinha mandado:`;
-  }
-  if (a.reason === "mismatch") {
-    const card = a.problems?.find((p) => p.card)?.card;
-    // A no-break space keeps "final" with its digits.
-    return `As somas do PDF não fecharam${card ? ` no cartão final\u00a0${card}` : ""}, então nada foi guardado. Envie de novo para outra leitura.`;
-  }
-  if (a.reason === "account")
-    return "Esses cartões não aparecem nos bancos ligados. Confira os cartões em Ajustes › Bancos.";
-  if (a.reason === "paused")
-    return `O limite de IA do mês acabou. Volta em ${shortDate(a.pausedUntil ?? "")}.`;
-  return "Esse PDF não pôde ser lido. Se ele pede senha, salve uma cópia sem senha e envie de novo.";
-};
-
-/** A file the browser could not open: its own words, not "the connection dropped". */
-class Unopened extends Error {}
-
-const asBase64 = (file: File) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ""));
-    reader.onerror = () => reject(new Unopened());
-    reader.readAsDataURL(file);
-  });
-
-const STATEMENT = ["statement"];
-
-/**
- * The bank's own bill, as a PDF: its lines fill in what Open Finance left out (a credit, the
- * second of two equal purchases). Optional: the bill e-mailed to the Neko address is read alone.
- */
-const StatementUpload = ({ month, onPick }: { month: string; onPick: (month: string) => void }) => {
-  const queryClient = useQueryClient();
-  const read = useMutation({
-    mutationKey: STATEMENT,
-    // The answer stays a while after leaving Faturas, as the lines it brought do.
-    gcTime: 30 * 60_000,
-    mutationFn: async (file: File) => api.readStatement(await asBase64(file)),
-    onSuccess: async (a) => {
-      if (a.read) await queryClient.invalidateQueries({ queryKey: ["projection"] });
-    },
-  });
-  // The read outlives the screen: leaving Faturas and coming back finds it, still going or done.
-  const last = useMutationState({
-    filters: { mutationKey: STATEMENT },
-    select: (m) => m.state as MutationState<StatementAnswer>,
-  }).at(-1);
-  const pending = last?.status === "pending";
-  const answer = last?.status === "success" ? last.data : undefined;
-  // The lines landed on the bill's own month, which may not be the one on screen.
-  const elsewhere = answer?.read && answer.added.length > 0 && answer.due.slice(0, 7) !== month;
+const BuyToday = ({ groups }: { groups: readonly BuyGroup[] }) => {
+  const [open, setOpen] = useState(false);
+  const [best] = groups;
+  if (!best) return null;
   return (
-    <div className="statement">
-      <label className="text-link">
-        Ler a fatura do banco (PDF)
-        <input
-          type="file"
-          accept="application/pdf"
-          className="sr-only"
-          // Not `disabled`: that would drop the focus while the read goes on.
-          aria-disabled={pending}
-          onClick={(e) => {
-            if (pending) e.preventDefault();
-          }}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (file) read.mutate(file);
-          }}
-        />
-      </label>
-      <div aria-live="polite">
-        {pending && <p className="hint">Lendo a fatura. Leva uns 2 minutos…</p>}
-        {answer && <p className={answer.read ? "hint" : "warn"}>{statementText(answer)}</p>}
-        {answer?.read && answer.added.length > 0 && (
-          <div className="bank-lines">
-            <ul>
-              {answer.added.map((l, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: two equal lines are two lines here.
-                <li key={`${l.card}-${l.description}-${i}`}>
-                  <span className="text">
-                    {bankText(merchantName(l.description))}
-                    <small>{l.card}</small>
-                  </span>
-                  <span>{money(l.amount)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {answer?.read && elsewhere && (
-          <button
-            type="button"
-            className="text-link"
-            onClick={() => onPick(answer.due.slice(0, 7))}
-          >
-            Ver {monthOf(answer.due.slice(0, 7))}
-          </button>
-        )}
-        {last?.status === "error" && (
-          <p className="warn">
-            {last.error instanceof Unopened
-              ? "Esse arquivo não abriu. Tente de novo."
-              : reasonOf(last.error)}
+    <li>
+      <button
+        type="button"
+        className="nav-row"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        <Round>
+          <IconCard />
+        </Round>
+        <span className="nav-row-text">
+          <b>Comprar hoje</b>
+          <span>
+            {best.cards.join(", ")}: paga em {days(best.payInDays)}
+          </span>
+        </span>
+        <IconChevron />
+      </button>
+      <Sheet open={open} title="Comprar hoje" onClose={() => setOpen(false)}>
+        <p className="muted">O cartão com mais prazo para pagar vem primeiro.</p>
+        <ul className="rows lead">
+          {groups.map((g) => (
+            <BuyLine key={`${g.due}-${g.cards.join()}`} g={g} />
+          ))}
+        </ul>
+        {groups.some((g) => g.estimated) && (
+          <p className="hint">
+            Dias com ≈ são estimados.{" "}
+            <Link className="text-link" to="/ajustes">
+              Corrigir em Ajustes
+            </Link>
           </p>
         )}
-      </div>
+      </Sheet>
+    </li>
+  );
+};
+
+/** The month's bills as cards, one beside the other; the dots say how many and which is in front. */
+const Wallet = ({ m, today }: { m: InvoiceMonthView; today: string }) => {
+  const list = useRef<HTMLUListElement>(null);
+  const [at, setAt] = useState(0);
+  const onScroll = () => {
+    const el = list.current;
+    if (!el) return;
+    // The end of the row is the last card's, whatever still peeks beside it.
+    const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
+    const step = (el.scrollWidth - el.clientWidth) / Math.max(1, m.cards.length - 1);
+    setAt(end ? m.cards.length - 1 : step > 0 ? Math.round(el.scrollLeft / step) : 0);
+  };
+  return (
+    <div className="wallet">
+      <ul ref={list} onScroll={onScroll} className={m.cards.length === 1 ? "only" : undefined}>
+        {m.cards.map((c) => (
+          <li key={c.card}>
+            <Link
+              to="/faturas"
+              search={{ m: m.key, cartao: c.card }}
+              {...opens(`f-c-${c.card}`)}
+              aria-label={`${c.card}${c.last4 ? `, final ${c.last4}` : ""}, ${cardLine(c, today)}, ${money(c.amount)}: abrir a fatura`}
+            >
+              <BankCard c={c} line={cardLine(c, today)} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {m.cards.length > 1 && (
+        <p className="wallet-dots" aria-hidden="true">
+          {m.cards.map((c, i) => (
+            <i key={c.card} className={i === at ? "on" : undefined} />
+          ))}
+        </p>
+      )}
     </div>
   );
 };
 
-/** Back to the month's bills (or a card's): a step back when it was the step before, else there. */
-const Back = ({ label, month, card }: { label: string; month: string; card?: string }) => {
-  const router = useRouter();
-  const canGoBack = useCanGoBack();
-  const navigate = useNavigate({ from: "/faturas" });
+/** Faturas itself: what leaves the account in a month, each bill as its card, and the months. */
+const Bills = ({
+  v,
+  m,
+  onPick,
+}: {
+  v: InvoicesView;
+  m: InvoiceMonthView;
+  onPick: (month: string) => void;
+}) => {
+  // Back from a page: the keys return to what opened it, unless they are already somewhere.
+  useEffect(() => {
+    const id = opened;
+    opened = null;
+    if (id && (!document.activeElement || document.activeElement === document.body))
+      document.getElementById(id)?.focus({ preventScroll: true });
+  }, []);
+  const billed = m.cards.filter((c) => c.amount > 0);
+  const wrong = m.cards.filter((c) => c.bank?.disagrees);
+  const [first] = wrong;
+  const gap = first?.bank?.gap ?? 0;
+  const subs = v.subscriptions;
+  const again = subs?.items.find((r) => r.again !== null);
+  const own = v.parcels?.sides.find((s) => s.person === null);
+  // The month on screen, while there are parcels in it; before it, the next bills to pay.
+  const parcels = own?.months.find((x) => x.key === m.key);
+  const links = (v.parcels || subs || m.owed.length > 0 || v.buyToday.length > 0) && (
+    <ul className="panel nav-rows">
+      {v.parcels && (
+        <NavRow
+          id="f-parcelas"
+          icon={
+            <Round>
+              <IconMonth />
+            </Round>
+          }
+          title="Parcelas"
+          sub={
+            own
+              ? `${plural(parcels?.plans ?? own.count, "compra", "compras")} · ${money(parcels?.amount ?? own.now)} por mês`
+              : `${plural(
+                  v.parcels.sides.reduce((n, s) => n + s.count, 0),
+                  "compra",
+                  "compras",
+                )} de outra pessoa`
+          }
+          search={{ m: m.key, parcelas: true }}
+        />
+      )}
+      {subs && (
+        <NavRow
+          id="f-assinaturas"
+          icon={
+            <Round warn={again !== undefined}>
+              <IconRepeat />
+            </Round>
+          }
+          title="Assinaturas"
+          sub={
+            again
+              ? `${nameOf(again)} cobrou de novo`
+              : `${plural(subs.items.length, "ativa", "ativas")} · ${money(subs.total)} por mês`
+          }
+          search={{ m: m.key, assinaturas: true }}
+        />
+      )}
+      {m.owed.map((o) => (
+        <NavRow
+          key={o.person}
+          id={`f-p-${o.person}`}
+          icon={
+            <span className="avatar person" aria-hidden="true">
+              {personInitial(o.person)}
+            </span>
+          }
+          title={o.person}
+          sub={`${money(o.total)} nas faturas de ${monthOf(m.key)}`}
+          search={{ m: m.key, pessoa: o.person }}
+        />
+      ))}
+      <BuyToday groups={v.buyToday} />
+    </ul>
+  );
   return (
-    <button
-      type="button"
-      className="text-link back-link"
-      aria-keyshortcuts="Escape"
-      title={`${label} (Esc)`}
-      onClick={() =>
-        canGoBack
-          ? router.history.back()
-          : navigate({ search: card ? { m: month, cartao: card } : { m: month }, replace: true })
-      }
-    >
-      <IconChevronLeft />
-      {label}
-    </button>
+    <Board
+      panels={{
+        bills: (
+          <div className="bills">
+            <h2>
+              {m.past ? "Saíram da conta" : "Saem da conta"} em {monthOf(m.key)}
+            </h2>
+            <BigMoney cents={m.total} tone="plain" />
+            {billed.length > 1 && (
+              <div className="bank-share" aria-hidden="true">
+                {billed.map((c) => (
+                  <i
+                    key={c.card}
+                    className="paint"
+                    style={{ ...paintStyle(paintOf(c.card), true), flexGrow: c.amount }}
+                  />
+                ))}
+              </div>
+            )}
+            {m.cards.length === 0 ? (
+              <p className="muted">Nenhuma fatura neste mês.</p>
+            ) : (
+              <Wallet key={m.key} m={m} today={v.today} />
+            )}
+            {first && (
+              // Para lançar has the change for each one: nothing is written without a tap.
+              <Link className="panel nav-row nav-notice" to="/" hash="h-queue">
+                <Round warn>
+                  <IconAlert />
+                </Round>
+                <span className="nav-row-text">
+                  <b>
+                    {wrong.length === 1
+                      ? `${first.card}: o banco tem ${money(Math.abs(gap))} a ${gap > 0 ? "mais" : "menos"}`
+                      : `${wrong.length} cartões não batem com o banco`}
+                  </b>
+                  <span>Corrigir em Para lançar</span>
+                </span>
+                <IconChevron />
+              </Link>
+            )}
+          </div>
+        ),
+        months: (
+          <section className="panel">
+            <div className="panel-head">
+              <h2>Por mês</h2>
+              {v.average !== null && <span className="meta">Média {money(v.average)}</span>}
+            </div>
+            <Columns
+              className="bill-columns"
+              label="Faturas de todos os cartões, por mês de vencimento"
+              selected={m.key}
+              onSelect={onPick}
+              guide={v.average}
+              items={v.months.map((x) => ({
+                key: x.key,
+                label: shortMonth(x.key),
+                value: x.total,
+                description: `${capitalize(monthOf(x.key))}: ${money(x.total)}${x.future ? ", já na planilha" : ""}`,
+                tone: x.future ? (x.key === m.key ? "outline" : "faint") : undefined,
+                parts: x.future
+                  ? undefined
+                  : x.cards
+                      .filter((c) => c.amount > 0)
+                      .map((c) => ({ key: c.card, value: c.amount, paint: paintOf(c.card) })),
+              }))}
+            />
+            {v.months.some((x) => x.future) && (
+              <p className="columns-key">
+                <span>
+                  <span className="swatch ahead" aria-hidden="true" />
+                  Meses à frente: o que a planilha já tem
+                </span>
+              </p>
+            )}
+          </section>
+        ),
+        links,
+      }}
+      // Wide screens: the month's bills beside the months and what else there is.
+      two={[["bills"], ["months", "links"]]}
+    />
   );
 };
 
 /** A page that is not there any more (the month moved on, the mark was taken off). */
-const Gone = ({ text, month }: { text: string; month: string }) => (
-  <>
-    <Back label={`Faturas de ${monthOf(month)}`} month={month} />
-    <section className="panel">
-      <p className="muted">{text}</p>
-    </section>
-  </>
+const Gone = ({ text }: { text: string }) => (
+  <section className="panel">
+    <p className="muted">{text}</p>
+  </section>
 );
+
+const titleOf = (s: FaturasSearch) =>
+  s.parcelas
+    ? "Parcelas"
+    : s.revisar
+      ? "Revisar"
+      : s.assinaturas
+        ? "Assinaturas"
+        : (s.cartao ?? s.pessoa ?? "Faturas");
+
+/** Where the way back leads when the step before was not Faturas (a link, a notification). */
+const parentOf = (s: FaturasSearch): FaturasSearch => ({
+  ...(s.m ? { m: s.m } : {}),
+  ...(s.parcelas && s.cartao ? { cartao: s.cartao } : {}),
+  ...(s.revisar ? { assinaturas: true } : {}),
+});
+
+/** A page over the month's bills, with its own head: a card's bill, a person, every parcel. */
+const Over = ({ search }: { search: FaturasSearch }) => {
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
+  const navigate = useNavigate({ from: "/faturas" });
+  const title = titleOf(search);
+  const onBack = () =>
+    canGoBack ? router.history.back() : navigate({ search: parentOf(search), replace: true });
+  const setPicked = (m: string) =>
+    navigate({ search: (s: FaturasSearch) => ({ ...s, m }), replace: true, viewTransition: false });
+  const head = (sub?: string, right?: ReactNode) => (
+    <Masthead page={{ title, sub, right, onBack }} />
+  );
+  return (
+    <WithProjection
+      loading={
+        <>
+          {head()}
+          <Skeleton />
+        </>
+      }
+      failed={(error) => (
+        <>
+          {head()}
+          {error}
+        </>
+      )}
+    >
+      {(r) => {
+        const v = invoicesView(r);
+        const gone = (text: string) => (
+          <>
+            {head()}
+            <Gone text={text} />
+          </>
+        );
+        const m = v.months.find((x) => x.key === (search.m ?? v.current)) ?? v.months.at(-1);
+        if (!m) return gone(CARDS_COME_FROM);
+        const same = (a: string, b: string) => normalizeName(a) === normalizeName(b);
+        if (search.parcelas) {
+          if (!v.parcels) return gone("Nenhuma parcela nas faturas.");
+          return (
+            <>
+              {head()}
+              <Parcels view={v.parcels} people={v.people} />
+            </>
+          );
+        }
+        if (search.revisar) {
+          if (!v.subscriptions) return gone("Nenhuma assinatura para revisar.");
+          return (
+            <Review
+              subs={v.subscriptions}
+              head={(right) => head(undefined, right)}
+              onBack={onBack}
+            />
+          );
+        }
+        if (search.assinaturas) {
+          if (!v.subscriptions) return gone("Nenhuma assinatura nos seus cartões.");
+          return (
+            <>
+              {head()}
+              <Subscriptions subs={v.subscriptions} month={m.key} people={v.people} />
+            </>
+          );
+        }
+        if (search.cartao) {
+          const c = m.cards.find((x) => same(x.card, search.cartao ?? ""));
+          if (!c) return gone(`${search.cartao} não tem fatura em ${monthOf(m.key)}.`);
+          return (
+            <CardBill
+              key={`${c.card}|${m.key}`}
+              c={c}
+              month={m.key}
+              today={v.today}
+              readAt={v.bank?.syncedAt ?? null}
+              head={head}
+              onPickMonth={setPicked}
+              people={v.people}
+            />
+          );
+        }
+        const o = m.owed.find((x) => same(x.person, search.pessoa ?? ""));
+        if (!o) return gone(`Nada de ${search.pessoa} nas faturas de ${monthOf(m.key)}.`);
+        return (
+          <>
+            {head()}
+            <Person o={o} month={m.key} people={v.people} />
+          </>
+        );
+      }}
+    </WithProjection>
+  );
+};
 
 export const Faturas = () => {
   // The month and what is open over it live in the URL: back closes it, reload keeps it.
   const search = useSearch({ from: "/faturas" });
   const navigate = useNavigate({ from: "/faturas" });
-  const setPicked = (m: string) =>
-    navigate({ search: (s: FaturasSearch) => ({ ...s, m }), replace: true, viewTransition: false });
+  if (faturasPage(search)) return <Over search={search} />;
   return (
     <WithProjection>
       {(r) => {
         const v = invoicesView(r);
-        if (!v.hasCards || v.months.length === 0)
+        const m = v.months.find((x) => x.key === (search.m ?? v.current)) ?? v.months.at(-1);
+        if (!v.hasCards || !m)
           return (
             <section className="page-head empty-cards">
               <BrandMark width={64} className="quiet-mark" />
@@ -301,230 +464,17 @@ export const Faturas = () => {
               <p className="muted">{CARDS_COME_FROM}</p>
             </section>
           );
-        const m =
-          v.months.find((x) => x.key === (search.m ?? v.current)) ?? (v.months.at(-1) as never);
-        const waits = v.onArrival;
-        const back = <Back label={`Faturas de ${monthOf(m.key)}`} month={m.key} />;
-        if (search.parcelas) {
-          if (!v.parcels) return <Gone text="Nenhuma parcela nas faturas." month={m.key} />;
-          return (
-            <>
-              {search.cartao ? (
-                <Back label={search.cartao} month={m.key} card={search.cartao} />
-              ) : (
-                back
-              )}
-              <Parcels
-                view={v.parcels}
-                month={m.key}
-                today={v.today}
-                people={v.people}
-                waits={waits}
-                owedPeople={(v.months.find((x) => x.key === v.parcels?.month)?.owed ?? []).map(
-                  (o) => o.person,
-                )}
-              />
-            </>
-          );
-        }
-        if (search.cartao) {
-          const c = m.cards.find(
-            (x) => normalizeName(x.card) === normalizeName(search.cartao ?? ""),
-          );
-          if (!c)
-            return (
-              <Gone text={`${search.cartao} não tem fatura em ${monthOf(m.key)}.`} month={m.key} />
-            );
-          return (
-            <>
-              {back}
-              <CardBill
-                key={`${c.card}|${m.key}`}
-                c={c}
-                month={m.key}
-                today={v.today}
-                people={v.people}
-                waits={waits}
-                onPickMonth={setPicked}
-              />
-            </>
-          );
-        }
-        if (search.pessoa) {
-          const o = m.owed.find(
-            (x) => normalizeName(x.person) === normalizeName(search.pessoa ?? ""),
-          );
-          if (!o)
-            return (
-              <Gone
-                text={`Nada de ${search.pessoa} nas faturas de ${monthOf(m.key)}.`}
-                month={m.key}
-              />
-            );
-          return (
-            <>
-              {back}
-              <Person o={o} month={m.key} people={v.people} waits={waits} />
-            </>
-          );
-        }
-        if (search.revisar) {
-          if (!v.subscriptions)
-            return <Gone text="Nenhuma assinatura para revisar." month={m.key} />;
-          return (
-            <>
-              {back}
-              <Review
-                subs={v.subscriptions}
-                onBack={() => navigate({ search: { m: m.key }, replace: true })}
-              />
-            </>
-          );
-        }
-        const [best, ...rest] = v.buyToday;
-        const ahead = v.months.some((x) => x.future);
-        // The owner's parcels, from the month on: the months before have only what was paid.
-        const parcels = v.parcels?.sides.find((s) => s.person === null);
         return (
-          <Board
-            panels={{
-              months: (
-                <section className="panel">
-                  <div className="panel-head">
-                    <h2>Por mês</h2>
-                    {v.bank?.syncedAt && (
-                      // Worded and timed as under Para lançar: one format for a source's time.
-                      <span className="meta">Bancos lidos {readAtLabel(v.bank.syncedAt)}</span>
-                    )}
-                  </div>
-                  <div className="figure-stack">
-                    <span className="muted">
-                      {m.past ? "Saiu da conta" : "Sai da conta"} em {monthOf(m.key)}
-                    </span>
-                    <BigMoney cents={m.total} tone="plain" />
-                    {m.bank &&
-                      (m.bank.disagree === 0 ? (
-                        <span className="pos">✓ Banco não ultrapassa a planilha</span>
-                      ) : (
-                        <>
-                          <span className="warn">
-                            {m.bank.disagree === 1
-                              ? `${m.cards.find((x) => x.bank?.disagrees)?.card ?? "1 cartão"} não confere com o banco`
-                              : `${m.bank.disagree} cartões não conferem com o banco`}
-                          </span>
-                          {/* Para lançar has the change for each one: nothing is written without a tap. */}
-                          <Link className="text-link" to="/" hash="h-queue">
-                            Corrigir em Para lançar{" "}
-                            <span aria-hidden="true">›</span>
-                          </Link>
-                        </>
-                      ))}
-                  </div>
-                  <Columns
-                    label="Faturas de todos os cartões, por mês de vencimento"
-                    selected={m.key}
-                    onSelect={setPicked}
-                    guide={v.average}
-                    items={v.months.map((x) => ({
-                      key: x.key,
-                      label: shortMonth(x.key),
-                      value: x.total,
-                      description: `${capitalize(monthOf(x.key))}: ${money(x.total)}${x.future ? ", já na planilha" : ""}`,
-                      tone:
-                        x.key === m.key
-                          ? x.future
-                            ? "outline"
-                            : "ink"
-                          : x.future
-                            ? "faint"
-                            : undefined,
-                    }))}
-                  />
-                  <p className="columns-key">
-                    {v.average !== null && (
-                      <span>
-                        <i className="key dashed" />
-                        Média {money(v.average)}
-                      </span>
-                    )}
-                    {ahead && (
-                      <span>
-                        <span className="swatch" aria-hidden="true" />
-                        Meses à frente: só o que já está na planilha
-                      </span>
-                    )}
-                  </p>
-
-                  <Hint id="faturas">{HINTS.faturas}</Hint>
-                </section>
-              ),
-              cards: (
-                <section className="panel">
-                  <div className="panel-head">
-                    <h2>Cartões</h2>
-                    <span className="meta">Vencem em {monthOf(m.key)}</span>
-                  </div>
-                  {m.cards.length === 0 ? (
-                    <p className="hint">Nenhuma fatura neste mês.</p>
-                  ) : (
-                    <ul className="rows lead invoices">
-                      {m.cards.map((c) => (
-                        <InvoiceLine key={c.card} c={c} month={m.key} today={v.today} />
-                      ))}
-                    </ul>
-                  )}
-                  {v.bank && <StatementUpload month={m.key} onPick={setPicked} />}
-                </section>
-              ),
-              owed: m.owed.length > 0 && <Owed m={m} />,
-              parcels: parcels?.months.some((x) => x.key === m.key) && (
-                <ParcelsPanel side={parcels} month={m.key} />
-              ),
-              buy: best && (
-                <section className="panel">
-                  <div className="panel-head">
-                    <h2>Comprar hoje</h2>
-                    <span className="meta">Mais prazo primeiro</span>
-                  </div>
-                  <ul className="rows lead">
-                    <BuyLine g={best} best />
-                  </ul>
-                  {rest.length > 0 && (
-                    <details className="formula more-buy">
-                      <summary>
-                        Ver todos
-                        <IconChevron />
-                      </summary>
-                      <ul className="rows lead">
-                        {rest.map((g) => (
-                          <BuyLine key={`${g.due}-${g.cards.join()}`} g={g} best={false} />
-                        ))}
-                      </ul>
-                    </details>
-                  )}
-                  {v.buyToday.some((g) => g.estimated) && (
-                    <>
-                      <p className="hint">Dias com ≈ são estimados.</p>
-                      <Link className="text-link" to="/ajustes">
-                        Corrigir em Ajustes{"\u00a0"}
-                        <span aria-hidden="true">›</span>
-                      </Link>
-                    </>
-                  )}
-                </section>
-              ),
-              subs: v.subscriptions && (
-                <Subscriptions
-                  subs={v.subscriptions}
-                  month={m.key}
-                  people={v.people}
-                  waits={waits}
-                />
-              ),
-            }}
-            // Wide screens: the months beside the month's cards, then where to buy.
-            two={[["months"], ["cards", "owed", "parcels", "buy", "subs"]]}
-            three={[["months"], ["cards", "owed"], ["parcels", "buy", "subs"]]}
+          <Bills
+            v={v}
+            m={m}
+            onPick={(key) =>
+              navigate({
+                search: (s: FaturasSearch) => ({ ...s, m: key }),
+                replace: true,
+                viewTransition: false,
+              })
+            }
           />
         );
       }}

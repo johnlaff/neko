@@ -22,6 +22,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": true,
           "bank": null,
           "limit": null,
           "history": [
@@ -72,6 +73,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": false,
           "bank": null,
           "limit": null,
           "history": [
@@ -132,6 +134,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": true,
           "bank": null,
           "limit": null,
           "history": [
@@ -182,6 +185,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": false,
           "bank": null,
           "limit": null,
           "history": [
@@ -242,6 +246,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": true,
           "bank": null,
           "limit": null,
           "history": [
@@ -292,6 +297,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": false,
           "bank": null,
           "limit": null,
           "history": [
@@ -352,6 +358,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": true,
           "bank": null,
           "limit": null,
           "history": [
@@ -402,6 +409,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": false,
           "bank": null,
           "limit": null,
           "history": [
@@ -462,6 +470,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": true,
           "bank": null,
           "limit": null,
           "history": [
@@ -512,6 +521,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": false,
           "bank": null,
           "limit": null,
           "history": [
@@ -572,6 +582,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": true,
           "bank": null,
           "limit": null,
           "history": [
@@ -622,6 +633,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": false,
           "bank": null,
           "limit": null,
           "history": [
@@ -690,6 +702,7 @@
               }
             ]
           },
+          "linked": true,
           "bank": {
             "amount": 87990,
             "parcels": 57990,
@@ -789,6 +802,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": false,
           "bank": null,
           "limit": null,
           "history": [
@@ -897,6 +911,7 @@
               }
             ]
           },
+          "linked": true,
           "bank": {
             "amount": 57990,
             "parcels": 57990,
@@ -983,6 +998,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": false,
           "bank": null,
           "limit": null,
           "history": [
