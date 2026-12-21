@@ -86,10 +86,22 @@ const MIA2_WAIT = 300_000;
 /** Reading a bill PDF: two careful reads at most. */
 const PDF_WAIT = 300_000;
 
+/**
+ * This build of the site: the address of the page's own script, which carries its hash. Each call
+ * takes it along, so the copy the service worker keeps says which build asked for it (warm.ts).
+ */
+export const BUILD =
+  (typeof document !== "undefined" &&
+    document
+      .querySelector<HTMLScriptElement>('script[type="module"][src]')
+      ?.src.split("/")
+      .pop()) ||
+  "dev";
+
 const request = async <T>(path: string, init?: RequestInit, wait = WAIT): Promise<T> => {
   const res = await fetch(`/api${path}`, {
     ...init,
-    headers: { "content-type": "application/json", ...init?.headers },
+    headers: { "content-type": "application/json", "x-neko-build": BUILD, ...init?.headers },
     credentials: "same-origin",
     signal: AbortSignal.timeout(wait),
   });
