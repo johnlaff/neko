@@ -207,8 +207,8 @@ const SCREENS: Screen[] = [
     },
   },
   {
-    // The banks read again and one of them silent: what it said keeps clear of what is around it.
-    name: "hoje-banco-sem-resposta",
+    // The banks asked again while Neko itself is down: the longest notice, clear of what is around it.
+    name: "hoje-bancos-sem-resposta",
     path: "/",
     data: (d) => {
       d.bank.queue = [];
@@ -217,11 +217,14 @@ const SCREENS: Screen[] = [
       d.bank.saldo.bank = d.bank.saldo.sheet;
     },
     reach: async (page) => {
-      await page.route("**/api/banks/refresh", (route) =>
-        route.fulfill({ json: { ok: false, signIn: false } }),
-      );
-      await page.getByRole("button", { name: /^Bancos lidos/ }).click();
-      await page.getByText(/^Algum banco não respondeu/).waitFor();
+      await page.route("**/api/banks/refresh", (route) => route.fulfill({ status: 500 }));
+      const queue = page.getByRole("region", { name: "Para lançar" });
+      const closed = page.getByRole("region", { name: "Dia fechado" });
+      await queue
+        .or(closed)
+        .getByRole("button", { name: /^(Atualizar|Bancos lidos)/ })
+        .click();
+      await page.getByText("O que foi lido antes continua aqui").waitFor();
     },
   },
   {

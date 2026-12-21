@@ -392,6 +392,14 @@ class ScreenshotTest {
         HojeScreen(TodayState(view.copy(queue = emptyList(), saldo = saldo)), {}, {}, launcher = Fakes.launcher)
     }
 
+    // Atualizar while Neko itself is down: the longest notice of the foot, off the line above it.
+    @Test fun bancosSemRespostaDark() = shot("bancos-sem-resposta-dark", night = true, tap = "Atualizar") {
+        val down = object : dev.johnlaff.neko.ui.Launcher by Fakes.launcher {
+            override suspend fun refreshBanks(): dev.johnlaff.neko.ui.Banks = error("no network in screenshots")
+        }
+        Box(Modifier.padding(16.dp)) { dev.johnlaff.neko.ui.ParaLancar(view.copy(queue = emptyList()), down) {} }
+    }
+
     // A bank Meu Pluggy stopped reading: the quiet queue says what it may be missing.
     @Test fun bancoParadoLight() = shot("banco-parado-light", night = false, scrollTo = "Para lançar") {
         val stalled = listOf(dev.johnlaff.neko.data.StalledBank("Banco Azul", "2026-10-02"))
