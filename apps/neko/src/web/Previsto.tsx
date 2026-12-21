@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import type { PrevistoView } from "../shared/types.ts";
+import { AmountInput } from "./AmountInput.tsx";
 import { ApiError, api, once, reasonOf } from "./api.ts";
 import { money, shortDate, toCents } from "./format.ts";
 import { IconChevron } from "./icons.tsx";
@@ -181,7 +182,7 @@ export const PrevistoSetting = ({
           </label>
           <span className="affix big">
             <span aria-hidden="true">R$</span>
-            <input
+            <AmountInput
               id={`${id}-v`}
               inputMode="decimal"
               autoComplete="off"

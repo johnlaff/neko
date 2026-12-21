@@ -165,7 +165,9 @@ internal fun OwnerForm(
                 }
             }
             if (mode == PartMode.Other) {
+                val cover = amountCover()
                 OutlinedTextField(
+                    visualTransformation = cover.shown,
                     value = typed,
                     onValueChange = { t -> typed = t.filter { it.isDigit() || it == ',' || it == '.' }.take(12) },
                     singleLine = true,
@@ -177,7 +179,7 @@ internal fun OwnerForm(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.text, unfocusedBorderColor = l.borderInput),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().then(cover.watch),
                 )
             }
             if (part != null && part > 0 && part < amount) {

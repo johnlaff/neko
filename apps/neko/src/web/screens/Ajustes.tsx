@@ -1,18 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { PrevistoView } from "../../shared/types.ts";
+import { AmountInput } from "../AmountInput.tsx";
 import { api, type KeptSetting, type UserSettings } from "../api.ts";
 import { Banks } from "../Banks.tsx";
 import { Board } from "../Board.tsx";
 import { ConfirmSetting } from "../Confirm.tsx";
 import { Devices } from "../Devices.tsx";
-import { money, toCents } from "../format.ts";
+import { DOTS, money, toCents } from "../format.ts";
 import { resetHints } from "../Hint.tsx";
 import { IconChevron } from "../icons.tsx";
 import { LaunchToast } from "../Launch.tsx";
 import { IDEAS, LEARN_INTRO } from "../learn.ts";
 import { PrevistoSetting } from "../Previsto.tsx";
-import { useValuesHidden } from "../privacy.ts";
+import { useValuesHidden, valuesHidden } from "../privacy.ts";
 import { Reminders } from "../Reminders.tsx";
 import { Usage } from "../Usage.tsx";
 import { ErrorBlock, Skeleton, useProjection } from "../useProjection.tsx";
@@ -159,9 +160,9 @@ const Form = ({
               </span>
               <span className="affix">
                 <span aria-hidden="true">R$</span>
-                <input
+                <AmountInput
                   inputMode="decimal"
-                  placeholder={auto}
+                  placeholder={valuesHidden() && auto !== "" ? DOTS : auto}
                   value={v.daily}
                   aria-invalid={shows("daily", badMoney(v.daily))}
                   onChange={(e) => change({ daily: e.target.value })}
@@ -204,7 +205,7 @@ const Form = ({
               </span>
               <span className="affix">
                 <span aria-hidden="true">R$</span>
-                <input
+                <AmountInput
                   inputMode="decimal"
                   placeholder="Sem teto"
                   value={v.budget}

@@ -882,7 +882,9 @@ private fun Field(
 ) {
     val l = LocalLedger.current
     var focused by remember { mutableStateOf(false) }
+    val cover = amountCover()
     OutlinedTextField(
+        visualTransformation = if (money) cover.shown else androidx.compose.ui.text.input.VisualTransformation.None,
         value = value,
         onValueChange = onChange,
         singleLine = true,
@@ -897,6 +899,7 @@ private fun Field(
         modifier = Modifier
             .then(if (stacked() && money) Modifier.fillMaxWidth() else Modifier.width(width.dp))
             .semantics { contentDescription = description }
+            .then(cover.watch)
             .onFocusChanged {
                 if (focused && !it.isFocused) onLeave()
                 focused = it.isFocused
@@ -911,7 +914,7 @@ private fun Pace(f: AjustesForm, dailyAuto: Long, previsto: Long?) {
     if (previsto == null) Setting("Diário", if (dailyBad) "Use um valor como 177,00" else "Em branco, vem da planilha", dailyBad) {
         Field(
             f.daily, { f.daily = it }, { f.left += "daily"; f.now = true },
-            placeholder = fromCents(dailyAuto), description = "Diário", money = true, error = dailyBad, width = 150,
+            placeholder = if (Format.hidden) Format.DOTS else fromCents(dailyAuto), description = "Diário", money = true, error = dailyBad, width = 150,
         )
     }
     // With the Diário previsto on, Hoje shows the month: the card only counts once it is off.

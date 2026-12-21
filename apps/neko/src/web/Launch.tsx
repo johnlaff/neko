@@ -19,6 +19,7 @@ import {
   saldoView,
 } from "../shared/queue.ts";
 import type { BankView, IgnoredItem } from "../shared/types.ts";
+import { AmountInput } from "./AmountInput.tsx";
 import { ApiError, api, once, type ProjectionResponse, reasonOf, used } from "./api.ts";
 import { CategoryIcon } from "./CategoryIcon.tsx";
 import {
@@ -572,7 +573,7 @@ export const EntryForm = ({
       </label>
       <span className="affix big">
         <span aria-hidden="true">R$</span>
-        <input
+        <AmountInput
           id={`${id}-v`}
           inputMode="decimal"
           autoComplete="off"
@@ -709,7 +710,7 @@ const SaySentence = ({
         Numa frase
       </label>
       <span className="say-row">
-        <input
+        <AmountInput
           ref={input}
           id={`${id}-f`}
           // biome-ignore lint/a11y/noAutofocus: with Mia on, the sentence is what the form opens for
@@ -830,7 +831,7 @@ const OtherValue = ({
       </label>
       <span className="affix big">
         <span aria-hidden="true">R$</span>
-        <input
+        <AmountInput
           id={`${id}-v`}
           inputMode="decimal"
           autoComplete="off"
@@ -933,7 +934,14 @@ const Row = ({
   const leave = () => {
     setLeaving(true);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setTimeout(() => onGone(item.key), still ? 120 : 220);
+    setTimeout(
+      () => {
+        onGone(item.key);
+        // Undone before it was off the deck: the item stays, with its buttons.
+        setLeaving(false);
+      },
+      still ? 120 : 220,
+    );
   };
   const answer = useMutation({
     mutationFn: async (a: { ignore: true } | { use: "guardado" | "corrente" }) => {
@@ -1722,7 +1730,10 @@ const Ignored = ({ items, titled }: { items: readonly IgnoredItem[]; titled: boo
   const queryClient = useQueryClient();
   const back = useMutation({
     mutationFn: api.unignore,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["projection"] }),
+    onSuccess: (_, key) => {
+      answers.delete(key);
+      queryClient.invalidateQueries({ queryKey: ["projection"] });
+    },
   });
   if (items.length === 0) return null;
   return (

@@ -19,14 +19,20 @@ const isStructure = (error: unknown): error is ApiError =>
  * is told as it is, so the login shows.
  */
 let outOfFormat: ApiError | null = null;
+/** Reads can cross (a write asks for another while one is on its way): only the last one asked counts. */
+let lastRead = 0;
 const readProjection = async (): Promise<ProjectionResponse & { offline?: true }> => {
+  lastRead += 1;
+  const read = lastRead;
   try {
     const data: ProjectionResponse & { offline?: true } = await api.projection();
+    if (read !== lastRead) return data;
     // This device's copy is older than the answer that found the format changed.
     if (data.offline && outOfFormat) throw outOfFormat;
     outOfFormat = null;
     return data;
   } catch (e) {
+    if (read !== lastRead) throw e;
     if (isStructure(e)) outOfFormat = e;
     else if (outOfFormat && !(e instanceof ApiError && e.status === 401)) throw outOfFormat;
     throw e;

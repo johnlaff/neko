@@ -447,7 +447,8 @@ borrow a status colour.
   the figure. A sheet out of its format stays so until a reading lands: a later failure never brings
   the old figures back. The error block is centred with the outlined pill on both platforms. Hiding
   the values changes only the amounts, in place: the keyboard, what is open and what is under way
-  stay, and nothing said aloud keeps an amount. In dark
+  stay, and nothing said aloud keeps an amount. A field with an amount in it is one of them: hidden, it
+  reads as dots until the owner goes into it to type. In dark
   a white hairline at 8% draws its edge, where the wash nearly meets the page's black.
   In light the grounds are mid-tones of the same hues, so white still holds 4.5:1 and no state
   turns into a black slab on a light page. Everything inside is white, secondary text white at 88%; status colours

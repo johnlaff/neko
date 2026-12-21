@@ -551,7 +551,9 @@ fun EntryForm(
             date = e.date ?: today
             name = e.description?.take(80) ?: ""
         }
+        val cover = amountCover()
         OutlinedTextField(
+            visualTransformation = cover.shown,
             value = typed,
             onValueChange = { typed = it },
             label = { Text("Valor") },
@@ -561,7 +563,7 @@ fun EntryForm(
             textStyle = AMOUNT_FIELD,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
             colors = colors,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().then(cover.watch),
         )
         if (draft == null) {
             Text("Tipo", color = l.muted, style = MaterialTheme.typography.labelLarge)
@@ -660,7 +662,9 @@ private fun SaySentence(cards: List<String>, fill: suspend (String, List<String>
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val cover = amountCover()
             OutlinedTextField(
+                visualTransformation = cover.shown,
                 value = frase,
                 onValueChange = { if (it.length <= 300) frase = it },
                 label = { Text("Numa frase") },
@@ -669,7 +673,7 @@ private fun SaySentence(cards: List<String>, fill: suspend (String, List<String>
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { send() }),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.text, unfocusedBorderColor = l.borderInput),
-                modifier = Modifier.weight(1f).focusRequester(sentence),
+                modifier = Modifier.weight(1f).focusRequester(sentence).then(cover.watch),
             )
             // A fixed width, so the sentence field does not jump while Mia works.
             Small(if (busy) "Preenchendo…" else "Preencher", filled = false, enabled = frase.isNotBlank() && !busy, modifier = Modifier.widthIn(min = 136.dp)) { send() }
@@ -815,7 +819,9 @@ private fun OtherValue(
         }
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val cover = amountCover()
         OutlinedTextField(
+            visualTransformation = cover.shown,
             value = typed,
             onValueChange = { if (!busy) typed = it },
             label = { Text("Valor da fatura no app do banco") },
@@ -840,7 +846,7 @@ private fun OtherValue(
                 if (amount != null) runCatching { go.requestFocus() }
             }),
             colors = colors,
-            modifier = Modifier.fillMaxWidth().focusRequester(field),
+            modifier = Modifier.fillMaxWidth().focusRequester(field).then(cover.watch),
         )
         error?.let { Failed(it) }
         // The same row as the item's own answers: Lançar two thirds, Cancelar the rest (web .q-actions).

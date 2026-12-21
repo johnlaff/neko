@@ -1324,6 +1324,94 @@ test("a sheet out of its format stays so until it is read: a later failure bring
   expect(errors.filter((e) => !/\b(503|422)\b/.test(e))).toEqual([]);
 });
 
+test("an older read that lands late does not end the sheet out of its format", async ({ page }) => {
+  const errors = await open(page, "/");
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  await expect(queue).toContainText("Feira do Bairro");
+  let late: () => void = () => undefined;
+  const held = new Promise<void>((done) => {
+    late = done;
+  });
+  let asked = 0;
+  await page.route("**/api/projection", async (route) => {
+    asked += 1;
+    if (asked === 1) {
+      await held;
+      return route.fulfill({ contentType: "application/json", body: projection }).catch(() => {});
+    }
+    if (asked === 2)
+      return route.fulfill({
+        status: 422,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "sheet-structure", message: "Falta a coluna Saldo." }),
+      });
+    return route.fulfill({ status: 503, contentType: "application/json", body: "{}" });
+  });
+  // One read on its way, and the answer to an item asks for another.
+  await page.keyboard.press("r");
+  await expect.poll(() => asked).toBe(1);
+  await queue.getByRole("button", { name: "Ignorar" }).click();
+  const failed = page.getByRole("alert").filter({ hasText: "A planilha mudou de formato" });
+  await expect(failed).toBeVisible();
+  const landed = page.waitForResponse((r) => r.url().endsWith("/api/projection") && r.ok());
+  late();
+  await landed;
+  await failed.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect.poll(() => asked).toBeGreaterThan(2);
+  await expect(failed.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+  await expect(page.locator("#h-dial")).toHaveCount(0);
+  await expect(queue).toHaveCount(0);
+  expect(errors.filter((e) => !/\b(503|422)\b/.test(e))).toEqual([]);
+});
+
+test("hiding the values covers the amount in an open form too, until the owner goes into it", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  await queue.getByRole("button", { name: "Ajustar" }).click();
+  const value = queue.getByLabel("Valor");
+  await expect(value).toBeFocused();
+  await expect(value).toHaveValue("42,50");
+  await page.locator(".state-top").getByRole("button", { name: "Esconder valores" }).click();
+  // The form stays, with what was typed under the dots.
+  await expect(value).toHaveValue("••••");
+  await expect(queue).not.toContainText("42,50");
+  await value.click();
+  await expect(value).toHaveValue("42,50");
+  await value.fill("43,10");
+  await queue.getByLabel("Nome").click();
+  await expect(value).toHaveValue("••••");
+  await page.locator(".state-top").getByRole("button", { name: "Mostrar valores" }).click();
+  await expect(value).toHaveValue("43,10");
+  expect(errors).toEqual([]);
+});
+
+test("an answer undone before its item is off the deck leaves the item there, ready", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  await expect(queue).toContainText("Feira do Bairro");
+  // Desfazer pressed as soon as it shows, while the item still slides away.
+  await page.evaluate(() => {
+    const undo = () => {
+      const b = document.querySelector<HTMLElement>(".toast button");
+      if (b) b.click();
+      else requestAnimationFrame(undo);
+    };
+    [...document.querySelectorAll<HTMLElement>("#para-lancar button")]
+      .find((b) => b.textContent?.trim() === "Ignorar")
+      ?.click();
+    undo();
+  });
+  await expect(page.locator(".toast")).toContainText("Desfeito: ");
+  await expect(queue).toContainText("Feira do Bairro");
+  await expect(queue.locator(".q-item")).not.toHaveClass(/leaving/);
+  await expect(queue.getByRole("button", { name: "Lançar" })).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
 test("Mia says why she did not open, with the way back, on a phone too", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const errors = await open(page, "/");

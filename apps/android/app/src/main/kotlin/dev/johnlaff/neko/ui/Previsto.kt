@@ -121,7 +121,9 @@ internal fun PrevistoForm(
                     }
                 }
             }
+            val cover = amountCover()
             OutlinedTextField(
+                visualTransformation = cover.shown,
                 value = typed,
                 onValueChange = { typed = it },
                 label = { Text("Valor por dia") },
@@ -137,7 +139,7 @@ internal fun PrevistoForm(
                     amount?.takeIf { it > 0 && !busy }?.let(::submit)
                 }),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = l.text, unfocusedBorderColor = l.borderInput),
-                modifier = Modifier.fillMaxWidth().onFocusChanged {
+                modifier = Modifier.fillMaxWidth().then(cover.watch).onFocusChanged {
                     if (focused && !it.isFocused) left = true
                     focused = it.isFocused
                 },
