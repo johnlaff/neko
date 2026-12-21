@@ -392,7 +392,7 @@ private fun ReviewPage(f: Faturas) {
     val review = rememberReview(subs)
     val going = review.now != null
     Over(f, "Revisar", right = if (going) "${review.at + 1} de ${review.rows.size}" else null, dock = false) {
-        item { Review(review, subs, f.state.loading, f.actions, f.back) }
+        item { Review(review, subs, f.actions, f.back) }
         if (going) foot { ReviewFoot(review, f.actions) }
     }
 }

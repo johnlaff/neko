@@ -414,6 +414,38 @@ test("Revisar uma a uma goes through the undecided ones, by button or arrow key"
   expect(errors).toEqual([]);
 });
 
+test("the review reads the numbers again once, only after its decisions arrived", async ({
+  page,
+}) => {
+  const errors = await open(page, "/faturas?revisar=true");
+  await expect(page.getByText("1 de 5", { exact: true })).toBeVisible();
+  const order: string[] = [];
+  let arrive = () => {};
+  const last = new Promise<void>((resolve) => {
+    arrive = resolve;
+  });
+  await page.route("**/api/projection", (route) => {
+    order.push("read");
+    return route.fallback();
+  });
+  await page.route("**/api/banks/subscription", async (route) => {
+    if (order.length === 4) await last;
+    order.push("saved");
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.getByRole("button", { name: "Vou cancelar" }).click();
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Manter" }).click();
+  await expect.poll(() => order.length).toBe(4);
+  await page.getByRole("button", { name: "Manter" }).click();
+  await expect(page.getByRole("heading", { name: "Pronto" })).toBeVisible();
+  // The last decision is still on its way: a total now would leave it out.
+  await expect(page.getByText("Com todas as marcadas", { exact: false })).toHaveCount(0);
+  expect(order).toEqual(["saved", "saved", "saved", "saved"]);
+  arrive();
+  await expect.poll(() => order).toEqual(["saved", "saved", "saved", "saved", "saved", "read"]);
+  expect(errors).toEqual([]);
+});
+
 test("a card's page shows whose each purchase is, and splits one with another value", async ({
   page,
 }) => {

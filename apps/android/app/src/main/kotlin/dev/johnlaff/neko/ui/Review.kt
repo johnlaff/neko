@@ -83,7 +83,7 @@ private val REVIEW_WIDTH = 544.dp
 /**
  * Where a review is: the subscriptions without a decision, biggest first, or all of them when every
  * one has a decision already. The list is fixed when it opens, so a decision never moves the next
- * one. Each decision is saved as it is made; the screen is read again once, at the end or on leaving.
+ * one, and each decision is saved as it is made.
  */
 @Stable
 internal class ReviewState(val rows: List<Subscription>, at: Int = 0) {
@@ -98,7 +98,14 @@ internal class ReviewState(val rows: List<Subscription>, at: Int = 0) {
     /** What did not save is not counted as decided: the end says which ones, to try again. */
     val failed = mutableStateMapOf<String, SubscriptionMark>()
 
-    private fun save(key: String, mark: SubscriptionMark, actions: FaturasActions, after: () -> Unit = {}) =
+    /** Decisions on their way, and whether the screen was not read again with one of them yet. */
+    private var saving = 0
+    private var unread = false
+    private var asked = false
+
+    private fun save(key: String, mark: SubscriptionMark, actions: FaturasActions) {
+        saving++
+        unread = true
         actions.review(key, mark) { ok ->
             if (ok) {
                 failed.remove(key)
@@ -107,8 +114,28 @@ internal class ReviewState(val rows: List<Subscription>, at: Int = 0) {
                 failed[key] = mark
                 decided.remove(key)
             }
-            after()
+            saving--
+            if (asked) read(actions)
         }
+    }
+
+    /** The end of the review, or leaving it: the screen read again once, when what was sent has arrived. */
+    fun read(actions: FaturasActions) {
+        asked = saving > 0
+        if (asked || !unread) return
+        unread = false
+        actions.reviewed()
+    }
+
+    /** The screen already has every decision made here: its total counts them all. */
+    fun countedIn(subs: Subscriptions) = rows.all { x ->
+        val now = subs.items.firstOrNull { it.key == x.key }
+        when (decided[x.key]) {
+            null, SubscriptionMark.None -> true
+            SubscriptionMark.Cancel -> now?.cancel != false
+            SubscriptionMark.Keep -> now?.kept != false
+        }
+    }
 
     fun step(by: Int) {
         moved = true
@@ -122,11 +149,10 @@ internal class ReviewState(val rows: List<Subscription>, at: Int = 0) {
         save(r.key, mark, actions)
     }
 
-    /** Sends again what did not save, and reads the screen once all of it came back. */
+    /** Sends again what did not save. */
     fun retry(actions: FaturasActions) {
-        val again = failed.toMap()
-        var left = again.size
-        again.forEach { (key, mark) -> save(key, mark, actions) { if (--left == 0) actions.reviewed() } }
+        failed.toMap().forEach { (key, mark) -> save(key, mark, actions) }
+        read(actions)
     }
 
     fun again() {
@@ -157,14 +183,14 @@ private fun Centred(content: @Composable ColumnScope.() -> Unit) {
  * right keeps, left cancels, with what each costs in a year. At its end, what was marked.
  */
 @Composable
-internal fun Review(s: ReviewState, subs: Subscriptions, reading: Boolean, actions: FaturasActions, onBack: () -> Unit) {
-    val reviewed by rememberUpdatedState(actions.reviewed)
-    DisposableEffect(Unit) { onDispose { reviewed() } }
+internal fun Review(s: ReviewState, subs: Subscriptions, actions: FaturasActions, onBack: () -> Unit) {
+    val act by rememberUpdatedState(actions)
+    DisposableEffect(s) { onDispose { s.read(act) } }
     val r = s.now
-    LaunchedEffect(r == null) { if (r == null) reviewed() }
+    LaunchedEffect(r == null) { if (r == null) s.read(act) }
     val l = LocalLedger.current
     Centred {
-        if (r == null) ReviewDone(s, subs, reading, { s.retry(actions) }, onBack) { s.again() }
+        if (r == null) ReviewDone(s, subs, { s.retry(actions) }, onBack) { s.again() }
         else {
             Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 s.rows.forEachIndexed { i, _ ->
@@ -344,7 +370,6 @@ private fun ReviewCard(r: Subscription, place: String, arrives: Boolean, decide:
 private fun ReviewDone(
     s: ReviewState,
     subs: Subscriptions,
-    reading: Boolean,
     onRetry: () -> Unit,
     onBack: () -> Unit,
     onAgain: () -> Unit,
@@ -362,8 +387,8 @@ private fun ReviewDone(
             color = l.muted,
         )
         if (cancel.isNotEmpty()) Rows(cancel, id = { _, x -> x.key }) { SubRow(it, onOpen = null) }
-        // The total comes from the screen read again with the marks, not from adding them here.
-        if (!reading && subs.toCancel > 0) Text(
+        // The total comes from the screen, not from adding the marks here: only once it has them all.
+        if (s.countedIn(subs) && subs.toCancel > 0) Text(
             "Com todas as marcadas: ${money(subs.toCancel)} a menos por mês",
             color = l.pos,
             style = MaterialTheme.typography.bodyLarge,

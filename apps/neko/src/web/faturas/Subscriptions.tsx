@@ -1,4 +1,4 @@
-import { useIsFetching, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type PointerEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { SubscriptionsView } from "../../shared/types.ts";
@@ -384,8 +384,12 @@ const ReviewDone = ({
   onAgain: () => void;
 }) => {
   const title = useRef<HTMLHeadingElement>(null);
-  // The total comes from the projection read again with the marks, not from adding them here.
-  const reading = useIsFetching({ queryKey: ["projection"] }) > 0;
+  // The total comes from the projection, not from adding the marks here: only once it has them all.
+  const counted = rows.every((x) => {
+    const now = subs.items.find((r) => r.key === x.key);
+    const mark = decided[x.key];
+    return !mark || !now || (mark === "cancel" ? now.cancel : now.kept);
+  });
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
   const cancel = rows.filter((x) => (decided[x.key] ?? (x.cancel ? "cancel" : null)) === "cancel");
   const lost = rows.filter((x) => failed[x.key] !== undefined);
@@ -420,7 +424,7 @@ const ReviewDone = ({
         </ul>
       )}
       <p className="pos" aria-live="polite">
-        {!reading && subs.toCancel > 0
+        {counted && subs.toCancel > 0
           ? `Com todas as marcadas: ${money(subs.toCancel)} a menos por mês`
           : ""}
       </p>
@@ -475,16 +479,19 @@ export const Review = ({
   const r = rows[at] ?? null;
   const done = r === null;
   // Each decision is saved as it is made; the projection is read again once, at the end or on
-  // leaving, not after every swipe.
+  // leaving, not after every swipe, and only when the ones on their way have arrived.
+  const saving = useRef<Promise<unknown> | null>(null);
+  const read = useRef(() => {
+    const sent = saving.current;
+    saving.current = null;
+    void sent?.then(() => queryClient.invalidateQueries({ queryKey: ["projection"] }));
+  });
   useEffect(() => {
-    if (done) void queryClient.invalidateQueries({ queryKey: ["projection"] });
-  }, [done, queryClient]);
-  useEffect(
-    () => () => void queryClient.invalidateQueries({ queryKey: ["projection"] }),
-    [queryClient],
-  );
-  const save = (key: string, mark: "keep" | "cancel") =>
-    api.markSubscription(key, { mark }).then(
+    if (done) read.current();
+  }, [done]);
+  useEffect(() => () => read.current(), []);
+  const save = (key: string, mark: "keep" | "cancel") => {
+    const sent = api.markSubscription(key, { mark }).then(
       () => {
         setFailed(({ [key]: _, ...rest }) => rest);
         setDecided((d) => ({ ...d, [key]: mark }));
@@ -495,12 +502,14 @@ export const Review = ({
         setDecided(({ [key]: _, ...rest }) => rest);
       },
     );
+    saving.current = Promise.all([saving.current, sent]);
+  };
   const decide = (mark: "keep" | "cancel") => {
     if (!r) return;
     setDecided((d) => ({ ...d, [r.key]: mark }));
     setDx(0);
     setAt((i) => i + 1);
-    void save(r.key, mark);
+    save(r.key, mark);
   };
   /** On to the next without deciding: it stays without a decision, for another day. */
   const skip = () => {
@@ -539,11 +548,10 @@ export const Review = ({
           rows={rows}
           decided={decided}
           failed={failed}
-          onRetry={() =>
-            void Promise.all(Object.entries(failed).map(([key, mark]) => save(key, mark))).then(
-              () => queryClient.invalidateQueries({ queryKey: ["projection"] }),
-            )
-          }
+          onRetry={() => {
+            for (const [key, mark] of Object.entries(failed)) save(key, mark);
+            read.current();
+          }}
           onBack={onBack}
           onAgain={() => {
             setDecided({});
