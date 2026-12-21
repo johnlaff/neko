@@ -392,9 +392,9 @@ The 14 rules (December 2026). A change that breaks one updates this file in the 
 11. **Show the source.** Every number that decides something says where it comes from, its period
     and its reference; the source's time sits next to it, in São Paulo time.
 12. **Research, then the gate.** Every visual change starts with market and state-of-the-art
-    research and passes the full Impeccable critique (36/40 or more, no P0/P1), WCAG 2.2 AA and the
-    5-second test on both platforms; the PR shows the visual diff, and store and README pictures
-    follow.
+    research and ships with no P0/P1 in the full Impeccable critique, WCAG 2.2 AA and the 5-second
+    test passed on both platforms; how many rounds and what blocks are in `AGENTS.md`, "Reviewing a
+    PR". The PR shows the visual diff, and store and README pictures follow.
 13. **Motion for cause only.** Values in place on open; after your tap, the four motion tokens;
     reduced motion shows the final state.
 14. **Measure without money.** The result (months inside the ceiling) is measured apart from app
