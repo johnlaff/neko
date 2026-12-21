@@ -65,6 +65,8 @@ data class MiaNote(
     val tipo: String,
     val titulo: String,
     val texto: String,
+    /** The fact alone, for Hoje's line; null when `texto` is all there is to say (or from an older Worker). */
+    val curto: String? = null,
     val pergunta: String? = null,
     /** "mia" or "faturas". */
     val abre: String = "faturas",
@@ -259,8 +261,10 @@ data class Habit(
     val atRisk: Boolean = false,
     /** Today's edit mended yesterday: the day the repair is worth saying. */
     val mended: Boolean = false,
-    /** Sunday to Saturday of this week. */
+    /** Sunday to Saturday of this week: the widget's marks. */
     val week: List<HabitDay>,
+    /** The last seven days, today last; empty from an older Worker, which has only `week`. */
+    val recent: List<HabitDay> = emptyList(),
     val milestone: Int? = null,
     /** The best run before this one, the day this run passed it and the day after. */
     val record: Int? = null,
@@ -307,6 +311,10 @@ data class CanSpend(
     val left: Long,
     /** In cards mode, the last mark of the ceiling reached: 0, 50, 75 or 100. */
     val used: Int = 0,
+    /** How much of the budget is used, whole and rounded down; past 100 once over. Null without a budget. */
+    val usedPercent: Int? = null,
+    /** In month mode, what is left over the days left, today counted; null from an older Worker. */
+    val perDay: Long? = null,
     /** In cards mode, `accumulated` in its two parts: next month's bills and this month's Pix. */
     val bills: Long = 0,
     val pix: Long = 0,

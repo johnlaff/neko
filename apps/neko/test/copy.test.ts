@@ -136,6 +136,9 @@ const cs = (d: Partial<Record<keyof CanSpend, unknown>>) =>
     paceExpected: 0,
     paceGap: 0,
     daysBehind: 0,
+    // Read by the app, which takes no copy without them.
+    pace: "on-pace",
+    cycleDays: 31,
     ...d,
   }) as unknown as CanSpend;
 const CEILING = { mode: "cards", budget: 2500_00 };
