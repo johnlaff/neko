@@ -453,7 +453,7 @@ a.mia-tab[aria-current="page"]:active {
   --tick-ring: color-mix(in srgb, var(--wash-top) 40%, var(--wash-bottom));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  /* Room kept for the first reading (Hoje.tsx) stays under the rows, the head in its place. */
+  /* Room kept for the first reading (StateTop.tsx) stays under the rows, the head in its place. */
   align-content: start;
   gap: 14px;
   margin: calc(-1 * (env(safe-area-inset-top) + 24px)) calc(-1 * var(--gutter)) 0;
@@ -469,7 +469,7 @@ a.mia-tab[aria-current="page"]:active {
 }
 /* A launch or an undo that changes the month's state moves the top's colour with the figure and
    the ruler (--t-change); registered as colours so they can travel, and instant without motion.
-   Only from a colour already shown (data-settled, Hoje.tsx): the first, as the reading lands,
+   Only from a colour already shown (data-settled, StateTop.tsx): the first, as the reading lands,
    comes at once with its numbers. */
 @property --wash-glow {
   syntax: "<color>";
