@@ -163,8 +163,10 @@ de saldo, fatura e projeção continuam vindo só da planilha.
   linha planejada, entra uma Conta nova no vencimento. Depois que o banco mostra o pagamento (a
   partir do dia em que o e-mail chegou) ou o vencimento passa, quem diz o que aconteceu é o banco.
 - **Telas (web e Android 1:1, mesma API):**
-  - Faturas: por cartão, "Parcelas já compradas" por mês vindas do banco, e a diferença para a
-    planilha quando houver.
+  - Faturas (direção A, dezembro de 2026): "Saem da conta em <mês>" em cima, cada fatura num
+    cartão com a cor e o logo do banco (`institutions.ts`, sem nada guardado no D1), os meses em
+    colunas, e uma linha para cada pessoa, para Parcelas (008) e para Assinaturas (006). A
+    diferença para o banco, quando houver, vira um aviso com o caminho para Para lançar.
   - Hoje: Para lançar (005), que tomou o lugar da lista em texto para copiar.
   - Ajustes › Bancos: os bancos ligados, o último sync e o campo de `itemId`.
 - **Mia:** lê as mesmas visões pelas ferramentas do Neko (004) e não faz conta de cabeça.

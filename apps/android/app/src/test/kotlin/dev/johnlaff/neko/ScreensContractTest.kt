@@ -48,6 +48,9 @@ class ScreensContractTest {
         val desk = lines.single { it.person == "Bia" && it.installments == 6 }
         assertEquals(desk.amount / 2, desk.part)
         assertEquals("2027-02", desk.endsIn)
+        assertEquals(desk.amount - desk.part!!, desk.mine)
+        assertEquals("4321", azul.last4)
+        assertTrue(azul.linked)
         val bia = nov.owed.single()
         assertEquals(bia.items.sumOf { it.part }, bia.total)
         assertEquals("2027-02", bia.until)
@@ -61,7 +64,9 @@ class ScreensContractTest {
         assertEquals(subs.cut.items.sumOf { it.amount }, subs.cut.total)
         assertTrue(subs.items.any { it.again != null && it.cancel })
         assertTrue(subs.items.any { it.kept })
-        assertTrue(subs.items.any { it.before != null })
+        val up = subs.items.single { it.before != null }
+        assertEquals(up.amount - up.before!!, up.rise)
+        assertTrue(subs.items.all { it.history!!.charges >= 2 && it.history.since.isNotEmpty() })
         assertEquals("Bia", subs.items.single { it.split != null }.split!!.person)
         assertTrue(subs.items.all { it.splitKey?.endsWith("|mensal") == true && it.charged.isNotEmpty() })
         // Parcelas: the owner's half of the furniture apart from Bia's parcels, month by month.
@@ -72,6 +77,7 @@ class ScreensContractTest {
         assertEquals("Bia", theirs.person)
         assertEquals(mine.months.first().amount, mine.now)
         assertEquals(mine.groups.flatMap { it.plans }.sumOf { it.left }, mine.left)
+        assertEquals(mine.left - mine.now, mine.after)
         val half = mine.groups.single().plans.single()
         assertEquals(half.amount - half.share!!, half.part)
         assertEquals("2027-02", azul.bank.parcelsUntil)

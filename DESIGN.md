@@ -23,6 +23,9 @@ colors:
     attention: "#ecb75c"
     negative: "#f18a76"
     mia-eyes: "#e8b062"
+    person: "#7fd6cb"
+    person-top: "#1d6a63"
+    person-bottom: "#11433f"
     series-1: "#3f9e6a"
     series-2: "#7b8ae6"
     series-3: "#d26a2e"
@@ -56,6 +59,9 @@ colors:
     attention: "#93560c"
     negative: "#b13e29"
     mia-eyes: "#a8661a"
+    person: "#1d6a63"
+    person-top: "#1d6a63"
+    person-bottom: "#11433f"
     series-1: "#2e8b57"
     series-2: "#4a63c9"
     series-3: "#c4571c"
@@ -212,6 +218,16 @@ components:
   mia-mark-dark:
     backgroundColor: "{colors.dark.surface}"
     textColor: "{colors.dark.mia-eyes}"
+  person-part-dark:
+    backgroundColor: "{colors.dark.surface}"
+    textColor: "{colors.dark.person}"
+  person-card-top-dark:
+    backgroundColor: "{colors.dark.person-top}"
+    textColor: "#ffffff"
+    rounded: "{rounded.panel}"
+  person-card-bottom-dark:
+    backgroundColor: "{colors.dark.person-bottom}"
+    textColor: "#ffffff"
   chart-series-1-dark:
     backgroundColor: "{colors.dark.series-1}"
   chart-series-2-dark:
@@ -254,6 +270,16 @@ components:
   mia-mark-light:
     backgroundColor: "{colors.light.surface}"
     textColor: "{colors.light.mia-eyes}"
+  person-part-light:
+    backgroundColor: "{colors.light.surface}"
+    textColor: "{colors.light.person}"
+  person-card-top-light:
+    backgroundColor: "{colors.light.person-top}"
+    textColor: "#ffffff"
+    rounded: "{rounded.panel}"
+  person-card-bottom-light:
+    backgroundColor: "{colors.light.person-bottom}"
+    textColor: "#ffffff"
   chart-series-1-light:
     backgroundColor: "{colors.light.series-1}"
   chart-series-2-light:
@@ -409,9 +435,17 @@ Ink on paper. Text, links, selection, the text cursor, the current tab, focus ri
 is on and the filled button are **ink** (`primary`): "where you are" and "what you can press" never
 borrow a status colour.
 
-- **Good (jade):** only means "good": money left, the answer is fine, money that comes back to you
-  (another person's share of a bill). Never a link, a selection, a focus ring, a switch or a "new"
-  chip.
+- **Good (jade):** only means "good": money left, the answer is fine, a step already done (an
+  installment paid, a subscription reviewed). Never a link, a selection, a focus ring, a switch or a
+  "new" chip.
+- **Person (teal):** someone else's part of a purchase, and who they are: their stretch of a bill's
+  bar, their round initial and their card. Teal apart from jade, so "Bia's part" never reads as
+  "good". White holds 4.5:1 over both stops of their ground.
+- **A bank's own colours** live only on that bank's things: its bill card, its logo tile and its
+  stretch in a bar or column (`institutions.ts`, the same list on Android). Each brand ground is
+  stepped until its ink holds 4.5:1 over all of it; a bank Neko does not know gets a neutral card
+  with its name. A brand colour never means a state, and nothing is told by it alone: each card and
+  each stretch is named in words beside it or for screen readers.
 - **Attention (amber):** above the pace, something to check. Mia's amber lives only in her eyes,
   never in a title, so it is never read as a warning.
 - **Negative (coral):** below zero, past the ceiling, money charged that should not have been (a
@@ -594,8 +628,29 @@ scolds and never invents a daily target. "≈" marks an estimated date.
 - **Para lançar:** a deck, one item in front, "5 de 6" to jump; Lançar is the filled button. When
   the bank's purchases don't add up to a bill, or a bank has not been read for days, no button is
   filled: the total to check sits outlined beside Outro valor.
+- **Bill card (Faturas):** each bill is a card in its bank's colours with the logo, when it closes
+  and is due, the amount and the last four digits, in a row that moves sideways and shows the edge
+  of the next one, with dots under it; on a wide window they stand side by side. The card opens its
+  bill. The name stands beside the logo only when two cards share a bank. A bill that does not
+  match the bank says so in a neutral notice under the row, with the way to Para lançar.
+- **Months (Faturas):** one column per month, a stretch per bank in a quieter shade of its colour,
+  the open month in the full one; months ahead are dashed outlines ("Meses à frente: o que a
+  planilha já tem") and a dashed line marks the average.
+- **Split bar:** a bill's owner's part in ink and each person's in teal, always with both named and
+  priced under it.
+- **Row:** what lists share (purchases, installments, subscriptions): a tile (the bank's logo or
+  what the thing is), the name, one line of facts, the amount on the right and an arrow when it
+  opens something. A change in price is a small amber icon beside its words, never a tinted tag.
+- **Pages over a tab (Faturas):** a card, a person, Parcelas, Assinaturas and the review open as
+  pages with the way back before their title, and each way back returns to where it was opened from,
+  with the keyboard on what opened it.
+- **Review (Revisar):** one subscription in front of the deck with its price a month and a year;
+  Manter filled, Vou cancelar beside it, dragging left cancels and right keeps, "Pular esta"
+  decides nothing. On a phone the tab bar steps aside while it lasts.
 - **Chips and choices:** a chip that picks (filters, Simular's premise) is filled in ink when
-  chosen; a segmented choice inside a decision (what to launch) raises the chosen part a step above
+  chosen, and so is the part of a segmented choice that changes what a page shows or how it works
+  (Parcelas' "Suas" and "De Bia", when a person's part goes in); a segmented choice inside a
+  decision with its own filled button (what to launch) raises the chosen part a step above
   its outlined track (`surface-2` in light, a lighter grey in dark) with an ink edge, so it never
   reads as a second filled button.
 - **Sheet:** one per task, enters from its edge, leaves quicker, keeps its content while leaving.
