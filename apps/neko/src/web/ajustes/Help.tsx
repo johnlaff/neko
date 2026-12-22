@@ -78,35 +78,32 @@ export const Help = ({ settings: s }: { settings: UserSettings }) => {
           )}
         </ul>
       </Group>
-      {/* Only where there is a keyboard to press them (styles.css). */}
-      <div className="keys-only">
-        <Group id="g-shortcuts" title="Teclas" note="Para desligar, abra Notificações e atalhos.">
-          <dl className="panel ledger keys">
-            {(
-              [
-                ["Trocar de tela", ["1", "2", "3"]],
-                ["Ajustes, em Hoje", ["4"]],
-                ["Ler a planilha", ["R"]],
-                ["Lançar", ["L"]],
-                ["Trocar o mês", ["←", "→"]],
-                ["Esconder os valores", ["V"]],
-                ["Mia", ["M"]],
-                ["Escrever para a Mia", ["/"]],
-                ["Voltar", ["Esc"]],
-              ] as const
-            ).map(([what, keys]) => (
-              <div key={what}>
-                <dt>{what}</dt>
-                <dd>
-                  {keys.map((k) => (
-                    <kbd key={k}>{k}</kbd>
-                  ))}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </Group>
-      </div>
+      <Group id="g-shortcuts" title="Teclas" note="Para desligar, abra Notificações e atalhos.">
+        <dl className="panel ledger keys">
+          {(
+            [
+              ["Trocar de tela", ["1", "2", "3"]],
+              ["Ajustes, em Hoje", ["4"]],
+              ["Ler a planilha", ["R"]],
+              ["Lançar", ["L"]],
+              ["Trocar o mês", ["←", "→"]],
+              ["Esconder os valores", ["V"]],
+              ["Mia", ["M"]],
+              ["Escrever para a Mia", ["/"]],
+              ["Voltar", ["Esc"]],
+            ] as const
+          ).map(([what, keys]) => (
+            <div key={what}>
+              <dt>{what}</dt>
+              <dd>
+                {keys.map((k) => (
+                  <kbd key={k}>{k}</kbd>
+                ))}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Group>
     </div>
   );
 };

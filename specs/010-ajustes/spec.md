@@ -46,7 +46,8 @@ mesmas páginas e as mesmas palavras.
 - **Bancos e contas** (003): cada banco com a hora da leitura, para que serve cada conta e que cartão
   da planilha é cada cartão do banco, um salvo por vez. Desconectar pergunta antes e diz o que sai.
 - **Notificações e atalhos:** o lembrete da noite, a virada do mês (009) e, no site, os atalhos de uma
-  tecla, que dá para desligar (WCAG 2.1.4) e não existem numa tela de toque. No Android, também Avisos de compra (002) e pôr o widget e
+  tecla, que dá para desligar (WCAG 2.1.4), também numa
+  tela de toque, onde um teclado ou a voz os alcança. No Android, também Avisos de compra (002) e pôr o widget e
   o bloco Lançar no celular.
 - **Segurança e acesso:** os aparelhos com o Neko aberto, sair de um ou de todos os outros, o bloqueio
   do app (Android) e o uso do Neko.

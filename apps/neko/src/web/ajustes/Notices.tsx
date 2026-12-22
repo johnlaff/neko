@@ -161,26 +161,24 @@ export const Notices = ({ settings }: { settings: UserSettings }) => {
           </li>
         </ul>
       </Group>
-      {/* Only where there is a keyboard to press them (styles.css). */}
-      <div className="keys-only">
-        <Group id="g-keys" title="Atalhos">
-          <ul className="panel set-rows">
-            <li>
-              <SwitchLine
-                lead={
-                  <Tile tint="neutral">
-                    <IconBars />
-                  </Tile>
-                }
-                title="Atalhos de uma tecla"
-                sub="Só neste aparelho. A lista está em Ajuda"
-                on={keys}
-                onChange={setShortcuts}
-              />
-            </li>
-          </ul>
-        </Group>
-      </div>
+      {/* On a touch screen too: a keyboard or the voice can press them there (WCAG 2.1.4). */}
+      <Group id="g-keys" title="Atalhos">
+        <ul className="panel set-rows">
+          <li>
+            <SwitchLine
+              lead={
+                <Tile tint="neutral">
+                  <IconBars />
+                </Tile>
+              }
+              title="Atalhos de uma tecla"
+              sub="Só neste aparelho. A lista está em Ajuda"
+              on={keys}
+              onChange={setShortcuts}
+            />
+          </li>
+        </ul>
+      </Group>
       <p className="footnote">
         Nenhum aviso lança nada sozinho: tudo espera a sua confirmação em Para lançar.
       </p>

@@ -10370,11 +10370,6 @@ dl.ledger.keys kbd,
   font-size: 0.8125rem;
   text-align: center;
 }
-@media (pointer: coarse) {
-  .keys-only {
-    display: none;
-  }
-}
 /* Two words more than a tab's name: one line on a phone, as on the approved canvas. */
 .page.settings > .masthead.of-page h1 {
   font-size: min(1.375rem, 9.5vw);

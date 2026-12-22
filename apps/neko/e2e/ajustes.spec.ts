@@ -247,24 +247,19 @@ test("Mandar a conta opens the person's WhatsApp when their phone is known", asy
   expect(errors).toEqual([]);
 });
 
-test("one-key shortcuts can be turned off on this device", async ({ browser }) => {
-  // Offered only where there is a keyboard, not on a touch screen.
-  const page = await browser.newPage({
-    viewport: { width: 1280, height: 800 },
-    isMobile: false,
-    hasTouch: false,
-  });
+test("one-key shortcuts can be turned off on this device, a touch screen too", async ({ page }) => {
   const errors = await open(page, "/ajustes?p=avisos");
   const keys = page.getByRole("switch", { name: /Atalhos de uma tecla/ });
   await keys.click();
   await expect(keys).not.toBeChecked();
   await title(page, "Notificações e atalhos").click();
-  await page.keyboard.press("2");
-  await expect(page).toHaveURL(/\/ajustes\?p=avisos$/);
+  const eye = page.getByRole("button", { name: /^(Esconder|Mostrar) valores$/ });
+  await page.keyboard.press("v");
+  await expect(eye).toHaveAccessibleName("Esconder valores");
   await keys.click();
   await title(page, "Notificações e atalhos").click();
-  await page.keyboard.press("2");
-  await expect(page).toHaveURL(/\/faturas$/);
+  await page.keyboard.press("v");
+  await expect(eye).toHaveAccessibleName("Mostrar valores");
   expect(errors).toEqual([]);
 });
 
@@ -410,21 +405,6 @@ test("Salvar takes the keyboard to the first field to fix", async ({ page }) => 
   await name.fill("Caio");
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(phone).toBeFocused();
-  expect(errors).toEqual([]);
-});
-
-test("a touch screen has no one-key shortcuts, which Ajustes could not turn off there", async ({
-  browser,
-}) => {
-  const page = await browser.newPage({
-    viewport: { width: 390, height: 800 },
-    isMobile: true,
-    hasTouch: true,
-  });
-  const errors = await open(page, "/ajustes");
-  await title(page, "Ajustes").click();
-  await page.keyboard.press("2");
-  await expect(page).toHaveURL(/\/ajustes$/);
   expect(errors).toEqual([]);
 });
 

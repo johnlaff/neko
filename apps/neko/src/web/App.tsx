@@ -80,9 +80,8 @@ const onShortcut = (e: KeyboardEvent) => {
   )
     return;
   if (document.querySelector("dialog[open]")) return;
-  // Turned off in Ajustes: one key alone presses nothing; Esc and the arrows still do. Nor on a
-  // touch screen, where Ajustes does not offer to turn them off (WCAG 2.1.4).
-  if (e.key.length === 1 && (!shortcutsOn() || matchMedia("(pointer: coarse)").matches)) return;
+  // Turned off in Ajustes: one key alone presses nothing; Esc and the arrows still do.
+  if (e.key.length === 1 && !shortcutsOn()) return;
   const key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
   const target = document.querySelector<HTMLElement>(`[aria-keyshortcuts="${CSS.escape(key)}"]`);
   // Only what is on screen answers: Mia's rail is hidden on a phone, and so are its digits.
