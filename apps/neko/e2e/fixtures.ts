@@ -53,6 +53,12 @@ export const changed = (...changes: ((d: Data) => void)[]) => {
   for (const change of changes) change(d);
   return JSON.stringify(d);
 };
+/** The invented cards renamed to banks the app knows, marks included: the bill cards in colour. */
+export const banked = projection
+  .replaceAll("Cartão Azul", "Nubank")
+  .replaceAll("cartao azul", "nubank")
+  .replaceAll("Cartão Verde", "Itaú")
+  .replaceAll("cartao verde", "itau");
 
 export const API: Record<string, unknown> = {
   "/api/me": { email: "dono@example.com" },

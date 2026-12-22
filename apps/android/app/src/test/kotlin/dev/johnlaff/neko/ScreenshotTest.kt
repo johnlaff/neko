@@ -25,6 +25,7 @@ import dev.johnlaff.neko.data.Saving
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.data.json
 import dev.johnlaff.neko.data.AjustesView
+import dev.johnlaff.neko.data.BuyGroup
 import dev.johnlaff.neko.data.InvoicesView
 import dev.johnlaff.neko.data.MonthsView
 import dev.johnlaff.neko.data.StatementAnswer
@@ -164,16 +165,18 @@ class ScreenshotTest {
     private fun banked(file: String) =
         File("src/test/resources/$file").readText().replace("Cartão Azul", "Nubank").replace("Cartão Verde", "Itaú")
 
-    // With the bank's bill PDF option under the cards, after a read that brought two lines.
-    @Test fun logosFaturasLight() = shot("logos-faturas-light", night = false, scrollTo = "Cartões") {
+    private val bankedInvoices = json.decodeFromString(InvoicesView.serializer(), banked("invoices.json"))
+
+    /** Each bill in its bank's colours, and the months split by them. */
+    @Test fun logosFaturasLight() = shot("logos-faturas-light", night = false) { FaturasScreen(ScreenState(bankedInvoices), {}, {}) }
+
+    /** The bank's bill PDF option under a card's purchases, after a read that brought two lines. */
+    @Test fun cartaoPdfLight() = shot("cartao-pdf-light", night = false, scrollTo = "Compras no banco") {
         val read = StatementAnswer(
             read = true, due = "2026-10-12", cards = 2, lines = 23,
             added = listOf(StatementLine("Nubank", "AJUSTE A CREDITO", -8990), StatementLine("Itaú", "PET SHOP CENTRO", 6480)),
         )
-        FaturasScreen(
-            ScreenState(json.decodeFromString(InvoicesView.serializer(), banked("invoices.json"))), {}, {},
-            statement = StatementRead(read),
-        )
+        FaturasScreen(ScreenState(bankedInvoices), {}, {}, statement = StatementRead(read), startMonth = "2026-11", startPage = "cartao:Nubank")
     }
 
     @Test fun logosMesDark() = shot("logos-mes-dark", night = true, scrollTo = "Para onde foi") {
@@ -710,67 +713,113 @@ class ScreenshotTest {
         )
     }
 
-    @Test fun bancoFaturasDark() = shot("banco-faturas-dark", night = true, scrollTo = "Cartões") {
-        FaturasScreen(ScreenState(invoices.copy(current = "2026-11")), {}, {})
+    /** A month whose bill the bank disagrees with: the way to fix it, under the cards. */
+    @Test fun bancoFaturasDark() = shot("banco-faturas-dark", night = true) {
+        val v = bankedInvoices
+        FaturasScreen(
+            ScreenState(
+                v.copy(
+                    current = "2026-11",
+                    months = v.months.map { m ->
+                        if (m.key != "2026-11") m
+                        else m.copy(cards = m.cards.map { c -> c.copy(bank = c.bank?.copy(disagrees = c.card == "Nubank", gap = 45_00)) })
+                    },
+                ),
+            ),
+            {}, {},
+        )
     }
 
-    /** Assinaturas in half a screen: what asks for a look on top, the three biggest, the rest a tap away. */
-    @Test fun assinaturasDark() = shot("assinaturas-dark", night = true, scrollTo = "Revisar uma a uma") {
-        FaturasScreen(ScreenState(invoices), {}, {})
+    /** Where to buy today, longest to pay first. */
+    @Test fun comprarHojeLight() = shot("comprar-hoje-light", night = false, scrollTo = "Comprar hoje", tap = "Comprar hoje", screen = true) {
+        val groups = listOf(
+            BuyGroup(listOf("Nubank"), 36, "2026-11-12", "2026-11-06", true),
+            BuyGroup(listOf("Itaú", "Bradesco"), 7, "2026-10-12", "2026-10-05", false),
+        )
+        FaturasScreen(ScreenState(bankedInvoices.copy(buyToday = groups)), {}, {})
+    }
+
+    /** Assinaturas: what they take a month, the one that charged after the mark, what asks for a look first. */
+    @Test fun assinaturasDark() = shot("assinaturas-dark", night = true) {
+        FaturasScreen(ScreenState(invoices), {}, {}, startPage = "assinaturas")
+    }
+
+    /** Its foot: the way to review them, what the marked ones take off and what was cancelled. */
+    @Test fun assinaturasFimLight() = shot("assinaturas-fim-light", night = false, scrollTo = "Revisar 5 assinaturas") {
+        FaturasScreen(ScreenState(invoices), {}, {}, startPage = "assinaturas")
     }
 
     /** A subscription's sheet: what it costs, its last charges, keep or cancel, split it. */
-    @Test fun assinaturaLight() = shot("assinatura-light", night = false, scrollTo = "Assinaturas", tap = "Assistente Virtual", screen = true) {
-        FaturasScreen(ScreenState(invoices), {}, {})
+    @Test fun assinaturaLight() = shot("assinatura-light", night = false, tap = "Assistente Virtual", screen = true) {
+        FaturasScreen(ScreenState(invoices), {}, {}, startPage = "assinaturas")
     }
 
-    /** "Revisar uma a uma": one subscription at a time, Manter or Vou cancelar. */
+    /** Revisar: one subscription at a time, Manter or Vou cancelar. */
     @Test fun revisarDark() = shot("revisar-dark", night = true) {
         FaturasScreen(ScreenState(invoices), {}, {}, startPage = "revisar")
     }
 
-    /** A card's page: whose part of the bill is whose, and the bank's purchases by day. */
-    @Test fun cartaoDark() = shot("cartao-dark", night = true) {
-        FaturasScreen(ScreenState(invoices), {}, {}, startMonth = "2026-11", startPage = "cartao:Cartão Azul")
+    /** The review's end, the five without a decision marked to cancel. */
+    @Test fun revisadoLight() = shot("revisado-light", night = false, tap = "Vou cancelar", taps = 5) {
+        FaturasScreen(ScreenState(invoices), {}, {}, startPage = "revisar")
     }
 
-    @Test fun cartaoComprasLight() = shot("cartao-compras-light", night = false, scrollTo = "Compras no banco") {
+    /** A card's page: what the sheet and the bank have, whose part is whose, and the bank's purchases. */
+    @Test fun cartaoDark() = shot("cartao-dark", night = true) {
+        FaturasScreen(ScreenState(bankedInvoices), {}, {}, startMonth = "2026-11", startPage = "cartao:Nubank")
+    }
+
+    /** A card with no bank the app knows, in the neutral colours, with its name. */
+    @Test fun cartaoComprasLight() = shot("cartao-compras-light", night = false) {
         FaturasScreen(ScreenState(invoices), {}, {}, startMonth = "2026-11", startPage = "cartao:Cartão Azul")
     }
 
     /** "De quem é?" over a parcel split in half with Bia. */
-    @Test fun deQuemEDark() = shot("de-quem-e-dark", night = true, scrollTo = "Loja de Móveis", tap = "Loja de Móveis", screen = true) {
-        FaturasScreen(ScreenState(invoices), {}, {}, startMonth = "2026-11", startPage = "cartao:Cartão Azul")
+    @Test fun deQuemEDark() = shot("de-quem-e-dark", night = true, scrollTo = "Compras no banco", tap = "Loja de Móveis", screen = true) {
+        FaturasScreen(ScreenState(bankedInvoices), {}, {}, startMonth = "2026-11", startPage = "cartao:Nubank")
     }
 
     /** A person's page: their month, the parcels to come, the message to send and when it enters. */
     @Test fun pessoaLight() = shot("pessoa-light", night = false) {
-        FaturasScreen(ScreenState(invoices), {}, {}, startMonth = "2026-11", startPage = "pessoa:Bia")
+        FaturasScreen(ScreenState(bankedInvoices), {}, {}, startMonth = "2026-11", startPage = "pessoa:Bia")
     }
 
-    /** Faturas' Parcelas panel, after the cards and A receber. */
-    @Test fun parcelasPainelDark() = shot("parcelas-painel-dark", night = true, scrollTo = "Ver todas") {
-        FaturasScreen(ScreenState(invoices), {}, {})
+    @Test fun pessoaDark() = shot("pessoa-dark", night = true) {
+        FaturasScreen(ScreenState(bankedInvoices), {}, {}, startMonth = "2026-11", startPage = "pessoa:Bia")
     }
 
-    /** Parcelas: the month's weight, month by month, and when each plan ends. */
+    /** Parcelas: the month's weight, what comes after, and when each plan ends. */
     @Test fun parcelasDark() = shot("parcelas-dark", night = true) {
         FaturasScreen(ScreenState(invoices), {}, {}, startPage = "parcelas")
     }
 
     /** Bia's side: out of the income and the ceiling, her plans month by month. */
-    @Test fun parcelasBiaLight() = shot("parcelas-bia-light", night = false, tap = "Bia  2") {
+    @Test fun parcelasBiaLight() = shot("parcelas-bia-light", night = false, tap = "De Bia · 2") {
         FaturasScreen(ScreenState(invoices), {}, {}, startPage = "parcelas")
     }
 
     /** A plan's sheet: its timeline, what was paid and what is left, and whose it is. */
-    @Test fun parcelaDark() = shot("parcela-dark", night = true, scrollTo = "Quando acabam", tap = "Loja de Móveis", screen = true) {
+    @Test fun parcelaDark() = shot("parcela-dark", night = true, tap = "Loja de Móveis", screen = true) {
         FaturasScreen(ScreenState(invoices), {}, {}, startPage = "parcelas")
     }
 
     /** A card's Parcelas filter: their total on the bill and the way to all of them. */
-    @Test fun cartaoParcelasLight() = shot("cartao-parcelas-light", night = false, scrollTo = "Compras no banco", tap = "Parcelas  2") {
-        FaturasScreen(ScreenState(invoices), {}, {}, startMonth = "2026-11", startPage = "cartao:Cartão Azul")
+    @Test fun parcelaLongaLight() = shot("parcela-longa-light", night = false, tap = "Loja de Móveis", screen = true) {
+        val long = { p: dev.johnlaff.neko.data.ParcelPlan -> p.copy(installments = 18, last = "2028-02") }
+        val parcels = invoices.parcels!!
+        val sides = parcels.sides.map { s -> s.copy(groups = s.groups.map { g -> g.copy(plans = g.plans.map(long)) }) }
+        FaturasScreen(ScreenState(invoices.copy(parcels = parcels.copy(sides = sides))), {}, {}, startPage = "parcelas")
+    }
+
+    /** The last one taken out of the list: still there to put back, and nothing to review. */
+    @Test fun assinaturasVaziaDark() = shot("assinaturas-vazia-dark", night = true) {
+        val subs = invoices.subscriptions!!
+        val none = subs.copy(items = emptyList(), hidden = subs.items.take(1), total = 0, toCancel = 0, undecided = 0)
+        FaturasScreen(ScreenState(invoices.copy(subscriptions = none)), {}, {}, startPage = "assinaturas")
+    }
+
+    @Test fun cartaoParcelasLight() = shot("cartao-parcelas-light", night = false, scrollTo = "Compras no banco", tap = "Parcelas") {
+        FaturasScreen(ScreenState(bankedInvoices), {}, {}, startMonth = "2026-11", startPage = "cartao:Nubank")
     }
 
     @Test fun bancoAjustesLight() = shot("banco-ajustes-light", night = false, scrollTo = "Bancos") {
@@ -800,6 +849,7 @@ class ScreenshotTest {
         scrollTo: String? = null,
         /** A text to tap before the picture, to show what it opens. */
         tap: String? = null,
+        taps: Int = 1,
         /** The whole screen with its windows, for what opens over it (a sheet). */
         screen: Boolean = false,
         content: @androidx.compose.runtime.Composable () -> Unit,
@@ -814,7 +864,7 @@ class ScreenshotTest {
         // The screen's list, not a row that slides sideways inside it (Mia's suggestions).
         scrollTo?.let { compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(it)) }
         // The first one on screen, when a name shows twice (a list and the sheet it opens).
-        tap?.let { compose.onAllNodes(hasText(it) or hasContentDescription(it)).onFirst().performClick() }
+        tap?.let { repeat(taps) { _ -> compose.onAllNodes(hasText(it) or hasContentDescription(it)).onFirst().performClick() } }
         if (screen) {
             compose.waitForIdle()
             captureScreenRoboImage("screenshots/$name.png")

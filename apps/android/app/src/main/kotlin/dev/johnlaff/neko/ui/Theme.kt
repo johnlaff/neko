@@ -43,6 +43,13 @@ data class Ledger(
     val neg: Color,
     /** Mia's amber: only her eyes in the mark, so she reads apart from Neko without a picture. */
     val mia: Color,
+    /**
+     * Someone else's part of a purchase, and who they are: teal, so jade keeps meaning "good" (the
+     * site's --person). The two stops are the ground of their avatar and of their card.
+     */
+    val person: Color,
+    val personTop: Color,
+    val personBottom: Color,
     /** Mia's charts: up to three series, always in this order (the site's --series-1..3, checked for color blindness). */
     val series: List<Color>,
     /** A track or a quiet box on a panel (the site's --pill-active). */
@@ -111,6 +118,7 @@ val DarkLedger = Ledger(
     border = Color(0xFF24211E), borderInput = Color(0xFF736E67), text = Color(0xFFF7F5F0), muted = Color(0xFFA49E95),
     faint = Color(0xFF8D877D), accent = Color(0xFF6FCF98), pos = Color(0xFF6FCF98),
     warn = Color(0xFFECB75C), neg = Color(0xFFF18A76), mia = Color(0xFFE8B062),
+    person = Color(0xFF7FD6CB), personTop = Color(0xFF1D6A63), personBottom = Color(0xFF11433F),
     series = listOf(Color(0xFF3F9E6A), Color(0xFF7B8AE6), Color(0xFFD26A2E)),
     pill = Color(0xFFF7F5F0).copy(alpha = 0.13f), segOn = Color(0xFF4D4B48), segEdge = Color(0xFF878582),
     heroGood = HeroTone(Color(0xFF1F7A50), Color(0xFF146B5E), Color(0xFF10402B), Color(0xFF0C1F16), Color.White),
@@ -124,6 +132,7 @@ val LightLedger = Ledger(
     border = Color(0xFFE6E2DA), borderInput = Color(0xFF8A857D), text = Color(0xFF191714), muted = Color(0xFF5F5A52),
     faint = Color(0xFF6B665E), accent = Color(0xFF1F7A4C), pos = Color(0xFF1F7A4C),
     warn = Color(0xFF93560C), neg = Color(0xFFB13E29), mia = Color(0xFFA8661A),
+    person = Color(0xFF1D6A63), personTop = Color(0xFF1D6A63), personBottom = Color(0xFF11433F),
     series = listOf(Color(0xFF2E8B57), Color(0xFF4A63C9), Color(0xFFC4571C)),
     pill = Color(0xFF191714).copy(alpha = 0.09f), segOn = Color(0xFFF0EDE7), segEdge = Color(0xFF757472),
     heroGood = HeroTone(Color(0xFF20774D), Color(0xFF1C6C47), Color(0xFF1C6C47), Color(0xFF14543A), Color.White),

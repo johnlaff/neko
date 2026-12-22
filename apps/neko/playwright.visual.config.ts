@@ -36,8 +36,7 @@ export default defineConfig({
   fullyParallel: true,
   reporter: process.env.CI ? "github" : "list",
   use: {
-    // A tap on something the base branch does not have gives up well before the test does, so the
-    // state shows up as new instead of failing (visual.spec.ts).
+    // Shorter than a test's 30 s: a state the base does not have yet is left out, not a failure.
     actionTimeout: 10_000,
     serviceWorkers: "block",
     reducedMotion: "reduce",

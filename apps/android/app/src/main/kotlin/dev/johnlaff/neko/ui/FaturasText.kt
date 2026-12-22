@@ -29,30 +29,66 @@ internal fun initialOf(name: String) = name.firstOrNull { it.isLetterOrDigit() }
 internal fun countOf(n: Int, one: String, many: String) = "$n ${if (n == 1) one else many}"
 
 /** `vence hoje`, `vence amanhã`, `vence 12 nov`. */
-internal fun dueText(due: String, today: String) =
-    when (ChronoUnit.DAYS.between(LocalDate.parse(today), LocalDate.parse(due))) {
-        0L -> "vence hoje"
-        1L -> "vence amanhã"
+internal fun dueText(due: String, today: String) = whole(
+    when (daysTo(due, today)) {
+        0 -> "vence hoje"
+        1 -> "vence amanhã"
         else -> "vence ${shortDate(due)}"
-    }.replace(' ', ' ') // a wrap falls at the "·", never inside the date
+    },
+)
 
-/** Where the bill stands, in one line: the row's only words besides its name. */
-internal fun billStateLine(c: InvoiceRow, today: String): String =
-    when {
-        c.owner != null -> "De ${c.owner} · "
-        c.others -> "De outra pessoa · "
-        c.reimbursed -> "Reembolsada · "
-        else -> ""
-    } + billState(c, today)
+/** Whose bill it is, when not the owner's own; null for theirs. */
+internal fun billOwner(c: InvoiceRow): String? = when {
+    c.owner != null -> "De ${c.owner}"
+    c.others -> "De outra pessoa"
+    c.reimbursed -> "Reembolsada"
+    else -> null
+}
 
-private fun billState(c: InvoiceRow, today: String): String {
-    if (c.state == "due") return "Venceu ${shortDate(c.due)}"
-    val due = dueText(c.due, today)
-    if (c.state == "closed" || c.bank?.closed == true) return "Fechada · $due"
-    if (c.state == "future") return capitalize(due)
-    val open = if (c.bank?.onlyParcels == true) "Só parcelas por enquanto"
-    else Format.closesIn(c.closesInDays, c.closingEstimated)
-    return "$open · $due"
+private fun daysTo(date: String, today: String) = ChronoUnit.DAYS.between(LocalDate.parse(today), LocalDate.parse(date)).toInt()
+
+/** Non-breaking: a wrap falls at the "·", never inside the date. */
+private fun whole(text: String) = text.replace(' ', '\u00A0')
+
+/**
+ * The bill in one line on its card: whose it is when not the owner's, else where it stands; then
+ * the day it is due, only the day since the month is the screen's.
+ */
+internal fun cardLine(c: InvoiceRow, today: String): String {
+    val day = c.due.takeLast(2).toInt()
+    val due = whole(
+        when {
+            c.state == "due" -> "venceu dia $day"
+            daysTo(c.due, today) == 0 -> "vence hoje"
+            daysTo(c.due, today) == 1 -> "vence amanhã"
+            else -> "vence dia $day"
+        },
+    )
+    val state = billOwner(c) ?: when {
+        c.state == "due" || c.state == "future" -> null
+        c.state == "closed" || c.bank?.closed == true -> "Fechada"
+        c.bank?.onlyParcels == true -> "Só parcelas por enquanto"
+        else -> Format.closesIn(c.closesInDays, c.closingEstimated)
+    }
+    return if (state != null) "$state · $due" else capitalize(due)
+}
+
+/** Where the bill's cycle stands, for the pill on its page: `Deve fechar 5 nov`, `Fechada`. */
+internal fun closeText(c: InvoiceRow, today: String): String {
+    if (c.state == "due" || c.state == "closed" || c.bank?.closed == true) return "Fechada"
+    val verb = if (c.closingEstimated) "Deve fechar" else "Fecha"
+    val day = when (daysTo(c.closing, today)) {
+        0 -> "hoje"
+        1 -> "amanhã"
+        else -> shortDate(c.closing)
+    }
+    return whole("$verb $day")
+}
+
+/** Under the card's name on its page: `Fatura de novembro · vence 12 nov`. */
+internal fun billTitle(c: InvoiceRow, today: String): String {
+    val due = if (c.state == "due") whole("venceu ${shortDate(c.due)}") else dueText(c.due, today)
+    return capitalize(listOfNotNull(billOwner(c), "fatura de ${monthWord(c.due.take(7))}", due).joinToString(" · "))
 }
 
 private val WEEKDAYS = listOf("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
@@ -69,15 +105,6 @@ internal fun buyDay(date: String, today: String): String {
 
 internal fun isParcel(l: BankLine) = (l.installments ?: 1) > 1
 
-/** `4 de 10 · acaba em jun/27`, or `10 de 10 · última`. */
-internal fun parcelLabel(l: BankLine): String? {
-    val n = l.installment ?: return null
-    val total = l.installments?.takeIf { it > 1 } ?: return null
-    val of = "$n de $total"
-    if (n >= total) return "$of · última"
-    return l.endsIn?.let { "$of · acaba em ${monthYear(it)}" } ?: of
-}
-
 /** The bank writes the parcel into the text too ("LOJA PARC 03/06"); the line already says it. */
 internal fun bankLineName(l: BankLine) = bankText(
     Format.merchantName(
@@ -86,9 +113,12 @@ internal fun bankLineName(l: BankLine) = bankText(
     ),
 )
 
-/** `junho`, or `junho de 2027` outside today's year. */
-internal fun monthLong(key: String, today: String) =
-    if (key.take(4) == today.take(4)) monthWord(key) else "${monthWord(key)} de ${key.take(4)}"
+/** Names in a sentence: `Fone`, `Fone e Sofá`, `Fone, Sofá e Curso`. */
+internal fun listed(names: List<String>) =
+    if (names.size < 2) names.firstOrNull().orEmpty() else "${names.dropLast(1).joinToString(", ")} e ${names.last()}"
+
+/** A person's initial, for their avatar. */
+internal fun personInitial(name: String) = name.take(1).uppercase()
 
 /** `2026-11` plus `n` months. */
 internal fun monthAfter(key: String, n: Int): String {

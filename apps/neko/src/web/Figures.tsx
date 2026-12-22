@@ -1,5 +1,6 @@
 import { splitInstallment } from "@neko/engine";
 import type { CSSProperties } from "react";
+import type { BankPaint } from "../shared/institutions.ts";
 import { HIDDEN_MONEY, money } from "./format.ts";
 
 const DIGITS = [..."0123456789"];
@@ -99,9 +100,18 @@ export interface Column {
   description: string;
   /** `outline` is a picked forecast month: ink, but still an outline. */
   tone?: "accent" | "ink" | "faint" | "outline" | undefined;
+  /** The bar split by whose it is, bottom first, each in its bank's colours (Faturas). */
+  parts?: readonly { key: string; value: number; paint: BankPaint }[] | undefined;
   /** Nothing to open for this one: it stays a plain bar among buttons. */
   disabled?: boolean;
 }
+
+/** A bank's colour in a bar, on either theme: `on` is the month picked, the others are quieter. */
+export const paintStyle = (paint: BankPaint, on: boolean) =>
+  ({
+    "--paint-dark": paint.bar.dark[on ? 1 : 0],
+    "--paint-light": paint.bar.light[on ? 1 : 0],
+  }) as CSSProperties;
 
 /**
  * Columns from a zero line, scaled to the largest absolute value. Display only: the values
@@ -113,8 +123,10 @@ export const Columns = ({
   onSelect,
   guide,
   label,
+  className = "",
 }: {
   items: readonly Column[];
+  className?: string;
   selected?: string;
   onSelect?: (key: string) => void;
   guide?: number | null;
@@ -125,7 +137,7 @@ export const Columns = ({
   const span = top - bottom || 1;
   const zero = (-bottom / span) * 100;
   return (
-    <fieldset className="columns">
+    <fieldset className={`columns ${className}`.trim()}>
       <legend className="sr-only">{label}</legend>
       {guide != null && (
         <span
@@ -143,9 +155,17 @@ export const Columns = ({
           <>
             <span className="plot">
               <span
-                className={`bar${i.tone ? ` ${i.tone}` : ""}${i.value < 0 ? " below" : ""}`}
+                className={`bar${i.tone ? ` ${i.tone}` : ""}${i.parts ? " parts" : ""}${i.value < 0 ? " below" : ""}`}
                 style={style}
-              />
+              >
+                {i.parts?.map((p) => (
+                  <i
+                    key={p.key}
+                    className="paint"
+                    style={{ ...paintStyle(p.paint, i.key === selected), flexGrow: p.value }}
+                  />
+                ))}
+              </span>
             </span>
             <span className="tick-label">{i.label}</span>
           </>

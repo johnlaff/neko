@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { API, ceiling, changed, cycle, open, projection } from "./fixtures.ts";
+import { API, banked, ceiling, changed, cycle, open, projection } from "./fixtures.ts";
 
 for (const [path, heading] of [
   ["/", "Hoje"],
@@ -146,14 +146,12 @@ test("the bank shows only where it and the sheet differ", async ({ page }) => {
   await expect(queue).toContainText("6 de 6");
   await page.getByRole("link", { name: "Faturas", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Por mês" })).toBeVisible();
-  // A bar of the card's own chart opens that month, with the card's page still open.
+  // A bar picks its month: the total and the cards are that month's.
+  await page.getByRole("button", { name: /^Dezembro:.*já na planilha$/ }).click();
+  await expect(page.getByRole("heading", { name: "Saem da conta em dezembro" })).toBeVisible();
   await page.getByRole("link", { name: /^Cartão Azul, .*: abrir a fatura$/ }).click();
-  await page
-    .locator(".bill-head")
-    .getByRole("button", { name: /^Dezembro:/ })
-    .click();
-  await expect(page.getByRole("heading", { name: "Cartão Azul", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Faturas de dezembro" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cartão Azul", exact: true })).toBeFocused();
+  await expect(page.getByText("Fatura de dezembro · vence 12 dez")).toBeVisible();
   // Ajustes is reached from Hoje's top, not from the tabs.
   await page.getByRole("link", { name: "Hoje", exact: true }).click();
   await page.getByRole("link", { name: "Ajustes", exact: true }).click();
@@ -350,37 +348,38 @@ test("Mia answers on her own screen with the engine's values, each one a link", 
 const sentTo = (page: Page, path: string) =>
   page.waitForRequest((r) => r.url().endsWith(path) && r.method() === "PUT");
 
-test("Faturas shows the subscriptions in half a screen and decides one in its sheet", async ({
-  page,
-}) => {
+test("Assinaturas has a page of its own, and one is decided in its sheet", async ({ page }) => {
   const errors = await open(page, "/faturas");
-  const subs = page.locator("section", { has: page.getByRole("heading", { name: "Assinaturas" }) });
-  await expect(subs.getByText("R$ 550,50 por mês")).toBeVisible();
-  // What asks for a look comes first: went up, new, charged after the mark.
-  await expect(subs.getByRole("button", { name: /^Assistente Virtual Subiu/ })).toBeVisible();
+  await page.getByRole("link", { name: /^Assinaturas Streaming de Filmes cobrou de novo/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Assinaturas" })).toBeFocused();
+  await expect(page.locator(".page-figure").getByText("R$ 550,50")).toBeAttached();
+  // A charge after the mark is said right under the figure.
   await expect(
-    subs.getByRole("button", { name: /^Streaming de Filmes Cobrou de novo/ }),
+    page.getByText("Em 3 out. Você tinha marcado para cancelar.", { exact: true }),
   ).toBeVisible();
-  // A charge after the mark is said in words too, before what the marks take off.
+  // What asks for a look comes first: went up, new, charged after the mark; then the biggest.
+  const list = page.getByRole("list", { name: "Assinaturas" });
+  await expect(list.getByRole("listitem")).toHaveCount(7);
+  await expect(list.getByRole("listitem").first()).toContainText("Assistente Virtual");
+  await expect(list.getByRole("listitem").first()).toContainText("Subiu R$ 10,00");
+  await expect(list.getByRole("listitem").nth(3)).toContainText("Curso de Idiomas");
+  await expect(page.getByText("A marcada para cancelar: R$ 39,90 a menos por mês.")).toBeVisible();
   await expect(
-    subs.getByText("Streaming de Filmes cobrou de novo em", { exact: false }),
+    page.getByText("Cancelada em julho: App de Treino, R$ 19,90 por mês."),
   ).toBeVisible();
-  await expect(subs.getByText("1 a cancelar: R$ 39,90 a menos por mês")).toBeVisible();
-  await expect(subs.getByText("Você já cortou R$ 19,90 por mês", { exact: false })).toBeVisible();
-  await expect(subs.getByRole("button", { name: /^Jornal Digital/ })).toHaveCount(0);
-  await subs.getByRole("button", { name: "Ver mais 3" }).click();
-  await expect(subs.getByRole("button", { name: /^Jornal Digital/ })).toBeVisible();
-  await subs.getByRole("button", { name: /^Assistente Virtual/ }).click();
-  const sheet = page.getByRole("dialog", { name: "Assinatura" });
-  await expect(sheet.getByText("R$ 1.320,00 em um ano · antes era R$ 100,00")).toBeVisible();
+  await list.getByRole("button", { name: /^Assistente Virtual/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Assistente Virtual" });
+  await expect(
+    sheet.getByText("R$ 1.320,00 em um ano. Antes custava R$ 100,00 por mês."),
+  ).toBeVisible();
   const sent = sentTo(page, "/api/banks/subscription");
   // The choice follows what the server holds, so the click is checked through the request.
   await sheet.getByRole("radio", { name: "Vou cancelar" }).click();
   expect((await sent).postDataJSON()).toEqual({ key: "assistentevirtual|10000", mark: "cancel" });
-  // Splitting it every month is the same "De quem é?", on the monthly mark.
+  // Splitting it every month is the same "De quem é?", on the monthly mark, half to start with.
   await sheet.getByRole("button", { name: /^Dividir com alguém/ }).click();
-  await sheet.getByRole("radio", { name: "Bia" }).check();
-  await expect(sheet.getByRole("switch", { name: "Você paga uma parte" })).toBeChecked();
+  await expect(sheet.getByRole("radio", { name: "Dividida" })).toBeChecked();
+  await expect(sheet.getByText("R$ 55,00 no seu teto, todo mês.")).toBeVisible();
   const split = sentTo(page, "/api/banks/owner");
   await sheet.getByRole("button", { name: "Salvar" }).click();
   expect((await split).postDataJSON()).toEqual({
@@ -388,6 +387,11 @@ test("Faturas shows the subscriptions in half a screen and decides one in its sh
     person: "Bia",
     share: 5500,
   });
+  // The way back leads to Faturas, the keys on the row that opened the page.
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await page.getByRole("button", { name: "Voltar" }).click();
+  await expect(page.getByRole("link", { name: /^Assinaturas/ })).toBeFocused();
   expect(errors).toEqual([]);
 });
 
@@ -395,9 +399,10 @@ test("Revisar uma a uma goes through the undecided ones, by button or arrow key"
   page,
 }) => {
   const errors = await open(page, "/faturas?revisar=true");
-  await expect(page.getByRole("heading", { name: "Revisar assinaturas" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Revisar" })).toBeVisible();
   await expect(page.getByText("1 de 5", { exact: true })).toBeVisible();
-  await expect(page.getByText("R$ 2.628,00 em um ano")).toBeVisible();
+  await expect(page.getByText("por mês, R$ 2.628,00 em um ano")).toBeVisible();
+  await expect(page.getByText("Cartão Azul · todo dia 5 · 4 cobranças até agora")).toBeVisible();
   const first = sentTo(page, "/api/banks/subscription");
   await page.getByRole("button", { name: "Vou cancelar" }).click();
   expect((await first).postDataJSON()).toEqual({ key: "cursodeidiomas|21900", mark: "cancel" });
@@ -410,6 +415,142 @@ test("Revisar uma a uma goes through the undecided ones, by button or arrow key"
   await expect(
     page.getByText("1 assinatura marcada para cancelar.", { exact: false }),
   ).toBeVisible();
+  // Opened from an address, the way back still leads to Assinaturas.
+  await page.getByRole("button", { name: "Voltar para Assinaturas" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Assinaturas" })).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("the review reads the numbers again once, only after its decisions arrived", async ({
+  page,
+}) => {
+  const errors = await open(page, "/faturas?revisar=true");
+  await expect(page.getByText("1 de 5", { exact: true })).toBeVisible();
+  const order: string[] = [];
+  let arrive = () => {};
+  const last = new Promise<void>((resolve) => {
+    arrive = resolve;
+  });
+  await page.route("**/api/projection", (route) => {
+    order.push("read");
+    return route.fallback();
+  });
+  await page.route("**/api/banks/subscription", async (route) => {
+    if (order.length === 4) await last;
+    order.push("saved");
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.getByRole("button", { name: "Vou cancelar" }).click();
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Manter" }).click();
+  await expect.poll(() => order.length).toBe(4);
+  await page.getByRole("button", { name: "Manter" }).click();
+  await expect(page.getByRole("heading", { name: "Pronto" })).toBeVisible();
+  // The last decision is still on its way: a total now would leave it out.
+  await expect(page.getByText("Com todas as marcadas", { exact: false })).toHaveCount(0);
+  expect(order).toEqual(["saved", "saved", "saved", "saved"]);
+  arrive();
+  await expect.poll(() => order).toEqual(["saved", "saved", "saved", "saved", "saved", "read"]);
+  expect(errors).toEqual([]);
+});
+
+test("the review sends one decision at a time and never says all were kept when none was", async ({
+  page,
+}) => {
+  const errors = await open(page, "/faturas?revisar=true");
+  await expect(page.getByText("1 de 5", { exact: true })).toBeVisible();
+  let now = 0;
+  let most = 0;
+  let saved = 0;
+  await page.route("**/api/banks/subscription", async (route) => {
+    now++;
+    most = Math.max(most, now);
+    await new Promise((done) => setTimeout(done, 60));
+    now--;
+    saved++;
+    return route.fulfill({ json: { ok: true } });
+  });
+  // The Worker saves the marks all together: two at once, and one could undo the other.
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Manter" }).click();
+  await expect.poll(() => saved).toBe(3);
+  expect(most).toBe(1);
+  for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Pular esta" }).click();
+  await expect(page.getByRole("heading", { name: "Pronto" })).toBeVisible();
+  await expect(page.getByText("Nenhuma marcada para cancelar.")).toBeVisible();
+  await expect(page.getByText("Você manteve todas.")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("the last subscription taken out can still be put back", async ({ page }) => {
+  const d = JSON.parse(projection);
+  const subs = d.bank.subscriptions;
+  Object.assign(subs, {
+    items: [],
+    hidden: subs.items.slice(0, 1),
+    total: 0,
+    toCancel: 0,
+    undecided: 0,
+  });
+  const errors = await open(page, "/faturas", JSON.stringify(d));
+  await page.getByRole("link", { name: /^Assinaturas Nenhuma na lista/ }).click();
+  await expect(page.getByText("Nenhuma assinatura na lista.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Revisar/ })).toHaveCount(0);
+  await page.getByText("Não são assinaturas (1)").click();
+  const back = sentTo(page, "/api/banks/subscription");
+  await page.getByRole("button", { name: "Voltar para a lista" }).click();
+  expect((await back).postDataJSON()).toEqual({ key: "cursodeidiomas|21900", hidden: false });
+  await page.goto("/faturas?revisar=true");
+  await expect(page.getByText("Nenhuma assinatura para revisar.")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a card's page goes back to every purchase when the person picked has none left", async ({
+  page,
+}) => {
+  const d = JSON.parse(projection);
+  const errors = await open(page, "/faturas?m=2026-11&cartao=Cartão Azul");
+  await page.getByRole("radio", { name: "Bia" }).check();
+  await expect(page.getByText("Compras do ciclo")).toHaveCount(0);
+  await page.route("**/api/projection", (route) =>
+    route.fulfill({ json: { ...d, bank: { ...d.bank, owners: [] } } }),
+  );
+  await page.getByRole("button", { name: /^Loja de Móveis/ }).click();
+  const sheet = page.getByRole("dialog", { name: "De quem é?" });
+  await sheet.getByRole("radio", { name: "Minha" }).check();
+  await sheet.getByRole("button", { name: "Salvar" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("radio", { name: "Bia" })).toHaveCount(0);
+  await expect(page.getByText("Compras do ciclo")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Tudo" })).toBeChecked();
+  expect(errors).toEqual([]);
+});
+
+test("in a purchase's sheet the keyboard is never under the head, and Fechar stays", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 360 });
+  const errors = await open(page, "/faturas?m=2026-11&cartao=Cartão Azul");
+  await page.getByRole("button", { name: /^Loja de Móveis/ }).click();
+  const sheet = page.getByRole("dialog", { name: "De quem é?" });
+  const close = sheet.getByRole("button", { name: "Fechar" });
+  // Still sliding in, its parts are measured where they pass, below the screen.
+  await sheet.evaluate((d) => Promise.all(d.getAnimations().map((a) => a.finished)));
+  await sheet.getByRole("button", { name: "Salvar" }).focus();
+  await expect(close).toBeInViewport({ ratio: 1 });
+  // Up again, control by control: each one seen, none behind what stays on top.
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press("Shift+Tab");
+    const covered = await page.evaluate(() => {
+      const at = document.activeElement as HTMLElement;
+      if (!at.closest("dialog")) return "the focus left the sheet";
+      const el = at.closest("label") ?? at;
+      const box = el.getBoundingClientRect();
+      const seen = document.elementFromPoint(box.left + box.width / 2, box.top + 4);
+      return el.contains(seen) || seen?.contains(el) ? "" : (el.textContent ?? "?");
+    });
+    expect(covered).toBe("");
+  }
+  await close.click();
+  await expect(sheet).toBeHidden();
   expect(errors).toEqual([]);
 });
 
@@ -417,22 +558,27 @@ test("a card's page shows whose each purchase is, and splits one with another va
   page,
 }) => {
   const errors = await open(page, "/faturas?m=2026-11");
-  await page.getByRole("link", { name: /^Cartão Azul, R\$ 2\.838,07/ }).click();
+  await page.getByRole("link", { name: /^Cartão Azul, final 4321, .*R\$ 2\.838,07/ }).click();
   await expect(page.getByRole("heading", { name: "Cartão Azul", exact: true })).toBeFocused();
-  await expect(page.getByText("Seu R$ 525,00 · conta no teto")).toBeVisible();
-  await page.getByRole("radio", { name: "Bia 2" }).check();
-  await expect(
-    page.getByText("3 de 6 · acaba em fev/27 · Dividida · Bia paga R$ 225,00"),
-  ).toBeVisible();
+  await expect(page.getByText("Fatura de novembro · vence 12 nov")).toBeVisible();
+  await expect(page.getByText("Sua: R$ 525,00")).toBeVisible();
+  await expect(page.getByText("Bia: R$ 354,90")).toBeVisible();
+  await page.getByRole("radio", { name: "Bia" }).check();
+  await expect(page.getByText("3 de 6 · dividida com Bia")).toBeVisible();
+  await expect(page.getByText("Sua parte R$ 225,00")).toBeVisible();
   await expect(page.getByText("Compras do ciclo")).toHaveCount(0);
   await page.getByRole("button", { name: /^Loja de Móveis/ }).click();
   const sheet = page.getByRole("dialog", { name: "De quem é?" });
-  await expect(sheet.getByRole("radio", { name: "Bia" })).toBeChecked();
+  await expect(sheet.getByRole("radio", { name: "Dividida" })).toBeChecked();
   await expect(sheet.getByRole("radio", { name: "Metade" })).toBeChecked();
+  await expect(
+    sheet.getByText("R$ 225,00 no seu teto, nesta e nas próximas 3 parcelas."),
+  ).toBeVisible();
   await sheet.getByRole("radio", { name: "Outro valor" }).check();
   await sheet.getByRole("textbox", { name: /Bia paga/ }).fill("150");
+  await expect(sheet.getByText("Você: R$ 300,00")).toBeVisible();
   await expect(
-    sheet.getByText("Vale para as 6 parcelas · só a sua parte conta no teto."),
+    sheet.getByText("R$ 300,00 no seu teto, nesta e nas próximas 3 parcelas."),
   ).toBeVisible();
   const sent = sentTo(page, "/api/banks/owner");
   await sheet.getByRole("button", { name: "Salvar" }).click();
@@ -441,8 +587,64 @@ test("a card's page shows whose each purchase is, and splits one with another va
     person: "Bia",
     share: 15000,
   });
-  await page.getByRole("button", { name: "Faturas de novembro" }).click();
-  await expect(page.getByRole("heading", { name: "Cartões" })).toBeVisible();
+  await expect(sheet).toBeHidden();
+  await page.getByRole("button", { name: "Voltar" }).click();
+  await expect(page.getByRole("heading", { name: "Saem da conta em novembro" })).toBeVisible();
+  // The keys come back to the card that opened the page.
+  await expect(page.getByRole("link", { name: /^Cartão Azul/ })).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("De quem é? goes back to Minha, names someone new and never takes a part as big as the whole", async ({
+  page,
+}) => {
+  const errors = await open(page, "/faturas?m=2026-11&cartao=Cartão Azul");
+  await page.getByRole("button", { name: /^Loja de Móveis/ }).click();
+  const sheet = page.getByRole("dialog", { name: "De quem é?" });
+  await sheet.getByRole("radio", { name: "Outro valor" }).check();
+  await sheet.getByRole("textbox", { name: /Bia paga/ }).fill("450");
+  // Said as it happens: the button only goes quiet.
+  await expect(sheet.getByRole("alert")).toHaveText("A parte precisa ser menor que R$ 450,00.");
+  await expect(sheet.getByRole("button", { name: "Salvar" })).toBeDisabled();
+  await sheet.getByRole("radio", { name: "Outra pessoa" }).check();
+  await expect(
+    sheet.getByText("Fica fora do seu teto, nesta e nas próximas 3 parcelas."),
+  ).toBeVisible();
+  await sheet.getByRole("button", { name: "Trocar" }).click();
+  await sheet.getByRole("button", { name: "Novo nome" }).click();
+  await expect(sheet.getByRole("textbox", { name: "Nome da pessoa" })).toBeFocused();
+  await expect(sheet.getByRole("button", { name: "Salvar" })).toBeDisabled();
+  await sheet.getByRole("textbox", { name: "Nome da pessoa" }).fill("Rui");
+  const named = sentTo(page, "/api/banks/owner");
+  await sheet.getByRole("button", { name: "Salvar" }).click();
+  expect((await named).postDataJSON()).toEqual({
+    key: "cartao azul|lojademoveisparc|45000|6x",
+    person: "Rui",
+    share: null,
+  });
+  await expect(sheet).toBeHidden();
+  await page.getByRole("button", { name: /^Loja de Móveis/ }).click();
+  await sheet.getByRole("radio", { name: "Minha" }).check();
+  const mine = sentTo(page, "/api/banks/owner");
+  await sheet.getByRole("button", { name: "Salvar" }).click();
+  expect((await mine).postDataJSON()).toEqual({
+    key: "cartao azul|lojademoveisparc|45000|6x",
+    person: null,
+    share: null,
+  });
+  expect(errors).toEqual([]);
+});
+
+test("a bill the bank disagrees with points to Para lançar, where the change is", async ({
+  page,
+}) => {
+  const d = JSON.parse(projection);
+  for (const c of d.bank.checks)
+    if (c.due.startsWith("2026-11")) Object.assign(c, { disagrees: true, gap: 4500 });
+  const errors = await open(page, "/faturas?m=2026-11", JSON.stringify(d));
+  await page.getByRole("link", { name: /^Cartão Azul: o banco tem R\$ 45,00 a mais/ }).click();
+  await expect(page).toHaveURL(/\/#h-queue$/);
+  await expect(page.getByRole("heading", { name: "Para lançar" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -450,60 +652,65 @@ test("Parcelas sums the owner's parcels apart from Bia's and opens a plan's whol
   page,
 }) => {
   const errors = await open(page, "/faturas");
-  const panel = page.locator("section", { has: page.getByRole("heading", { name: "Parcelas" }) });
-  await expect(panel.getByText("Nas faturas de outubro")).toBeVisible();
-  await expect(panel.getByText("Última em fev/27")).toBeVisible();
-  await panel.getByRole("link", { name: /^Ver todas/ }).click();
+  await page.getByRole("link", { name: /^Parcelas 1 compra · R\$ 225,00 em outubro/ }).click();
   await expect(page).toHaveURL(/parcelas=true/);
   await expect(page.getByRole("heading", { name: "Parcelas", exact: true })).toBeFocused();
-  // One plan alone: every month is the same, so no columns repeat the figure on top.
-  await expect(page.getByText("Só o que já foi comprado")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Nas faturas de outubro" })).toBeVisible();
+  await expect(page.locator(".facts")).toContainText("Depois de outubroR$ 900,00");
+  await expect(page.locator(".facts")).toContainText("Última parcelafev/27");
+  const ends = page.locator("section", {
+    has: page.getByRole("heading", { name: "Quando acabam" }),
+  });
+  await expect(ends).toContainText("fev/27Última parcela de Loja de MóveisR$ 225,00");
+  await expect(ends).toContainText("mar/27Suas faturas ficam sem parcelas");
   // Half of the furniture is Bia's: the owner sees their half, and the mark holds the whole plan.
   await page.getByRole("button", { name: /^Loja de Móveis, R\$ 225,00 por mês/ }).click();
   const sheet = page.getByRole("dialog", { name: "Loja de Móveis" });
-  await expect(sheet.getByRole("radio", { name: "Bia" })).toBeChecked();
   await expect(
-    sheet.getByText("Vale para as 6 parcelas · só a sua parte conta no teto."),
+    sheet.getByRole("img", { name: /^Parcela 2 de 6, de set\/26 a fev\/27/ }),
+  ).toBeVisible();
+  await expect(sheet.getByRole("radio", { name: "Dividida" })).toBeChecked();
+  await expect(
+    sheet.getByText("R$ 225,00 no seu teto, nesta e nas próximas 4 parcelas."),
   ).toBeVisible();
   await page.keyboard.press("Escape");
   // It slides out (200 ms); leaving, it is hidden from the page's roles.
   await expect(sheet).toBeHidden();
-  await page.getByRole("radio", { name: /^Bia/ }).check();
-  await expect(page.getByText("Fora da sua renda e do teto")).toBeVisible();
-  await expect(page.getByText("1ª em nov/26")).toBeVisible();
-  // A month's column tells what ends on it; before a tap, nothing repeats the figure on top.
-  await expect(page.getByText("Só o que já foi comprado")).toBeVisible();
-  await expect(page.getByText(/^Última parcela neste mês/)).toHaveCount(0);
-  await page.getByRole("button", { name: /^Fevereiro de 2027/ }).click();
-  await expect(page.getByText("Última parcela neste mês: Loja de Móveis.")).toBeVisible();
+  await page.getByRole("radio", { name: /^De Bia/ }).check();
+  await expect(
+    page.getByRole("heading", { name: "Parte de Bia nas faturas de outubro" }),
+  ).toBeVisible();
+  await expect(page.getByText("Primeira em nov/26")).toBeVisible();
+  await expect(ends).toContainText("mar/27Bia fica sem parcelas");
   expect(errors).toEqual([]);
 });
 
 test("a card's Parcelas filter adds them up and opens every parcel", async ({ page }) => {
-  const errors = await open(page, "/faturas?m=2026-11");
-  await page.getByRole("link", { name: /^Cartão Azul, R\$ 2\.838,07/ }).click();
-  await page.getByRole("radio", { name: /^Parcelas/ }).check();
-  await expect(page.getByText("Parcelas nesta fatura")).toBeVisible();
-  await expect(page.getByText("A última acaba em fev/27")).toBeVisible();
-  await page.getByRole("link", { name: /^Ver todas as parcelas/ }).click();
+  const errors = await open(page, "/faturas?m=2026-11&cartao=Cartão Azul");
+  await page.getByRole("radio", { name: "Parcelas" }).check();
+  await page
+    .getByRole("link", {
+      name: /^R\$ 579,90 em parcelas A última em fev\/27\. Ver todas as parcelas/,
+    })
+    .click();
   await expect(page.getByRole("heading", { name: "Parcelas", exact: true })).toBeFocused();
-  await page.getByRole("button", { name: "Cartão Azul" }).click();
+  await page.getByRole("button", { name: "Voltar" }).click();
   await expect(page.getByRole("heading", { name: "Cartão Azul", exact: true })).toBeVisible();
+  // Escape is the way back too.
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "Saem da conta em novembro" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test("a person's page sums their month and hands the message to the phone", async ({ page }) => {
   const errors = await open(page, "/faturas?m=2026-11");
-  const owed = page.locator("section", { has: page.getByRole("heading", { name: "A receber" }) });
-  await expect(owed.getByText("2 compras · mais R$ 934,80 em parcelas")).toBeVisible();
-  await owed.getByRole("link", { name: /^Bia, R\$ 354,90/ }).click();
+  await page.getByRole("link", { name: /Bia R\$ 354,90 nas faturas de novembro/ }).click();
   await expect(page.getByRole("heading", { name: "Bia", exact: true })).toBeFocused();
   await expect(
     page.getByText("Depois de novembro ainda vêm R$ 934,80 em parcelas, até fev/27."),
   ).toBeVisible();
-  await expect(
-    page.getByText("Cartão Azul · parcela 3 de 6 · mais R$ 675,00 depois · metade de R$ 450,00"),
-  ).toBeVisible();
+  await expect(page.getByText("Parcela 3 de 6 · metade")).toBeVisible();
+  await expect(page.getByText("Parcela 1 de 3 · inteira")).toBeVisible();
   // Neko sends nothing: the phone's share sheet gets the text.
   await page.evaluate(() => {
     Object.defineProperty(navigator, "share", {
@@ -512,7 +719,7 @@ test("a person's page sums their month and hands the message to the phone", asyn
       },
     });
   });
-  await page.getByRole("button", { name: "Mandar para Bia" }).click();
+  await page.getByRole("button", { name: "Mandar a conta para Bia" }).click();
   const text = (
     await page.evaluate(() => (window as unknown as { shared: string }).shared)
   ).replaceAll("\u00a0", " ");
@@ -522,6 +729,28 @@ test("a person's page sums their month and hands the message to the phone", asyn
   const sent = sentTo(page, "/api/banks/person");
   await page.getByRole("radio", { name: "Quando o Pix cair" }).click();
   expect((await sent).postDataJSON()).toEqual({ person: "Bia", onArrival: true });
+  expect(errors).toEqual([]);
+});
+
+test("a message that could not be shared keeps hidden values hidden until asked for", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("neko.hideValues", "1"));
+  const errors = await open(page, "/faturas?m=2026-11&pessoa=Bia");
+  await page.evaluate(() => {
+    const fail = async () => {
+      throw new Error("no");
+    };
+    Object.defineProperty(navigator, "share", { value: fail });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: fail } });
+  });
+  await page.getByRole("button", { name: "Mandar a conta para Bia" }).click();
+  await expect(
+    page.getByText("Não deu para abrir o compartilhar.", { exact: false }),
+  ).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("354,90");
+  await page.getByRole("button", { name: "Mostrar a mensagem, com os valores" }).click();
+  await expect(page.locator(".message")).toContainText("Total: R$ 354,90");
   expect(errors).toEqual([]);
 });
 
@@ -728,12 +957,15 @@ test("Hoje keeps to its fixed panels on a day with nothing special", async ({ pa
 });
 
 test("a card named after a known bank shows the bank's mark", async ({ page }) => {
-  // The fixture's invented cards, renamed to banks the app knows.
-  const banks = projection.replaceAll("Cartão Azul", "Nubank").replaceAll("Cartão Verde", "Itaú");
-  const errors = await open(page, "/faturas", banks);
+  const errors = await open(page, "/faturas", banked);
+  // The mark alone says the bank: the name is only for screen readers, on the card's link.
+  const nubank = page.getByRole("link", { name: /^Nubank, final 4321/ });
+  await expect(nubank.locator(".bank-mark")).toBeVisible();
+  await expect(nubank.getByText("Nubank", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: /^Novembro:/ }).click();
+  await page.getByRole("link", { name: /^Bia R\$ 354,90/ }).click();
   await expect(page.locator(".avatar.brand").first()).toBeVisible();
   await expect(page.locator(".avatar.mono")).toHaveCount(0);
-  await page.screenshot({ path: "test-results/logos-faturas.png", fullPage: true });
   expect(errors).toEqual([]);
 });
 

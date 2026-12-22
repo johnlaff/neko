@@ -7,16 +7,15 @@ saber quanto sai por mês só em parcelas, quanto isso pesa na renda e no teto e
 diminui era preciso abrir cartão por cartão e somar de cabeça. Esta parte junta tudo numa tela,
 sem previsão: só o que já foi comprado.
 
-Critério de aceite: Faturas tem um painel Parcelas (quando há parcelas do dono) com o total nas
-faturas do mês, o peso na renda e as colunas dos meses à frente, e um toque abre a tela Parcelas,
-com o mês, o mês a mês, quando cada compra acaba e o detalhe de cada uma; as parcelas de outra
-pessoa ficam num filtro à parte; a fatura de cada cartão, no filtro Parcelas, diz o total delas e
-abre a tela. Web e Android com os mesmos números.
+Critério de aceite: Faturas tem uma linha Parcelas (quando há parcelas) com quantas compras são e
+quanto levam nas próximas faturas a pagar, o mesmo número do topo da tela, e um toque abre a tela Parcelas, com o total nas faturas do mês, o que ainda
+vem depois dele, cada compra com o quanto já foi pago, quando cada uma acaba e o detalhe de cada
+uma; as parcelas de outra pessoa ficam num filtro à parte. Web e Android com os mesmos números.
 
 ## Regras que não mudam
 
-- Sem previsão: os meses à frente têm só as parcelas de compras já feitas, por isso as colunas só
-  descem. Uma compra nova entra quando aparece no banco, com o chip "Nova".
+- Sem previsão: os meses à frente têm só as parcelas de compras já feitas. Uma compra nova entra
+  quando aparece no banco.
 - Os números vêm do banco (Open Finance e a fatura em PDF), que manda cada parcela como "n de N".
   A parcela n numa fatura é a n + 1 na seguinte e a n − 1 na anterior; uma fatura que o banco ainda
   não listou leva a parcela mais próxima que ele listou. Nada é estimado além disso.
@@ -32,24 +31,20 @@ abre a tela. Web e Android com os mesmos números.
   e põe o arredondamento na primeira (`samePurchase`), então cada compra é seguida fatura a fatura,
   e não pelo texto. Um plano que o banco pôs inteiro numa fatura só, compras à vista e estornos
   ficam de fora.
-- **O mês** é o das próximas faturas a pagar (`invoiceMonth`). O painel em Faturas segue o mês
-  escolhido nas colunas, enquanto ele tiver parcelas.
-- **Peso.** A renda é a mesma do Mês: as Entradas da planilha sem reembolsos (`ownIncome`); um mês
-  sem Entrada mostra só o valor, sem %. O teto é o de Ajustes (006), que já conta as parcelas; a
-  tela só mostra quanto dele elas ocupam. Sem linha de "30% da renda": com as parcelas em 23% o
-  dono leria "tudo bem" num mês que fecha no vermelho, e a medida dele é o teto.
-- **Comparação.** Com as faturas do mês anterior listadas pelo banco, a tela diz a diferença para
-  ele; sem elas, não diz nada. As compras novas e as que acabaram já aparecem na lista.
-- **Conferência no topo.** A linha "as faturas da planilha já têm essas parcelas" fica junto do
-  valor; quando falta algo, ela diz quanto falta e em que fatura, com "Corrigir em Para lançar".
-- **Mês a mês:** as colunas abrem sem quadro embaixo, porque o topo já diz o mês das próximas
-  faturas; um toque numa coluna mostra o peso daquele mês e o que acaba nele. Com todos os meses
-  iguais (uma compra só), o painel some: as colunas não diriam nada além do topo.
-- **Quando acabam:** as compras agrupadas pelo mês da última parcela, com quanto o grupo libera por
-  mês depois dele quando tem mais de uma (com uma só, o valor dela já diz), e no fim as que
-  acabaram no mês anterior. Cada linha tem uma bolinha por parcela, cheia até a deste mês, e o
-  "n de N"; o nome do cartão só aparece quando há mais de um, e o "falta" some na última parcela.
-  Os meses com ano seguem o formato das faturas ("jun/27").
+- **O mês** é o das próximas faturas a pagar (`invoiceMonth`).
+- **Três números em cima** (direção A, dezembro de 2026): quanto as faturas do mês levam em
+  parcelas, quanto ainda vem depois dele (`after`) e quando cai a última. O peso na renda, a
+  comparação com o mês anterior e as colunas mês a mês saíram da tela: a pergunta dela é quando
+  isso acaba, e quem diz se o mês cabe é o teto, em Hoje, que já conta as parcelas. A API ainda
+  manda esses números para as versões antigas do app.
+- **Conferência no topo, só quando falta algo:** quanto falta de parcelas na planilha e em que
+  fatura, com "Corrigir em Para lançar". Com tudo certo, a tela não diz nada.
+- **Cada compra** é uma linha com "Parcela n de N", até quando vai e um traço por parcela, cheio
+  até a deste mês; o nome do cartão só aparece quando há mais de um. Os meses com ano seguem o
+  formato das faturas ("jun/27").
+- **Quando acabam:** uma linha do tempo com o mês da última parcela de cada compra e quanto ela
+  libera por mês, as que acabaram no mês anterior antes delas, e no fim o mês em que as faturas
+  ficam sem parcelas.
 - **De quem é.** A marca de Faturas › De quem é (006) vale para o plano inteiro: tocar numa compra
   abre o cronograma e o mesmo formulário. Uma compra de outra pessoa sai da renda e do teto e vai
   para o filtro dela; uma dividida aparece dos dois lados, cada um com a sua parte; as compras do
@@ -60,8 +55,7 @@ abre a tela. Web e Android com os mesmos números.
 ## Fatias
 
 1. Motor e visão (`installmentPlans`, `parcels` e `parcelsUntil` no contrato da API), com testes.
-2. Site: painel em Faturas, tela `?parcelas=true` (com `cartao=` quando aberta da fatura de um
-   cartão), filtro por pessoa, detalhe com "De quem é?" e o resumo no filtro Parcelas do cartão.
+2. Site: linha em Faturas, tela `?parcelas=true`, filtro por pessoa e detalhe com "De quem é?".
 3. Android: as mesmas telas (`ui/Parcels.kt`), com os prints do Roborazzi.
 
 ## Fora do escopo

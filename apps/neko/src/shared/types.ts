@@ -119,6 +119,12 @@ export interface CardLimit {
   readonly available: Cents;
 }
 
+export interface CardEnd {
+  /** The sheet's card name. */
+  readonly card: string;
+  readonly last4: string;
+}
+
 export interface BankView {
   /** When Meu Pluggy last read the bank read longest ago; null before the first read. */
   readonly syncedAt: string | null;
@@ -126,6 +132,8 @@ export interface BankView {
   readonly checks: readonly BillCheck[];
   /** Each linked card's limit and what is free of it; absent from a Worker that predates it. */
   readonly limits?: readonly CardLimit[];
+  /** The last four digits of each linked card that has one number only; absent before. */
+  readonly cardEnds?: readonly CardEnd[];
   /** Account movements with no line in the sheet, oldest first. */
   readonly missing: readonly BankMovement[];
   /** Para lançar: what the bank showed and the sheet does not have yet. */

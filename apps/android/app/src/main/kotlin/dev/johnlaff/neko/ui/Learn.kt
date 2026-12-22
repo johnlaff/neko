@@ -33,7 +33,6 @@ import dev.johnlaff.neko.data.SavingStep
  * screen the first time it has data, and the full list in Ajustes › Como funciona.
  */
 object Learn {
-    const val FATURAS = "Compra no cartão entra na planilha só uma vez: na fatura, no vencimento."
     const val MES = "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista."
 
     /** The last line of Hoje's "Como é calculado", by the month's mode (web/learn.ts TOP_COLOUR). */

@@ -13,7 +13,6 @@ import { roundMoney } from "./format.ts";
  * full list in Ajustes › Como funciona. The Android app (ui/Learn.kt) says the same, word for word.
  */
 export const HINTS = {
-  faturas: "Compra no cartão entra na planilha só uma vez: na fatura, no vencimento.",
   mes: "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista.",
 } as const;
 

@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { ceiling, changed, cycle, open, projection } from "./fixtures.ts";
+import { banked, ceiling, cycle, open, projection } from "./fixtures.ts";
 
 /**
  * The screens the PR's visual diff draws (playwright.visual.config.ts), each on phone and desktop,
@@ -12,6 +12,8 @@ interface Screen {
   path: string;
   /** Changes to the invented projection this screen needs. */
   data?: (d: ReturnType<typeof JSON.parse>) => void;
+  /** The invented cards under the names of banks the app knows, in their colours. */
+  banks?: true;
   /** Taps from the opened path to the state to draw. */
   reach?: (page: Page) => Promise<unknown>;
   /** The sheet's reading never answers: the screen as it waits for the first one. */
@@ -209,10 +211,93 @@ const SCREENS: Screen[] = [
     },
   },
   { name: "faturas", path: "/faturas" },
+  // The same cards under the names of banks the app knows: each bill in its bank's colours.
+  { name: "faturas-bancos", path: "/faturas", banks: true },
   { name: "faturas-cartao", path: "/faturas?m=2026-11&cartao=Cartão Azul" },
-  { name: "faturas-pessoa", path: "/faturas?pessoa=Bia" },
+  { name: "faturas-cartao-banco", path: "/faturas?m=2026-11&cartao=Nubank", banks: true },
+  {
+    // A purchase picked on the bill: whose it is, split in half.
+    name: "faturas-de-quem",
+    path: "/faturas?m=2026-11&cartao=Nubank",
+    banks: true,
+    reach: async (page) => {
+      await page.getByRole("button", { name: /^Loja de Móveis/ }).click();
+      await page.getByRole("dialog", { name: "De quem é?" }).waitFor();
+    },
+  },
+  {
+    // A bill the bank disagrees with: said once, with the way to the change.
+    name: "faturas-banco-difere",
+    path: "/faturas?m=2026-11",
+    data: (d) => {
+      for (const c of d.bank.checks)
+        if (c.due.startsWith("2026-11")) Object.assign(c, { disagrees: true, gap: 4500 });
+    },
+  },
+  {
+    name: "faturas-valores-escondidos",
+    path: "/faturas",
+    banks: true,
+    reach: (page) => page.getByRole("button", { name: "Esconder valores" }).first().click(),
+  },
+  { name: "faturas-pessoa", path: "/faturas?m=2026-11&pessoa=Bia", banks: true },
   { name: "faturas-parcelas", path: "/faturas?parcelas=true" },
+  {
+    // One purchase in parcels: its months one by one, what is paid and what is left.
+    name: "faturas-parcela",
+    path: "/faturas?parcelas=true",
+    reach: async (page) => {
+      await page.getByRole("button", { name: /^Loja de Móveis/ }).click();
+      await page.getByRole("dialog", { name: "Loja de Móveis" }).waitFor();
+    },
+  },
+  {
+    // A plan of 18 parcels: too many for a dot each, so one track with its two ends named.
+    name: "faturas-parcela-longa",
+    path: "/faturas?parcelas=true",
+    data: (d) => {
+      d.bank = JSON.parse(
+        JSON.stringify(d.bank)
+          .replaceAll('"installments":6', '"installments":18')
+          .replaceAll("|6x", "|18x"),
+      );
+    },
+    reach: async (page) => {
+      await page.getByRole("button", { name: /^Loja de Móveis/ }).click();
+      await page.getByRole("dialog", { name: "Loja de Móveis" }).waitFor();
+    },
+  },
+  { name: "faturas-assinaturas", path: "/faturas?assinaturas=true" },
+  {
+    // The last one taken out of the list: still there to put back, and nothing to review.
+    name: "faturas-assinaturas-vazia",
+    path: "/faturas?assinaturas=true",
+    data: (d) => {
+      const s = d.bank.subscriptions;
+      Object.assign(s, { items: [], hidden: s.items.slice(0, 1), total: 0, toCancel: 0 });
+      s.undecided = 0;
+    },
+  },
+  {
+    // One subscription: its last charges and what to do about it.
+    name: "faturas-assinatura",
+    path: "/faturas?assinaturas=true",
+    reach: async (page) => {
+      await page.getByRole("button", { name: /^Assistente Virtual/ }).click();
+      await page.getByRole("dialog", { name: "Assistente Virtual" }).waitFor();
+    },
+  },
   { name: "faturas-revisar", path: "/faturas?revisar=true" },
+  {
+    // The end of a review: what was marked to cancel.
+    name: "faturas-revisado",
+    path: "/faturas?revisar=true",
+    reach: async (page) => {
+      await page.getByRole("button", { name: "Vou cancelar" }).click();
+      for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Manter" }).click();
+      await page.getByRole("heading", { name: "Pronto" }).waitFor();
+    },
+  },
   { name: "mes", path: "/mes" },
   {
     // A day ahead read in the calendar: filled, today keeps its ring, the forecast dashed.
@@ -268,7 +353,12 @@ for (const screen of SCREENS) {
   test(screen.name, async ({ page }, info) => {
     const { side, variant } = info.project.metadata as { side: string; variant: string };
     await page.clock.setFixedTime(NOW);
-    const body = screen.data ? changed(screen.data) : projection;
+    let body = screen.banks ? banked : projection;
+    if (screen.data) {
+      const d = JSON.parse(body);
+      screen.data(d);
+      body = JSON.stringify(d);
+    }
     if (screen.viewport || screen.phone)
       test.skip(!variant.startsWith("celular"), "Desenhada só nos projetos do celular.");
     if (screen.viewport) await page.setViewportSize(screen.viewport);

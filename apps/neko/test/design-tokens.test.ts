@@ -35,6 +35,9 @@ const CSS_VAR: Record<string, string> = {
   attention: "--warn",
   negative: "--neg",
   "mia-eyes": "--mia",
+  person: "--person",
+  "person-top": "--person-top",
+  "person-bottom": "--person-bottom",
   "series-1": "--series-1",
   "series-2": "--series-2",
   "series-3": "--series-3",
@@ -65,6 +68,9 @@ const LEDGER: Record<string, string> = {
   attention: "warn",
   negative: "neg",
   "mia-eyes": "mia",
+  person: "person",
+  "person-top": "personTop",
+  "person-bottom": "personBottom",
 };
 
 const cssBlock = (mode: "dark" | "light") =>

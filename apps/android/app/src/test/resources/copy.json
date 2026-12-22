@@ -1,7 +1,6 @@
 {
   "learn": {
     "hints": {
-      "faturas": "Compra no cartão entra na planilha só uma vez: na fatura, no vencimento.",
       "mes": "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista."
     },
     "intro": "Todas as dicas do app, num lugar só.",

@@ -56,7 +56,10 @@ describe("subscriptions", () => {
             { date: "2026-10-06", amount: 23_90 },
           ],
           before: null,
+          rise: null,
           isNew: false,
+          // The bank shows nothing on this card before August: it may be older.
+          history: { since: "2026-08-06", charges: 3, older: true },
         },
       ],
     });
@@ -276,7 +279,14 @@ describe("subscriptions that go up or are new", () => {
     );
     // 69 days after the last charge of the old value, it still counts: it charged in October.
     expect(r.items).toMatchObject([
-      { key: "iaassistente|10000", amount: 110_00, before: 100_00, charges: 3, last: "2026-10-12" },
+      {
+        key: "iaassistente|10000",
+        amount: 110_00,
+        before: 100_00,
+        rise: 10_00,
+        charges: 3,
+        last: "2026-10-12",
+      },
     ]);
     expect(r.total).toBe(110_00);
   });
@@ -298,6 +308,34 @@ describe("subscriptions that go up or are new", () => {
     ];
     expect(subscriptions(lines, localDate("2026-11-10"), []).items[0]?.isNew).toBe(true);
     expect(subscriptions(lines, localDate("2026-11-25"), []).items[0]?.isNew).toBe(false);
+  });
+});
+
+describe("since when a subscription charges", () => {
+  const days = (...list: string[]) => list.map((d) => line(d, "EBN*SPOTIFY", 23_90));
+
+  it("walks back past the window, through a lower price, to the first charge", () => {
+    const lines = [
+      line("2026-01-02", "PADARIA", 12_00),
+      line("2026-04-06", "EBN*SPOTIFY", 21_90),
+      line("2026-05-06", "EBN*SPOTIFY", 21_90),
+      ...days("2026-06-06", "2026-07-06", "2026-08-06", "2026-09-06", "2026-10-06"),
+    ];
+    const [item] = subscriptions(lines, today, []).items;
+    expect(item?.charges).toBe(3);
+    expect(item?.history).toEqual({ since: "2026-04-06", charges: 7, older: false });
+  });
+
+  it("stops at a month without a charge, at another card and at a far lower value", () => {
+    const now = days("2026-08-06", "2026-09-06", "2026-10-06");
+    const start = line("2026-01-02", "PADARIA", 12_00);
+    const since = (...earlier: BankCardLine[]) =>
+      subscriptions([start, ...earlier, ...now], today, []).items[0]?.history.since;
+    expect(since(...days("2026-06-06"))).toBe("2026-08-06");
+    expect(since(line("2026-07-06", "EBN*SPOTIFY", 23_90, { card: "Cartão Verde" }))).toBe(
+      "2026-08-06",
+    );
+    expect(since(line("2026-07-06", "EBN*SPOTIFY", 9_90))).toBe("2026-08-06");
   });
 });
 
@@ -326,9 +364,17 @@ describe("subscriptionList", () => {
     expect(r).toMatchObject({ total: 61_80, toCancel: 39_90, undecided: 0 });
     expect(r.hidden.map((i) => i.key)).toEqual(["jornal|990"]);
     expect(r.cut).toEqual({
-      items: [{ key: "apptreino|1990", description: "APP TREINO", amount: 19_90 }],
+      items: [{ key: "apptreino|1990", description: "APP TREINO", amount: 19_90, on: null }],
       total: 19_90,
     });
+  });
+
+  it("says the day one it cut was marked, when known", () => {
+    const r = subscriptionList(lines, at, [], {
+      cancel: ["apptreino|1990"],
+      cancelOn: { "apptreino|1990": localDate("2026-08-20") },
+    });
+    expect(r.cut.items).toMatchObject([{ on: "2026-08-20" }]);
   });
 
   it("does not count as cut a store that still charges, at another value", () => {

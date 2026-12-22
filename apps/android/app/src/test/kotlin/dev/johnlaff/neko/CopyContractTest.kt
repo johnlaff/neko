@@ -50,7 +50,6 @@ class CopyContractTest {
     @Test fun learn() {
         val l = c.obj("learn")
         val hints = l.obj("hints")
-        assertEquals(hints.str("faturas"), Learn.FATURAS)
         assertEquals(hints.str("mes"), Learn.MES)
         assertEquals(l.obj("topColour").str("pace"), Learn.TOP_COLOUR_PACE)
         assertEquals(l.obj("topColour").str("ceiling"), Learn.TOP_COLOUR_CEILING)

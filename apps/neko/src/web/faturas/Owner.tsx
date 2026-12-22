@@ -1,31 +1,70 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { AmountInput } from "../AmountInput.tsx";
 import { api } from "../api.ts";
-import { capitalize, money, shortDate, toCents } from "../format.ts";
-import { IconChevron } from "../icons.tsx";
+import { CategoryIcon } from "../CategoryIcon.tsx";
+import { money, toCents } from "../format.ts";
+import { Segments } from "./Segments.tsx";
+import { SplitBar } from "./SplitBar.tsx";
+import { initialOf, personInitial } from "./text.ts";
 
-/** How someone's part is picked: half, a third, or a value typed in. */
-type Mode = "half" | "third" | "other";
+type Whose = "mine" | "split" | "theirs";
 
-const NEW = "\u0000nova";
+/** What the sheet is about, in its head: the purchase's icon, name, line and value. */
+export const ItemHead = ({
+  description,
+  fallback,
+  name,
+  meta,
+  amount,
+}: {
+  description: string;
+  /** The icon where no kind of purchase fits; else its first letter. */
+  fallback?: ReactNode;
+  name: string;
+  meta: string;
+  amount: number;
+}) => (
+  <div className="item-head">
+    <span className="avatar" aria-hidden="true">
+      <CategoryIcon text={description} fallback={fallback ?? initialOf(name)} />
+    </span>
+    <div className="row-lines">
+      <div className="row-line">
+        <h2>{name}</h2>
+        <b>{money(amount)}</b>
+      </div>
+      <span className="meta">{meta}</span>
+    </div>
+  </div>
+);
+
+/** How far the choice reaches, after the amount: `, nesta e nas próximas 3 parcelas`. */
+const reach = (installment: number | null, installments: number | null, monthly: boolean) => {
+  if (monthly) return ", todo mês";
+  if (installment === null || installments === null || installments <= 1) return "";
+  // A plan whose first parcel is on a later bill.
+  if (installment === 0) return `, nas ${installments} parcelas`;
+  const next = installments - installment;
+  if (next <= 0) return ", nesta última parcela";
+  return next === 1 ? ", nesta e na próxima parcela" : `, nesta e nas próximas ${next} parcelas`;
+};
 
 /**
- * Whose a purchase is (Faturas › De quem é?): the owner's, someone named before, or a new name;
- * and, for someone else, all of it or a part ("Você paga uma parte": half to start, as Splitwise and
- * Monarch open, a third, or another value). A parcel takes its whole plan along and a
- * subscription every month of the same value, so later bills follow. Only the owner's part counts
- * in the ceiling; the other part waits in Para lançar as an Entrada.
+ * Whose a purchase is (Faturas › De quem é?): the owner's, split with someone, or all theirs. The
+ * person is the one named last until changed, and a split starts at half, as Splitwise and Monarch
+ * open. A parcel takes its whole plan along and a subscription every month of the same value, so
+ * later bills follow. Only the owner's part counts in the ceiling; the other part waits in Para
+ * lançar as an Entrada.
  */
 export const OwnerForm = ({
   markKey,
   amount,
   current,
+  installment = null,
   installments,
-  due,
   monthly,
   people,
-  waits,
   onDone,
 }: {
   /** The mark it is saved under (engine `ownerKey`, or `monthlyKey` for a subscription). */
@@ -33,62 +72,54 @@ export const OwnerForm = ({
   /** One charge, in cents. */
   amount: number;
   current: { readonly person: string; readonly share: number | null } | null;
-  /** The plan's length, for a parcel. */
+  /** Which parcel this is, of how many: 0 before the first one. */
+  installment?: number | null;
   installments: number | null;
-  /** The bill's due day, when known: when the other part enters as an Entrada. */
-  due: string | null;
   /** A subscription: the mark holds for every month it charges this value. */
   monthly: boolean;
   people: readonly string[];
-  /** People whose part goes in when their Pix lands, not on the due day. */
-  waits: readonly string[];
   onDone: () => void;
 }) => {
   const id = useId();
   const queryClient = useQueryClient();
   const known = current?.share != null && current.share < amount ? current.share : null;
-  const [who, setWho] = useState<string | null>(current?.person ?? null);
-  const [name, setName] = useState("");
-  const [split, setSplit] = useState(known !== null);
-  const [mode, setMode] = useState<Mode>(
-    known === null || known === Math.round(amount / 2)
-      ? "half"
-      : known === Math.round(amount / 3)
-        ? "third"
-        : "other",
+  // A subscription is opened here to be split ("Dividir com alguém"), so it starts there.
+  const [whose, setWhose] = useState<Whose>(
+    current ? (known === null ? "theirs" : "split") : monthly ? "split" : "mine",
   );
+  const [person, setPerson] = useState<string | null>(current?.person ?? people[0] ?? null);
+  const [picking, setPicking] = useState(false);
+  const [name, setName] = useState("");
+  const [half, setHalf] = useState(known === null || known === Math.round(amount / 2));
   const [typed, setTyped] = useState(
     known !== null ? (known / 100).toFixed(2).replace(".", ",") : "",
   );
   const save = useMutation({
-    mutationFn: ({ person, share }: { person: string | null; share: number | null }) =>
-      api.markOwner(markKey, person, share),
+    mutationFn: (mark: { person: string | null; share: number | null }) =>
+      api.markOwner(markKey, mark.person, mark.share),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["projection"] });
       onDone();
     },
   });
 
-  const person = who === NEW ? name.trim() || null : who;
+  // Nobody named yet, or a new name asked for: the field in the person's place.
+  const naming = person === null;
+  const who = person ?? (name.trim() || null);
   const typedCents = toCents(typed);
-  const part = !split
-    ? amount
-    : mode === "half"
-      ? Math.round(amount / 2)
-      : mode === "third"
-        ? Math.round(amount / 3)
-        : typedCents;
-  const tooBig = split && mode === "other" && typedCents !== null && typedCents >= amount;
+  const part =
+    whose === "mine" ? 0 : whose === "theirs" ? amount : half ? Math.round(amount / 2) : typedCents;
+  const tooBig = whose === "split" && !half && typedCents !== null && typedCents >= amount;
   const valid =
-    who === null ||
-    (person !== null && part !== null && part > 0 && (!split || part < amount) && !tooBig);
-  const plan = (installments ?? 1) > 1;
-  const later = person !== null && waits.some((w) => w.toLowerCase() === person.toLowerCase());
-  const pick = (next: string | null) => {
-    setWho(next);
-    // A subscription is split more often than given away: it starts split, as the card offers.
-    if (next !== null && who === null) setSplit(monthly);
-  };
+    whose === "mine" ||
+    (who !== null && part !== null && part > 0 && (whose === "theirs" || part < amount));
+  const far = reach(installment, installments, monthly);
+  const says =
+    whose === "theirs"
+      ? `Fica fora do seu teto${far}.`
+      : part === null || tooBig || (whose === "split" && part <= 0)
+        ? null
+        : `${money(amount - part)} no seu teto${far}.`;
 
   return (
     <form
@@ -96,77 +127,117 @@ export const OwnerForm = ({
       onSubmit={(e) => {
         e.preventDefault();
         if (!valid || save.isPending) return;
-        if (who === null) {
+        if (whose === "mine") {
           if (current === null) onDone();
           else save.mutate({ person: null, share: null });
           return;
         }
-        const share = split ? part : null;
-        if (current && person === current.person && share === known) onDone();
-        else save.mutate({ person, share });
+        const share = whose === "split" ? part : null;
+        if (current && who === current.person && share === known) onDone();
+        else save.mutate({ person: who, share });
       }}
     >
-      <fieldset className="chip-radios owner-who">
-        <legend className="sr-only">De quem é</legend>
-        {[null, ...people, NEW].map((p) => (
-          <label key={p ?? "mine"} className="chip-radio">
-            <input type="radio" name={`${id}-who`} checked={who === p} onChange={() => pick(p)} />
-            {p === null ? "Minha" : p === NEW ? "Outra pessoa" : p}
-          </label>
+      <Segments<Whose>
+        legend="De quem é?"
+        headed
+        value={whose}
+        onChange={setWhose}
+        options={[
+          { key: "mine", label: "Minha" },
+          { key: "split", label: "Dividida" },
+          { key: "theirs", label: "Outra pessoa" },
+        ]}
+      />
+      {whose !== "mine" &&
+        (naming ? (
+          <div className="owner-name">
+            <input
+              aria-label="Nome da pessoa"
+              placeholder="Nome da pessoa"
+              autoCapitalize="words"
+              autoComplete="off"
+              maxLength={40}
+              // biome-ignore lint/a11y/noAutofocus: the name is the next thing to type after the choice.
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            {people.length > 0 && (
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => setPerson(current?.person ?? people[0] ?? null)}
+              >
+                Voltar
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="owner-person">
+            <span className="avatar person" aria-hidden="true">
+              {personInitial(person)}
+            </span>
+            <b>{person}</b>
+            <button
+              type="button"
+              className="text-link"
+              aria-expanded={picking}
+              onClick={() => setPicking((x) => !x)}
+            >
+              Trocar
+            </button>
+          </div>
         ))}
-      </fieldset>
-      {who === NEW && (
-        <input
-          aria-label="Nome da pessoa"
-          placeholder="Nome da pessoa"
-          autoCapitalize="words"
-          autoComplete="off"
-          maxLength={40}
-          // biome-ignore lint/a11y/noAutofocus: the name is the next thing to type after "Outra pessoa".
-          autoFocus
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
+      {whose !== "mine" && !naming && picking && (
+        <fieldset className="chip-radios owner-who">
+          <legend className="sr-only">Com quem</legend>
+          {people.map((p) => (
+            <label key={p} className="chip-radio">
+              <input
+                type="radio"
+                name={`${id}-who`}
+                checked={person === p}
+                onChange={() => setPerson(p)}
+              />
+              {p}
+            </label>
+          ))}
+          <button
+            type="button"
+            className="chip-button"
+            onClick={() => {
+              setPicking(false);
+              setPerson(null);
+            }}
+          >
+            Novo nome
+          </button>
+        </fieldset>
       )}
-      {who !== null && (
-        <label className="setting owner-split">
-          {/* Off, the person pays it all; on, the owner keeps a part. */}
-          <span className="label">Você paga uma parte</span>
-          <input
-            type="checkbox"
-            role="switch"
-            className="switch"
-            checked={split}
-            aria-checked={split}
-            onChange={(e) => setSplit(e.target.checked)}
-          />
-        </label>
-      )}
-      {who !== null && split && (
-        <div className="owner-parts">
+      {whose === "split" && (
+        <>
           <fieldset className="chip-radios owner-modes">
-            <legend className="sr-only">Quanto {person ?? "a outra pessoa"} paga</legend>
+            <legend className="sr-only">Quanto {who ?? "a outra pessoa"} paga</legend>
             {(
               [
-                ["half", "Metade"],
-                ["third", "Um terço"],
-                ["other", "Outro valor"],
+                [true, "Metade"],
+                [false, "Outro valor"],
               ] as const
             ).map(([k, label]) => (
-              <label key={k} className="chip-radio">
+              <label key={label} className="chip-radio">
                 <input
                   type="radio"
                   name={`${id}-mode`}
-                  checked={mode === k}
-                  onChange={() => setMode(k)}
+                  checked={half === k}
+                  onChange={() => setHalf(k)}
                 />
                 {label}
               </label>
             ))}
           </fieldset>
-          {mode === "other" && (
+          {!half && (
             <label className="owner-amount">
-              <span>{person ?? "A pessoa"} paga</span>
+              <span>{who ?? "A pessoa"} paga</span>
               <span className="affix">
                 R$
                 <AmountInput
@@ -182,57 +253,19 @@ export const OwnerForm = ({
             </label>
           )}
           {tooBig && (
-            <p id={`${id}-big`} className="hint error">
+            <p id={`${id}-big`} className="hint error" role="alert">
               A parte precisa ser menor que {money(amount)}.
             </p>
           )}
           {part !== null && part > 0 && part < amount && (
-            <>
-              <div
-                className="split-bar"
-                role="img"
-                aria-label={`Você paga ${money(amount - part)}, ${person ?? "a outra pessoa"} paga ${money(part)}`}
-              >
-                <i style={{ flexGrow: amount - part }} />
-                <i className="them" style={{ flexGrow: part }} />
-              </div>
-              <dl className="owner-kv">
-                <dt>{person ?? "A pessoa"} paga</dt>
-                <dd className="them">{money(part)}</dd>
-                <dt>Você paga</dt>
-                <dd>{money(amount - part)}</dd>
-              </dl>
-            </>
+            <SplitBar
+              mine={{ label: "Você", amount: amount - part }}
+              theirs={[{ label: who ?? "A pessoa", amount: part }]}
+            />
           )}
-        </div>
+        </>
       )}
-      {/* One line of what the choice does; when the other part enters the sheet, one tap away. */}
-      <p className="hint owner-note">
-        {who === null
-          ? "Conta inteira no seu teto."
-          : capitalize(
-              [
-                plan ? `vale para as ${installments} parcelas` : null,
-                monthly ? `vale para todo mês em que cobrar ${money(amount)}` : null,
-                split ? "só a sua parte conta no teto" : "fica fora do seu teto",
-              ]
-                .filter(Boolean)
-                .join(" · "),
-            ) + "."}
-      </p>
-      {person && (
-        <details className="formula owner-how">
-          <summary>
-            Como funciona
-            <IconChevron />
-          </summary>
-          <p>
-            {later
-              ? `A parte de ${person} entra na planilha quando o Pix cair, em Para lançar.`
-              : `A parte de ${person} aparece em Para lançar como Entrada ${due && !monthly && !plan ? `em ${shortDate(due)}, quando a fatura vence` : "em cada fatura que ainda vai vencer"}, e só vai para a planilha quando você escolher Lançar.`}
-          </p>
-        </details>
-      )}
+      {says && <p className="hint owner-note">{says}</p>}
       <button type="submit" disabled={!valid || save.isPending}>
         {save.isPending ? "Salvando…" : "Salvar"}
       </button>
