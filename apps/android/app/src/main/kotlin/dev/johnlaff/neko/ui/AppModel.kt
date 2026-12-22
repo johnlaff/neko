@@ -112,27 +112,6 @@ class AppModel(
     /** Every read runs under it, so signing out stops the ones on their way. */
     private val reads = SupervisorJob(viewModelScope.coroutineContext.job)
 
-    init {
-        viewModelScope.launch {
-            // Every screen opens with its last reading, read off the main thread while the splash shows.
-            _today.value = TodayState(view = neko.today.cached(), kept = true)
-            _invoices.value = ScreenState(view = neko.caches.invoices.read())
-            _months.value = ScreenState(view = neko.caches.months.read())
-            _ajustes.value = ScreenState(view = neko.caches.ajustes.read())
-            _history.value = neko.caches.history.read()
-            // A cached Hoje means this phone signed in before: show it while the session is checked.
-            if (_today.value.view != null) _session.value = Session.SignedIn
-            val signedIn = runCatching { neko.api.me().email != null }
-            _session.value = when {
-                signedIn.getOrNull() == true -> Session.SignedIn
-                // Offline: keep what was shown; the next refresh will tell.
-                signedIn.isFailure && _today.value.view != null -> Session.SignedIn
-                else -> Session.SignedOut
-            }
-            if (_session.value == Session.SignedIn) readToday(shown = false)
-        }
-    }
-
     /** Hoje read now, as asked (the refresh button, a pull, "Tentar de novo"). */
     fun refresh() {
         used("ler")
@@ -611,6 +590,29 @@ class AppModel(
         saved = null
         _session.value = Session.SignedOut
         effects.todayChanged(null)
+    }
+
+    // Last in the class: it starts reading at once, and a read uses the properties above. Off the main
+    // thread (the tests), it could get there before they were set, and Hoje was never read.
+    init {
+        viewModelScope.launch {
+            // Every screen opens with its last reading, read off the main thread while the splash shows.
+            _today.value = TodayState(view = neko.today.cached(), kept = true)
+            _invoices.value = ScreenState(view = neko.caches.invoices.read())
+            _months.value = ScreenState(view = neko.caches.months.read())
+            _ajustes.value = ScreenState(view = neko.caches.ajustes.read())
+            _history.value = neko.caches.history.read()
+            // A cached Hoje means this phone signed in before: show it while the session is checked.
+            if (_today.value.view != null) _session.value = Session.SignedIn
+            val signedIn = runCatching { neko.api.me().email != null }
+            _session.value = when {
+                signedIn.getOrNull() == true -> Session.SignedIn
+                // Offline: keep what was shown; the next refresh will tell.
+                signedIn.isFailure && _today.value.view != null -> Session.SignedIn
+                else -> Session.SignedOut
+            }
+            if (_session.value == Session.SignedIn) readToday(shown = false)
+        }
     }
 }
 
