@@ -56,14 +56,14 @@
       "sizes": "1080x1920",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Cada fatura antes de chegar"
+      "label": "Cada fatura antes de fechar"
     },
     {
-      "src": "/screenshots/phone-3-mes.png",
+      "src": "/screenshots/phone-3-virar-o-mes.png",
       "sizes": "1080x1920",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "O saldo no fim de cada mês"
+      "label": "O mês fechado, sem fazer conta"
     }
   ]
 }
