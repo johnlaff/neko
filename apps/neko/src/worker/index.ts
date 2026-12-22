@@ -963,8 +963,9 @@ app.put("/settings/person", async (c) => {
   return c.json(await updateSettings(c.env.DB, (s) => personSaved(s, body)));
 });
 
-app.delete("/settings/person/:name", async (c) => {
-  const name = PersonName.parse(c.req.param("name"));
+app.delete("/settings/person", async (c) => {
+  // In the query: a path loses a name like "..".
+  const name = PersonName.parse(c.req.query("name"));
   return c.json(await updateSettings(c.env.DB, (s) => personRemoved(s, name)));
 });
 

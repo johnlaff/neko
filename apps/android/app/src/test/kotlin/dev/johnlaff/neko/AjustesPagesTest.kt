@@ -167,7 +167,7 @@ class AjustesPagesTest {
 
     /** Someone new needs a name and a phone that is one, and starts on a colour nobody has. */
     @Test fun someoneNewIsSaved() {
-        val people = mutableListOf<Pair<String?, Person>>()
+        val people = mutableListOf<Pair<PersonSetting?, Person>>()
         var done: ((Throwable?) -> Unit)? = null
         page("pessoa", view.copy(people = listOf(PersonSetting("Bia", "teal"))), AjustesActions(savePerson = { was, p, _, after ->
             people += was to p
@@ -181,7 +181,7 @@ class AjustesPagesTest {
         assertEquals(0, people.size)
         compose.onNode(hasSetTextAction() and hasText("Celular", substring = true)).performTextReplacement("(11) 98765-4321")
         compose.onNodeWithText("Salvar").performClick()
-        assertEquals(listOf<Pair<String?, Person>>(null to Person("Davi", "indigo", "5511987654321")), people)
+        assertEquals(listOf<Pair<PersonSetting?, Person>>(null to Person("Davi", "indigo", "5511987654321")), people)
         compose.runOnUiThread { done!!(ApiException(409, "person-exists", "")) }
         compose.onNodeWithText("Já existe Davi em Pessoas. Use outro nome.").assertExists()
     }
@@ -282,6 +282,19 @@ class AjustesPagesTest {
         page("pessoa:Davi", view.copy(people = listOf(PersonSetting("Davi", cards = listOf("Cartão Verde")))))
         compose.onNodeWithText("Remover Davi").assertDoesNotExist()
         compose.onNodeWithText("Para remover Davi, desligue antes o cartão e salve.").assertExists()
+    }
+
+    /** Renamed on another device meanwhile: the page says so, and does not bring the old name back. */
+    @Test fun someoneGoneMeanwhileIsNotSavedAgain() {
+        var was: PersonSetting? = null
+        page("pessoa:Davi", view.copy(people = listOf(PersonSetting("Davi", cards = listOf("Cartão Verde")))), AjustesActions(savePerson = { w, _, _, after ->
+            was = w
+            after(ApiException(409, "person-gone", ""))
+        }))
+        compose.onNodeWithText("Salvar").performClick()
+        assertEquals(listOf("Cartão Verde"), was?.cards)
+        compose.onNodeWithText("Davi não está mais em Pessoas.").assertExists()
+        compose.onNodeWithText("Salvar").assertDoesNotExist()
     }
 
     /** Renamed, the person's row has another name: the focus goes back to it all the same. */

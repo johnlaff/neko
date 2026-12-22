@@ -57,7 +57,9 @@ mesmas páginas e as mesmas palavras.
   reembolso (`othersCards`, 006); um cartão é de uma pessoa só. Um nome que já está em compras
   divididas ou em linhas da planilha não muda nem sai da lista, porque é por ele que o Neko as acha.
   Nada na página de uma pessoa vale antes de Salvar, nem os interruptores dos cartões. Quem ainda tem
-  um cartão só pode ser removido depois de desligá-lo, e a página diz isso.
+  um cartão só pode ser removido depois de desligá-lo, e a página diz isso. Cabem 20 pessoas. Com dois
+  aparelhos abertos, Salvar troca só os cartões ligados ou desligados naquela página, e uma pessoa que
+  o outro aparelho renomeou ou removeu não volta: a página diz que ela não está mais em Pessoas.
 - **Você:** o nome que o Neko mostra e que a Mia usa na conversa (004), e a foto.
 - **Links direto para a parte:** a mesma página tem endereço no site (`/ajustes?p=cartoes`), e os
   avisos das outras telas ("confirme o fechamento", "ligue Lançar pelo Neko") abrem nela, nos dois.

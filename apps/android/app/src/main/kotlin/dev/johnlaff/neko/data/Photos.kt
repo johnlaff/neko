@@ -47,7 +47,8 @@ class Photos(private val file: SealedFile) {
     }
 
     companion object {
-        const val OWN = "*"
+        /** Names have no space around them, so no person's is this one. */
+        const val OWN = " own"
     }
 }
 

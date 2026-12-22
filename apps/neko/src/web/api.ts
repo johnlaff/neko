@@ -202,14 +202,16 @@ export const api = {
   /** One change at a time, over what the Worker has now: nothing changed elsewhere is lost. */
   patchSettings: (change: SettingsPatch) =>
     request<UserSettings>("/settings", { method: "PATCH", body: JSON.stringify(change) }),
-  /** Someone the owner splits with: `was` is the name they had, null for a new one. */
-  savePerson: (was: string | null, person: Person) =>
+  /** Someone the owner splits with: `was` is who the page opened with, null for a new one. */
+  savePerson: (was: Pick<Person, "name" | "cards"> | null, person: Person) =>
     request<UserSettings>("/settings/person", {
       method: "PUT",
       body: JSON.stringify({ was, person }),
     }),
   removePerson: (name: string) =>
-    request<UserSettings>(`/settings/person/${encodeURIComponent(name)}`, { method: "DELETE" }),
+    request<UserSettings>(`/settings/person?name=${encodeURIComponent(name)}`, {
+      method: "DELETE",
+    }),
   banks: () => request<BanksResponse>("/banks"),
   /** A subscription's marks: `mark` and `hidden` left out keep that side as it is. */
   markSubscription: (key: string, marks: { mark?: "cancel" | "keep" | null; hidden?: boolean }) =>

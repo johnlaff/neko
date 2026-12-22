@@ -38,9 +38,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -111,17 +113,27 @@ internal fun YouPage(s: UserSettings, a: Ajustes) {
 private fun refusal(e: Throwable, name: String) = when ((e as? ApiException)?.code) {
     "person-exists" -> "Já existe $name em Pessoas. Use outro nome."
     "person-named" -> "$name está em compras divididas e não pode mudar de nome nem sair da lista."
+    "person-full" -> "Pessoas já tem 20 nomes. Remova um para adicionar outro."
     else -> NOT_SAVED
 }
 
 private val strings = listSaver<List<String>, String>({ it }, { it })
+
+/** In place of a page whose person left the list. */
+@Composable
+private fun Gone(name: String) = Panel {
+    Text(
+        "$name não está mais em Pessoas.", color = LocalLedger.current.muted,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
 
 /** Someone the owner splits purchases with: how they look, which cards are theirs, their phone (web/ajustes/Person.tsx). */
 @Composable
 internal fun PersonForm(v: AjustesView, was: String?, a: Ajustes) {
     // As the page opened: saving under a new name changes the list before the page is gone.
     val before = remember { v.people.firstOrNull { it.name == was } }
-    if (was != null && before == null) return Panel { Text("$was não está mais em Pessoas.", color = LocalLedger.current.muted) }
+    if (was != null && before == null) return Gone(was)
     var name by rememberSaveable { mutableStateOf(before?.name.orEmpty()) }
     var photo by rememberSaveable { mutableStateOf(before?.let { a.actions.photos[normalizeName(it.name)] }) }
     var color by rememberSaveable {
@@ -129,6 +141,8 @@ internal fun PersonForm(v: AjustesView, was: String?, a: Ajustes) {
         mutableStateOf(PersonColor.of(before?.color ?: PersonColor.entries.firstOrNull { c -> v.people.none { it.color == c.key } }?.key))
     }
     var cards by rememberSaveable(stateSaver = strings) { mutableStateOf(before?.cards.orEmpty()) }
+    // As the page opened, through a rotation too: what is switched here is told against it.
+    val had by rememberSaveable(stateSaver = strings) { mutableStateOf(before?.cards.orEmpty()) }
     var phone by rememberSaveable { mutableStateOf(before?.phone?.let(::phoneText).orEmpty()) }
     var tried by rememberSaveable { mutableStateOf(false) }
     var phoneLeft by rememberSaveable { mutableStateOf(false) }
@@ -136,8 +150,10 @@ internal fun PersonForm(v: AjustesView, was: String?, a: Ajustes) {
     val digits = if (phone.isBlank()) null else phoneOf(phone)
     val phoneBad = phone.isNotBlank() && digits == null
     val nameBad = tried && who.isEmpty()
-    val save = rememberChange<Person> { p, after -> a.actions.savePerson(before?.name, p, photo, after) }
+    val save = rememberChange<Person> { p, after -> a.actions.savePerson(before?.copy(cards = had), p, photo, after) }
     val remove = rememberChange<String> { n, after -> a.actions.removePerson(n, after) }
+    // Renamed or removed on another device since the page opened.
+    if (was != null && (save.failed as? ApiException)?.code == "person-gone") return Gone(was)
     val nameField = remember { FocusRequester() }
     val phoneField = remember { FocusRequester() }
     val submit = {

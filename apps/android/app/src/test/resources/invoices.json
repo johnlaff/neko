@@ -863,6 +863,7 @@
       "owed": [
         {
           "person": "Bia",
+          "cards": [],
           "card": null,
           "total": 35490,
           "later": 93480,
@@ -1061,6 +1062,7 @@
       "owed": [
         {
           "person": "Bia",
+          "cards": [],
           "card": null,
           "total": 35490,
           "later": 57990,

@@ -350,7 +350,7 @@ private fun PersonPage(f: Faturas, at: Place, name: String) {
         if (o == null) return@Over
         item { key(o.person, m.key) { PersonHead(o, m.key) } }
         column()
-        if (o.card != null || o.items.isNotEmpty()) {
+        if (o.bills.isNotEmpty() || o.items.isNotEmpty()) {
             item { PersonLines(o, onCard = { f.open(m.key, CARTAO + it) }) { owner = personTarget(o, it) } }
         }
         item { PersonEnters(o, f.actions) }

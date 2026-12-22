@@ -260,4 +260,15 @@ class ScreensContractTest {
         // The ceiling's goes with the bills; the rest are alerts.
         assertEquals(listOf("alert", "ceiling"), v.notices.map { it.tag })
     }
+
+    /** Someone with two cards is sent both bills; a copy kept by an older app has only the first one. */
+    @Test fun theMessageListsEveryCardOfAPerson() {
+        val o = json.decodeFromString<dev.johnlaff.neko.data.Owed>(
+            """{"person":"Lia","total":30000,"cards":[{"card":"Cartão Verde","amount":10000,"due":"2026-11-12"},{"card":"Cartão Roxo","amount":20000,"due":"2026-11-20"}]}""",
+        )
+        val text = dev.johnlaff.neko.ui.messageOf(o, "2026-11").lines()
+        assertEquals(listOf("• Cartão Verde:", "• Cartão Roxo:"), text.filter { it.startsWith("•") }.map { it.substringBefore(": ") + ":" })
+        val old = json.decodeFromString<dev.johnlaff.neko.data.Owed>("""{"person":"Lia","total":10000,"card":{"card":"Cartão Verde","amount":10000,"due":"2026-11-12"}}""")
+        assertEquals("Cartão Verde", old.bills.single().card)
+    }
 }

@@ -13,6 +13,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -156,13 +157,17 @@ class Api(
     suspend fun patchSettings(change: JsonObject): UserSettings =
         json.decodeFromString(call("/settings", change.asBody(), "PATCH"))
 
-    /** Ajustes › Pessoas: a person saved; [was] is the name their page opened with, null when new. */
-    suspend fun savePerson(was: String?, person: Person): UserSettings =
+    /** Ajustes › Pessoas: a person saved; [was] is who their page opened with, null when new. */
+    suspend fun savePerson(was: PersonSetting?, person: Person): UserSettings =
         json.decodeFromString(
             call(
                 "/settings/person",
                 buildJsonObject {
-                    put("was", was)
+                    // Its cards too: only the ones switched on the page change hands.
+                    put("was", if (was == null) JsonNull else buildJsonObject {
+                        put("name", was.name)
+                        put("cards", JsonArray(was.cards.map(::JsonPrimitive)))
+                    })
                     // Written whole: a field left at its default would keep nothing on the Worker's side.
                     put("person", buildJsonObject {
                         put("name", person.name)
@@ -176,7 +181,7 @@ class Api(
         )
 
     suspend fun removePerson(name: String): UserSettings =
-        json.decodeFromString(call("/settings/person/${part(name)}", method = "DELETE"))
+        json.decodeFromString(call("/settings/person?name=${part(name)}", method = "DELETE"))
 
     suspend fun banks(): BanksView = json.decodeFromString(call("/banks"))
 

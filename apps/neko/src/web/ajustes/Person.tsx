@@ -1,5 +1,5 @@
-import { useMutation } from "@tanstack/react-query";
-import { type ReactNode, useId, useRef, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { PERSON_COLORS, type PersonColor, phoneOf, phoneText } from "../../shared/people.ts";
 import type { AjustesView } from "../../shared/screens.ts";
 import { ApiError, api, type UserSettings } from "../api.ts";
@@ -7,6 +7,7 @@ import { CardAvatar } from "../CardAvatar.tsx";
 import { IconCamera, IconCheck } from "../icons.tsx";
 import { OwnAvatar, PersonAvatar, personStyle } from "../PersonAvatar.tsx";
 import { OWN, photoOf, setPhoto, squareOf } from "../photos.ts";
+import { sameSession } from "../signedIn.ts";
 import { moveOpened } from "./opened.ts";
 import { DangerAction, NOT_SAVED, SwitchLine, usePatch, useSaved } from "./parts.tsx";
 import { cardText } from "./text.ts";
@@ -126,12 +127,30 @@ export const You = ({ settings, onDone }: { settings: UserSettings; onDone: () =
 
 const COLORS = Object.entries(PERSON_COLORS) as [PersonColor, (typeof PERSON_COLORS)["teal"]][];
 
+/** Renamed or removed on another device since the page opened. */
+const isGone = (e: unknown) => e instanceof ApiError && e.code === "person-gone";
+
 const refusal = (e: unknown, name: string) =>
   e instanceof ApiError && e.code === "person-exists"
     ? `Já existe ${name} em Pessoas. Use outro nome.`
     : e instanceof ApiError && e.code === "person-named"
       ? `${name} está em compras divididas e não pode mudar de nome nem sair da lista.`
-      : NOT_SAVED;
+      : e instanceof ApiError && e.code === "person-full"
+        ? "Pessoas já tem 20 nomes. Remova um para adicionar outro."
+        : NOT_SAVED;
+
+/** In place of a page whose person left the list; it takes the keys the form had. */
+const Gone = ({ name }: { name: string | null }) => {
+  const at = useRef<HTMLParagraphElement>(null);
+  useEffect(() => at.current?.focus(), []);
+  return (
+    <section className="panel">
+      <p ref={at} className="muted" tabIndex={-1}>
+        {name} não está mais em Pessoas.
+      </p>
+    </section>
+  );
+};
 
 /** Someone the owner splits purchases with: how they look, which cards are theirs, their phone. */
 export const PersonPage = ({
@@ -146,6 +165,8 @@ export const PersonPage = ({
 }) => {
   const id = useId();
   const before = was === null ? undefined : v.people.find((p) => p.name === was);
+  // As the page opened: what is switched here is told against it.
+  const [opened] = useState(before);
   const [name, setName] = useState(before?.name ?? "");
   const [photo, setTheirPhoto] = useState(() => (before ? photoOf(before.name) : null));
   const [color, setColor] = useState<PersonColor>(
@@ -159,17 +180,29 @@ export const PersonPage = ({
   const nameField = useRef<HTMLInputElement>(null);
   const phoneField = useRef<HTMLInputElement>(null);
   const saved = useSaved();
+  const queryClient = useQueryClient();
   const who = name.trim();
   const digits = phone.trim() === "" ? null : phoneOf(phone);
   const phoneBad = phone.trim() !== "" && digits === null;
   const save = useMutation({
     mutationFn: () =>
-      api.savePerson(before?.name ?? null, { name: who, color, phone: digits, cards: [...cards] }),
-    onSuccess: async (settings) => {
-      setPhoto(who, photo, before?.name ?? who);
-      if (before) moveOpened(`a-p-${before.name}`, `a-p-${who}`);
+      api.savePerson(opened ? { name: opened.name, cards: opened.cards } : null, {
+        name: who,
+        color,
+        phone: digits,
+        cards: [...cards],
+      }),
+    onMutate: sameSession,
+    onSuccess: async (settings, _, still) => {
+      // Signed out meanwhile: nothing of it stays on the device.
+      if (!still()) return;
+      setPhoto(who, photo, opened?.name ?? who);
+      if (opened) moveOpened(`a-p-${opened.name}`, `a-p-${who}`);
       await saved(settings);
       onDone();
+    },
+    onError: (e) => {
+      if (isGone(e)) queryClient.invalidateQueries({ queryKey: ["settings"] });
     },
   });
   const remove = useMutation({
@@ -184,13 +217,8 @@ export const PersonPage = ({
     },
   });
   // Just renamed or removed, the list no longer has them, and the page is on its way out.
-  const leaving = !save.isIdle || !remove.isIdle;
-  if (was !== null && !before && !leaving)
-    return (
-      <section className="panel">
-        <p className="muted">{was} não está mais em Pessoas.</p>
-      </section>
-    );
+  const leaving = [save, remove].some((m) => m.isPending || m.isSuccess);
+  if ((was !== null && !before && !leaving) || isGone(save.error)) return <Gone name={was} />;
   const nameBad = tried && who === "";
   return (
     <form

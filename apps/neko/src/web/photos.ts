@@ -6,8 +6,8 @@ import { useSyncExternalStore } from "react";
  * anywhere, and gone when it signs out. Small squares, so they fit beside the other device marks.
  */
 const KEY = "neko.photos";
-/** The owner's own photo; no person's name normalizes to it. */
-export const OWN = "*";
+/** The owner's own photo. Names have no space around them, so no person's is this one. */
+export const OWN = " own";
 /** Enough for the largest avatar (88 px) on a dense screen. */
 const SIDE = 264;
 

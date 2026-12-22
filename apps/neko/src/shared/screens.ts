@@ -147,13 +147,22 @@ export interface InvoiceRow {
   readonly history: readonly { readonly month: string; readonly amount: number }[];
 }
 
+/** A whole bill of a card that is someone else's. */
+export interface OwedCard {
+  readonly card: string;
+  readonly amount: number;
+  readonly due: string;
+}
+
 /**
- * One person's part of a month's bills: their own card's bill, when they have one (`card`), and
- * their purchases on the owner's cards, each with the bill it is on. `total` is both.
+ * One person's part of a month's bills: the bills of their own cards (`cards`) and their purchases
+ * on the owner's cards, each with the bill it is on. `total` is both.
  */
 export interface OwedView extends Omit<Owed, "items"> {
-  /** Their card's bill due that month, as the sheet holds it; null without one. */
-  readonly card: { readonly card: string; readonly amount: number; readonly due: string } | null;
+  /** The bills of their cards due that month, as the sheet holds them. */
+  readonly cards: readonly OwedCard[];
+  /** The first of `cards`, for the Android app from before a person could have more than one. */
+  readonly card: OwedCard | null;
   readonly items: readonly (Omit<Owed["items"][number], "date"> & {
     readonly date: string | null;
     /** Its mark (see engine `ownerKey`), to change whose it is from here. */
@@ -594,24 +603,30 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
   const waits = new Set((r.bank?.onArrival ?? []).map(normalizeName));
   // Each person's parcels still to come, the same as Parcelas counts them (spec 008).
   const plans = plansOf(r, months[0]?.month ?? nowKey);
-  // Each person's part of a month's bills: their own card's bill, and their purchases on the
-  // owner's cards with the bill each is on. Biggest first.
+  // Each person's part of a month's bills: the bills of their own cards, and their purchases on the
+  // owner's cards with the bill each is on. Biggest first. A purchase marked on a card someone else
+  // pays is already in that whole bill.
+  const paidByOthers = new Set(
+    p.cards.filter((c) => c.others).map((c) => normalizeName(c.card.name)),
+  );
   const owedView = (
     rows: readonly InvoiceRow[],
     checks: readonly BillCheck[],
     month: string,
   ): OwedView[] => {
     const owed = owedOnBills(
-      checks.flatMap((c) => c.lines ?? []),
+      checks.flatMap((c) => c.lines ?? []).filter((l) => !paidByOthers.has(normalizeName(l.card))),
       month,
       owners,
     );
-    const cards = rows.filter((r) => r.owner !== null && r.amount > 0);
-    const names = [...new Set([...owed.map((o) => o.person), ...cards.map((r) => r.owner ?? "")])];
+    const bills = rows.filter((r) => r.owner !== null && r.amount > 0);
+    const names = [...new Set([...owed.map((o) => o.person), ...bills.map((r) => r.owner ?? "")])];
     return names
       .map((person): OwedView => {
         const o = owed.find((x) => x.person === person);
-        const card = cards.find((r) => r.owner === person);
+        const cards = bills
+          .filter((r) => r.owner === person)
+          .map(({ card, amount, due }) => ({ card, amount, due }));
         const items = (o?.items ?? []).map((i) => ({
           ...i,
           date: i.date ?? null,
@@ -624,8 +639,9 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
         const after = theirsAfter(plans, person, month);
         return {
           person,
-          card: card ? { card: card.card, amount: card.amount, due: card.due } : null,
-          total: cents((o?.total ?? 0) + (card?.amount ?? 0)),
+          cards,
+          card: cards[0] ?? null,
+          total: cents((o?.total ?? 0) + cards.reduce((t, c) => t + c.amount, 0)),
           later: after.amount,
           lines: o?.lines ?? 0,
           items,

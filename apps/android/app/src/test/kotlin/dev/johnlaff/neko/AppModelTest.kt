@@ -518,17 +518,33 @@ class AppModelTest {
     @Test fun aPersonsPhotoStaysOnThePhoneUntilSigningOut() {
         val m = atAjustes()
         var done = false
-        m.savePerson("Bia", dev.johnlaff.neko.data.Person("Bianca", "rose"), "Zm90bw==") { done = it == null }
+        m.savePerson(dev.johnlaff.neko.data.PersonSetting("Bia", cards = listOf("Cartão Verde")), dev.johnlaff.neko.data.Person("Bianca", "rose"), "Zm90bw==") { done = it == null }
         until("saved") { done }
         assertEquals(mapOf("bianca" to "Zm90bw=="), m.photos.value)
         assertFalse(changed.single(), "Zm90bw" in changed.single())
-        assertTrue(changed.single(), changed.single().startsWith("""PUT {"was":"Bia""""))
+        assertTrue(changed.single(), changed.single().startsWith("""PUT {"was":{"name":"Bia","cards":["Cartão Verde"]}"""))
         answers["/logout"] = json(200, "{}")
         m.logout()
         until("signed out") { m.session.value == Session.SignedOut }
         assertEquals(emptyMap<String, String>(), m.photos.value)
         // Nothing of it for the next one to open the app either.
         until("cleared") { runBlocking { neko().photos.run { read(); all.value.isEmpty() } } }
+    }
+
+    /** A save that was on its way when the phone signed out brings no photo back. */
+    @Test fun aPhotoSavedAfterSigningOutIsNotKept() {
+        val m = atAjustes()
+        val gate = CountDownLatch(1)
+        gates["/settings/person"] = gate
+        var done = false
+        m.savePerson(null, dev.johnlaff.neko.data.Person("Bianca", "rose"), "Zm90bw==") { done = true }
+        until("sent") { changed.isNotEmpty() }
+        answers["/logout"] = json(200, "{}")
+        m.logout()
+        until("signed out") { m.session.value == Session.SignedOut }
+        gate.countDown()
+        until("answered") { done }
+        assertEquals(emptyMap<String, String>(), m.photos.value)
     }
 
     @Test fun aListOfAjustesThatDoesNotOpenSaysSoUntilItDoes() {

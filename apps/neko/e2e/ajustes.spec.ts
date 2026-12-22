@@ -195,6 +195,50 @@ test("a name already on the sheet's lines cannot change, and a refusal says why"
   expect(errors.filter((e) => !e.includes("409"))).toEqual([]);
 });
 
+test("someone renamed on another device meanwhile is not brought back", async ({ page }) => {
+  const errors = await open(page, "/ajustes?p=pessoa&nome=Bia");
+  await page.route("**/api/settings/person", (route) =>
+    route.fulfill({ status: 409, json: { error: "person-gone" } }),
+  );
+  const sent = change(page, "/api/settings/person");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  // With the cards the page opened with, so only what it switched changes hands.
+  expect((await sent).postDataJSON().was).toEqual({ name: "Bia", cards: ["Cartão Verde"] });
+  await expect(page.getByText("Bia não está mais em Pessoas.")).toBeFocused();
+  expect(errors.filter((e) => !e.includes("409"))).toEqual([]);
+});
+
+test("a save answered after the sign-out keeps no photo", async ({ page }) => {
+  await open(page, "/ajustes?p=pessoa&nome=Bia");
+  let answer = () => {};
+  const held = new Promise<void>((done) => {
+    answer = done;
+  });
+  await page.route("**/api/settings/person", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "foto.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "base64",
+    ),
+  });
+  await expect(page.getByRole("button", { name: "Trocar foto" })).toBeVisible();
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await page.getByRole("button", { name: "Voltar" }).click();
+  await page.getByRole("button", { name: "Sair deste aparelho" }).click();
+  await page.getByRole("button", { name: "Sair", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Sair deste aparelho" })).toHaveCount(0);
+  const late = page.waitForResponse("**/api/settings/person");
+  answer();
+  await (await late).finished();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => localStorage.getItem("neko.photos"))).toBeNull();
+});
+
 test("a photo stays on this device, shows in Faturas and leaves with the session", async ({
   page,
 }) => {

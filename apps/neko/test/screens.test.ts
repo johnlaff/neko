@@ -276,6 +276,45 @@ describe("parcels view", () => {
     expect(owed?.until).toBe(side?.last);
   });
 
+  it("a person with two cards owes both bills, and a purchase marked on them only once", () => {
+    const mine = parcel("SMARTPHONE 06/10", 150_00, "2026-10", 6, 10, "Cartão da Lia");
+    const p = withBills([
+      check("Cartão da Lia", "2026-10-12", [mine]),
+      check("Cartão Roxo", "2026-10-20", []),
+    ]);
+    if (!p.bank) throw new Error("withBills has a bank");
+    const roxo = card("Cartão Roxo", { others: true });
+    const month = p.projection.invoices.find((m) => m.month === "2026-10");
+    const bill = month?.cards[0];
+    if (!month || !bill) throw new Error("the fixture has bills in October");
+    const row = (name: string, amount: number) => ({
+      ...bill,
+      card: name,
+      amount: cents(amount),
+      others: true,
+    });
+    const v = invoicesView({
+      ...p,
+      people: [{ name: "Lia", color: "teal", phone: null, cards: ["Cartão Roxo"] }],
+      projection: {
+        ...p.projection,
+        cards: [...p.projection.cards, roxo],
+        invoices: [{ ...month, cards: [row("Cartão da Lia", 100_00), row("Cartão Roxo", 200_00)] }],
+      },
+      bank: {
+        ...p.bank,
+        owners: [{ key: ownerKey(mine as never) ?? "", person: "Lia", share: cents(20_00) }],
+      },
+    });
+    const owed = v.months[0]?.owed ?? [];
+    expect(owed).toHaveLength(1);
+    expect(owed[0]).toMatchObject({ person: "Lia", total: 300_00, items: [] });
+    expect(owed[0]?.cards.map((c) => [c.card, c.amount])).toEqual([
+      ["Cartão da Lia", 100_00],
+      ["Cartão Roxo", 200_00],
+    ]);
+  });
+
   it("adds up the owner's parcels on the month's bills, with their weight and what changed", () => {
     const v = invoicesView(withBills(bills()));
     expect(v.parcels?.month).toBe(fixture.projection.invoiceMonth);

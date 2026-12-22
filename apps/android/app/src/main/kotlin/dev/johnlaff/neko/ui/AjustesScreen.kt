@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.johnlaff.neko.data.AjustesView
 import dev.johnlaff.neko.data.Person
+import dev.johnlaff.neko.data.PersonSetting
 import dev.johnlaff.neko.data.UserSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.JsonObject
@@ -49,7 +50,7 @@ import kotlinx.serialization.json.JsonObject
 class AjustesActions(
     val patch: (JsonObject, (Throwable?) -> Unit) -> Unit = { _, _ -> },
     /** The name they had (null when new), the person, their photo on this phone. */
-    val savePerson: (String?, Person, String?, (Throwable?) -> Unit) -> Unit = { _, _, _, _ -> },
+    val savePerson: (PersonSetting?, Person, String?, (Throwable?) -> Unit) -> Unit = { _, _, _, _ -> },
     val removePerson: (String, (Throwable?) -> Unit) -> Unit = { _, _ -> },
     /** The owner's name and photo. */
     val saveOwner: (String, String?, (Throwable?) -> Unit) -> Unit = { _, _, _ -> },

@@ -47,6 +47,7 @@ import androidx.core.net.toUri
 import dev.johnlaff.neko.R
 import dev.johnlaff.neko.data.BankLine
 import dev.johnlaff.neko.data.Owed
+import dev.johnlaff.neko.data.OwedCard
 import dev.johnlaff.neko.data.OwedItem
 import dev.johnlaff.neko.ui.Format.capitalize
 import dev.johnlaff.neko.ui.Format.money
@@ -78,7 +79,7 @@ private fun itemMeta(i: OwedItem) = capitalize(
  */
 internal fun messageOf(o: Owed, month: String): String = (
     listOf("Oi, ${o.person}! Sua parte nas faturas de ${monthWord(month)}:") +
-        listOfNotNull(o.card?.let { "• ${it.card}: ${Format.plainMoney(it.amount)} (vence ${slashDate(it.due)})" }) +
+        o.bills.map { "• ${it.card}: ${Format.plainMoney(it.amount)} (vence ${slashDate(it.due)})" } +
         o.items.map { i ->
             val what = when {
                 isPlan(i) -> " (parcela ${i.installment} de ${i.installments})"
@@ -179,34 +180,33 @@ internal fun PersonHead(o: Owed, month: String) {
     }
 }
 
-/** Their own card's bill on top, then their purchases on the owner's cards; a tap asks whose it is. */
+/** Their own cards' bills on top, then their purchases on the owner's cards; a tap asks whose it is. */
 @Composable
 internal fun PersonLines(o: Owed, onCard: (String) -> Unit, onPick: (OwedItem) -> Unit) {
-    if (o.card == null && o.items.isEmpty()) return
+    if (o.bills.isEmpty() && o.items.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionHead(
-            if (o.items.isNotEmpty()) "Nos seus cartões" else "No cartão de ${o.person}",
+            if (o.items.isNotEmpty()) "Nos seus cartões" else "${if (o.bills.size > 1) "Nos cartões" else "No cartão"} de ${o.person}",
             if (o.items.isNotEmpty()) countOf(o.items.size, "compra", "compras") else null,
         )
         RowsPanel(
-            (if (o.card != null) listOf<OwedItem?>(null) else emptyList()) + o.items,
-            id = { n, i -> if (i == null) "card" else "${i.key}|${i.card}|${i.description}|${i.date}|$n" },
+            o.bills + o.items,
+            id = { n, i -> if (i is OwedItem) "${i.key}|${i.card}|${i.description}|${i.date}|$n" else "card|$n" },
         ) { i ->
-            val c = o.card
-            if (i != null) BuyRow(
+            if (i is OwedItem) BuyRow(
                 name = itemName(i),
                 value = money(i.part),
                 meta = itemMeta(i),
                 onClick = { onPick(i) },
                 label = "de quem é",
             ) { CardMark(i.card) }
-            else if (c != null) BuyRow(
-                name = c.card,
-                value = money(c.amount),
-                meta = "Fatura inteira · vence ${shortDate(c.due)}",
-                onClick = { onCard(c.card) },
+            else if (i is OwedCard) BuyRow(
+                name = i.card,
+                value = money(i.amount),
+                meta = "Fatura inteira · vence ${shortDate(i.due)}",
+                onClick = { onCard(i.card) },
                 label = "abrir a fatura",
-            ) { CardMark(c.card) }
+            ) { CardMark(i.card) }
         }
     }
 }

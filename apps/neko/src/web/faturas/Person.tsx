@@ -51,9 +51,7 @@ const slashDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const messageOf = (o: OwedView, month: string) =>
   [
     `Oi, ${o.person}! Sua parte nas faturas de ${monthOf(month)}:`,
-    ...(o.card
-      ? [`• ${o.card.card}: ${plainMoney(o.card.amount)} (vence ${slashDate(o.card.due)})`]
-      : []),
+    ...o.cards.map((c) => `• ${c.card}: ${plainMoney(c.amount)} (vence ${slashDate(c.due)})`),
     ...o.items.map((i) => {
       const what = isPlan(i)
         ? ` (parcela ${i.installment} de ${i.installments})`
@@ -159,33 +157,37 @@ export const Person = ({
         ))}
     </section>
   );
-  const rows = (o.card ? 1 : 0) + o.items.length;
+  const rows = o.cards.length + o.items.length;
   const lines = rows > 0 && (
     <section className="stack">
       <div className="section-head">
-        <h2>{o.items.length > 0 ? "Nos seus cartões" : `No cartão de ${o.person}`}</h2>
+        <h2>
+          {o.items.length > 0
+            ? "Nos seus cartões"
+            : `${o.cards.length > 1 ? "Nos cartões" : "No cartão"} de ${o.person}`}
+        </h2>
         {o.items.length > 0 && (
           <span className="meta">{plural(o.items.length, "compra", "compras")}</span>
         )}
       </div>
       <ul className="panel rows lead">
-        {o.card && (
-          <li className="buy">
+        {o.cards.map((c) => (
+          <li key={c.card} className="buy">
             <Link
               className="row-link"
               to="/faturas"
-              search={{ m: month, cartao: o.card.card }}
-              aria-label={`${o.card.card}, ${money(o.card.amount)}, fatura inteira, vence ${shortDate(o.card.due)}: abrir a fatura`}
+              search={{ m: month, cartao: c.card }}
+              aria-label={`${c.card}, ${money(c.amount)}, fatura inteira, vence ${shortDate(c.due)}: abrir a fatura`}
             >
               <RowBody
-                icon={<CardAvatar name={o.card.card} />}
-                name={o.card.card}
-                value={money(o.card.amount)}
-                meta={`Fatura inteira · vence ${shortDate(o.card.due)}`}
+                icon={<CardAvatar name={c.card} />}
+                name={c.card}
+                value={money(c.amount)}
+                meta={`Fatura inteira · vence ${shortDate(c.due)}`}
               />
             </Link>
           </li>
-        )}
+        ))}
         {o.items.map((i) => (
           <li key={`${i.key}|${i.card}|${i.description}|${i.date}`} className="buy">
             <button

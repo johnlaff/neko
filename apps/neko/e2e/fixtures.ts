@@ -217,9 +217,10 @@ export const open = async (
     if (pathname.startsWith("/api/settings/person")) {
       const was = settings as { people: { name: string }[]; othersCards: string[] };
       const put = route.request().method() === "PUT";
-      const { was: before, person } = put
+      const { was: opened, person } = put
         ? route.request().postDataJSON()
-        : { was: decodeURIComponent(pathname.split("/")[4] ?? ""), person: null };
+        : { was: { name: new URL(route.request().url()).searchParams.get("name") }, person: null };
+      const before = opened?.name;
       const cards: string[] = person?.cards ?? [];
       settings = {
         ...was,

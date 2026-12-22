@@ -31,6 +31,7 @@ import dev.johnlaff.neko.data.UserSettings
 import dev.johnlaff.neko.data.Effects
 import dev.johnlaff.neko.data.Neko
 import dev.johnlaff.neko.data.Person
+import dev.johnlaff.neko.data.PersonSetting
 import dev.johnlaff.neko.data.Photos
 import dev.johnlaff.neko.data.normalizeName
 import dev.johnlaff.neko.shortcuts.Shortcuts
@@ -623,6 +624,8 @@ class AppModel(
             val failed = runCatching { settling.withLock { settled(save()) } }.exceptionOrNull()
             if (failed is kotlinx.coroutines.CancellationException) throw failed
             if (failed is ApiException && failed.status == 401) signedOut()
+            // Another device renamed or removed them: the list catches up.
+            if (failed is ApiException && failed.code == "person-gone") read(Tab.Ajustes, shown = false, after = true)
             after(failed)
         }
     }
@@ -643,20 +646,25 @@ class AppModel(
     fun patchSettings(change: JsonObject, after: (Throwable?) -> Unit) = settle(after) { neko.api.patchSettings(change) }
 
     /**
-     * Ajustes › Pessoas: [was] is the name the page opened with, null when new. The photo stays on
+     * Ajustes › Pessoas: [was] is who the page opened with, null when new. The photo stays on
      * this phone, and goes with the person when the name changes.
      */
-    fun savePerson(was: String?, person: Person, photo: String?, after: (Throwable?) -> Unit) = settle(after) {
-        neko.api.savePerson(was, person).also { neko.photos.set(normalizeName(person.name), photo, was?.let(::normalizeName)) }
+    fun savePerson(was: PersonSetting?, person: Person, photo: String?, after: (Throwable?) -> Unit) = settle(after) {
+        neko.api.savePerson(was, person).also { keepPhoto(normalizeName(person.name), photo, was?.let { normalizeName(it.name) }) }
     }
 
     fun removePerson(name: String, after: (Throwable?) -> Unit) = settle(after) {
-        neko.api.removePerson(name).also { neko.photos.set(normalizeName(name), null) }
+        neko.api.removePerson(name).also { keepPhoto(normalizeName(name), null) }
     }
 
     /** Ajustes › Você: what Neko calls the owner, and their photo. */
     fun saveOwner(name: String, photo: String?, after: (Throwable?) -> Unit) = settle(after) {
-        neko.api.patchSettings(buildJsonObject { put("ownName", name) }).also { neko.photos.set(Photos.OWN, photo) }
+        neko.api.patchSettings(buildJsonObject { put("ownName", name) }).also { keepPhoto(Photos.OWN, photo) }
+    }
+
+    /** A save answered after the sign-out leaves no photo on the phone. */
+    private suspend fun keepPhoto(key: String, photo: String?, was: String? = null) {
+        if (_session.value == Session.SignedIn) neko.photos.set(key, photo, was)
     }
 
     /**

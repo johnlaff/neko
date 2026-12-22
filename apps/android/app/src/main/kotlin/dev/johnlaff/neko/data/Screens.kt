@@ -208,13 +208,17 @@ data class Owed(
     val lines: Int = 0,
     /** Biggest first, each with the bill it is on. */
     val items: List<OwedItem> = emptyList(),
-    /** Their own card's bill due that month; null without one. */
-    val card: OwedCard? = null,
+    /** The bills of their own cards due that month. */
+    val cards: List<OwedCard> = emptyList(),
+    /** The only one a copy kept by an older app has. */
+    private val card: OwedCard? = null,
     /** The last bill with a parcel of theirs, `yyyy-MM`, when parcels are still to come. */
     val until: String? = null,
     /** Their part goes into the sheet when their Pix lands, not on the due day. */
     val onArrival: Boolean = false,
-)
+) {
+    val bills get() = cards.ifEmpty { listOfNotNull(card) }
+}
 
 @Serializable
 data class OwedCard(val card: String, val amount: Long, val due: String)

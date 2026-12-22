@@ -69,6 +69,13 @@ describe("updateSettings", () => {
     expect(s.cancel).toContain("d");
   });
 
+  it("never writes a row it could not read back", async () => {
+    const db = sqliteD1() as unknown as D1Database;
+    const people = Array.from({ length: 21 }, (_, i) => Person.parse({ name: `P${i}` }));
+    await expect(updateSettings(db, (s) => ({ ...s, people }))).rejects.toThrow();
+    expect((await loadSettings(db)).people).toEqual([]);
+  });
+
   it("writes nothing when nothing changes", async () => {
     const db = sqliteD1();
     await updateSettings(db as unknown as D1Database, (s) => s);
@@ -129,6 +136,8 @@ describe("people in Ajustes", () => {
     onArrival: ["Lia"],
   });
 
+  const LIA = { name: "Lia", cards: [] };
+
   it("a card given to someone is out of the ceiling, and theirs alone", () => {
     const bia = personSaved(base, {
       was: null,
@@ -143,25 +152,28 @@ describe("people in Ajustes", () => {
       ["Bia", []],
       ["Rafa", ["Cartão Azul"]],
     ]);
-    const freed = personSaved(rafa, { was: "Rafa", person: person({ name: "Rafa" }) });
+    const freed = personSaved(rafa, {
+      was: { name: "Rafa", cards: ["Cartão Azul"] },
+      person: person({ name: "Rafa" }),
+    });
     // Only what was Rafa's comes back: the other card's owner has no name, and keeps it out.
     expect(freed.othersCards).toEqual(["Cartão Verde"]);
   });
 
   it("a person known only from a purchase keeps their name, and can take the rest", () => {
     const next = personSaved(base, {
-      was: "Lia",
+      was: LIA,
       person: person({ name: "Lia", color: "rose", phone: "5511987654321" }),
     });
     expect(next.people).toEqual([
       { name: "Lia", color: "rose", phone: "5511987654321", cards: [] },
     ]);
     // The sheet has "Livraria Lia": under another name Neko would propose it again.
-    expect(() => personSaved(base, { was: "Lia", person: person({ name: "Lívia" }) })).toThrow(
+    expect(() => personSaved(base, { was: LIA, person: person({ name: "Lívia" }) })).toThrow(
       PersonRefused,
     );
     // The same name written another way changes everywhere at once.
-    const lia = personSaved(base, { was: "Lia", person: person({ name: "LIA" }) });
+    const lia = personSaved(base, { was: LIA, person: person({ name: "LIA" }) });
     expect(lia.owners[0]?.person).toBe("LIA");
     expect(lia.onArrival).toEqual(["LIA"]);
   });
@@ -174,7 +186,10 @@ describe("people in Ajustes", () => {
 
   it("renames someone with no purchase yet, and keeps their place in the list", () => {
     const two = UserSettings.parse({ people: [{ name: "Bai" }, { name: "Rafa" }] });
-    const next = personSaved(two, { was: "Bai", person: person({ name: "Bia" }) });
+    const next = personSaved(two, {
+      was: { name: "Bai", cards: [] },
+      person: person({ name: "Bia" }),
+    });
     expect(next.people.map((p) => p.name)).toEqual(["Bia", "Rafa"]);
     expect(personRemoved(next, "Rafa").people.map((p) => p.name)).toEqual(["Bia"]);
   });
@@ -185,6 +200,48 @@ describe("people in Ajustes", () => {
       people: [{ name: "Bia", cards: ["Cartão Verde"] }],
     });
     expect(() => personRemoved(s, "Bia")).toThrow(PersonRefused);
+  });
+
+  it("a page left open changes only the cards it switched", () => {
+    const opened = { name: "Bia", cards: ["Cartão Verde"] };
+    const s = UserSettings.parse({ othersCards: opened.cards, people: [opened] });
+    const phone = "5511987654321";
+    // Another device gave the green card back to the owner and the blue one to Bia.
+    const mine = patched(s, { card: { name: "Cartão Verde", others: false } });
+    const now = personSaved(mine, {
+      was: { name: "Bia", cards: [] },
+      person: person({ name: "Bia", cards: ["Cartão Azul"] }),
+    });
+    const late = personSaved(now, { was: opened, person: person({ ...opened, phone }) });
+    expect(late.othersCards).toEqual(["Cartão Azul"]);
+    expect(late.people).toEqual([{ name: "Bia", color: "teal", phone, cards: ["Cartão Azul"] }]);
+  });
+
+  it("someone renamed or removed meanwhile is not brought back", () => {
+    const s = UserSettings.parse({ people: [{ name: "Ana" }] });
+    expect(() =>
+      personSaved(s, { was: { name: "Bia", cards: [] }, person: person({ name: "Bia" }) }),
+    ).toThrow(new PersonRefused("gone"));
+  });
+
+  it("a full list takes nobody else, and still changes and removes", () => {
+    const names = Array.from({ length: 20 }, (_, i) => `P${i}`);
+    const s = UserSettings.parse({ people: names.map((name) => ({ name })) });
+    expect(() => personSaved(s, { was: null, person: person({ name: "Bia" }) })).toThrow(
+      new PersonRefused("full"),
+    );
+    const was = { name: "P3", cards: [] };
+    expect(personSaved(s, { was, person: person({ name: "Bia" }) }).people[3]?.name).toBe("Bia");
+    expect(personRemoved(s, "P3").people).toHaveLength(19);
+  });
+
+  it("the whole form of an older app leaves no one with a card that is the owner's again", () => {
+    const s = UserSettings.parse({
+      othersCards: ["Cartão Verde"],
+      people: [{ name: "Bia", cards: ["Cartão Verde"] }],
+    });
+    expect(keepBankCards({ othersCards: ["Cartão Verde"] }, s).people).toEqual(s.people);
+    expect(keepBankCards({ othersCards: [] }, s).people[0]?.cards).toEqual([]);
   });
 
   it("their colour and phone never make the sheet be read again", async () => {
