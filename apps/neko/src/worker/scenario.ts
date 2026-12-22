@@ -17,7 +17,10 @@ export const ScenarioBody = z.object({
           kind: z.literal("compra"),
           amount: Money,
           count: z.number().int().min(1).max(MAX_INSTALLMENTS),
+          // Left out (apps before the choice of card), it is the usual one.
+          card: z.string().min(1).max(80).optional(),
         }),
+        z.object({ kind: z.literal("pix"), amount: Money }),
         z.object({
           kind: z.enum(["entrada", "saida"]),
           amount: Money,

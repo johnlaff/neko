@@ -131,6 +131,80 @@ describe("simulate", () => {
     expect(buy(1_600_00)).toEqual([5_000_00, 2_900_00, 1_400_00]);
   });
 
+  it("puts a purchase on the card it names, and a Pix on today", () => {
+    const p = project(sheet(), today, { ...settings, cards: [itau] });
+    const input = {
+      today,
+      months: p.months,
+      due: localDate("2026-10-10"),
+      cards: [
+        { name: "Itau", due: localDate("2026-10-10") },
+        { name: "Cartão Azul", due: localDate("2026-11-15") },
+      ],
+      ceiling: null,
+    };
+    const lands = (change: Scenario["changes"][number]) =>
+      simulate(input, { pace: "planilha", changes: [change] }).days.find((d) => d.sim !== d.sheet)
+        ?.date;
+    expect(lands({ kind: "compra", amount: cents(100_00), count: 1 })).toBe("2026-10-10");
+    expect(lands({ kind: "compra", amount: cents(100_00), count: 1, card: "cartao azul" })).toBe(
+      "2026-11-15",
+    );
+    expect(lands({ kind: "pix", amount: cents(100_00) })).toBe(today);
+    expect(() => lands({ kind: "compra", amount: cents(1), count: 1, card: "Outro" })).toThrow(
+      RangeError,
+    );
+  });
+
+  it("says the sheet's own lowest day whatever the pace and the changes", () => {
+    const r = run(
+      {
+        pace: "teto",
+        changes: [
+          { kind: "saida", amount: cents(900_00), date: localDate("2026-10-08"), months: 1 },
+        ],
+      },
+      1_500_00,
+    );
+    expect(r.sheetLowest).toEqual({ date: "2026-10-05", balance: 2_000_00 });
+    expect(r.lowest).toEqual({ date: "2026-10-08", balance: 1_100_00 });
+  });
+
+  it("takes from Ainda cabem only the purchases its plan measures", () => {
+    const p = project(sheet(), today, { ...settings, cards: [itau] });
+    const left = (mode: string, change: Scenario["changes"][number]) =>
+      simulate(
+        {
+          today,
+          months: p.months,
+          due: localDate("2026-11-10"),
+          cards: [
+            { name: "Itau", due: localDate("2026-11-10") },
+            { name: "Cartão Azul", due: localDate("2026-10-15") },
+          ],
+          ceiling: null,
+          canSpend: {
+            mode,
+            card: mode === "cycle" ? "Itau" : "",
+            budget: cents(1_500_00),
+            accumulated: cents(500_00),
+            due: localDate("2026-11-10"),
+          } as never,
+        },
+        { pace: "planilha", changes: [change] },
+      ).cycle?.remaining ?? null;
+    const usual = { kind: "compra", amount: cents(300_00), count: 3 } as const;
+    const other = { ...usual, card: "Cartão Azul" } as const;
+    const pix = { kind: "pix", amount: cents(300_00) } as const;
+    // The card's own cycle: only that card. The ceiling: next month's bills and the Pix. The
+    // Diário previsto: whatever is spent today.
+    expect(["cycle", "cards", "month"].map((m) => left(m, usual))).toEqual([
+      900_00, 900_00, 900_00,
+    ]);
+    expect(["cycle", "cards", "month"].map((m) => left(m, other))).toEqual([null, null, 900_00]);
+    expect(["cycle", "cards", "month"].map((m) => left(m, pix))).toEqual([null, 700_00, 700_00]);
+  });
+
   it("tells what a purchase's first parcel leaves of Ainda cabem", () => {
     const p = project(sheet(), today, { ...settings, cards: [itau] });
     const cs = { budget: cents(1_500_00), accumulated: cents(500_00), due: "2026-11-10" };
