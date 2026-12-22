@@ -351,10 +351,13 @@ test("O que a Mia lembra: one goes after asking, and the switch turns it all off
   });
   await page.getByRole("link", { name: "O que a Mia lembra" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("O que a Mia lembra");
+  // Read once with the note there; from here on the list comes without it.
+  const forget = page.getByRole("button", { name: /^Apagar: O Cartão Verde/ });
+  await expect(forget).toBeVisible();
   await page.route("**/api/mia2/lembrancas", (route) =>
     route.fulfill({ json: { ...MEMORIES, lembrancas: MEMORIES.lembrancas.slice(1) } }),
   );
-  await page.getByRole("button", { name: /^Apagar: O Cartão Verde/ }).click();
+  await forget.click();
   await page.getByRole("button", { name: "Apagar", exact: true }).click();
   await expect(page.getByText(/^O Cartão Verde/)).toHaveCount(0);
   expect(deleted.map((d) => d.path)).toEqual(["/api/mia2/lembrancas/m1"]);
