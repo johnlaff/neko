@@ -41,10 +41,26 @@ data class PointsView(
     val balance: Long,
     /** Where the balance comes from and how fresh it is. */
     val source: String = "",
+    /** What expires next, as last read on Livelo's page; null when that is not known. */
+    val expiry: PointsExpiry? = null,
     /** Newest first, a year at most. */
     val months: List<PointsMonth> = emptyList(),
     /** The day the history begins, while all of it is here; null once older months left it. */
     val since: String? = null,
+)
+
+@Serializable
+data class PointsExpiry(
+    /** 0 when Livelo said there is nothing to expire. */
+    val points: Long,
+    /** `Vencem a partir de 31 jan`, `Nenhum ponto a vencer`. */
+    val title: String,
+    /** `Soma de 12 meses · lido na Livelo em 5 out`, with the days left when they are few. */
+    val note: String,
+    /** Close enough to say so in Faturas too. */
+    val soon: Boolean = false,
+    /** `a partir de 31 jan`, to follow the points in a sentence. */
+    @SerialName("when") val from: String = "",
 )
 
 @Serializable

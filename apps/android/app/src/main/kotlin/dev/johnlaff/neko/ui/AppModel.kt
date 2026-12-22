@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.viewModelScope
 import dev.johnlaff.neko.NekoApp
+import dev.johnlaff.neko.data.SentReading
 import dev.johnlaff.neko.data.SubscriptionMark
 import dev.johnlaff.neko.data.ApiException
 import dev.johnlaff.neko.data.AjustesView
@@ -376,6 +377,13 @@ class AppModel(
     /** Faturas › De quem é: a purchase marked as someone else's (or split), then the screen read again. */
     fun markOwner(key: String, person: String?, share: Long? = null, after: (Boolean) -> Unit = {}) = change(after) {
         neko.api.markOwner(key, person, share)
+        read(Tab.Faturas, shown = false, after = true)
+    }
+
+    /** Pontos Livelo › Ver na Livelo: what was read there, on the page at once, then the screen read again. */
+    fun savePoints(sent: SentReading, after: (Boolean) -> Unit) = change(after) {
+        val points = neko.api.pointsReading(sent)
+        _invoices.update { it.copy(view = it.view?.copy(points = points)) }
         read(Tab.Faturas, shown = false, after = true)
     }
 

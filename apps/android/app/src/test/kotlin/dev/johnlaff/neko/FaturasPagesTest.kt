@@ -28,6 +28,7 @@ import dev.johnlaff.neko.data.InvoiceRow
 import dev.johnlaff.neko.data.InvoicesView
 import dev.johnlaff.neko.data.ParcelSide
 import dev.johnlaff.neko.data.PointsCredit
+import dev.johnlaff.neko.data.PointsExpiry
 import dev.johnlaff.neko.data.SubscriptionMark
 import dev.johnlaff.neko.ui.FaturasActions
 import dev.johnlaff.neko.ui.FaturasScreen
@@ -162,6 +163,25 @@ class FaturasPagesTest {
         listOf("Hoje" to "+6", "Sábado, 3 out" to "+7", "Quinta, 1 out" to "+4").forEach { (day, points) ->
             compose.onNode(hasText(day) and hasText(points)).assertExists()
         }
+    }
+
+    /** What expires: said on its card, and in Faturas in the balance's place once it is close. */
+    @Test fun pointsAboutToExpireSaySoInFaturasToo() {
+        var expiry by mutableStateOf(invoices.points!!.expiry)
+        var page by mutableStateOf<String?>("pontos")
+        compose.setContent {
+            androidx.compose.runtime.key(page) {
+                NekoTheme { FaturasScreen(ScreenState(invoices.copy(points = invoices.points!!.copy(expiry = expiry))), {}, {}, startPage = page) }
+            }
+        }
+        compose.onNode(hasText("Vencem a partir de 31 jan") and hasText("1.200") and hasText("Soma de 12 meses · lido na Livelo em 2 out")).assertExists()
+        expiry = null
+        compose.onNodeWithText("Quando os pontos vencem").assertExists()
+        compose.onNodeWithText("Ver na Livelo").assertExists()
+        expiry = PointsExpiry(1_200, "Vencem a partir de 31 out", "Faltam 26 dias · soma de 12 meses · lido na Livelo em 2 out", soon = true, from = "a partir de 31 out")
+        page = null
+        scrollTo("Pontos Livelo")
+        compose.onNodeWithText("1.200 pontos vencem a partir de 31 out").assertExists()
     }
 
     /** A ride that arrives while its partner's month is open enters the row and the sheet. */

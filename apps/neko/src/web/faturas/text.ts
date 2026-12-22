@@ -1,4 +1,4 @@
-import type { PointsMonthView } from "../../shared/points.ts";
+import type { PointsExpiryView, PointsMonthView } from "../../shared/points.ts";
 import type { BankLineView, InvoiceRow } from "../../shared/screens.ts";
 import { capitalize, closesIn, DOTS, dayLabel, monthName, shortDate } from "../format.ts";
 import { valuesHidden } from "../privacy.ts";
@@ -127,6 +127,13 @@ export const pointsWord = (n: number) => (n === 1 && !valuesHidden() ? "ponto" :
 
 /** `48.250 pontos`, `1 ponto`. */
 export const pointsText = (n: number) => `${points(n)} ${pointsWord(n)}`;
+
+/** Faturas' line when points are about to expire: `1.200 pontos vencem a partir de 31 out`. */
+export const pointsExpiring = (e: Pick<PointsExpiryView, "points" | "when">) =>
+  `${pointsText(e.points)} ${pointsWord(e.points) === "ponto" ? "vence" : "vencem"} ${e.when}`;
+
+/** What expires, before it is read on the phone or once that reading no longer holds. */
+export const EXPIRY = "Quando os pontos vencem";
 
 /** The page with nothing to show: before Livelo's first balance, or when it could not be read. */
 export const NO_POINTS = "Sem pontos para mostrar agora. Eles vêm dos e-mails da Livelo.";

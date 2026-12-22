@@ -159,6 +159,82 @@ describe("Pontos Livelo, ready to draw", () => {
   });
 });
 
+describe("what expires, as read on Livelo", () => {
+  const base = saldo("2026-09-15", 10_000, 200);
+  /** Read at 08:20 in São Paulo. */
+  const read = (points: number, from: string, on = "2026-10-05") =>
+    event("vencimento", from, points, { at: `${on}T11:20:00.000Z` });
+  const expiry = (...events: PointsEvent[]) => view(base, ...events).expiry;
+
+  it("says how many points, from which day, and when that was read", () => {
+    expect(expiry(read(1_200, "2027-01-31"))).toEqual({
+      points: 1_200,
+      title: "Vencem a partir de 31 jan",
+      note: "Soma de 12 meses · lido na Livelo hoje",
+      soon: false,
+      when: "a partir de 31 jan",
+    });
+  });
+
+  it("counts the days in the last thirty, and names today and tomorrow", () => {
+    const said = (from: string) => {
+      const e = expiry(read(1_200, from, "2026-10-04"));
+      return [e?.soon, e?.title, e?.note];
+    };
+    expect(said("2026-11-05")).toEqual([
+      false,
+      "Vencem a partir de 5 nov",
+      "Soma de 12 meses · lido na Livelo em 4 out",
+    ]);
+    expect(said("2026-11-04")).toEqual([
+      true,
+      "Vencem a partir de 4 nov",
+      "Faltam 30 dias · soma de 12 meses · lido na Livelo em 4 out",
+    ]);
+    expect(said("2026-10-06")).toEqual([
+      true,
+      "Vencem a partir de amanhã",
+      "Soma de 12 meses · lido na Livelo em 4 out",
+    ]);
+    expect(said("2026-10-05")).toEqual([
+      true,
+      "Vencem a partir de hoje",
+      "Soma de 12 meses · lido na Livelo em 4 out",
+    ]);
+  });
+
+  it("says the year when the next day of that name is another one", () => {
+    expect(expiry(read(1_200, "2027-10-20"))?.title).toBe("Vencem a partir de 20 out de 2027");
+    expect(expiry(read(1_200, "2027-09-20"))?.title).toBe("Vencem a partir de 20 set");
+    // And of the day it was read.
+    expect(expiry(read(1, "2026-12-20", "2025-12-30"))).toMatchObject({
+      title: "Vencem a partir de 20 dez",
+      note: "Soma de 12 meses · lido na Livelo em 30 dez de 2025",
+    });
+  });
+
+  it("tells a reading with nothing to expire from none at all", () => {
+    expect(expiry()).toBeNull();
+    expect(expiry(read(0, "2026-10-05"))).toEqual({
+      points: 0,
+      title: "Nenhum ponto a vencer",
+      note: "Em 12 meses · lido na Livelo hoje",
+      soon: false,
+      when: "",
+    });
+  });
+
+  it("says the balance was checked on Livelo until an e-mail moves it", () => {
+    const checked = event("saldo", "2026-10-05", 0, {
+      at: "2026-10-05T11:20:00.000Z",
+      balance: 10_000,
+    });
+    expect(view(base, checked).source).toBe("Conferido na Livelo hoje, 08:20");
+    const late = ride("2026-10-05", 6, { at: "2026-10-05T12:00:00.000Z" });
+    expect(view(base, checked, late).source).toBe("Pelos e-mails da Livelo · último hoje, 09:00");
+  });
+});
+
 describe("the points read from D1", () => {
   it("comes from the kept e-mails, and is nothing before the first official balance", async () => {
     const db = sqliteD1() as unknown as D1Database;

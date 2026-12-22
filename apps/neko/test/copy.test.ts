@@ -24,7 +24,9 @@ import { answerOf, boxOf, howOf } from "../src/web/Answer.tsx";
 import { cardText } from "../src/web/ajustes/text.ts";
 import {
   billOwner,
+  EXPIRY,
   NO_POINTS,
+  pointsExpiring,
   pointsSince,
   pointsSums,
   pointsText,
@@ -525,6 +527,8 @@ const contract = () => ({
       [0, 10],
     ].map(([i = 0, out = 0]) => [i, out, pointsSums({ in: i, out })]),
     since: ["2026-08-01", "2025-12-15"].map((d) => [d, pointsSince(d, "2026-10-05")]),
+    expiry: EXPIRY,
+    expiring: [1, 1_200].map((n) => [n, pointsExpiring({ points: n, when: "a partir de 31 out" })]),
   },
   learn: {
     hints: HINTS,

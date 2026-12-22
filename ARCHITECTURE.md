@@ -82,7 +82,9 @@ returns the new formula and note exactly as the owner would type them.
 - E-mail: `inbox.ts` (`fatura@`: bills, and what Livelo says about the points), `statement.ts` and
   `pdf.ts` (the bank's PDF bill).
 - Points: `points.ts` reads Livelo's e-mails from D1 for each answer, after the cached projection,
-  so a new e-mail needs no recompute and a failure hides only the points.
+  so a new e-mail needs no recompute and a failure hides only the points. `POST /points/reading`
+  keeps what the owner's phone read on Livelo's own page (`LiveloLogin.kt`): the balance and what
+  expires, never the session.
 - Messages: `push.ts` (what to say), `notices.ts` (getting it to the browser and the phone).
 - Moments: `moments.ts` (which one waits today, and what was already seen, kept in `setting`).
 - Mia: `mia.ts` (Mia 1, Messages API), `mia2.ts` (Mia 2, managed agent), `mcp.ts` (her tools),

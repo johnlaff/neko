@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -31,6 +34,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import dev.johnlaff.neko.data.Saving
+import dev.johnlaff.neko.data.PointsExpiry
 import dev.johnlaff.neko.data.PointsRow
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.data.UndoFirst
@@ -43,6 +47,8 @@ import dev.johnlaff.neko.data.StatementAnswer
 import dev.johnlaff.neko.data.StatementLine
 import dev.johnlaff.neko.data.PersonSetting
 import dev.johnlaff.neko.data.PhoneTrust
+import dev.johnlaff.neko.ui.LiveloPage
+import dev.johnlaff.neko.ui.LiveloStep
 import dev.johnlaff.neko.ui.LockScreen
 import dev.johnlaff.neko.ui.BankCard
 import dev.johnlaff.neko.ui.CardMark
@@ -876,6 +882,44 @@ class ScreenshotTest {
 
     @Test fun pontosLight() = shot("pontos-light", night = false, tall = 1000) { FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos") }
 
+    /** What expires, before it was ever read on Livelo's page. */
+    @Test fun pontosSemLeituraDark() = shot("pontos-sem-leitura-dark", night = true, tall = 1000) {
+        FaturasScreen(ScreenState(invoices.copy(points = invoices.points!!.copy(expiry = null))), {}, {}, startPage = "pontos")
+    }
+
+    /** Points about to expire: the amber clock and the days left, and Faturas with them in the balance's place. */
+    @Test fun pontosVencendoLight() = shot("pontos-vencendo-light", night = false, tall = 1000) { FaturasScreen(ScreenState(expiring), {}, {}, startPage = "pontos") }
+
+    @Test fun faturasVencendoDark() = shot("faturas-vencendo-dark", night = true, tall = 1300) { FaturasScreen(ScreenState(expiring), {}, {}) }
+
+    private val expiring = invoices.copy(
+        points = invoices.points!!.copy(
+            expiry = PointsExpiry(1_200, "Vencem a partir de 31 out", "Faltam 26 dias · soma de 12 meses · lido na Livelo em 2 out", soon = true, from = "a partir de 31 out"),
+        ),
+    )
+
+    /** Ver na Livelo: Livelo's own page in the middle, then what the app says once the owner is in. */
+    @Test fun liveloEntrarDark() = shot("livelo-entrar-dark", night = true) { Livelo(LiveloStep.SignIn) }
+
+    @Test fun liveloEntrarLight() = shot("livelo-entrar-light", night = false) { Livelo(LiveloStep.SignIn) }
+
+    @Test fun liveloAbrindoDark() = shot("livelo-abrindo-dark", night = true) { Livelo(LiveloStep.Opening) }
+
+    @Test fun liveloLendoDark() = shot("livelo-lendo-dark", night = true) { Livelo(LiveloStep.Reading) }
+
+    @Test fun liveloLendoLight() = shot("livelo-lendo-light", night = false) { Livelo(LiveloStep.Reading) }
+
+    @Test fun liveloFalhouDark() = shot("livelo-falhou-dark", night = true) { Livelo(LiveloStep.Unread) }
+
+    @Test fun liveloNaoAbriuLight() = shot("livelo-nao-abriu-light", night = false) { Livelo(LiveloStep.Unopened) }
+
+    @Test fun liveloNaoGuardouLight() = shot("livelo-nao-guardou-light", night = false) { Livelo(LiveloStep.Unsaved) }
+
+    @Composable
+    private fun Livelo(step: LiveloStep) = LiveloPage(step, if (step == LiveloStep.Opening) "www.livelo.com.br" else "acesso.livelo.com.br", {}, {}) {
+        Text("Aqui fica a página de login da Livelo.", Modifier.padding(24.dp), color = Color.DarkGray)
+    }
+
     /** One partner's month: each credit it gave. */
     @Test fun pontosCorridasDark() = shot("pontos-corridas-dark", night = true, tap = "3 viagens, até 5 out", screen = true) {
         FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos")
@@ -890,7 +934,8 @@ class ScreenshotTest {
             PointsRow("troca", "Pontos devolvidos", "2 out · PagStix", 2_000),
         )
         val month = now.copy(entered = now.entered + 2_000, left = 10, rows = more + now.rows)
-        val changed = points.copy(balance = points.balance + 1_990, since = null, months = listOf(month) + points.months.drop(1))
+        val none = PointsExpiry(0, "Nenhum ponto a vencer", "Em 12 meses · lido na Livelo hoje")
+        val changed = points.copy(balance = points.balance + 1_990, source = "Conferido na Livelo hoje, 08:20", expiry = none, since = null, months = listOf(month) + points.months.drop(1))
         FaturasScreen(ScreenState(invoices.copy(points = changed)), {}, {}, startPage = "pontos")
     }
 

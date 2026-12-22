@@ -19,7 +19,15 @@ import { Person } from "../faturas/Person.tsx";
 import { Points } from "../faturas/Points.tsx";
 import { nameOf, Review, Subscriptions } from "../faturas/Subscriptions.tsx";
 import { type FaturasSearch, faturasPage } from "../faturas/search.ts";
-import { cardLine, monthOf, NO_POINTS, plural, pointsText, shortMonth } from "../faturas/text.ts";
+import {
+  cardLine,
+  monthOf,
+  NO_POINTS,
+  plural,
+  pointsExpiring,
+  pointsText,
+  shortMonth,
+} from "../faturas/text.ts";
 import { capitalize, days, money, shortDate } from "../format.ts";
 import { IconAlert, IconCard, IconChevron, IconGift, IconMonth, IconRepeat } from "../icons.tsx";
 import { CARDS_COME_FROM } from "../learn.ts";
@@ -234,12 +242,14 @@ const Bills = ({
         <NavRow
           id="f-pontos"
           icon={
-            <Round>
+            <Round warn={v.points.expiry?.soon === true}>
               <IconGift />
             </Round>
           }
           title="Pontos Livelo"
-          sub={pointsText(v.points.balance)}
+          sub={
+            v.points.expiry?.soon ? pointsExpiring(v.points.expiry) : pointsText(v.points.balance)
+          }
           search={{ m: m.key, pontos: true }}
         />
       )}

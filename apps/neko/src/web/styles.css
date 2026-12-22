@@ -8279,7 +8279,8 @@ fieldset.bill-columns {
   padding-inline: 4px;
 }
 /* The room of the arrow the other rows have, so the points line up. */
-.points-month > .rows:has(button) > li.buy > div.row-link {
+.points-month > .rows:has(button) > li.buy > div.row-link,
+.points-expiry.rows.lead > li.buy > div.row-link {
   padding-inline-end: calc(12px + 18px);
 }
 .points-month-head > .meta {
