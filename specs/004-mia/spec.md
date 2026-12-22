@@ -37,7 +37,7 @@ chave da API, o token do MCP e o endereço do site estão configurados; senão r
 
 ### Como funciona
 
-- **Agente gerenciado** (Claude Managed Agents), modelo Claude Sonnet 5.5 (`mia2.ts`). Na primeira
+- **Agente gerenciado** (Claude Managed Agents), modelo Claude Sonnet 5.6 (`mia2.ts`). Na primeira
   pergunta o Worker cria o ambiente (nuvem, rede limitada aos servidores MCP), o depósito de memória,
   o cofre com o token do MCP e o agente, e guarda os ids no D1 (`mia2_setup`, migração 0018). Mudar
   a definição cria uma versão nova do agente; conversas abertas seguem na delas.
@@ -94,6 +94,12 @@ O dono lê no celular, de relance: uma frase com o número principal em negrito,
 linha, no máximo 60 palavras. Números para comparar vão no quadro e séries no gráfico, sem repetir
 no texto. As palavras aparecem no ritmo de leitura (`miaPace.ts`, `Mia2Pace.kt`). O texto do
 prompt fica em `SYSTEM`, em `mia2.ts`.
+
+Ela escreve uma vez só, depois da última ferramenta. Desde o Sonnet 5.5, o que o modelo escreve antes
+de chamar uma ferramenta pode chegar como `agent.thinking`, sem o texto, e a frase principal sumia
+quando vinha antes do quadro ou do gráfico. Por isso o prompt pede a resposta inteira no fim, a
+resposta de cada quadro e gráfico repete o pedido (`ANSWER_NOW`), e o Worker põe as palavras dela
+acima deles. Uma recusa do modelo termina a volta como `falhou`, mesmo quando vem como um fim comum.
 
 Ela tem um jeito só, em todo lugar: a gata que lê a planilha e fala como uma amiga que entende de
 dinheiro. Começa pela resposta, em frases curtas de português falado ("pra", "tá", "a gente"),

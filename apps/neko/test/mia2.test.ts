@@ -7,11 +7,13 @@ import type { Env } from "../src/worker/env.ts";
 import worker from "../src/worker/index.ts";
 import { spentThisMonth } from "../src/worker/mia.ts";
 import {
+  ANSWER_NOW,
   agentConfig,
   CHART_TOOL,
   ensureSetup,
   NUMBERS_TOOL,
   SESSION_CAP_CENTS,
+  SYSTEM,
   stopTurn,
   verdictOf,
 } from "../src/worker/mia2.ts";
@@ -375,6 +377,55 @@ describe("mia2 turn", () => {
     // A chart with no words after it still reaches the owner.
     const only = [...read, draw("c2"), idle("requires_action"), idle("end_turn")];
     expect(await kinds(only, "Só o gráfico")).toEqual(["sessao", "grafico", "leu", "fim"]);
+  });
+
+  it("asks for the whole answer after a board, since words written before it may not arrive", async () => {
+    const api = fakeApi({
+      streams: [
+        [
+          toolUse("u1", "mes", { mes: "2026-09" }),
+          toolResult("u1", { saidas: 4321.5, entradas: 5600 }),
+          // What she wrote before the board comes as thinking, without its text.
+          { type: "agent.thinking", id: "t1" },
+          {
+            type: "agent.custom_tool_use",
+            id: "n1",
+            name: NUMBERS_TOOL,
+            input: {
+              itens: [
+                { rotulo: "Saídas", valor: 4321.5 },
+                { rotulo: "Entradas", valor: 5600 },
+              ],
+            },
+          },
+          idle("requires_action"),
+          message("m1", "Setembro fechou no azul."),
+          idle("end_turn"),
+        ],
+      ],
+    });
+    await turn(api, sqliteD1(), { pergunta: "Como foi setembro?" });
+    const results = api
+      .posted("/events")
+      .flatMap((s) => (s.body as { events: Ev[] }).events)
+      .filter((e) => e.type === "user.custom_tool_result");
+    expect(JSON.stringify(results)).toContain(ANSWER_NOW);
+    expect(SYSTEM).toContain("Escreva uma vez só, depois da última ferramenta");
+  });
+
+  it("says it failed when Claude refuses, even over what looks like an ordinary end", async () => {
+    const refusal = { type: "refusal", category: null, explanation: null };
+    for (const end of [
+      { ...idle("end_turn"), stop_details: refusal },
+      { ...idle("refusal"), stop_details: refusal },
+      idle("refusal"),
+    ]) {
+      const api = fakeApi({ streams: [[message("m1", "Gastou R$ 9.999,00."), end]] });
+      const lines = await turn(api, sqliteD1(), { pergunta: "Oi" });
+      expect(lines.at(-1)).toEqual({ t: "erro", motivo: "falha" });
+      // She is not asked again for the value without a source.
+      expect(lines.some((l) => l.t === "refazendo")).toBe(false);
+    }
   });
 
   it("says when the conversation or the month reached its limit", async () => {
