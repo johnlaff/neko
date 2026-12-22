@@ -107,15 +107,13 @@ export const BillBody = ({ item }: { item: QueueItemView }) => {
           )}
         </>
       ) : (
-        item.go.amount !== null && (
+        own && (
           <div className="q-figure">
-            <BigMoney cents={own?.bill ?? item.go.amount} tone="plain" />
-            {own && own.change !== 0 && (
-              <p className="q-trend">
-                <Trend down={own.change < 0} />
-                {billGap(own.change)}
-              </p>
-            )}
+            <BigMoney cents={own.bill} tone="plain" />
+            <p className="q-trend">
+              <Trend down={own.change < 0} />
+              {billGap(own.change)}
+            </p>
           </div>
         )
       )}

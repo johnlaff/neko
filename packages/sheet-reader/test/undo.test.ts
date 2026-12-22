@@ -96,6 +96,29 @@ describe("planCellUndo: takes back only what Neko put in the cell", () => {
     expect(planCellUndo(text, note(before), note(after)).ok).toBe(false);
   });
 
+  it("leaves a line it took away alone once it is back, and refuses when one like it came", () => {
+    const before = sum("=SUM(100+30)", 130, "CONTAS\nR$ 100,00 - Luz\nR$ 30,00 - Água");
+    const after = edited(before, line(0, "Luz", { section: "contas", was: cents(10000) }));
+    const again = edited(after, line(10000, "Luz", { section: "contas" }));
+    expect(planCellUndo(again, note(before), note(after))).toMatchObject({
+      ok: true,
+      note: "CONTAS\nR$ 30,00 - Água\nR$ 100,00 - Luz",
+      after: 13000,
+    });
+    const other = edited(after, line(11000, "Luz", { section: "contas" }));
+    expect(planCellUndo(other, note(before), note(after)).ok).toBe(false);
+  });
+
+  it("takes the purchase it launched, not another with the same value under other tags", () => {
+    const after = edited(undefined, line(1000, "Café #viagem"));
+    const now = edited(after, line(1000, "Café #trabalho"));
+    expect(planCellUndo(now, "", note(after))).toMatchObject({
+      ok: true,
+      note: "R$ 10,00 - Café #trabalho",
+      after: 1000,
+    });
+  });
+
   it("names the lines a launch added and took away, by section, name and value", () => {
     expect(
       noteChange(

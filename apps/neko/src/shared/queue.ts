@@ -10,6 +10,7 @@ import {
   dropsForecast,
   FORECAST,
   forecastIn,
+  isCardItem,
   isFreeDiario,
   isOnlyForecast,
   type Ledger,
@@ -41,6 +42,12 @@ export interface QueueOptionView {
   readonly answer?: "guardado" | "corrente";
   /** One per cell, drawn as "Diário de 15 out: R$ 0,00 → R$ 18,90". Empty for a question. */
   readonly lines: readonly QueueLine[];
+  /** What this option launches, as "Lançado: Salário, R$ 6.050,00" says it. */
+  readonly name: string;
+  /** Its value; null when no single one sums it up. */
+  readonly amount: Cents | null;
+  /** What Lançar says for it: "Lançar" and, when one value sums it up, that value. */
+  readonly go: { readonly text: string; readonly amount: Cents | null };
 }
 
 /** What a launch does to one place of the sheet: "Saída de 12 nov  R$ 1.210,40 → R$ 1.302,55". */
@@ -88,17 +95,15 @@ export interface QueueItemView {
   readonly note: string;
   /** For a card bill: how each bill moves and the purchases behind it (engine `BillPurchases`). */
   readonly purchases: readonly PurchasesView[];
-  /** The value in the list of items and in "Lançado: …"; null for a question and the Diário previsto. */
+  /** The value over the card and in the list of items; null for a question and the Diário previsto. */
   readonly amount: Cents | null;
-  /** What Lançar says: "Lançar" and, when one value sums it up, that value. */
-  readonly go: { readonly text: string; readonly amount: Cents | null };
   /** A bill the bank sent without the purchases behind it: the question to answer first. */
   readonly ask: BillAsk | null;
   /** The day in the sheet, behind "Ver o dia na planilha". */
   readonly ref: CellRef | null;
   /**
-   * Outro valor, on a card bill the bank's purchases don't explain: `due` takes the value typed
-   * in place of the bank's `bank`, and its payback follows, less `ahead` (engine `paidAhead`).
+   * Outro valor, for the bill `ask` asks about: `due` takes the value typed in place of the bank's
+   * `bank`, and its payback follows, less `ahead` (engine `paidAhead`).
    * The Worker rebuilds the draft from its own read (engine `adjustCardDraft`).
    */
   readonly adjust?: { readonly due: LocalDate; readonly bank: Cents; readonly ahead: Cents };
@@ -290,7 +295,7 @@ const forecastLine = (draft: Extract<Draft, { type: "forecast" }>, ledger: Ledge
 const cardLine = (cell: DayCells["saida"], card: string) =>
   cell.items.reduce(
     (n, i) =>
-      i.section !== null && normalizeName(i.description) === normalizeName(card) ? n + i.amount : n,
+      isCardItem(i) && normalizeName(i.description) === normalizeName(card) ? n + i.amount : n,
     0,
   );
 
@@ -399,8 +404,7 @@ export const typedLines = (
   return days.length < wanted.size ? null : placedLines(draft, days, cards);
 };
 
-const titleOf = (item: QueueItem): string => {
-  const draft = item.options[0]?.draft;
+const titleOf = (item: QueueItem, draft = item.options[0]?.draft): string => {
   if (!draft) return item.account ? `Conta ${item.account}` : "Conta nova sua";
   if (draft.type === "forecast")
     return draft.value > 0
@@ -464,9 +468,19 @@ const hintOf = (item: QueueItem, purchases: readonly PurchasesView[], sub: strin
 /** The bank's name as people say it: "Itaú" for "Itaú Personnalité". */
 const bankCalled = (name: string) => institutionOf(name)?.name ?? name;
 
+/**
+ * The bill to check before Lançar: one that changes with no purchases to say why. An open one comes
+ * first, since only there another value can be typed: a closed bill's total is final (engine
+ * `billChecks`). The question and Outro valor are always about this same bill.
+ */
+const unsureOf = (item: QueueItem): BillPurchases | undefined => {
+  const unsure = (item.purchases ?? []).filter((g) => !g.exact && g.change !== 0);
+  return unsure.find((g) => !g.closed) ?? unsure[0];
+};
+
 const askOf = (item: QueueItem): BillAsk | null => {
   const draft = item.options[0]?.draft;
-  const unsure = (item.purchases ?? []).find((g) => !g.exact && g.lines.length > 0);
+  const unsure = unsureOf(item);
   if (draft?.type !== "card" || !unsure) return null;
   const bank = bankCalled(draft.card);
   return {
@@ -477,20 +491,18 @@ const askOf = (item: QueueItem): BillAsk | null => {
   };
 };
 
+/** How many bills an option moves: with more than one, no single value sums it up. */
+const billsMoved = (draft: Draft | null): number =>
+  draft?.type === "card" ? draft.bills.filter((b) => b.amount !== b.was).length : 0;
+
 /** Lançar's words: the change of one bill, the value of one line, or how many bills it takes. */
-const goOf = (item: QueueItem, amount: Cents | null): QueueItemView["go"] => {
-  const draft = item.options[0]?.draft;
-  if (draft?.type !== "card") {
-    const empties = draft?.type === "parte" && draft.days.every((d) => d.amount === 0);
-    return { text: "Lançar", amount: empties ? null : amount };
-  }
-  const moved = draft.bills.filter((b) => b.amount !== b.was);
-  if (moved.length > 1) return { text: `Lançar nas ${moved.length} faturas`, amount: null };
-  const [bill] = moved;
-  if (!bill) return { text: "Lançar", amount: null };
-  const own = (item.purchases ?? []).find((p) => p.due === bill.due);
-  if (!own?.exact) return { text: "Lançar", amount: bill.amount };
-  return { text: "Lançar", amount: bill.amount > bill.was ? cents(bill.amount - bill.was) : null };
+const goOf = (draft: Draft | null, amount: Cents | null): QueueOptionView["go"] => {
+  const moved = billsMoved(draft);
+  if (moved > 1) return { text: `Lançar nas ${moved} faturas`, amount: null };
+  const empties = draft?.type === "parte" && draft.days.every((d) => d.amount === 0);
+  // A bill that goes down adds nothing: "Lançar", and the lines say from what to what.
+  const falls = amount !== null && amount < 0;
+  return { text: "Lançar", amount: empties || falls ? null : amount };
 };
 
 /** The bank's own words, when the title or the amount do not already say them. */
@@ -576,15 +588,19 @@ const closesToNothing = (item: QueueItem, ledger: Ledger): string | null => {
 };
 
 /**
- * The item in one value: how much a bill moves, down as a minus, when the purchases say why, else its new total;
- * the line it writes otherwise, not one it empties (a move takes the planned day to zero first).
+ * A draft in one value: how much its first bill moves, down as a minus, when the purchases say why,
+ * else its new total; the payback when no bill moves; the line it writes otherwise, not one it
+ * empties (a move takes the planned day to zero first).
  */
-const amountOf = (item: QueueItem, cards: readonly CardConfig[]): Cents | null => {
-  const draft = item.options[0]?.draft;
+const amountOf = (
+  item: QueueItem,
+  cards: readonly CardConfig[],
+  draft = item.options[0]?.draft,
+): Cents | null => {
   if (!draft || draft.type === "forecast") return null;
   if (draft.type === "card") {
-    const [bill] = draft.bills;
-    if (!bill) return null;
+    const bill = draft.bills.find((b) => b.amount !== b.was);
+    if (!bill) return draft.also?.find((a) => a.amount !== a.line.amount)?.amount ?? null;
     const own = item.purchases?.find((p) => p.due === bill.due);
     return own?.exact ? cents(bill.amount - bill.was) : bill.amount;
   }
@@ -594,10 +610,7 @@ const amountOf = (item: QueueItem, cards: readonly CardConfig[]): Cents | null =
   return (placed.find((p) => p.amount !== 0) ?? placed[0])?.amount ?? null;
 };
 
-/**
- * Outro valor, for the first bill whose purchases don't add up to what the bank shows, while it is
- * open: a closed bill's total is final (engine `billChecks`), so a value typed over it never holds.
- */
+/** Outro valor, for the bill the item asks about while it is open (`unsureOf`). */
 const adjustOf = (
   item: QueueItem,
   ledger: Ledger,
@@ -605,9 +618,8 @@ const adjustOf = (
 ): Pick<QueueItemView, "adjust"> => {
   const draft = item.options[0]?.draft;
   if (draft?.type !== "card") return {};
-  // The first open bill the bank's purchases don't explain: a closed one's total is final.
-  const unsure = (item.purchases ?? []).find((g) => !g.exact && g.lines.length > 0 && !g.closed);
-  const bill = unsure && draft.bills.find((b) => b.due === unsure.due);
+  const unsure = unsureOf(item);
+  const bill = unsure && !unsure.closed && draft.bills.find((b) => b.due === unsure.due);
   if (!bill) return {};
   const dueDay = cards.find((c) => normalizeName(c.name) === normalizeName(draft.card))?.dueDay;
   return {
@@ -633,6 +645,7 @@ export const queueView = (
       const sub = subOf(item, others);
       const amount = amountOf(item, cards);
       const draft = item.options[0]?.draft;
+      const ask = askOf(item);
       return [
         {
           key: item.key,
@@ -643,12 +656,18 @@ export const queueView = (
           hint: hintOf(item, purchases, sub),
           brand: draft?.type === "card" ? draft.card : (item.bank[0]?.label ?? null),
           said: item.said ?? null,
-          options: item.options.map((o) => ({
-            label: o.label,
-            draft: o.draft,
-            ...(o.answer ? { answer: o.answer } : {}),
-            lines: o.draft ? draftLines(o.draft, ledger, cards) : [],
-          })),
+          options: item.options.map((o): QueueOptionView => {
+            const value = o.draft && amountOf(item, cards, o.draft);
+            return {
+              label: o.label,
+              draft: o.draft,
+              ...(o.answer ? { answer: o.answer } : {}),
+              lines: o.draft ? draftLines(o.draft, ledger, cards) : [],
+              name: titleOf(item, o.draft),
+              amount: billsMoved(o.draft) > 1 ? null : value,
+              go: goOf(o.draft, value),
+            };
+          }),
           bank: item.bank,
           atBank: atBankOf(item, title, amount),
           adjustable: item.options.some(
@@ -660,14 +679,14 @@ export const queueView = (
           ),
           origin:
             item.bank.length === 1 && item.bank[0] ? originKey(item.bank[0].description) : null,
-          // The purchases say why the bill went up better than a sentence.
-          note: purchases.some((p) => p.lines.length > 0)
-            ? ""
-            : (closesToNothing(item, ledger) ?? noteOf(item)),
+          // The purchases, or the question, say why the bill went up better than a sentence.
+          note:
+            ask || purchases.some((p) => p.lines.length > 0)
+              ? ""
+              : (closesToNothing(item, ledger) ?? noteOf(item)),
           purchases,
           amount,
-          go: goOf(item, amount),
-          ask: askOf(item),
+          ask,
           ref: refOf(item, ledger, cards),
           ...adjustOf(item, ledger, cards),
         },

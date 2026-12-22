@@ -120,9 +120,11 @@ export const paybackFollows = (ahead: number) =>
     ? `Como o cartão é de outra pessoa, o reembolso vai para o mesmo valor, menos ${money(ahead)} que já voltou.`
     : "Como o cartão é de outra pessoa, o reembolso vai para o mesmo valor.";
 
-/** What the owner told Mia, in quotes. It has bare numbers in it: hidden with the values. */
-export const saidText = (said: string) =>
-  `“${valuesHidden() ? said.replace(/\d[\d.,]*\d|\d/g, DOTS) : said}”`;
+/**
+ * What the owner told Mia, in quotes. With the values hidden, null: a value said in words ("cento
+ * e vinte reais") has no digits to cover.
+ */
+export const saidText = (said: string) => (valuesHidden() ? null : `“${said}”`);
 
 /** What Lançar says, with the value it launches: "Lançar R$ 42,50". Hidden, only the word. */
 export const goText = (go: { readonly text: string; readonly amount: number | null }) =>

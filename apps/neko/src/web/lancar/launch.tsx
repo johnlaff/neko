@@ -118,16 +118,20 @@ export const LaunchToast = () => {
     onSuccess: (undone, t) => {
       const back = undone ? (t.ignored ?? t.key) : undefined;
       if (back) answers.delete(back);
-      showToast({
-        entryId: null,
-        text: undone ? undoneText(t.text) : LAUNCH.undoThere,
-        undone: true,
-        ...(back ? { back } : {}),
-      });
+      // Another launch came while this one was being undone: its Desfazer stays.
+      if (toast === t)
+        showToast({
+          entryId: null,
+          text: undone ? undoneText(t.text) : LAUNCH.undoThere,
+          undone: true,
+          ...(back ? { back } : {}),
+        });
       queryClient.invalidateQueries({ queryKey: ["projection"] });
     },
     onError: (e, t) => showToast({ ...t, failed: reasonOf(e) }),
   });
+  // Only for the toast it came from: the next launch's Desfazer is free to be pressed.
+  const undoing = undo.isPending && undo.variables === t;
   // The clock stops while the pointer or the keyboard is on Desfazer, and starts over after.
   const [held, setHeld] = useState(false);
   // A toast that leaves under the pointer gets no mouseleave: the next one starts unheld.
@@ -135,10 +139,10 @@ export const LaunchToast = () => {
     if (!t) setHeld(false);
   }, [t]);
   useEffect(() => {
-    if (!t || undo.isPending || held) return;
+    if (!t || undoing || held) return;
     const timer = setTimeout(() => showToast(null), UNDO_MS);
     return () => clearTimeout(timer);
-  }, [t, undo.isPending, held]);
+  }, [t, undoing, held]);
   if (!t) return null;
   return (
     <div
@@ -154,13 +158,13 @@ export const LaunchToast = () => {
         <button
           type="button"
           className="ghost small"
-          disabled={undo.isPending}
+          disabled={undoing}
           // Z reaches it from anywhere on the page, as in a mail app, before the toast goes.
           aria-keyshortcuts="Z"
           title="Desfazer (Z)"
           onClick={() => undo.mutate(t)}
         >
-          {undo.isPending ? "Desfazendo…" : "Desfazer"}
+          {undoing ? "Desfazendo…" : "Desfazer"}
         </button>
       )}
     </div>

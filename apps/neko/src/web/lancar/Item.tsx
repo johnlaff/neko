@@ -183,6 +183,7 @@ export const ItemCard = ({
   }, [typing, onTyping]);
   const lines = option?.lines ?? [];
   const { ask } = item;
+  const said = item.said ? saidText(item.said) : null;
   // A total to check is never launched blind: with values hidden, the button shows them first.
   const blind = ask !== null && valuesHidden();
   const editable: Editable | null =
@@ -190,13 +191,13 @@ export const ItemCard = ({
       ? draft
       : null;
   const go = () => {
-    if (busy || !draft) return;
+    if (busy || !option || !draft) return;
     launch.mutate(
       {
         draft,
         key: item.key,
         // The toast says what and how much: "Lançado: Fatura do Itaú, R$ 3.259,11".
-        name: item.amount ? `${item.title}, ${money(item.amount)}` : item.title,
+        name: option.amount ? `${option.name}, ${money(option.amount)}` : option.name,
       },
       { onSuccess: leave },
     );
@@ -240,7 +241,7 @@ export const ItemCard = ({
         />
       ) : (
         <>
-          {item.said && <p className="q-said">{saidText(item.said)}</p>}
+          {said && <p className="q-said">{said}</p>}
           {item.kind === "cartao" && <BillBody item={item} />}
           {item.note && <p className="q-note">{item.note}</p>}
           {item.atBank && (
@@ -330,7 +331,9 @@ export const ItemCard = ({
                 onClick={go}
               >
                 {launch.isPending && <Spinner />}
-                {launch.isPending ? "Lançando…" : goText(item.go)}
+                {launch.isPending
+                  ? "Lançando…"
+                  : goText(option?.go ?? { text: "Lançar", amount: null })}
               </button>
               {editable && (
                 <button

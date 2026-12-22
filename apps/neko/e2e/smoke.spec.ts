@@ -1752,9 +1752,9 @@ test("hiding the values covers the amounts in a form too, until the owner goes i
   const queue = page.getByRole("region", { name: "Para lançar" });
   await expect(queue).toContainText("“Gastei 18 na padaria ontem”");
   await page.locator(".state-top").getByRole("button", { name: "Esconder valores" }).click();
-  // What was said to Mia has the number in it: hidden like the rest.
-  await expect(queue).toContainText("“Gastei •••• na padaria ontem”");
-  await expect(queue).not.toContainText("18");
+  // What was said to Mia has the value in it, maybe in words: it leaves with the values.
+  await expect(queue).toContainText("Da sua conversa com a Mia");
+  await expect(queue).not.toContainText("Gastei");
   await queue.getByRole("button", { name: "Ajustar" }).click();
   const form = page.getByRole("form", { name: "Ajustar antes de lançar" });
   // Opening the sheet does not go into the field for the owner.
@@ -1871,6 +1871,36 @@ test("Desfazer that fails stays to be tried again, and then the focus is on the 
   await expect(queue.getByRole("article", { name: "Feira do Bairro" })).toBeVisible();
   await expect(queue.getByRole("heading", { name: "Para lançar" })).toBeFocused();
   expect(errors.filter((e) => !e.includes("ERR_INTERNET_DISCONNECTED"))).toEqual([]);
+});
+
+test("an undo that ends after the next launch leaves that launch its Desfazer", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  let answer = () => {};
+  const slow = new Promise<void>((done) => {
+    answer = done;
+  });
+  await page.route("**/api/entries/*/undo", async (route) => {
+    await slow;
+    await route.fulfill({ json: { entryId: "e1", state: "undone" } });
+  });
+  await queue.getByRole("button", { name: "Lançar R$ 42,50" }).click();
+  const toast = page.locator(".toast");
+  await toast.getByRole("button", { name: "Desfazer" }).click();
+  await expect(toast.getByRole("button", { name: "Desfazendo…" })).toBeDisabled();
+  await expect(queue.getByRole("article", { name: "Ana" })).toBeVisible();
+  await queue.getByRole("button", { name: "Lançar R$ 150,00" }).click();
+  await expect(toast).toContainText("Lançado: Ana");
+  await expect(toast.getByRole("button", { name: "Desfazer" })).toBeEnabled();
+  // Answered, the sheet is read again: the first one is back in Para lançar.
+  const read = page.waitForResponse("**/api/projection");
+  answer();
+  await read;
+  await expect(toast).toContainText("Lançado: Ana");
+  await expect(toast.getByRole("button", { name: "Desfazer" })).toBeEnabled();
+  expect(errors).toEqual([]);
 });
 
 test("with text at 200% on a small phone, nothing of Para lançar leaves the screen", async ({

@@ -1042,6 +1042,18 @@ describe("Para lançar: card bills", () => {
     });
   });
 
+  it("says each bill that moves with no purchase to explain it, a later or a lower one too", () => {
+    const closed = [
+      { cards: ["Visa"], billMonth: "2026-11", total: cents(30000) },
+      { cards: ["Visa"], billMonth: "2026-12", total: cents(90000) },
+    ];
+    const [i] = queue({ ledger: days, closed });
+    expect(i?.purchases?.map((p) => [p.due, p.exact, p.lines.length, p.bill])).toEqual([
+      ["2026-11-10", false, 0, 30000],
+      ["2026-12-10", false, 0, 90000],
+    ]);
+  });
+
   it("asks whether the reimbursement of someone else's card follows its bill", () => {
     const [i] = queue({ ledger: days, lines: [line("Banco Lia", 25000, "2026-12")] });
     // She pays it back: that is what Lançar does unless the owner picks "Só a fatura".
@@ -1378,7 +1390,7 @@ describe("placeDraft", () => {
     description: "Salário",
     amount: cents(600000),
   } as const;
-  it("changes a line in place, or moves it when the day or the name changes", () => {
+  it("changes a line in place, with a new name if it has one, or moves it to another day", () => {
     expect(
       placeDraft(
         { type: "fix", line, amount: cents(605000), date: line.date, description: "Salário" },
@@ -1390,6 +1402,23 @@ describe("placeDraft", () => {
         column: "entrada",
         section: null,
         description: "Salário",
+        target: "line",
+        was: 600000,
+        amount: 605000,
+      },
+    ]);
+    expect(
+      placeDraft(
+        { type: "fix", line, amount: cents(605000), date: line.date, description: "Bônus" },
+        [],
+      ),
+    ).toEqual([
+      {
+        date: "2026-10-29",
+        column: "entrada",
+        section: null,
+        description: "Salário",
+        rename: "Bônus",
         target: "line",
         was: 600000,
         amount: 605000,

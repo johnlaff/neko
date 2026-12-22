@@ -17,7 +17,12 @@ import { parseNote } from "./note.ts";
  * lines Neko put there move, and only while each of them is still whole. Pure, like the edits.
  */
 
+/** The same line by its whole name: "Café #viagem" and "Café #trabalho" are two purchases. */
 const sameLine = (a: NoteItem, b: NoteItem) =>
+  a.section === b.section && a.description === b.description;
+
+/** About the same thing, whatever the tags and the case: "Luz" and "luz (casa)". */
+const alike = (a: NoteItem, b: NoteItem) =>
   a.section === b.section && normalizeName(a.description) === normalizeName(b.description);
 
 /** The lines of `xs` that `ys` does not have, one for one. */
@@ -44,8 +49,9 @@ export const noteChange = (
 /**
  * The cell as it is now without what a launch did to it, from the note before and after that
  * launch: a line it added goes, one it changed gets its old value back, one it took away returns.
- * The Diário previsto returns only to a day left with nothing. Refuses when a line it added is
- * not there, whole, any more.
+ * The Diário previsto returns only to a day left with nothing. A line it took away that is back
+ * already stays as it is. Refuses when a line it added is not there, whole, any more, or when one
+ * like the line it took away was written since: putting it back could count it twice.
  */
 export const planCellUndo = (
   cell: ApiCell | undefined,
@@ -65,8 +71,10 @@ export const planCellUndo = (
       target: "line",
       was: line.amount,
       amount: old?.amount ?? cents(0),
+      exact: true,
     };
   });
+  const since = noteChange(afterNote, cell?.note ?? "").added;
   let now = cell;
   let plan: EditPlan = {
     ok: true,
@@ -89,6 +97,9 @@ export const planCellUndo = (
     const section = line.section === null ? null : sectionOf(line.section);
     if (section === undefined) return { ok: false, reason: "a linha tem um título desconhecido" };
     if (isForecastItem(line) && parseNote(now?.note).items.length > 0) continue;
+    const back = since.filter((x) => alike(x, line));
+    if (back.some((x) => sameLine(x, line) && x.amount === line.amount)) continue;
+    if (back.length > 0) return { ok: false, reason: `a linha ${line.description} já voltou` };
     apply({ section, description: line.description, target: "line", amount: line.amount });
   }
   return plan.ok ? { ...plan, before: check.total } : plan;

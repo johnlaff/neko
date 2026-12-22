@@ -88,6 +88,11 @@ describe("queue lines", () => {
     expect(draftLines(bought, days, [visa])).toMatchObject([
       { label: "Fatura de 12\u00a0nov", before: 31941, after: 33191 },
     ]);
+    // Nor to a bill of the same name that is no card's.
+    const mixed = ledger("2026-11-01", 30, 0, {
+      "2026-11-12": { saida: cell(36941, [item(31941, "Visa"), item(5000, "Visa", "contas")]) },
+    });
+    expect(draftLines(bought, mixed, [visa])).toMatchObject([{ before: 31941, after: 33191 }]);
   });
 
   it("shows a new line by what the day's whole cell goes from and to", async () => {
@@ -288,7 +293,7 @@ describe("a card bill the purchases don't explain", () => {
     expect(bill(true)?.adjust).toBeUndefined();
   });
 
-  it("skips a closed bill for the next open one the purchases don't explain", () => {
+  it("asks about the open bill first, when a closed one is also unexplained", () => {
     const closedDue = localDate("2026-10-12");
     const due = localDate("2026-11-12");
     const group = (d: typeof due, closed: boolean) => ({
@@ -341,6 +346,7 @@ describe("a card bill the purchases don't explain", () => {
       [],
     );
     expect(view?.adjust).toEqual({ due, bank: 150000, ahead: 0 });
+    expect(view?.ask?.bill).toBe("fatura de 12\u00a0nov");
   });
 });
 
@@ -392,7 +398,7 @@ describe("a card bill in words", () => {
       hint: "5 compras novas e 1 estorno · vence 12\u00a0nov",
       brand: "Itaú Gold",
       amount: 42104,
-      go: { text: "Lançar", amount: 42104 },
+      options: [{ name: "Fatura do Itaú Gold", go: { text: "Lançar", amount: 42104 } }],
       ask: null,
     });
     const [g] = v?.purchases ?? [];
@@ -428,7 +434,111 @@ describe("a card bill in words", () => {
       ],
     );
     expect(v?.ask?.bill).toBe("fatura de 12\u00a0dez");
-    expect(v?.go).toEqual({ text: "Lançar nas 2 faturas", amount: null });
+    expect(v?.options[0]).toMatchObject({
+      amount: null,
+      go: { text: "Lançar nas 2 faturas", amount: null },
+    });
+  });
+
+  it("asks about every bill that moves with nothing to explain it, up or down", () => {
+    const bare = { exact: false, lines: [], total: cents(0) };
+    expect(view([group(bare)])?.ask?.amount).toBe(325911);
+    const falls = view(
+      [group({ ...bare, closed: true, bill: cents(200000), change: cents(-83807) })],
+      [{ due, was: cents(283807), amount: cents(200000) }],
+    );
+    // The question says it all: no sentence beside it, and no value typed over a closed bill.
+    expect(falls).toMatchObject({ ask: { bill: "fatura", amount: 200000 }, note: "" });
+    expect(falls?.adjust).toBeUndefined();
+  });
+
+  it("offers Outro valor for the very bill it asks about", () => {
+    const next = localDate("2026-12-12");
+    const v = view(
+      [
+        group({ exact: false, closed: true, bill: cents(45000) }),
+        group({ due: next, exact: false, bill: cents(57000) }),
+      ],
+      [
+        { due, was: cents(41000), amount: cents(45000) },
+        { due: next, was: cents(50000), amount: cents(57000) },
+      ],
+    );
+    expect(v?.ask).toMatchObject({ bill: "fatura de 12\u00a0dez", amount: 57000 });
+    expect(v?.adjust).toMatchObject({ due: next, bank: 57000 });
+  });
+
+  it("names a payback fixed on its own by its value, not by the bill it leaves alone", () => {
+    const line = {
+      date: due,
+      column: "entrada" as const,
+      section: null,
+      description: "Itaú Gold",
+      amount: cents(50000),
+    };
+    const item: QueueItem = {
+      key: "card",
+      kind: "cartao",
+      date: due,
+      bank: [],
+      options: [
+        {
+          label: "",
+          draft: {
+            type: "card",
+            card: "Itaú Gold",
+            bills: [{ due, was: cents(50000), amount: cents(50000) }],
+            also: [{ line, amount: cents(30000) }],
+          },
+        },
+      ],
+    };
+    expect(queueView([item], [], [])[0]).toMatchObject({
+      amount: 30000,
+      ask: null,
+      options: [{ amount: 30000, go: { text: "Lançar", amount: 30000 } }],
+    });
+  });
+});
+
+describe("a movement that may be one line or another", () => {
+  it("gives each option its own name, value and button", () => {
+    const date = localDate("2026-10-29");
+    const fix = (
+      column: "entrada" | "saida",
+      description: string,
+      was: number,
+      amount: number,
+    ) => ({
+      label: description,
+      draft: {
+        type: "fix" as const,
+        line: { date, column, section: null, description, amount: cents(was) },
+        amount: cents(amount),
+        date,
+        description,
+      },
+    });
+    const [view] = queueView(
+      [
+        {
+          key: "mov:1",
+          kind: "entrada",
+          date,
+          bank: [{ date, amount: cents(575000), description: "SALARIO", label: "Nubank" }],
+          options: [
+            fix("entrada", "Salário", 600000, 605000),
+            fix("saida", "Plano de saúde", 30000, 25000),
+          ],
+        },
+      ],
+      [],
+      [],
+    );
+    expect(view?.options.map((o) => [o.name, o.amount, o.go.amount])).toEqual([
+      ["Salário", 605000, 605000],
+      ["Plano de saúde", 25000, 25000],
+    ]);
   });
 });
 

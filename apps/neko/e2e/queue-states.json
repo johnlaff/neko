@@ -13,13 +13,25 @@
         "label": "Guarda",
         "draft": null,
         "answer": "guardado",
-        "lines": []
+        "lines": [],
+        "name": "Conta Banco Verde",
+        "amount": null,
+        "go": {
+          "text": "Lançar",
+          "amount": null
+        }
       },
       {
         "label": "Dia a dia",
         "draft": null,
         "answer": "corrente",
-        "lines": []
+        "lines": [],
+        "name": "Conta Banco Verde",
+        "amount": null,
+        "go": {
+          "text": "Lançar",
+          "amount": null
+        }
       }
     ],
     "bank": [
@@ -42,10 +54,6 @@
     "note": "Dinheiro passou entre suas contas. A conta Banco Verde guarda dinheiro ou é do dia a dia?",
     "purchases": [],
     "amount": null,
-    "go": {
-      "text": "Lançar",
-      "amount": null
-    },
     "ask": null,
     "ref": null
   },
@@ -77,7 +85,13 @@
             "before": 5638,
             "after": 7438
           }
-        ]
+        ],
+        "name": "Padaria",
+        "amount": 1800,
+        "go": {
+          "text": "Lançar",
+          "amount": 1800
+        }
       }
     ],
     "bank": [],
@@ -87,10 +101,6 @@
     "note": "",
     "purchases": [],
     "amount": 1800,
-    "go": {
-      "text": "Lançar",
-      "amount": 1800
-    },
     "ask": null,
     "ref": {
       "tab": "2026",

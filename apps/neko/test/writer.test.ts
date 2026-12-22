@@ -4,6 +4,7 @@ import {
   cents,
   localDate,
   type Placement,
+  placeDraft,
   placeEntry,
 } from "@neko/engine";
 import { type ApiCell, SHEET_MAP } from "@neko/sheet-reader";
@@ -493,6 +494,56 @@ describe("entry writer", () => {
       });
     });
 
+    it("undoes two equal launches one by one, in any order", async () => {
+      for (const order of [
+        ["a", "b"],
+        ["b", "a"],
+      ]) {
+        const { sheet, db } = setup();
+        await write(db, sheet.api, "a", spent("Café", 1000));
+        await write(db, sheet.api, "b", spent("Café", 1000));
+        for (const id of order)
+          expect((await undoEntry(db, sheet.api, id, fixedNow)).state).toBe("undone");
+        expect(sheet.get(day)).toEqual({});
+      }
+    });
+
+    it("brings the Diário previsto back once every launch of the day is undone, in any order", async () => {
+      for (const order of [
+        ["feira", "padaria"],
+        ["padaria", "feira"],
+      ]) {
+        const { sheet, db } = setup();
+        sheet.set(day, { formulaValue: "=SUM(100)" }, "R$ 100,00 - Previsto");
+        const before = sheet.get(day);
+        await write(db, sheet.api, "feira", spent("Feira", 4250));
+        await write(db, sheet.api, "padaria", spent("Padaria", 1000));
+        for (const id of order)
+          expect((await undoEntry(db, sheet.api, id, fixedNow)).state).toBe("undone");
+        expect(sheet.get(day)).toEqual(before);
+      }
+    });
+
+    it("undoes two savings of a month in any order, the reserve lines and the Economia", async () => {
+      for (const order of [
+        ["um", "dois"],
+        ["dois", "um"],
+      ]) {
+        const { sheet, db } = setup();
+        const saved = (amount: number) =>
+          placeEntry(
+            { kind: "reserva", amount: cents(amount), description: "Reserva", date: day.date },
+            cards,
+          );
+        await write(db, sheet.api, "um", saved(50000));
+        await write(db, sheet.api, "dois", saved(30000));
+        for (const id of order)
+          expect((await undoEntry(db, sheet.api, id, fixedNow)).state).toBe("undone");
+        expect(sheet.get(saved(1)[0] as Placement)).toEqual({});
+        expect((await sheet.api.readEconomia()).rows[13]?.[8]).toEqual({});
+      }
+    });
+
     it("refuses when the owner changed the launched line itself, and touches nothing", async () => {
       const { sheet, db } = setup();
       await write(db, sheet.api, "feira", spent("Feira", 4250));
@@ -603,6 +654,34 @@ describe("entry writer", () => {
     ]);
     expect(r.parts).toEqual([{ address: "2026!BF14", before: 4240, after: 0, state: "done" }]);
     expect(sheet.get(at)).toEqual({});
+  });
+
+  it("renames a planned line in its own day and gives it the value paid, undoing both", async () => {
+    const { sheet, db } = setup();
+    const at = { date: d("2026-10-29"), column: "saida" as const };
+    sheet.set(
+      at,
+      { formulaValue: "=SUM(300+50)" },
+      "CONTAS\nR$ 300,00 - Plano de saúde\nR$ 50,00 - Luz",
+    );
+    const before = sheet.get(at);
+    const line = {
+      ...at,
+      section: "contas",
+      description: "Plano de saúde",
+      amount: cents(30000),
+    };
+    const ps = placeDraft(
+      { type: "fix", line, amount: cents(25000), date: at.date, description: "Convênio" },
+      cards,
+    );
+    expect((await write(db, sheet.api, "convenio", ps)).state).toBe("done");
+    expect(sheet.get(at)).toMatchObject({
+      userEnteredValue: { formulaValue: "=SUM(250+50)" },
+      note: "CONTAS\nR$ 250,00 - Convênio\nR$ 50,00 - Luz",
+    });
+    expect((await undoEntry(db, sheet.api, "convenio", fixedNow)).state).toBe("undone");
+    expect(sheet.get(at)).toEqual(before);
   });
 
   it("saves into the reserve and adds it to the month's Economia, undoing both", async () => {

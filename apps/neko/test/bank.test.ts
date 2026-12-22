@@ -400,9 +400,14 @@ describe("what Mia proposed in a conversation", () => {
         atBank: null,
         adjustable: true,
         note: "",
-        go: { text: "Lançar", amount: 5230 },
         ref: { tab: "t", a1: "A1" },
-        options: [{ draft: { type: "new", ...entry } }],
+        options: [
+          {
+            draft: { type: "new", ...entry },
+            name: "Mercado",
+            go: { text: "Lançar", amount: 5230 },
+          },
+        ],
       },
     ]);
   });

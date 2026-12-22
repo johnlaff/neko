@@ -11586,7 +11586,13 @@
                 "before": 5638,
                 "after": 9888
               }
-            ]
+            ],
+            "name": "Feira do Bairro",
+            "amount": 4250,
+            "go": {
+              "text": "Lançar",
+              "amount": 4250
+            }
           }
         ],
         "bank": [
@@ -11603,10 +11609,6 @@
         "note": "",
         "purchases": [],
         "amount": 4250,
-        "go": {
-          "text": "Lançar",
-          "amount": 4250
-        },
         "ask": null,
         "ref": {
           "tab": "2026",
@@ -11641,7 +11643,13 @@
                 "before": 0,
                 "after": 15000
               }
-            ]
+            ],
+            "name": "Ana",
+            "amount": 15000,
+            "go": {
+              "text": "Lançar",
+              "amount": 15000
+            }
           }
         ],
         "bank": [
@@ -11658,10 +11666,6 @@
         "note": "",
         "purchases": [],
         "amount": 15000,
-        "go": {
-          "text": "Lançar",
-          "amount": 15000
-        },
         "ask": null,
         "ref": {
           "tab": "2026",
@@ -11694,7 +11698,13 @@
                 "before": 9500,
                 "after": 0
               }
-            ]
+            ],
+            "name": "Diário de 4 out",
+            "amount": null,
+            "go": {
+              "text": "Lançar",
+              "amount": null
+            }
           }
         ],
         "bank": [],
@@ -11704,10 +11714,6 @@
         "note": "Você não gastou nada nesse dia: o Diário dele fica zerado.",
         "purchases": [],
         "amount": null,
-        "go": {
-          "text": "Lançar",
-          "amount": null
-        },
         "ask": null,
         "ref": {
           "tab": "2026",
@@ -11746,7 +11752,13 @@
                 "before": 283807,
                 "after": 325911
               }
-            ]
+            ],
+            "name": "Fatura do Cartão Azul",
+            "amount": 42104,
+            "go": {
+              "text": "Lançar",
+              "amount": 42104
+            }
           }
         ],
         "bank": [],
@@ -11821,10 +11833,6 @@
           }
         ],
         "amount": 42104,
-        "go": {
-          "text": "Lançar",
-          "amount": 42104
-        },
         "ask": null,
         "ref": {
           "tab": "2026",
@@ -11883,7 +11891,13 @@
                 "before": 53726,
                 "after": 200000
               }
-            ]
+            ],
+            "name": "Fatura do Cartão Verde",
+            "amount": 200000,
+            "go": {
+              "text": "Lançar",
+              "amount": 200000
+            }
           },
           {
             "label": "Só a fatura",
@@ -11907,7 +11921,13 @@
                 "before": 36219,
                 "after": 200000
               }
-            ]
+            ],
+            "name": "Fatura do Cartão Verde",
+            "amount": 200000,
+            "go": {
+              "text": "Lançar",
+              "amount": 200000
+            }
           }
         ],
         "bank": [],
@@ -11944,10 +11964,6 @@
           }
         ],
         "amount": 200000,
-        "go": {
-          "text": "Lançar",
-          "amount": 200000
-        },
         "ask": {
           "app": "app do Cartão Verde",
           "bill": "fatura",

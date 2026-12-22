@@ -389,9 +389,12 @@ export const placeDraft = (draft: CellDraft, cards: readonly CardConfig[]): Plac
     ]);
   const { line } = draft;
   const description = draft.description.replace(/\s+/g, " ").trim();
-  if (draft.date === line.date && normalizeName(description) === normalizeName(line.description))
-    return withEconomia([lineChange(line, draft.amount)]);
-  // A new day or a new name: the old line goes, the new one comes, in one entry.
+  if (draft.date === line.date) {
+    const change = lineChange(line, draft.amount);
+    const renamed = normalizeName(description) !== normalizeName(line.description);
+    return withEconomia([renamed ? { ...change, rename: description } : change]);
+  }
+  // A new day: the old line goes, the new one comes, in one entry.
   return withEconomia([
     lineChange(line, ZERO),
     {
@@ -1061,8 +1064,9 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
       });
       const total = add(ZERO, ...lines.map((l) => l.amount));
       const found = add(ZERO, ...(behind ?? []).map((l) => l.amount));
-      // The item's own bill says how it moved even when no line explains it.
-      if (lines.length === 0 && (i > 0 || gap === 0)) return [];
+      // A bill that moves with no line to explain it says so; one whose parcels were all shown on
+      // an earlier bill is the same news.
+      if (lines.length === 0 && (gap === 0 || (i > 0 && behind !== null))) return [];
       return [
         {
           due: b.due,

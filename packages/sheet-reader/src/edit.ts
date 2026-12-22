@@ -37,12 +37,17 @@ export type EditPlan =
     }
   | { ok: false; reason: string };
 
-export type EditOp = Pick<Placement, "section" | "amount" | "description" | "target" | "was"> & {
+export type EditOp = Pick<
+  Placement,
+  "section" | "amount" | "description" | "target" | "was" | "rename"
+> & {
   /**
    * A real spending added to a Diário cell takes the day's forecast off (specs/005, Fase 3): the
    * `Previsto` line goes and the new line comes, in the same edit, so nothing counts twice.
    */
   readonly dropForecast?: boolean;
+  /** The line to change is the one with this very name: "Café #viagem" is not "Café #trabalho". */
+  readonly exact?: boolean;
 };
 
 const SUM = /^=SUM\(([\s\d,+]*)\)$/;
@@ -230,11 +235,15 @@ const itemLines = (lines: readonly string[]) => {
   return out;
 };
 
-/** The same line with a new amount: the owner's spacing and description stay. */
-const withAmount = (raw: string, amount: Cents): string => {
+/** The same line with a new amount, and a new name if given: the rest stays as the owner typed it. */
+const withAmount = (raw: string, amount: Cents, name?: string): string => {
   const dash = raw.indexOf("-", raw.toLowerCase().indexOf("r$") + 2);
-  return `${raw.slice(0, raw.search(/\S/))}${noteAmount(amount)} ${raw.slice(dash)}`;
+  const rest = name === undefined ? raw.slice(dash) : `- ${name}`;
+  return `${raw.slice(0, raw.search(/\S/))}${noteAmount(amount)} ${rest}`;
 };
+
+/** A line's name with single spaces, as Neko writes it. */
+const oneSpaced = (name: string) => name.replace(/\s+/g, " ").trim();
 
 /** Drops line `at`, and its header with the blank lines before it once the section is empty. */
 const dropLine = (lines: string[], at: number): string => {
@@ -282,11 +291,15 @@ export const planCellEdit = (cell: ApiCell | undefined, op: EditOp): EditPlan =>
     !Number.isSafeInteger(op.amount) ||
     op.amount < 0 ||
     (!changing && op.amount === 0) ||
-    (changing && (!Number.isSafeInteger(op.was) || (op.was ?? 0) < 0 || op.was === op.amount))
+    (changing &&
+      (!Number.isSafeInteger(op.was) ||
+        (op.was ?? 0) < 0 ||
+        (op.was === op.amount && op.rename === undefined)))
   )
     return { ok: false, reason: "o valor precisa ser maior que zero" };
-  const description = op.description.replace(/\s+/g, " ").trim();
-  if (description === "" || /^r\$/i.test(description))
+  const description = oneSpaced(op.description);
+  const rename = op.rename === undefined ? undefined : oneSpaced(op.rename);
+  if ([description, rename].some((d) => d === "" || (d !== undefined && /^r\$/i.test(d))))
     return { ok: false, reason: "a descrição é inválida" };
 
   const formula = cell?.userEnteredValue?.formulaValue;
@@ -344,10 +357,10 @@ export const planCellEdit = (cell: ApiCell | undefined, op: EditOp): EditPlan =>
       };
   } else if (changing) {
     const was = op.was ?? cents(0);
+    const named = (d: string) =>
+      op.exact ? oneSpaced(d) === description : normalizeName(d) === key;
     const old = itemLines(lines)
-      .filter(
-        (i) => i.section === op.section && i.amount === was && normalizeName(i.description) === key,
-      )
+      .filter((i) => i.section === op.section && i.amount === was && named(i.description))
       .at(-1);
     if (!old) return { ok: false, reason: `a linha ${description} não está mais lá` };
     after = cents(before - was + op.amount);
@@ -357,7 +370,7 @@ export const planCellEdit = (cell: ApiCell | undefined, op: EditOp): EditPlan =>
         : replaceTerm(formula, was, op.amount);
     if (op.amount === 0) next = { formula: newFormula, note: dropLine(lines, old.at) };
     else {
-      lines[old.at] = withAmount(lines[old.at] ?? "", op.amount);
+      lines[old.at] = withAmount(lines[old.at] ?? "", op.amount, rename);
       next = { formula: newFormula, note: lines.join("\n") };
     }
   } else {
