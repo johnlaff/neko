@@ -2,7 +2,7 @@
 
 How Neko is put together, for someone (or some agent) about to change it. It names files and
 types instead of linking them, and covers only what changes rarely; the behavior of each feature
-lives in `specs/`. Last checked against the code on 2026-11-17.
+lives in `specs/`.
 
 ## Bird's eye view
 
