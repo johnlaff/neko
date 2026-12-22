@@ -30,6 +30,7 @@ export const Sheet = ({
   initialFocus,
   describedBy,
   named = false,
+  aside,
   item,
 }: {
   open: boolean;
@@ -47,6 +48,8 @@ export const Sheet = ({
   item?: ReactNode;
   /** The title is the name of the one thing the sheet is about, at the answer size (DESIGN.md). */
   named?: boolean;
+  /** A few words on the title's line, before Fechar: "6 itens". */
+  aside?: string;
 }) => {
   const ref = useRef<HTMLDialogElement>(null);
   // What it held on its way out: callers clear their own state on close, so the last open's title
@@ -125,6 +128,7 @@ export const Sheet = ({
             ) : (
               <div className="sheet-head">
                 <h2 className={named ? "named" : undefined}>{shown.title}</h2>
+                {aside && <span className="meta">{aside}</span>}
                 {close}
               </div>
             )}

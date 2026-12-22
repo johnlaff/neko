@@ -104,7 +104,7 @@ class TopScrollTest {
             }
         }
         val list = compose.onNode(hasScrollToIndexAction())
-        val button = compose.onAllNodes(hasText("Lançar") and hasClickAction()).onFirst()
+        val button = compose.onAllNodes(hasText("Lançar R\$", substring = true) and hasClickAction()).onFirst()
         fun scroll(by: Float) {
             list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, by) }
             compose.waitForIdle()

@@ -169,13 +169,25 @@ class Api(
             put("id", id)
             put("draft", draft)
             if (key != null) put("key", key)
-            // Outro valor: the bill due `first` takes `second`; the Worker builds the rest.
-            if (adjust != null) put("adjust", buildJsonObject {
-                put("due", adjust.first)
-                put("amount", adjust.second)
-            })
+            if (adjust != null) put("adjust", adjusted(adjust))
         }
         return json.decodeFromString(call("/entries", body.asBody(), via = patient))
+    }
+
+    /** What a draft still being typed changes in the sheet, line by line; nothing is written. */
+    suspend fun lines(draft: JsonObject, key: String?, adjust: Pair<String, Long>? = null): List<QueueLine> {
+        val body = buildJsonObject {
+            put("draft", draft)
+            if (key != null) put("key", key)
+            if (adjust != null) put("adjust", adjusted(adjust))
+        }
+        return json.decodeFromString<TypedLines>(call("/entries/lines", body.asBody())).lines
+    }
+
+    /** Outro valor: the bill due `first` takes `second`; the Worker builds the rest. */
+    private fun adjusted(adjust: Pair<String, Long>) = buildJsonObject {
+        put("due", adjust.first)
+        put("amount", adjust.second)
     }
 
     /**
@@ -262,7 +274,7 @@ class Api(
             ),
         )
 
-    /** Hoje shows Para lançar with "Tudo lançado": the day counts in the streak if the Worker agrees. */
+    /** Hoje shows Para lançar with "Dia fechado": the day counts in the streak if the Worker agrees. */
     suspend fun checkHabit(): Boolean =
         json.decodeFromString<HabitCheck>(call("/habit/check", JsonObject(emptyMap()).asBody())).counted
 

@@ -95,11 +95,14 @@ returns the new formula and note exactly as the owner would type them.
   every parcel, the "De quem é?" form), opened through the URL's search (`?cartao=`, `?pessoa=`,
   `?assinaturas=true`, `?revisar=true`, `?parcelas=true`), with the parts they share beside them
   (`BankCard.tsx`, `Row.tsx`, `SplitBar.tsx`, `Segments.tsx`); what a tap opens over a page is a
-  `Sheet.tsx` (a native `<dialog>`). The top of a screen in the colour of its state is `StateTop.tsx`,
-  with the one-line strip it leaves on a phone's edge; what Hoje says in it is `Answer.tsx`, and the
-  lines under it are `SaveTip.tsx`, `Alerts.tsx` (Mês too) and `Streak.tsx`. The moments live in
-  `web/moments/`: the screen in pages (`Story.tsx`, its figures and its picture to share), the line
-  in Hoje and what counts as the day's first opening (`arrival.ts`).
+  `Sheet.tsx` (a native `<dialog>`). Para lançar lives in `web/lancar/`: the deck (`Deck.tsx`), a
+  card per kind of item (`Item.tsx`, `Bill.tsx`, `Saldo.tsx`), the entry form behind Lançar à mão,
+  Ajustar and the payday's tip (`EntryForm.tsx`), what was answered today (`History.tsx`) and the
+  reading of the banks (`Refresh.tsx`). The top of a screen in the colour of its state is
+  `StateTop.tsx`, with the one-line strip it leaves on a phone's edge; what Hoje says in it is
+  `Answer.tsx`, and the lines under it are `SaveTip.tsx`, `Alerts.tsx` (Mês too) and `Streak.tsx`.
+  The moments live in `web/moments/`: the screen in pages (`Story.tsx`, its figures and its picture
+  to share), the line in Hoje and what counts as the day's first opening (`arrival.ts`).
 - `migrations/`: D1 schema, one numbered file per change.
 - `test/` (Vitest, with an in-memory D1 in `test/d1.ts`) and `e2e/` (Playwright on a projection
   built from invented data by `e2e/make-projection.ts`; `visual.spec.ts` draws every screen for
@@ -110,9 +113,10 @@ returns the new formula and note exactly as the owner would type them.
 Kotlin, Jetpack Compose and Glance, package `dev.johnlaff.neko`. `data/` talks to the API and
 keeps an encrypted cache, `ui/` has one file per screen (Faturas' pages in `CardBill.kt`,
 `PersonPage.kt`, `Subscriptions.kt`, `Review.kt`, `Parcels.kt` and `OwnerForm.kt`, over the parts
-in `BankCard.kt` and `FaturasParts.kt`; Hoje's top in `Answer.kt`, its lines in `SaveTip.kt`,
-`Alerts.kt` and `Streak.kt`; the coloured top and its strip in `Frame.kt`; the moments in
-`StoryScreen.kt`, `StoryFigures.kt` and `Moment.kt`), and `widget/`, `tile/`, `shortcuts/`,
+in `BankCard.kt` and `FaturasParts.kt`; Para lançar's parts in the `Launch*.kt` files, one for each
+of the site's; Hoje's top in `Answer.kt`, its lines in `SaveTip.kt`, `Alerts.kt` and `Streak.kt`; the
+coloured top and its strip in `Frame.kt`; the moments in `StoryScreen.kt`, `StoryFigures.kt` and
+`Moment.kt`), and `widget/`, `tile/`, `shortcuts/`,
 `reminders/`, `purchases/` (purchase notices), `security/` (app lock, hidden values) and `share/` hold the
 Android-only parts. The app formats and draws; any figure it shows comes ready from the API.
 
@@ -145,8 +149,12 @@ a balance or a bill: it feeds checks and proposals only.
 the method's shape. The owner taps Lançar (or launches by hand, or accepts a sentence parsed by
 Mia). The client sends a draft, never cells; the Worker turns it into placements, previews them,
 and `writer.ts` writes one entry at a time: re-read, journal in `entry_op`, one `batchUpdate`,
-read back, roll back on any mismatch. Desfazer restores the cells if they are still as Neko left
-them, from the toast or later from "N lançados hoje" (`launchedView` over today's `entry_op`).
+read back, roll back on any mismatch. The before → after on a card comes with the item (`lines`);
+for an entry still being typed the site works it out with the engine and the app asks
+`POST /api/entries/lines`, which writes nothing. Desfazer restores the cells if they are still as
+Neko left them, so the launches of one cell go back the last one first. It works from the toast or
+later from "N lançados hoje" (`launchedView` over today's `entry_op`, which names the one to undo
+first).
 Outro valor on a card bill that doesn't add up sends the bank app's figure beside the draft; the
 Worker re-reads the queue, rebuilds the draft with that figure (`adjustCardDraft`) and keeps the
 bank's gap quiet with a decision tied to the launch (`adjustKey`).
@@ -175,7 +183,7 @@ in its sandbox and draws charts and number boards through custom tools. The Work
 events to the client as NDJSON, checks every R$ she writes against tool and code output
 (`grounding.ts`) and books the cost against a monthly cap. Her only non-read tool,
 `propor_lancamento`, leaves an item in Para lançar. Mia 1 (Haiku, then Sonnet, over the Messages
-API) still answers when Mia 2 is not configured, and parses "Numa frase" in Lançar.
+API) still answers when Mia 2 is not configured, and parses the sentence in Lançar à mão.
 
 ## Invariants
 

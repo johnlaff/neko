@@ -72,7 +72,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.core.net.toUri
 import androidx.compose.ui.semantics.stateDescription
 import dev.johnlaff.neko.R
 import kotlinx.coroutines.delay
@@ -176,7 +175,7 @@ fun AjustesScreen(
     /** Back to Hoje, where Ajustes is opened from; null in the prints of the page alone. */
     onBack: (() -> Unit)? = null,
 ) {
-    var undo by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var undo by remember { mutableStateOf<Toast?>(null) }
     Box(Modifier.fillMaxSize()) {
     val v = state.view
     val form = remember(v != null) { v?.let(::AjustesForm) }
@@ -224,7 +223,7 @@ fun AjustesScreen(
         item {
             Group("Planilha") {
                 Writing(f)
-                view.previsto?.let { p -> Previsto(p, f.writing, launcher) { id, text -> undo = id to text } }
+                view.previsto?.let { p -> Previsto(p, f.writing, launcher) { id, text -> undo = Toast(text, id) } }
             }
         }
         item { Group("Momentos") { Moments(f) } }
@@ -268,11 +267,10 @@ fun AjustesScreen(
         }
     }
     UndoBar(
-        undo?.first, launcher, { undo = null },
+        undo, launcher, { undo = it },
         // No tab bar under the page on a phone: Desfazer sits at the bottom.
         Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
             .padding(start = 16.dp, end = 16.dp, bottom = if (LocalRail.current) 24.dp else if (onBack != null) 16.dp else 90.dp),
-        done = undo?.second ?: "",
     )
     }
 }
@@ -1078,7 +1076,7 @@ private fun Privacy() {
         Modifier
             .fillMaxWidth()
             .clickable(onClickLabel = "abrir no navegador", role = Role.Button) {
-                context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, PRIVACY_URL.toUri()))
+                context.open(PRIVACY_URL)
             }
             .heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically,

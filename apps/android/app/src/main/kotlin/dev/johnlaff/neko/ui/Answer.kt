@@ -65,7 +65,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.johnlaff.neko.R
 import dev.johnlaff.neko.data.CanSpend
-import dev.johnlaff.neko.data.StalledBank
 import dev.johnlaff.neko.ui.Format.days
 import dev.johnlaff.neko.ui.Format.money
 import dev.johnlaff.neko.ui.Format.monthName
@@ -425,8 +424,6 @@ internal fun TopAnswer(
     daily: Long,
     source: String,
     readAt: String,
-    /** Banks not read for days: the figure may be missing their news, so it says so beside it. */
-    stalled: List<StalledBank>,
     onUse: (String) -> Unit,
     /** Opens Faturas: from the cycle's box, or from "Como é calculado" once past it. */
     onFaturas: () -> Unit,
@@ -483,14 +480,6 @@ internal fun TopAnswer(
             SpentBar(maxOf(cs.budget, cs.accumulated), first, second, past = a.over || a.ahead, Modifier.padding(top = 4.dp))
             BarEnds(cs)
         }
-        // The head's offline pattern, a solid dot and semibold words, so it never reads as one more
-        // sentence about the pace.
-        if (stalled.isNotEmpty())
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val dot = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
-                Box(Modifier.height(dot), contentAlignment = Alignment.Center) { Box(Modifier.size(8.dp).background(l.warn, CircleShape)) }
-                Text(Format.stalledText(stalled), color = l.warn, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            }
         // What the ceiling adds up, so the figure is never a mystery.
         if (cards) TopStats(cs)
         TopBoxRow(cs, daily, faturas)

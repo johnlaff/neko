@@ -14,7 +14,7 @@ import { z } from "zod";
 
 export interface ProposalRow {
   readonly id: string;
-  /** engine `EntryInput` as JSON. */
+  /** engine `EntryInput` as JSON, with the owner's sentence (`said`) when Mia passed it on. */
   readonly entry: string;
   readonly created_at: string;
 }
@@ -36,6 +36,7 @@ const Entry = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   card: z.string().max(60).optional(),
   installments: z.number().int().min(1).max(MAX_INSTALLMENTS).optional(),
+  said: z.string().optional().catch(undefined),
 });
 
 /** The proposals; none before migration 0019 is applied. */
@@ -62,7 +63,7 @@ export const proposalsOf = (rows: readonly ProposalRow[]): MiaProposal[] =>
     }
     const e = Entry.safeParse(raw);
     if (!e.success) return [];
-    const { amount, date, card, installments, ...rest } = e.data;
+    const { amount, date, card, installments, said, ...rest } = e.data;
     const entry: EntryInput = {
       ...rest,
       amount: cents(amount),
@@ -70,7 +71,7 @@ export const proposalsOf = (rows: readonly ProposalRow[]): MiaProposal[] =>
       ...(card ? { card } : {}),
       ...(installments ? { installments } : {}),
     };
-    return [{ id: r.id, entry }];
+    return [{ id: r.id, entry, ...(said ? { said } : {}) }];
   });
 
 /** Keeps one proposal; its id is the item's key in Para lançar (`mia:<id>`). */
@@ -78,11 +79,13 @@ export const saveProposal = async (
   db: D1Database,
   entry: EntryInput,
   now: Date,
+  /** What the owner told her, shown beside the item in Para lançar. */
+  said?: string,
 ): Promise<string> => {
   const id = crypto.randomUUID();
   await db
     .prepare("INSERT INTO mia_proposal (id, entry, created_at) VALUES (?, ?, ?)")
-    .bind(id, JSON.stringify(entry), now.toISOString())
+    .bind(id, JSON.stringify({ ...entry, said }), now.toISOString())
     .run();
   return id;
 };

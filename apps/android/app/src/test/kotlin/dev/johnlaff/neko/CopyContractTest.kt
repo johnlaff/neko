@@ -1,8 +1,10 @@
 package dev.johnlaff.neko
 
+import dev.johnlaff.neko.data.BillAsk
 import dev.johnlaff.neko.data.CanSpend
 import dev.johnlaff.neko.data.Habit
 import dev.johnlaff.neko.data.HealthIssue
+import dev.johnlaff.neko.data.QueueGo
 import dev.johnlaff.neko.data.ReserveSteps
 import dev.johnlaff.neko.data.SavingStep
 import dev.johnlaff.neko.data.Insight
@@ -91,6 +93,25 @@ class CopyContractTest {
         assertEquals(totals.str("dailyCaption"), Learn.DAILY_CAPTION)
         assertEquals(totals.str("cost"), Learn.COST)
         assertEquals(totals.str("costNote"), Learn.COST_NOTE)
+
+        val launch = l.obj("launch")
+        fun pair(k: String) = launch.getValue(k).jsonArray.let { (over, under) -> over.s to under.s }
+        assertEquals(launch.str("off"), Learn.Launch.OFF)
+        assertEquals(pair("bankMore"), Learn.Launch.BANK_MORE)
+        assertEquals(pair("bankLess"), Learn.Launch.BANK_LESS)
+        assertEquals(launch.str("even"), Learn.Launch.EVEN)
+        assertEquals(launch.str("gapIgnored"), Learn.Launch.GAP_IGNORED)
+        assertEquals(launch.str("checking"), Learn.Launch.CHECKING)
+        assertEquals(launch.str("checkedLater"), Learn.Launch.CHECKED_LATER)
+        assertEquals(launch.str("noBalance"), Learn.Launch.NO_BALANCE)
+        assertEquals(launch.str("changed"), Learn.Launch.CHANGED)
+        assertEquals(launch.str("undoThere"), Learn.Launch.UNDO_THERE)
+        assertEquals(launch.str("bankSilent"), Learn.Launch.BANK_SILENT)
+        assertEquals(launch.str("refreshFailed"), Learn.Launch.REFRESH_FAILED)
+        assertEquals(launch.str("say"), Learn.Launch.SAY)
+        assertEquals(launch.str("notUnderstood"), Learn.Launch.NOT_UNDERSTOOD)
+        assertEquals(launch.str("resting"), Learn.Launch.RESTING)
+        assertEquals(launch.str("silent"), Learn.Launch.SILENT)
     }
 
     @Test fun format() {
@@ -106,11 +127,13 @@ class CopyContractTest {
         f.cases("waiting").forEach { (w, want) ->
             assertEquals(want.s, Format.waitingText(json.decodeFromJsonElement(ListSerializer(SaldoWaiting.serializer()), w)))
         }
-        f.cases("stalled").forEach { (b, want) ->
-            assertEquals(want.s, Format.stalledText(json.decodeFromJsonElement(ListSerializer(StalledBank.serializer()), b)))
+        f.cases("closed").forEach { (diff, w, want) ->
+            assertEquals(want.s, Learn.closedText(diff.jsonPrimitive.long, json.decodeFromJsonElement(ListSerializer(SaldoWaiting.serializer()), w)))
         }
-        f.cases("stalledShort").forEach { (b, want) ->
-            assertEquals(want.s, Format.stalledShort(json.decodeFromJsonElement(ListSerializer(StalledBank.serializer()), b)))
+        f.cases("stalled").forEach { (b, title, text) ->
+            val stalled = json.decodeFromJsonElement(ListSerializer(StalledBank.serializer()), b)
+            assertEquals(title.s, Format.stalledTitle(stalled))
+            assertEquals(text.s, Format.stalledText(stalled))
         }
         f.cases("closesIn").forEach { (n, want) -> assertEquals(want.s, Format.closesIn(n.jsonPrimitive.int)) }
         f.cases("closesInEstimated").forEach { (n, want) -> assertEquals(want.s, Format.closesIn(n.jsonPrimitive.int, true)) }
@@ -127,36 +150,34 @@ class CopyContractTest {
         f.cases("readAt").forEach { (iso, want) -> assertEquals(want.s, readAtText(iso.s)) }
         f.cases("bankText").forEach { (t, want) -> assertEquals(want.s, Format.bankText(t.s)) }
         f.cases("merchantName").forEach { (t, want) -> assertEquals(want.s, Format.merchantName(t.s)) }
-        f.cases("billMove").forEach { (c, want) -> assertEquals(want.s, Format.billMove(c.jsonPrimitive.long)) }
-        f.cases("purchases").forEach { (buys, refunds, from, to, want) ->
-            assertEquals(
-                want.s,
-                Format.purchasesText(buys.jsonPrimitive.int, refunds.jsonPrimitive.int, from.jsonPrimitive.contentOrNull, to.jsonPrimitive.contentOrNull),
-            )
+        f.cases("billGap").forEach { (c, want) -> assertEquals(want.s, Format.billGap(c.jsonPrimitive.long)) }
+        f.cases("billQuestion").forEach { (ask, want) ->
+            assertEquals(want.s, Format.billQuestion(json.decodeFromJsonElement(BillAsk.serializer(), ask)))
         }
-        f.cases("latestPurchases").forEach { (n, to, want) ->
-            assertEquals(want.s, Format.latestPurchases(n.jsonPrimitive.int, to.jsonPrimitive.contentOrNull))
+        f.cases("saidText").forEach { (said, want) -> assertEquals(want.s, Format.saidText(said.s)) }
+        f.cases("goText").forEach { (go, want) ->
+            val g = json.decodeFromJsonElement(QueueGo.serializer(), go)
+            assertEquals(want.s, Format.goText(g.text, g.amount))
         }
-        f.cases("detailsLabel").forEach { (bank, days, want) ->
-            assertEquals(want.s, Format.detailsLabel(bank.jsonPrimitive.int, days.jsonArray.map { it.jsonPrimitive.content }))
+        f.cases("banksRead").forEach { (at, today, want) ->
+            assertEquals(want.s, Format.banksRead(at.jsonPrimitive.contentOrNull, today.s))
         }
-        f.cases("unmatchedText").forEach { (due, bill, other, want) ->
-            assertEquals(want.s, Format.unmatchedText(due.jsonPrimitive.content, bill.jsonPrimitive.long, other.jsonPrimitive.boolean))
-        }
-        f.cases("bankSaid").forEach { (bill, want) -> assertEquals(want.s, Format.bankSaid(bill.jsonPrimitive.long)) }
         f.cases("paybackFollows").forEach { (ahead, want) -> assertEquals(want.s, Format.paybackFollows(ahead.jsonPrimitive.long)) }
         f.cases("historyCount").forEach { (launched, ignored, want) ->
             assertEquals(want.s, Format.historyCount(launched.jsonPrimitive.int, ignored.jsonPrimitive.int))
         }
-        f.cases("undoneText").forEach { (said, want) -> assertEquals(want.s, Format.undoneText(said.jsonPrimitive.content)) }
+        f.cases("undoneText").forEach { (said, undone, not) ->
+            assertEquals(undone.s, Format.undoneText(said.jsonPrimitive.content))
+            assertEquals(not.s, Format.notUndoneText(said.jsonPrimitive.content))
+        }
+        f.cases("undoFirstText").forEach { (title, amount, want) ->
+            assertEquals(want.s, Format.undoFirstText(title.jsonPrimitive.content, amount.jsonPrimitive.long))
+        }
         f.cases("toCents").forEach { (typed, want) ->
             assertEquals(typed.toString(), want.jsonPrimitive.longOrNull, Format.toCents(typed.jsonPrimitive.content))
         }
         f.cases("jumpLabel").forEach { (at, total, want) ->
             assertEquals(want.s, Format.jumpLabel(at.jsonPrimitive.int, total.jsonPrimitive.int))
-        }
-        f.cases("morePurchases").forEach { (hidden, shown, want) ->
-            assertEquals(want.s, Format.morePurchases(hidden.jsonPrimitive.int, shown.jsonPrimitive.int))
         }
     }
 

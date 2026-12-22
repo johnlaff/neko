@@ -2,7 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { BUILD } from "./api.ts";
 
 /** The service worker's copy of the last good answers: the same name as DATA in public/sw.js. */
-const DATA_CACHE = "neko-data-v2";
+const DATA_CACHE = "neko-data-v3";
 /** Not the settings: the form in Ajustes starts from them and saves whole, so an old copy would undo newer ones. */
 const WARM = ["me", "projection", "history"] as const;
 

@@ -4,6 +4,7 @@ import {
   cents,
   localDate,
   type Placement,
+  placeDraft,
   placeEntry,
 } from "@neko/engine";
 import { type ApiCell, SHEET_MAP } from "@neko/sheet-reader";
@@ -441,6 +442,96 @@ describe("entry writer", () => {
     await expect(undoEntry(db, sheet.api, "luz2", fixedNow)).rejects.toThrow(/mudou depois/);
   });
 
+  describe("undoing a launch in a cell written again after it", () => {
+    const day = { date: d("2026-10-10"), column: "diario" as const };
+    const spent = (description: string, amount: number) =>
+      placeEntry({ kind: "diario", amount: cents(amount), description, date: day.date }, cards);
+
+    it("undoes the launches of a day the last one first, down to its Diário previsto", async () => {
+      const { sheet, db } = setup();
+      sheet.set(day, { formulaValue: "=SUM(100)" }, "R$ 100,00 - Previsto");
+      const before = sheet.get(day);
+      await write(db, sheet.api, "feira", spent("Feira", 4250));
+      await write(db, sheet.api, "bar", spent("Bar", 2000));
+      const writes = sheet.writes.length;
+      await expect(undoEntry(db, sheet.api, "feira", fixedNow)).rejects.toThrow(
+        "o Diário de 10/10 mudou depois do lançamento; desfaça o que veio depois ou use a planilha",
+      );
+      expect(sheet.writes).toHaveLength(writes);
+      for (const id of ["bar", "feira"])
+        expect((await undoEntry(db, sheet.api, id, fixedNow)).state).toBe("undone");
+      expect(sheet.get(day)).toEqual(before);
+    });
+
+    it("refuses once the owner wrote in the cell, and touches nothing", async () => {
+      const { sheet, db } = setup();
+      await write(db, sheet.api, "feira", spent("Feira", 4250));
+      sheet.set(day, { formulaValue: "=SUM(42,5+7)" }, "R$ 42,50 - Feira\nR$ 7,00 - Bala");
+      const writes = sheet.writes.length;
+      await expect(undoEntry(db, sheet.api, "feira", fixedNow)).rejects.toThrow(/mudou depois/);
+      expect(sheet.writes).toHaveLength(writes);
+    });
+
+    it("never undoes under a later launch still waiting for its answer, which then lands once", async () => {
+      const { sheet, db } = setup();
+      await write(db, sheet.api, "feira", spent("Feira", 4250));
+      // The sheet took the second one, and the connection dropped before the read back.
+      const { readRow, writeCells } = sheet.api;
+      sheet.api.writeCells = async (list) => {
+        await writeCells(list);
+        sheet.api.writeCells = writeCells;
+        sheet.api.readRow = async () => {
+          sheet.api.readRow = readRow;
+          throw new Error("network lost");
+        };
+      };
+      const bar = spent("Bar", 2000);
+      await expect(commitEntry(db, sheet.api, "bar", bar, undefined, fixedNow)).rejects.toThrow();
+      await expect(undoEntry(db, sheet.api, "feira", fixedNow)).rejects.toThrow(/mudou depois/);
+      const again = await commitEntry(db, sheet.api, "bar", bar, undefined, fixedNow);
+      expect(again.state).toBe("done");
+      expect(sheet.get(day).note).toBe("R$ 42,50 - Feira\nR$ 20,00 - Bar");
+    });
+
+    it("brings the Diário previsto back even when the journal fails after the sheet is undone", async () => {
+      const { sheet, db } = setup();
+      sheet.set(day, { formulaValue: "=SUM(100)" }, "R$ 100,00 - Previsto");
+      const before = sheet.get(day);
+      await write(db, sheet.api, "feira", spent("Feira", 4250));
+      const broken = {
+        ...db,
+        prepare: (sql: string) => {
+          if (sql.includes("SET state = 'undone'")) throw new Error("D1_ERROR");
+          return db.prepare(sql);
+        },
+      } as typeof db;
+      await expect(undoEntry(broken, sheet.api, "feira", fixedNow)).rejects.toThrow("D1_ERROR");
+      expect((await undoEntry(db, sheet.api, "feira", fixedNow)).state).toBe("undone");
+      expect(sheet.get(day)).toEqual(before);
+    });
+
+    it("keeps a saving and its resgate in the Economia when an older saving is undone", async () => {
+      const { sheet, db } = setup();
+      const moved = (kind: "reserva" | "resgate", amount: number, date: string) =>
+        placeEntry({ kind, amount: cents(amount), description: "Reserva", date: d(date) }, cards);
+      await write(db, sheet.api, "um", moved("reserva", 50000, "2026-10-10"));
+      await write(db, sheet.api, "dois", moved("reserva", 30000, "2026-10-11"));
+      await write(db, sheet.api, "tres", moved("resgate", 30000, "2026-10-12"));
+      const economia = async () => (await sheet.api.readEconomia()).rows[13]?.[8];
+      expect(await economia()).toMatchObject({
+        userEnteredValue: { formulaValue: "=500+300-300" },
+      });
+      // Worth 500 again, as the first one left it, but not the same cell.
+      await expect(undoEntry(db, sheet.api, "um", fixedNow)).rejects.toThrow(/mudou depois/);
+      expect(await economia()).toMatchObject({
+        userEnteredValue: { formulaValue: "=500+300-300" },
+      });
+      for (const id of ["tres", "dois", "um"])
+        expect((await undoEntry(db, sheet.api, id, fixedNow)).state).toBe("undone");
+      expect(await economia()).toEqual({});
+    });
+  });
+
   it("finishes an entry interrupted after the cell was written", async () => {
     const { sheet, db } = setup();
     const ps = placeEntry(
@@ -520,6 +611,34 @@ describe("entry writer", () => {
     ]);
     expect(r.parts).toEqual([{ address: "2026!BF14", before: 4240, after: 0, state: "done" }]);
     expect(sheet.get(at)).toEqual({});
+  });
+
+  it("renames a planned line in its own day and gives it the value paid, undoing both", async () => {
+    const { sheet, db } = setup();
+    const at = { date: d("2026-10-29"), column: "saida" as const };
+    sheet.set(
+      at,
+      { formulaValue: "=SUM(300+50)" },
+      "CONTAS\nR$ 300,00 - Plano de saúde\nR$ 50,00 - Luz",
+    );
+    const before = sheet.get(at);
+    const line = {
+      ...at,
+      section: "contas",
+      description: "Plano de saúde",
+      amount: cents(30000),
+    };
+    const ps = placeDraft(
+      { type: "fix", line, amount: cents(25000), date: at.date, description: "Convênio" },
+      cards,
+    );
+    expect((await write(db, sheet.api, "convenio", ps)).state).toBe("done");
+    expect(sheet.get(at)).toMatchObject({
+      userEnteredValue: { formulaValue: "=SUM(250+50)" },
+      note: "CONTAS\nR$ 250,00 - Convênio\nR$ 50,00 - Luz",
+    });
+    expect((await undoEntry(db, sheet.api, "convenio", fixedNow)).state).toBe("undone");
+    expect(sheet.get(at)).toEqual(before);
   });
 
   it("saves into the reserve and adds it to the month's Economia, undoing both", async () => {

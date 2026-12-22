@@ -14,7 +14,7 @@ tem origem nunca chega à tela como conferido.
 
 Há duas versões. A **Mia 2** (agente gerenciado da Anthropic, desde 2026-11-12) responde quando a
 chave da API, o token do MCP e o endereço do site estão configurados; senão responde a **Mia 1**
-(Messages API). A Mia 1 também preenche o "Numa frase" de Lançar (005, Fase 4).
+(Messages API). A Mia 1 também preenche Lançar à mão a partir de uma frase (005, Fase 4).
 
 ## Regras que não mudam
 
@@ -115,7 +115,9 @@ logo). Sem meio dito, vale o cartão principal; sem parcelas, à vista.
 ### Propor um lançamento
 
 Quando o dono pede para lançar algo que contou, `propor_lancamento` grava um `EntryInput` em
-`mia_proposal` (migração 0019), conferido de novo na saída. Ele aparece em Para lançar como os itens
+`mia_proposal` (migração 0019), conferido de novo na saída. Junto vai `frase`, o trecho em que ele
+contou o gasto, só esse trecho: o cartão o mostra entre aspas, e a página de privacidade diz que ele
+fica guardado (o resto da conversa não fica). Ele aparece em Para lançar como os itens
 do banco (chave `mia:<id>`) e entra na planilha por `/api/entries`, como qualquer outro, quando o
 dono toca em Lançar. Lançar ou Ignorar fica em `queue_decision`.
 

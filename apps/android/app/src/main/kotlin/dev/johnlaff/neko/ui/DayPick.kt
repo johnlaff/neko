@@ -2,18 +2,12 @@ package dev.johnlaff.neko.ui
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
@@ -87,28 +81,6 @@ internal fun PickDay(initial: String, onDismiss: () -> Unit, from: String? = nul
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar", color = l.text) } },
         colors = colors,
     ) { DatePicker(state, colors = colors) }
-}
-
-/**
- * A launch's day as chips: Hoje and Ontem, where nearly every line falls, and Outro dia…, which
- * opens the picker. A day picked there takes that chip's place, by its date ("12 out").
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun DayChips(iso: String, today: String, onPick: (String) -> Unit) {
-    val l = LocalLedger.current
-    val yesterday = LocalDate.parse(today).minusDays(1).toString()
-    var picking by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Dia", color = l.muted, style = MaterialTheme.typography.labelLarge)
-        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Choice("Hoje", iso == today) { onPick(today) }
-            Choice("Ontem", iso == yesterday) { onPick(yesterday) }
-            val other = iso != today && iso != yesterday
-            Choice(if (other) Format.dayLabel(iso, today) else "Outro dia…", other) { picking = true }
-        }
-    }
-    if (picking) PickDay(iso, onDismiss = { picking = false }, onPick = onPick)
 }
 
 /**

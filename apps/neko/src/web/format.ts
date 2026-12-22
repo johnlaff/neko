@@ -1,5 +1,6 @@
 import type { SaldoWaiting } from "@neko/engine";
-import { bankLineName, bankText, merchantName } from "../shared/text.ts";
+import type { BillAsk } from "../shared/queue.ts";
+import { bankLineName, bankText, merchantName, theName } from "../shared/text.ts";
 import { valuesHidden } from "./privacy.ts";
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -78,100 +79,62 @@ export const weekday = (iso: string) => WEEKDAYS[new Date(`${iso}T12:00:00Z`).ge
 
 export const days = (n: number) => (n === 1 ? "1 dia" : `${n} dias`);
 
-/** Banks Meu Pluggy stopped reading, under Para lançar: what they moved since is not there yet. */
-export const stalledText = (stalled: readonly { label: string; since: string }[]) => {
-  const names = stalled.map((b) => `${b.label} desde ${shortDate(b.since)}`);
-  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} e ${names.at(-1)}` : names[0];
-  return `Sem atualizar: ${list}. O que mudou depois ainda não aparece aqui.`;
-};
+const listed = (names: readonly string[]) =>
+  names.length > 1 ? `${names.slice(0, -1).join(", ")} e ${names.at(-1)}` : (names[0] ?? "");
 
 /**
- * The same banks, short, at the foot of Para lançar in place of "Bancos lidos …" (whose time is
- * the oldest bank's, so the stalled one's), in the panel's words: "Banco Azul sem atualizar desde
- * 28 set", "Inter e Itaú sem atualizar". The Android app (Format.stalledShort) says it the same way.
+ * Banks Meu Pluggy stopped reading, on their card over Para lançar: which and since when, then what
+ * is missing because of it. The Android app (Format.stalledTitle, stalledText) says it the same way.
  */
-export const stalledShort = (stalled: readonly { label: string; since: string }[]) => {
-  if (stalled.length === 0) return "";
-  if (stalled.length === 1) {
-    const [b] = stalled;
-    return `${b?.label} sem atualizar desde ${shortDate(b?.since ?? "")}`;
-  }
-  const names = stalled.map((b) => b.label);
-  return `${names.slice(0, -1).join(", ")} e ${names.at(-1)} sem atualizar`;
+export const stalledTitle = (stalled: readonly { label: string; since: string }[]) => {
+  // "O Nubank e o Itaú": only the first article opens the sentence.
+  const names = listed(
+    stalled.map((b, i) =>
+      i === 0 ? theName(b.label) : theName(b.label).replace(/^./, (a) => a.toLowerCase()),
+    ),
+  );
+  return stalled.length === 1
+    ? `${names} não atualiza desde ${shortDate(stalled[0]?.since ?? "")}`
+    : `${names} não atualizam`;
 };
+export const stalledText = (stalled: readonly { label: string; since: string }[]) =>
+  stalled.length === 1
+    ? "O que você gastou depois disso ainda não aparece em Para lançar."
+    : `${listed(stalled.map((b) => `${b.label} desde ${shortDate(b.since)}`))}. O que você gastou depois disso ainda não aparece em Para lançar.`;
 
 /**
- * Under the Saldo, the planned lines the bank does not show yet: "Aulas Inglês (R$ 199,00, 29 out)
+ * On a closed day, the planned lines the bank does not show yet: "Aulas Inglês (R$ 199,00, 29 out)
  * ainda não aparece no banco." Not paid yet, or paid and not listed yet: either way, nothing to
  * launch. The Android app (Format.waitingText) says it the same way.
  */
 export const waitingText = (waiting: readonly SaldoWaiting[]) => {
   const names = waiting.map((w) => `${w.description} (${money(w.amount)}, ${shortDate(w.date)})`);
-  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} e ${names.at(-1)}` : names[0];
-  return `${list ?? ""} ainda não ${waiting.length > 1 ? "aparecem" : "aparece"} no banco.`;
+  return `${listed(names)} ainda não ${waiting.length > 1 ? "aparecem" : "aparece"} no banco.`;
 };
 
-/** A bill's change on Para lançar, before its amount: "Subiu R$ 639,90", "Caiu R$ 20,00". */
-export const billMove = (change: number) => (change < 0 ? "Caiu" : "Subiu");
+/** Under a bill's new total that no purchase explains: "R$ 1.637,81 acima do valor da planilha". */
+export const billGap = (change: number) =>
+  `${money(Math.abs(change))} ${change < 0 ? "abaixo" : "acima"} do valor da planilha`;
 
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** The question a bill like that asks before Lançar: "No app do Itaú, a fatura é R$ 2.000,00?". */
+export const billQuestion = (ask: BillAsk) =>
+  `No ${ask.app}, a ${ask.bill} é ${money(ask.amount)}?`;
 
-/**
- * What a bill's change is made of, under it: "17 compras de 11 a 14 dez", "2 compras e 1 estorno
- * em 3 out", "3 compras de 28 nov a 2 dez". The Android app (Format.purchasesText) says it the
- * same way.
- */
-export const purchasesText = (p: {
-  readonly buys: number;
-  readonly refunds: number;
-  readonly from: string | null;
-  readonly to: string | null;
-}) => {
-  const what = [
-    p.buys > 0 ? count(p.buys, "compra", "compras") : null,
-    p.refunds > 0 ? count(p.refunds, "estorno", "estornos") : null,
-  ]
-    .filter(Boolean)
-    .join(" e ");
-  if (!p.from || !p.to || what === "") return what;
-  const when =
-    p.from === p.to
-      ? `em ${shortDate(p.to)}`
-      : p.from.slice(0, 7) === p.to.slice(0, 7)
-        ? `de ${Number(p.from.slice(8, 10))} a ${shortDate(p.to)}`
-        : `de ${shortDate(p.from)} a ${shortDate(p.to)}`;
-  return `${what} ${when}`;
-};
-
-/** The row that opens the rest of a bill's purchases: "Mais 14 compras", or "3 compras" alone. */
-export const morePurchases = (hidden: number, shown: number) =>
-  shown > 0 ? `Mais ${count(hidden, "compra", "compras")}` : count(hidden, "compra", "compras");
-
-/**
- * What opens the newest purchases when none add up to a bill's change: a list, with the newest
- * day (it tells whether the bank is behind): "3 compras recentes, até 4 out".
- */
-export const latestPurchases = (n: number, to: string | null) => {
-  const head = count(n, "compra recente", "compras recentes");
-  return to === null ? head : `${head}, ${n === 1 ? "em" : "até"} ${shortDate(to)}`;
-};
-
-/**
- * When the bank's purchases add up to nothing that explains a bill's change: the figure to check in
- * the bank's app, and what to do when it is not that: type the bank app's figure (`other`, an open
- * bill), or leave the item.
- */
-export const unmatchedText = (due: string, bill: number, other: boolean) =>
-  `As compras do banco não somam essa diferença. Confira no app do banco se a fatura de ${shortDate(due)} é ${money(bill)}. Se não for, use ${other ? "Outro valor" : "Ignorar"}.`;
-
-/** Outro valor's field: what the bank said, so the owner compares it with the bank's app. */
-export const bankSaid = (bill: number) => `O banco informou ${money(bill)}`;
-
-/** Under Outro valor's field, when the bill has a payback: it follows the value typed. */
+/** Outro valor, when the bill has a payback: where it goes, and what already came back. */
 export const paybackFollows = (ahead: number) =>
   ahead > 0
-    ? `O reembolso segue o valor que você escrever, menos ${money(ahead)} que já voltou.`
-    : "O reembolso segue o valor que você escrever.";
+    ? `Como o cartão é de outra pessoa, o reembolso vai para o mesmo valor, menos ${money(ahead)} que já voltou.`
+    : "Como o cartão é de outra pessoa, o reembolso vai para o mesmo valor.";
+
+/**
+ * What the owner told Mia, in quotes. With the values hidden, null: a value said in words ("cento
+ * e vinte reais") has no digits to cover.
+ */
+export const saidText = (said: string) => (valuesHidden() ? null : `“${said}”`);
+
+/** What Lançar says, with the value it launches: "Lançar R$ 42,50". Hidden, only the word. */
+export const goText = (go: { readonly text: string; readonly amount: number | null }) =>
+  go.amount === null || valuesHidden() ? go.text : `${go.text} ${money(go.amount)}`;
 
 /**
  * Under Para lançar, one quiet line: today's launches, still to undo, and what Ignorar set aside
@@ -187,18 +150,6 @@ export const historyCount = (launched: number, ignored: number) =>
 
 /** "5 de 6", read aloud as the button it is: it opens the list of items. */
 export const jumpLabel = (at: number, total: number) => `Escolher item, ${at} de ${total}`;
-
-/**
- * What a queue item's Detalhes holds: the bank's movements, or only the sheet's whole cells, each a
- * whole day ("Ver o dia na planilha"), which the line Lançar writes is a part of. `days` are the
- * cells' distinct days.
- */
-export const detailsLabel = (bank: number, days: readonly string[]) =>
-  bank > 0 || days.length === 0
-    ? "Detalhes"
-    : days.length === 1
-      ? "Ver o dia na planilha"
-      : `Ver os ${days.length} dias na planilha`;
 
 export { bankLineName, bankText, merchantName };
 
@@ -234,11 +185,24 @@ export const longDay = (iso: string) => {
   return `${capitalize(name)}, ${Number(iso.slice(8, 10))} de ${monthName(Number(iso.slice(5, 7)))}`;
 };
 
+/** What a toast is about: "Lançado: Sorveteria, R$ 23,50" → "Sorveteria, R$ 23,50". */
+const toastSubject = (said: string) => /^(?:Lançado|Ignorado|Não desfez): (.+)$/.exec(said)?.[1];
+
 /** Desfazer on the toast says what came back: "Lançado: Sorveteria, R$ 23,50" → "Desfeito: Sorveteria, R$ 23,50". */
 export const undoneText = (said: string) => {
-  const what = /^(?:Lançado|Ignorado): (.+)$/.exec(said)?.[1];
+  const what = toastSubject(said);
   return what ? `Desfeito: ${what}` : "Desfeito";
 };
+
+/** The same when it failed and only gets to say so after another launch: which one it was. */
+export const notUndoneText = (said: string) => {
+  const what = toastSubject(said);
+  return what ? `Não desfez: ${what}` : "Não desfez";
+};
+
+/** On a launch another one came after in the same cell: "Desfaça antes: Sorveteria, R$ 23,50". */
+export const undoFirstText = (later: { readonly title: string; readonly amount: number }) =>
+  `Desfaça antes: ${later.title}, ${money(later.amount)}`;
 
 /** Digits with dots every three, or none, then a comma and its cents: `1.234,56`, `1234`, `12,`. */
 const MONEY = /^(?:\d{1,3}(?:\.\d{3})+|\d*)(?:,\d*)?$/;
@@ -284,9 +248,19 @@ export const readDayLabel = (iso: string) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "" : shortDate(SP_DAY.format(d));
 };
+
+/** Under Para lançar: "Bancos lidos às 06:00", or with the day when it was not today. */
+export const banksRead = (iso: string | null, today: string) => {
+  const d = new Date(iso ?? "");
+  if (Number.isNaN(d.getTime())) return "Bancos ainda não lidos";
+  return SP_DAY.format(d) === today
+    ? `Bancos lidos às ${SP_TIME.format(d)}`
+    : `Bancos lidos em ${readAtLabel(iso)}`;
+};
+
 /** When the sheet was read, in the same date style as the rest of the app: `4 out, 21:11`. */
-export const readAtLabel = (iso: string) => {
-  const d = new Date(iso);
+export const readAtLabel = (iso: string | null) => {
+  const d = new Date(iso ?? "");
   if (Number.isNaN(d.getTime())) return "";
   return `${shortDate(SP_DAY.format(d))}, ${SP_TIME.format(d)}`;
 };

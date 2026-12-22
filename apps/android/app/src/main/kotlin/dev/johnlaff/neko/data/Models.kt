@@ -36,9 +36,9 @@ data class TodayView(
     val launched: List<LaunchedItem> = emptyList(),
     /** When the banks were last read, beside Atualizar agora. */
     val bankSyncedAt: String? = null,
-    /** "Saldo bate": yesterday's Saldo against the accounts, shown when the queue is empty. */
+    /** Yesterday's Saldo against the accounts: the last card of Para lançar when they differ. */
     val saldo: SaldoView? = null,
-    /** Para lançar says "Tudo lançado": Hoje on screen counts the day in the streak. */
+    /** Para lançar says "Dia fechado": Hoje on screen counts the day in the streak. */
     val allLaunched: Boolean = false,
     /** Banks Meu Pluggy has not read for two days or more (engine bank.ts); empty from an older Worker. */
     val stalled: List<StalledBank> = emptyList(),
@@ -103,31 +103,22 @@ data class DailySuggestion(
 data class PrevistoReview(val real: Long, val from: String)
 
 /**
- * One cell a launch changes: "Diário de 15/10", from `before` to `after`. For the Economia tab,
- * which Neko does not read, `before` is null and `after` is the change, signed.
+ * One line of the sheet a launch changes (shared/queue.ts QueueLine): "Saída de 12 nov", from
+ * `before` to `after`. For the Economia tab, which Neko does not read, `before` is null and `after`
+ * is the change, signed.
  */
 @Serializable
 data class QueueLine(
+    /** The column and the day, when the line stands alone: "Saída de 12 nov". */
     val label: String,
+    /** Only the column, under a heading that already says the day: "Saída", "Reembolso". */
+    val what: String = "",
+    /** The day in the heading: "12 nov"; null for the Economia and for many days in one line. */
+    val day: String? = null,
+    /** "edit", "new" (a new line in the note) or "economia" (a signed change to the month's Economia). */
+    val change: String = "edit",
     val before: Long? = null,
     val after: Long,
-    val cell: QueueCell? = null,
-    /** "edit", "new" (a new line) or "economia" (a signed change to the month's Economia). */
-    val change: String = "edit",
-    /** How much an edited line goes up or down; null for new lines and the Economia. */
-    val diff: Long? = null,
-    /** Why a card's payback moves, on a line of its own under it: "Reembolso igual à fatura". */
-    val note: String? = null,
-)
-
-/** The whole cell around a changed line, when it holds more than that line. */
-@Serializable
-data class QueueCell(
-    val label: String,
-    val before: Long,
-    val after: Long,
-    /** The cell's day, so the toggle that opens it says "Dia 12/11 na planilha". */
-    val date: String? = null,
 )
 
 /**
@@ -140,37 +131,78 @@ data class QueueOption(
     val draft: JsonObject? = null,
     val answer: String? = null,
     val lines: List<QueueLine> = emptyList(),
+    /** What it launches, in "Lançado: …": the item's name, or the line it settles. */
+    val name: String = "",
+    /** The value beside that name; null for a question and the Diário previsto. */
+    val amount: Long? = null,
+    val go: QueueGo = QueueGo(),
 )
 
 @Serializable
 data class BankMove(val date: String, val amount: Long, val description: String)
 
-/** What the bank showed and the sheet does not have yet (engine queue.ts). */
+/** An item Ignorar set aside, to bring back (shared/types.ts IgnoredItem). */
 @Serializable
-data class IgnoredItem(val key: String, val date: String, val title: String)
+data class IgnoredItem(
+    val key: String,
+    val date: String,
+    val title: String,
+    /** "2 out · Pix". */
+    val where: String = "",
+    val brand: String? = null,
+)
 
+/** One item of Para lançar, in words ready to show (shared/queue.ts QueueItemView). */
 @Serializable
 data class QueueItem(
     val key: String,
     val kind: String,
     val date: String,
     val title: String,
+    /** Under the title: "Pix · 3 out", "De outra pessoa · vence 12 nov". */
+    val sub: String = "",
+    /** The same in the list of items, when it says more: "6 compras novas · vence 12 nov". */
+    val hint: String = "",
+    /** The bank or the card whose mark the item wears; null for Mia's and the Diário previsto. */
+    val brand: String? = null,
+    /** What the owner told Mia, in the owner's words. */
+    val said: String? = null,
     val options: List<QueueOption>,
     val bank: List<BankMove> = emptyList(),
+    /** The bank's own text and value, only when the title and the amount do not already say them. */
+    val atBank: AtBank? = null,
     val adjustable: Boolean = false,
     /** Why the item is there, in one plain sentence. */
     val note: String? = null,
     /** For a card bill: how each bill moves and the purchases behind it (shared/queue.ts PurchasesView). */
     val purchases: List<BillPurchases> = emptyList(),
-    /** What the item writes, beside its name in the list of items and in "Lançado: …"; null for a question. */
+    /** The value in the list of items; null for a question and the Diário previsto. */
     val amount: Long? = null,
+    /** A bill the bank sent without the purchases behind it: the question to answer first. */
+    val ask: BillAsk? = null,
     /** Outro valor, on an open card bill the bank's purchases don't explain (shared/queue.ts adjust). */
     val adjust: QueueAdjust? = null,
+    /** The day in the sheet, behind "Ver o dia na planilha". */
+    val url: String? = null,
 )
+
+@Serializable
+data class AtBank(val text: String, val amount: Long)
+
+/** What Lançar says: "Lançar" and, when one value sums it up, that value. */
+@Serializable
+data class QueueGo(val text: String = "Lançar", val amount: Long? = null)
+
+/** "No app do Itaú, a fatura é R$ 2.000,00?", and why it is asked (shared/queue.ts BillAsk). */
+@Serializable
+data class BillAsk(val app: String, val bill: String, val amount: Long, val why: String)
 
 /** The bill Outro valor changes, what the bank said, and what came back ahead of it (shared/queue.ts). */
 @Serializable
 data class QueueAdjust(val due: String, val bank: Long, val ahead: Long = 0)
+
+@Serializable
+data class UndoFirst(val title: String, val amount: Long)
 
 /** One launch of today still in the sheet, to undo after the toast (shared/queue.ts LaunchedView). */
 @Serializable
@@ -180,15 +212,20 @@ data class LaunchedItem(
     val amount: Long,
     /** "12 nov · Saída", and "e mais 1 linha" when the launch wrote more. */
     val where: String,
-    /** A cell no longer holds what Neko wrote: no Desfazer here, only in the sheet. */
+    /** A cell no longer holds what Neko wrote (the owner or another launch changed it): no Desfazer. */
     val changed: Boolean = false,
+    /** The later launch in the same cell to undo first; none when only the sheet can undo this one. */
+    val undoFirst: UndoFirst? = null,
+    val brand: String? = null,
+    /** The day in the sheet, where a changed launch is undone. */
+    val url: String? = null,
 )
 
 /**
  * How one bill moves and why (shared/queue.ts PurchasesView). When `exact`, the first `shown`
- * lines (the biggest first), the rest worth `more`, the parcels shown on an earlier bill
- * (`repeated`) and the bank's `rounding` add up to `change`; otherwise the lines are only the
- * newest on the bill. `buys`/`refunds` count the lines above and below zero, `from`/`to` their days.
+ * lines (the biggest first) and `rest` add up to `change`; `rest` holds the other lines, the
+ * parcels shown on an earlier bill (`repeated`) and the bank's `rounding`. Otherwise the lines are
+ * only the newest on the bill.
  */
 @Serializable
 data class BillPurchases(
@@ -196,21 +233,23 @@ data class BillPurchases(
     val exact: Boolean,
     val lines: List<BankLine>,
     val bill: Long = 0,
-    val total: Long = 0,
     val change: Long = 0,
     val repeated: Long = 0,
     val rounding: Long = 0,
     val shown: Int = 0,
-    val more: Long = 0,
-    val buys: Int = 0,
-    val refunds: Int = 0,
-    val from: String? = null,
-    val to: String? = null,
+    /** Over the figure: "6 compras novas na fatura"; null when no purchase explains it. */
+    val head: String? = null,
+    val rest: BillRest? = null,
 )
 
+/** The row that opens the rest, with all it is worth: "Mais 3 compras e um ajuste". */
+@Serializable
+data class BillRest(val text: String, val amount: Long)
+
 /**
- * `diff` is bank − sheet; `draft` launches it on `date`, named by the owner. `waiting`: the planned
- * lines that are the whole difference, when the bank only has not moved them yet (no draft then).
+ * `diff` is bank − sheet, less what the items still in Para lançar will move (`launching`); `draft`
+ * launches it on `date`, named by the owner. `waiting`: the planned lines that are the whole
+ * difference, when the bank only has not moved them yet (no draft then).
  */
 @Serializable
 data class SaldoView(
@@ -218,6 +257,12 @@ data class SaldoView(
     val sheet: Long,
     val bank: Long,
     val diff: Long,
+    val key: String = "saldo",
+    /** "Saldo do Nubank", over "No fim de 4 out". */
+    val title: String = "Saldo",
+    val sub: String = "",
+    val brand: String? = null,
+    val launching: Long = 0,
     val stale: List<String> = emptyList(),
     val waiting: List<SaldoWaiting> = emptyList(),
     val draft: JsonObject? = null,
@@ -230,6 +275,10 @@ data class StalledBank(val label: String, val since: String)
 /** A planned Entrada or Saída the sheet already counts and the bank has not moved yet (engine queue.ts). */
 @Serializable
 data class SaldoWaiting(val date: String, val column: String, val description: String, val amount: Long)
+
+/** What POST /api/entries/lines answers: the lines a typed draft would change. */
+@Serializable
+data class TypedLines(val lines: List<QueueLine>)
 
 /** What a launch or an undo did (worker/writer.ts CommitResult). */
 @Serializable
@@ -249,7 +298,7 @@ data class MissingMovement(
 data class Win(val kind: String, val months: Int? = null, val share: Int? = null)
 
 /**
- * Days the sheet changed or Para lançar said "Tudo lançado", as a streak (engine habit.ts); a lone
+ * Days the sheet changed or Para lançar said "Dia fechado", as a streak (engine habit.ts); a lone
  * missed day the next day mends keeps it.
  */
 @Serializable

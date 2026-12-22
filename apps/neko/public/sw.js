@@ -5,8 +5,9 @@
 const BUILD = "dev";
 const ASSETS = [];
 const SHELL = `neko-shell-${BUILD}`;
-// v2: the projection's canSpend says "left" instead of "perDay"; the old copy is dropped.
-const DATA = "neko-data-v2";
+// A new number drops the copies of older builds, when a screen reads a field they do not have.
+// v3: each answer in Para lançar carries its own name, value and button (`options[].go`).
+const DATA = "neko-data-v3";
 const OFFLINE_API = ["/api/me", "/api/projection", "/api/history", "/api/settings"];
 
 self.addEventListener("install", (event) => {
