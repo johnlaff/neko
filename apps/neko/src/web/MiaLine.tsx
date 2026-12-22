@@ -7,8 +7,9 @@ import { maskMoney } from "./format.ts";
 import { IconClose } from "./icons.tsx";
 
 /**
- * Mia's line on top of Hoje (specs/004-mia, "A linha da Mia em Hoje"): what the daily watch found,
- * or her routine, in one sentence the Worker wrote from the rules' own numbers. A tap asks her about
+ * Mia's line in Hoje's top (specs/004-mia, "A linha da Mia em Hoje"): what the daily watch found,
+ * or her routine, in one sentence the Worker wrote from the rules' own numbers. Where the top has no
+ * room for it, a card of its own under it. A tap asks her about
  * it, or opens Faturas without her; the cross sets it aside. Either way it does not come back, on
  * any device.
  */
@@ -51,18 +52,20 @@ export const MiaLine = ({
   return (
     <aside className="mia-line" aria-label="Mia">
       <button type="button" className="mia-line-open" onClick={open}>
-        <BrandMark width={28} className="mia-mark" />
+        <span className="mia-line-tile" aria-hidden="true">
+          <BrandMark width={26} className="mia-mark" />
+        </span>
         <span className="mia-line-text">
-          {/* Her name before the title: the mark alone differs from Neko's only by its eyes. The
-          chevron says the line opens, as on the alert rows. */}
+          {/* The chevron says the line opens, as on the alert rows; the mark with amber eyes and the
+          dock beside it say whose line it is. */}
           <span className="mia-line-title">
-            Mia · {nota.titulo}
+            {nota.titulo}
             <span aria-hidden="true">{"\u00a0›"}</span>
           </span>
-          {/* Three lines, the rest a tap away in Mia; when the tap only opens Faturas (Mia off),
-          nothing would show the rest, so all of it stays. */}
-          <span className={`mia-line-says${nota.abre === "faturas" ? "" : " clamp"}`}>
-            {maskMoney(nota.texto)}
+          {/* The fact, and what to do about it a tap away in Mia; when the tap only opens Faturas
+          (Mia off), nothing would show the rest, so all of it stays. */}
+          <span className={`mia-line-says${nota.abre === "mia" ? " clamp" : ""}`}>
+            {maskMoney(nota.curto ?? nota.texto)}
           </span>
           <span className="sr-only">
             {nota.abre === "faturas" ? ", abre Faturas" : ", pergunte à Mia"}

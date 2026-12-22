@@ -38,8 +38,10 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
   Voltar antes do título e sem a barra de abas embaixo no celular; Voltar e o voltar do sistema
   voltam para onde Ajustes foi aberto (Hoje, Faturas ou Simular), como o histórico do site.
   Enquanto o topo colorido de Hoje está sob a barra de status, os ícones dela ficam brancos (nos
-  dois temas); quando ele sai, o fundo da página protege a barra de status, e as outras telas
-  começam abaixo dela. Os botões redondos do topo têm toque de 48 em volta do círculo de 44, e o
+  dois temas) e o fundo atrás deles é o do próprio topo, que anda junto com ele: sem emenda, e as
+  palavras somem nos 16dp antes do relógio (`TopScrollTest`). Quando o topo sai, a faixa com a
+  resposta toma o lugar dele na borda (001); nas outras telas o fundo da página protege a barra de
+  status e o conteúdo começa abaixo dela. Os botões redondos do topo têm toque de 48 em volta do círculo de 44, e o
   título do topo oferece "Ler a planilha de novo" ao leitor de tela; numa tela larga, "Ler a
   planilha" é um botão com nome ao lado dos outros. O olho é um botão cujo nome diz o que o toque
   faz ("Esconder valores" ou "Mostrar valores"), como no site. Como no site, a primeira leitura
@@ -56,13 +58,13 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
   nenhum valor), no site (`web/Wins.tsx`) e no app (`share/WinCard.kt`).
 - Movimento igual ao do site (`styles.css`, "Motion"; `ui/Motion.kt`, as mesmas quatro medidas):
   nada se move ao abrir uma tela; o que o dono causa se move: o número grande roda como odômetro e
-  a régua desliza quando o valor muda (`CHANGE_MS`), o próximo item para lançar e a aba entram
-  (`ENTER_MS`) e saem mais rápido (`EXIT_MS`), a aba desliza para o lado dela, "Como é calculado"
-  e o extrato abrem pela altura, e o carregamento é um esqueleto com
+  a barra desliza quando o valor muda (`CHANGE_MS`), o próximo item para lançar e a aba entram
+  (`ENTER_MS`) e saem mais rápido (`EXIT_MS`), a aba desliza para o lado dela, o extrato
+  abre pela altura, e o carregamento é um esqueleto com
   brilho. "Remover animações" do Android zera tudo.
 - Acessibilidade (WCAG 2.2 AA): títulos marcados como cabeçalho, figuras e linhas lidas como uma
   frase só pelo TalkBack, interruptores na linha inteira, "Salvo" anunciado, escolhas do simulador
-  como grupo de opções; a régua de Hoje fica fora do TalkBack, que lê a legenda; prints a 200% de texto;
+  como grupo de opções; a barra de Hoje fica fora do TalkBack, que lê as duas pontas; prints a 200% de texto;
   `ContrastTest` cobra 4,5:1 de todas as cores de texto nos dois temas.
 - Desempenho: toda tela guarda a última leitura (cifrada) e abre com ela na hora, inclusive sem
   rede; Faturas e Mês são lidos em segundo plano depois do primeiro Hoje; nada de disco, Keystore ou
@@ -71,7 +73,7 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
 - Widget responsivo em três formas, como a tela inicial o dimensiona: só o número; o número com a
   fatura aberta e o plano ao lado; e, mais alto, os próximos dias com algo na planilha, quantos
   itens esperam em Para lançar, numa linha própria (o toque abre Hoje em Para lançar), e a semana
-  em pontos só ao lado da sequência ("Planilha em dia · 12 dias"), para não ser lida como uma
+  em pontos só ao lado da sequência ("Planilha em dia há 12 dias"), para não ser lida como uma
   contagem. A prévia do seletor usa números inventados.
 - `GET /api/today`: o que o Hoje e o widget mostram, já calculado (quanto ainda cabe, próximos dias
   agrupados com o saldo de cada dia, pontos de conferência abertos, avisos, link da linha de hoje).
@@ -84,9 +86,9 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
   nos secrets do GitHub, decodificada só durante o build. A Play assina de novo com a chave dela.
 - `minSdk` 28 (Credential Manager com passkeys), `compileSdk`/`targetSdk` na versão estável mais nova.
 - Build do Android em workflow próprio, só quando `apps/android/` ou a API mudam.
-- Aprender sem manual: uma dica curta por tela (Hoje, Faturas, Mês) na primeira vez que ela tem
-  dados, no máximo uma por visita, que some de vez com "Entendi". A do Hoje espera uma visita sem
-  nada em Para lançar (nem Saldo a conferir): num dia cheio, a primeira tela é da fila. Ajustes ›
+- Aprender sem manual: uma dica curta em Faturas e no Mês na primeira vez que a tela tem dados,
+  no máximo uma por visita, que some de vez com "Entendi". Hoje não tem: "24% usado" abre a
+  explicação, sempre à mão. Ajustes ›
   Como funciona guarda as ideias do método nas palavras do Neko, uma por toque, e "Rever dicas" traz
   as dicas de volta. Site e app dizem o mesmo (web/learn.ts e ui/Learn.kt).
 - Tela larga (a partir de 840dp: tablet, celular dobrável aberto): a barra de abas vira um trilho

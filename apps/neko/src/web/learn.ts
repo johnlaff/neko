@@ -1,4 +1,10 @@
-import type { ReserveStep, ReserveSteps, SavingStep } from "@neko/engine";
+import {
+  type Habit,
+  RECORD_MIN,
+  type ReserveStep,
+  type ReserveSteps,
+  type SavingStep,
+} from "@neko/engine";
 import type { DailySource } from "../shared/types.ts";
 import { roundMoney } from "./format.ts";
 
@@ -7,10 +13,6 @@ import { roundMoney } from "./format.ts";
  * full list in Ajustes › Como funciona. The Android app (ui/Learn.kt) says the same, word for word.
  */
 export const HINTS = {
-  hoje: "A régua enche com a fatura aberta. O traço é o ritmo de hoje.",
-  hojeMes: "A régua enche com o gasto do mês. O traço é o previsto até ontem.",
-  hojeCartoes: "A régua enche com os cartões e o Pix do mês. O traço é o teto.",
-  hojePassou: "A parte depois do traço é o quanto passou.",
   mes: "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista.",
 } as const;
 
@@ -59,20 +61,29 @@ export const IDEAS: readonly { readonly title: string; readonly body: string }[]
 
 /** Hoje's streak, in the same words on the site and the app (ui/Learn.kt). */
 export const HABIT = {
-  rule: "Conta os dias em que a planilha mudou e os dias em que você abriu o Neko com tudo lançado. Um dia sem lançar não quebra a sequência se o dia seguinte contar.",
+  rule: "Conta quando a planilha muda ou você abre o Neko com tudo lançado. Se esquecer um dia e acertar no seguinte, a sequência continua.",
   /** Yesterday went without a change: today's edit is what keeps the run. */
   atRisk: "Lance hoje para continuar",
   /** Today's edit mended yesterday. */
-  mended: "Ontem recuperado",
+  mended: "Ontem acertado",
   /** Today counts because Para lançar said "Tudo lançado", with no change to the sheet. */
   checkedToday: "Hoje conferido",
-  /** The filled mark in the legend: a day the sheet changed and a day checked look the same. */
-  done: "Lançado ou conferido",
+  /** Today's edit. */
+  editedToday: "Hoje já lançado",
+  /** The run is the longest so far. */
+  best: "É o seu recorde",
+  /** What each mark means; a day the sheet changed and a day checked look the same. */
+  legend: {
+    edited: "Em dia",
+    rest: "Acertado no dia seguinte",
+    missed: "Sem lançar",
+    today: "Hoje",
+  },
   /** Each day's mark, as the screen reader says it. */
   days: {
     edited: "lançado",
     checked: "conferido",
-    rest: "recuperado",
+    rest: "acertado no dia seguinte",
     missed: "sem lançar",
     today: "hoje, em aberto",
     future: "ainda não chegou",
@@ -91,7 +102,28 @@ export const HABIT = {
 export const streakLabel = (streak: number, atRisk = false) =>
   streak === 0
     ? "Comece hoje"
-    : `${atRisk ? "Sequência de" : "Planilha em dia ·"} ${streak} ${streak === 1 ? "dia" : "dias"}`;
+    : `${atRisk ? "Sequência de" : "Planilha em dia há"} ${streak} ${streak === 1 ? "dia" : "dias"}`;
+
+/**
+ * What the streak's line says under the run, the news of the day first: what keeps it going, the
+ * mark it reached, yesterday mended, the record, then today done. Null when there is nothing to add.
+ */
+export const streakNote = (h: Habit): string | null =>
+  h.atRisk
+    ? HABIT.atRisk
+    : h.milestone != null
+      ? (HABIT.milestones[h.milestone] ?? null)
+      : h.mended
+        ? HABIT.mended
+        : h.streak >= RECORD_MIN && h.streak >= h.best
+          ? HABIT.best
+          : h.editedToday
+            ? HABIT.editedToday
+            : h.checkedToday
+              ? HABIT.checkedToday
+              : h.best > h.streak
+                ? `Recorde: ${h.best} dias`
+                : null;
 
 /**
  * Mês's totals, the method's (app do Breno, aula 4): what was kept against the 20% to 30% goal

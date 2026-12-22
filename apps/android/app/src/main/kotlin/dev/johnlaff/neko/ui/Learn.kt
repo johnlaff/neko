@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import dev.johnlaff.neko.data.Habit
 import dev.johnlaff.neko.data.ReserveStep
 import dev.johnlaff.neko.data.ReserveSteps
 import dev.johnlaff.neko.data.SavingStep
@@ -32,10 +33,6 @@ import dev.johnlaff.neko.data.SavingStep
  * screen the first time it has data, and the full list in Ajustes › Como funciona.
  */
 object Learn {
-    const val HOJE = "A régua enche com a fatura aberta. O traço é o ritmo de hoje."
-    const val HOJE_MES = "A régua enche com o gasto do mês. O traço é o previsto até ontem."
-    const val HOJE_CARTOES = "A régua enche com os cartões e o Pix do mês. O traço é o teto."
-    const val HOJE_PASSOU = "A parte depois do traço é o quanto passou."
     const val MES = "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista."
 
     /** The last line of Hoje's "Como é calculado", by the month's mode (web/learn.ts TOP_COLOUR). */
@@ -43,25 +40,38 @@ object Learn {
     const val TOP_COLOUR_CEILING = "A cor do topo diz o mesmo: verde até 75% do teto, âmbar depois, coral quando passa."
 
     /** Hoje's streak, word for word with the site (web/learn.ts HABIT). */
-    const val HABIT_RULE = "Conta os dias em que a planilha mudou e os dias em que você abriu o Neko com tudo lançado. Um dia sem lançar não quebra a sequência se o dia seguinte contar."
+    const val HABIT_RULE = "Conta quando a planilha muda ou você abre o Neko com tudo lançado. Se esquecer um dia e acertar no seguinte, a sequência continua."
 
     /** Yesterday went without a change: today's edit is what keeps the run. */
     const val HABIT_AT_RISK = "Lance hoje para continuar"
 
     /** Today's edit mended yesterday. */
-    const val HABIT_MENDED = "Ontem recuperado"
+    const val HABIT_MENDED = "Ontem acertado"
 
     /** Today counts because Para lançar said "Tudo lançado", with no change to the sheet. */
     const val HABIT_CHECKED_TODAY = "Hoje conferido"
 
-    /** The filled mark in the legend: a day the sheet changed and a day checked look the same. */
-    const val HABIT_DONE = "Lançado ou conferido"
+    const val HABIT_EDITED_TODAY = "Hoje já lançado"
+
+    /** The run is the longest so far. */
+    const val HABIT_BEST = "É o seu recorde"
+
+    /** From this many days a run is a record worth saying (engine habit.ts RECORD_MIN). */
+    private const val RECORD_MIN = 7
+
+    /** What each mark means; a day the sheet changed and a day checked look the same. */
+    val HABIT_LEGEND = mapOf(
+        "edited" to "Em dia",
+        "rest" to "Acertado no dia seguinte",
+        "missed" to "Sem lançar",
+        "today" to "Hoje",
+    )
 
     /** Each day's mark, as TalkBack says it. */
     val HABIT_DAYS = mapOf(
         "edited" to "lançado",
         "checked" to "conferido",
-        "rest" to "recuperado",
+        "rest" to "acertado no dia seguinte",
         "missed" to "sem lançar",
         "today" to "hoje, em aberto",
         "future" to "ainda não chegou",
@@ -75,12 +85,28 @@ object Learn {
         365 to "Um ano inteiro de planilha em dia.",
     )
 
-    fun milestone(m: Int) = MILESTONES[m] ?: "$m dias de planilha em dia."
+    /** What a mark says the day the run reaches it; null for one this version does not know. */
+    fun milestone(m: Int): String? = MILESTONES[m]
 
     /** The run in words; while yesterday waits to be mended the sheet is not "em dia", only the run. */
     fun streakLabel(streak: Int, atRisk: Boolean = false) = when (streak) {
         0 -> "Comece hoje"
-        else -> "${if (atRisk) "Sequência de" else "Planilha em dia ·"} $streak ${if (streak == 1) "dia" else "dias"}"
+        else -> "${if (atRisk) "Sequência de" else "Planilha em dia há"} $streak ${if (streak == 1) "dia" else "dias"}"
+    }
+
+    /**
+     * What the streak's line says under the run, the news of the day first: what keeps it going, the
+     * mark it reached, yesterday mended, the record, then today done. Null when there is nothing to add.
+     */
+    fun streakNote(h: Habit): String? = when {
+        h.atRisk -> HABIT_AT_RISK
+        h.milestone != null -> milestone(h.milestone)
+        h.mended -> HABIT_MENDED
+        h.streak >= RECORD_MIN && h.streak >= h.best -> HABIT_BEST
+        h.editedToday -> HABIT_EDITED_TODAY
+        h.checkedToday -> HABIT_CHECKED_TODAY
+        h.best > h.streak -> "Recorde: ${h.best} dias"
+        else -> null
     }
 
     /** Mês's totals, the method's, word for word with the site (web/learn.ts TOTALS). */
@@ -221,12 +247,6 @@ object Hints {
         return id !in seen && (current == null || current == id)
     }
 
-    /** Whether this tip, or a once-only opening like the streak's, was already sent away here. */
-    internal fun seen(context: Context, id: String): Boolean {
-        load(context)
-        return id in seen
-    }
-
     internal fun claim(id: String) {
         if (current == null) current = id
     }
@@ -234,9 +254,9 @@ object Hints {
     private var busy: Boolean? = null
 
     /**
-     * A visit that opens with something to launch keeps its first screen for that: the tips under
-     * the figure wait for a calmer visit. Latched, so clearing the queue never pops a tip in
-     * mid-visit (web Hint.tsx busyVisit).
+     * A visit that opens with something to launch keeps its first screen for that: Mia's line
+     * waits under Para lançar when the top has no room for it. Latched, so clearing the queue never
+     * moves it mid-visit (web Hint.tsx busyVisit).
      */
     fun busyVisit(waiting: Boolean): Boolean = busy ?: waiting.also { busy = it }
 

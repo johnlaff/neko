@@ -1,7 +1,7 @@
 import { Link, useCanGoBack, useRouter, useRouterState } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ApiError, used } from "./api.ts";
-import { readAtLabel } from "./format.ts";
+import { longDay, readAtLabel } from "./format.ts";
 import { IconChevronLeft, IconEye, IconEyeOff, IconSettings, IconSheetRefresh } from "./icons.tsx";
 import { toggleValues, useValuesHidden } from "./privacy.ts";
 import { useProjection } from "./useProjection.tsx";
@@ -15,6 +15,20 @@ export const TITLES: Record<string, string> = {
   "/simular": "Simular",
 };
 
+/** A reading this long says so, so the wait never looks like a stuck screen. */
+const SLOW_MS = 8000;
+const useSlow = (reading: boolean) => {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!reading) return;
+    const t = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => {
+      clearTimeout(t);
+      setSlow(false);
+    };
+  }, [reading]);
+  return slow;
+};
 /** A page over a screen (a card's bill in Faturas): its own name, and the way back. */
 export interface Page {
   title: string;
@@ -30,7 +44,9 @@ export interface Page {
  * Android app, on every screen. Hoje's sits inside its top, in the colour of the month's state,
  * with the way to Ajustes (no longer a tab); Ajustes has the way back. Mia is the round button
  * beside the tabs, not part of the head. In the top (inTop) the screen's name is for screen
- * readers only and the line of when the sheet was read leads the row, as on the approved canvas.
+ * readers only and the day leads the row, as on the approved canvas: when the sheet was read is in
+ * "Como é calculado", and takes the day's place when something is off, while this device's copy is
+ * on screen (warm.ts), or right after a read the person asked for, so the press has its answer.
  * A `page` over a screen puts its own name there, the keys on it as it opens; its buttons show only
  * on a wide screen, and the line of the sheet only when a reading was asked for or failed.
  */
@@ -54,15 +70,25 @@ export const Masthead = ({
   // last reading stays and the time updates when the new one lands. Only a read the person asked
   // for shows progress, as in stale-while-revalidate apps.
   const [asked, setAsked] = useState(false);
+  const [answered, setAnswered] = useState(false);
   // The first reading is one too: the button turns and says so, as when asked.
   const reading = (asked && q.isFetching) || q.isPending;
+  const slow = useSlow(reading);
   const warn = q.data?.offline === true || q.isError;
+  // This device's copy, shown until the first read of the visit lands: never read here, so no time.
+  const kept = q.dataUpdatedAt === 0;
+  // The day stays whole and so does the time: a narrow head breaks before the day, and with large
+  // text after its comma too.
+  const readAt = q.data && readAtLabel(q.data.sheet.readAt).replace(/(?<!,) /g, "\u00a0");
   const readAgain = () => {
     // Pressed while reading (the R key too): the read already under way answers it.
     if (reading) return;
     used("ler");
     setAsked(true);
-    q.refetch().finally(() => setAsked(false));
+    q.refetch().finally(() => {
+      setAsked(false);
+      setAnswered(true);
+    });
   };
   const name = useRef<HTMLHeadingElement>(null);
   const title = page?.title;
@@ -114,19 +140,31 @@ export const Masthead = ({
         place and the reading only changes its words. */}
         <p className={warn ? "read warn" : "read"} role="status">
           {warn && !reading && <span className="read-dot" aria-hidden="true" />}
-          {page && !reading && !warn
-            ? page.sub
-            : reading
-              ? "Lendo a planilha…"
-              : !q.data
-                ? // Nothing read yet: the error under the head says why and how to try again.
-                  q.error instanceof ApiError
-                  ? "Falha ao ler"
-                  : "Sem conexão"
-                : // The day stays whole and so does the time: a narrow head breaks before the day,
-                  // and with large text after its comma too. A read that failed keeps the last one
-                  // on screen and says so here, in the offline pattern.
-                  `${q.data.offline ? "Sem conexão · Lida" : q.isError ? "Falha ao ler · Lida" : "Planilha lida"} ${readAtLabel(q.data.sheet.readAt).replace(/(?<!,) /g, "\u00a0")}`}
+          {page && !reading && !warn ? (
+            page.sub
+          ) : reading ? (
+            slow ? (
+              "Ainda lendo a planilha…"
+            ) : (
+              "Lendo a planilha…"
+            )
+          ) : !q.data ? (
+            // Nothing read yet: the error under the head says why and how to try again.
+            q.error instanceof ApiError ? (
+              "Falha ao ler"
+            ) : (
+              "Sem conexão"
+            )
+          ) : inTop && !warn && !answered && !kept ? (
+            <>
+              {longDay(q.data.projection.today)}
+              <span className="sr-only">. Planilha lida {readAt}</span>
+            </>
+          ) : (
+            // A read that failed keeps the last one on screen and says so here, in the offline
+            // pattern.
+            `${q.data.offline ? "Sem conexão · Lida" : q.isError ? "Falha ao ler · Lida" : "Planilha lida"} ${readAt}`
+          )}
         </p>
       </div>
       {page?.right && <span className="masthead-right">{page.right}</span>}

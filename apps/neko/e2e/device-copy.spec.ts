@@ -42,7 +42,8 @@ test("opens on this device's last copy, before the network answers", async ({ pa
   net.hold = true;
   await page.reload();
   await expect(page.locator("#h-dial")).toBeVisible();
-  await expect(page.locator(".masthead .read")).toContainText("Planilha lida");
+  // The copy's own time leads the head, not the day, until the new reading lands.
+  await expect(page.locator(".masthead .read")).toHaveText(/^Planilha lida/);
 });
 
 test("a copy an older build asked for is left alone", async ({ page, context }) => {

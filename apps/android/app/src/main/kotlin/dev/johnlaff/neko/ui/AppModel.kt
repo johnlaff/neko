@@ -56,6 +56,8 @@ data class ScreenState<T>(
     val error: ReadError? = null,
     /** The sheet's message when its structure changed. */
     val detail: String? = null,
+    /** The reading this phone kept, on screen until the first read of the visit lands. */
+    val kept: Boolean = false,
 )
 
 typealias TodayState = ScreenState<TodayView>
@@ -106,7 +108,7 @@ class AppModel(
     init {
         viewModelScope.launch {
             // Every screen opens with its last reading, read off the main thread while the splash shows.
-            _today.value = TodayState(view = neko.today.cached())
+            _today.value = TodayState(view = neko.today.cached(), kept = true)
             _invoices.value = ScreenState(view = neko.caches.invoices.read())
             _months.value = ScreenState(view = neko.caches.months.read())
             _ajustes.value = ScreenState(view = neko.caches.ajustes.read())

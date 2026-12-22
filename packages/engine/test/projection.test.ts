@@ -46,16 +46,17 @@ describe("credit mode projection", () => {
     expect(after.cards[0]).toMatchObject({ payInDays: 36, bestDate: "2026-12-04" });
   });
 
-  it("says what still fits in the cycle: the budget minus the bill, never split by the days left", () => {
+  it("says what still fits in the cycle, how much of it is used and what that gives a day", () => {
     // Cycle Oct 3 → Nov 3 = 31 days × R$ 100 = R$ 3.100; minus R$ 450 on the bill → R$ 2.650.
-    // The diário is the method's average: what is left is not spread again over the 15 days.
+    // 450 / 3.100 = 14,5%, and R$ 2.650 over the 15 days left = R$ 176,66 a day.
     expect(p.canSpend).toMatchObject({
       budget: 3100_00,
       accumulated: 450_00,
       daysLeft: 15,
       left: 2650_00,
+      usedPercent: 14,
+      perDay: 176_66,
     });
-    expect(p.canSpend).not.toHaveProperty("perDay");
   });
 
   it("says when the cycle's closing day is only estimated, so Hoje marks the date", () => {
