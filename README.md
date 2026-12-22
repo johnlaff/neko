@@ -27,7 +27,7 @@ screenshots use invented numbers, and everything that identifies the owner is a 
 - **Mia**: an assistant that answers from Neko's own numbers, with charts, says whether a purchase
   fits ("Posso comprar?"), sums up the week and the month, and can leave an entry in Para lançar.
 - **Notifications**: a morning and an evening message only when there is something to do. On
-  Android also a widget, a quick-settings tile, shortcuts, an app lock and purchase notices read
+  Android also two widgets, a quick-settings tile, shortcuts, an app lock and purchase notices read
   from the bank apps (learning only, for now).
 
 The banks come in read-only through Open Finance (Meu Pluggy). Card bills and utility bills can
@@ -46,7 +46,7 @@ lives in another. Mia 2 is an Anthropic managed agent that reads Neko through an
 | `packages/engine` | Every finance rule: pure functions over integer cents and civil dates |
 | `packages/sheet-reader` | The sheet's layout: validated reading and exact cell edits |
 | `apps/neko` | The Worker (API, crons, e-mail, Mia) and the web app |
-| `apps/android` | The Android app and widget |
+| `apps/android` | The Android app and its widgets |
 | `specs/` | What each feature does and why, in pt-BR |
 
 ## Getting started

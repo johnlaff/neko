@@ -101,7 +101,9 @@ returns the new formula and note exactly as the owner would type them.
   `Answer.tsx`, and the lines under it are `SaveTip.tsx`, `Alerts.tsx` and `Streak.tsx`.
   Mês' parts live in `web/mes/` (`MonthTop.tsx`, `DayLine.tsx`, `News.tsx`, `Outflows.tsx`,
   `ReservePanel.tsx`), its words in `mesText.ts`; Simular's sheet for one what-if is
-  `sim/ChangeSheet.tsx`, its words in `simText.ts`.
+  `sim/ChangeSheet.tsx`, its words in `simText.ts`. `App.tsx` decides between the screens and
+  `Login.tsx`: a device that was signed in (`signedIn.ts`) opens on its screen while `/api/me` is
+  asked, and an ended session puts the login back.
 - `migrations/`: D1 schema, one numbered file per change.
 - `test/` (Vitest, with an in-memory D1 in `test/d1.ts`) and `e2e/` (Playwright on a projection
   built from invented data by `e2e/make-projection.ts`; `visual.spec.ts` draws every screen for
@@ -115,7 +117,8 @@ keeps an encrypted cache, `ui/` has one file per screen (Faturas' pages in `Card
 in `BankCard.kt` and `FaturasParts.kt`; Para lançar's parts in the `Launch*.kt` files, one for each
 of the site's; Hoje's top in `Answer.kt`, its lines in `SaveTip.kt`, `Alerts.kt` and `Streak.kt`; Mês' in
 `MesTop.kt`, `DayLine.kt` and `MesText.kt`; Simular's in `SimChart.kt`, `ChangeSheet.kt` and `SimText.kt`; the
-coloured top and its strip in `Frame.kt`), and `widget/`, `tile/`, `shortcuts/`,
+coloured top and its strip in `Frame.kt`), and `widget/` (one widget class, `TodayWidget.kt`, behind
+the picker's two entries, large and small; `WidgetRefresh.kt` redraws both), `tile/`, `shortcuts/`,
 `reminders/`, `purchases/` (purchase notices), `security/` (app lock, hidden values) and `share/` hold the
 Android-only parts. The app formats and draws; any figure it shows comes ready from the API.
 
@@ -200,7 +203,7 @@ These are mostly things that are absent, so they are easy to break without notic
   (`America/Sao_Paulo`, in `date.ts` only).
 - **Clients do no finance math.** Web and Android draw what the API computed; a new figure is a new
   API field with a TypeScript test. Web and Android ship the same features (Android adds the
-  widget, tile, shortcuts, app lock and purchase notices).
+  widgets, tile, shortcuts, app lock and purchase notices).
 - **The reader fails loudly.** An unexpected sheet structure stops the read; an unreadable note
   line becomes a health issue, never a guess.
 - **Untrusted input is parsed at the boundary.** Zod on every request body, webhook and external

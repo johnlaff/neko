@@ -37,17 +37,24 @@ private const val BOX_H = 52f
  * The brand mark, the same drawing as the app icon (res/drawable/ic_launcher_foreground.xml)
  * and the site (web/BrandMark.tsx): a month's balance line that rises into two ears and ends
  * higher than it began, with slit pupils. Here the line stops short of the edges.
- * Decorative: the name "Neko" always sits next to it.
+ * Decorative: the name "Neko" always sits next to it. [closed] shuts its eyes: Neko locked.
  */
 @Composable
-fun BrandMark(modifier: Modifier = Modifier, line: Color = LocalLedger.current.text, eyes: Color = LocalLedger.current.accent) {
+fun BrandMark(
+    modifier: Modifier = Modifier,
+    line: Color = LocalLedger.current.text,
+    eyes: Color = LocalLedger.current.accent,
+    closed: Boolean = false,
+) {
+    val shut = remember { PathParser().parsePathString("M43,62.5 q3.5,3 7,0 M56,62.5 q3.5,3 7,0").toPath() }
     val path = remember { PathParser().parsePathString("M18,78 L30,78 L35,37 L48,50 L58,50 L71,37 L76,66 L90,66").toPath() }
     Canvas(modifier.aspectRatio(BOX_W / BOX_H)) {
         val k = size.width / BOX_W
         scale(k, pivot = Offset.Zero) {
             translate(-BOX_X, -BOX_Y) {
                 drawPath(path, line, style = Stroke(width = 6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                for (x in listOf(46.5f, 59.5f)) drawOval(eyes, Offset(x - 2.4f, 56f), Size(4.8f, 11f))
+                if (closed) drawPath(shut, eyes, style = Stroke(width = 2.8f, cap = StrokeCap.Round))
+                else for (x in listOf(46.5f, 59.5f)) drawOval(eyes, Offset(x - 2.4f, 56f), Size(4.8f, 11f))
             }
         }
     }

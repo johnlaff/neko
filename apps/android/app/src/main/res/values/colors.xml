@@ -4,4 +4,21 @@
     <color name="accent">#1F7A4C</color>
     <color name="icon_bg">#141312</color>
     <color name="ink">#191714</color>
+    <!-- The top in the colour of each state, for the widgets: equal to Theme.kt (WidgetShotTest). -->
+    <color name="hero_good_glow">#20774D</color>
+    <color name="hero_good_side">#1C6C47</color>
+    <color name="hero_good_top">#1C6C47</color>
+    <color name="hero_good_bottom">#14543A</color>
+    <color name="hero_attention_glow">#8F5D13</color>
+    <color name="hero_attention_side">#7F5214</color>
+    <color name="hero_attention_top">#7F5214</color>
+    <color name="hero_attention_bottom">#5E3C0E</color>
+    <color name="hero_negative_glow">#A33F2B</color>
+    <color name="hero_negative_side">#93351F</color>
+    <color name="hero_negative_top">#93351F</color>
+    <color name="hero_negative_bottom">#722316</color>
+    <color name="hero_neutral_glow">#5E4C35</color>
+    <color name="hero_neutral_side">#4D4134</color>
+    <color name="hero_neutral_top">#4D4134</color>
+    <color name="hero_neutral_bottom">#3A3129</color>
 </resources>

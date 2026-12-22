@@ -15,6 +15,13 @@ import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.widget.PREVIEW
 import dev.johnlaff.neko.widget.TodayWidget
 import dev.johnlaff.neko.widget.widgetText
+import androidx.compose.ui.graphics.Color
+import dev.johnlaff.neko.ui.DarkLedger
+import dev.johnlaff.neko.ui.Format
+import dev.johnlaff.neko.ui.HeroState
+import dev.johnlaff.neko.ui.LightLedger
+import dev.johnlaff.neko.ui.tone
+import org.junit.Assert.assertEquals
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -24,7 +31,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The widget in its three sizes, drawn through RemoteViews as the launcher would. */
+/** The widgets at the sizes and in the states a launcher shows them, drawn through RemoteViews as the launcher would. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w412dp-h915dp-xxhdpi", application = android.app.Application::class)
@@ -56,14 +63,62 @@ class WidgetShotTest {
         bitmap.captureRoboImage("screenshots/widget/$name.png")
     }
 
-    @Test fun small() = draw("small-dark", DpSize(140.dp, 70.dp), true, widgetText(view))
+    private val now = view.today
+    private val cards = view.canSpend!!.copy(
+        mode = "cards", budget = 250_000, accumulated = 60_000, bills = 45_000, pix = 15_000, left = 190_000, used = 0, usedPercent = 24,
+        pace = "on-pace", paceGap = 0, daysBehind = 0, daysLeft = 27, closing = "2026-10-31", due = "2026-11-30",
+    )
+    private val good = view.copy(canSpend = cards)
+    private val near = view.copy(canSpend = cards.copy(accumulated = 200_000, bills = 150_000, pix = 50_000, left = 50_000, used = 75, usedPercent = 80))
+    private val past = view.copy(canSpend = cards.copy(accumulated = 290_000, bills = 220_000, pix = 70_000, left = 0, overBy = 40_000, used = 100, usedPercent = 116))
+    private val large = DpSize(350.dp, 159.dp)
+    private val square = DpSize(163.dp, 163.dp)
 
-    @Test fun wide() = draw("wide-light", DpSize(300.dp, 80.dp), false, widgetText(view))
+    @Test fun largeGood() = draw("grande-verde-dark", large, true, widgetText(good, now))
+    @Test fun largeGoodLight() = draw("grande-verde-light", large, false, widgetText(good, now))
+    @Test fun largeNear() = draw("grande-ambar-dark", large, true, widgetText(near, now))
+    @Test fun largePast() = draw("grande-coral-dark", large, true, widgetText(past, now))
+    // The Diário previsto, above it: the bar's second part in the amber tint.
+    @Test fun largeAhead() = draw("grande-acima-light", large, false, widgetText(view, now))
+    @Test fun largeSignedOut() = draw("grande-sair-dark", large, true, widgetText(null, now))
+    @Test fun largeOldMonth() = draw("grande-mes-virou-light", large, false, widgetText(good, "2026-11-01"))
+    @Test fun largeBigText() = big { draw("grande-texto-dark", large, true, widgetText(good, now)) }
+    // Three cells of a narrow phone: the footer keeps how much is used and the count.
+    @Test fun largeNarrow() = draw("grande-estreito-dark", DpSize(230.dp, 110.dp), true, widgetText(good, now))
 
-    @Test fun tall() = draw("tall-dark", DpSize(300.dp, 190.dp), true, widgetText(view))
+    @Test fun smallGood() = draw("pequeno-verde-dark", square, true, widgetText(good, now))
+    @Test fun smallNear() = draw("pequeno-ambar-light", square, false, widgetText(near, now))
+    @Test fun smallPast() = draw("pequeno-coral-dark", square, true, widgetText(past, now))
+    @Test fun smallBigText() = big { draw("pequeno-texto-dark", DpSize(120.dp, 110.dp), true, widgetText(good, now)) }
+    @Test fun smallHidden() = hidden { draw("pequeno-escondido-dark", square, true, widgetText(good, now)) }
 
-    /** Nothing waiting in Para lançar: the streak's words come back beside the marks. */
-    @Test fun tallNothingToLaunch() = draw("tall-light-empty", DpSize(300.dp, 190.dp), false, widgetText(view.copy(queue = emptyList())))
+    // One launcher row, as the first widget was placed.
+    @Test fun rowNarrow() = draw("linha-estreita-dark", DpSize(140.dp, 70.dp), true, widgetText(good, now))
+    @Test fun rowWide() = draw("linha-larga-light", DpSize(300.dp, 80.dp), false, widgetText(near, now))
 
-    @Test fun preview() = draw("preview-light", DpSize(300.dp, 190.dp), false, PREVIEW)
+    @Test fun preview() = draw("previa-light", large, false, PREVIEW)
+
+    /** The hero colours a launcher can read are the app's own (Theme.kt), in both themes. */
+    @Test fun groundsAreTheTopsOwn() {
+        for ((night, ledger) in listOf(false to LightLedger, true to DarkLedger)) {
+            RuntimeEnvironment.setQualifiers(if (night) "+night" else "+notnight")
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            fun of(name: String) = Color(context.getColor(context.resources.getIdentifier("hero_$name", "color", context.packageName)))
+            HeroState.entries.forEach { s ->
+                val t = ledger.tone(s)
+                val n = s.name.lowercase()
+                assertEquals("$n night=$night", listOf(t.glow, t.side, t.top, t.bottom), listOf("glow", "side", "top", "bottom").map { of("${n}_$it") })
+            }
+        }
+    }
+
+    private fun big(draw: () -> Unit) {
+        RuntimeEnvironment.setFontScale(2f)
+        try { draw() } finally { RuntimeEnvironment.setFontScale(1f) }
+    }
+
+    private fun hidden(draw: () -> Unit) {
+        Format.hidden = true
+        try { draw() } finally { Format.hidden = false }
+    }
 }

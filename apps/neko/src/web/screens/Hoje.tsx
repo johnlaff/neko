@@ -19,12 +19,19 @@ import { CategoryIcon } from "../CategoryIcon.tsx";
 import { ItemName } from "../Figures.tsx";
 import { money, relativeDay, sheetCellUrl, shortDate, signed } from "../format.ts";
 import { busyVisit } from "../Hint.tsx";
-import { IconCard, IconChevron, IconExternal, IconIncome, IconReceipt } from "../icons.tsx";
+import {
+  IconCard,
+  IconChevron,
+  IconExternal,
+  IconIncome,
+  IconReceipt,
+  IconSheet,
+} from "../icons.tsx";
 import { hasDeck, ParaLancar, SheetLaunch } from "../lancar/Deck.tsx";
 import { ManualLaunch } from "../lancar/EntryForm.tsx";
 import { LaunchToast } from "../lancar/launch.tsx";
 import { CARDS_COME_FROM } from "../learn.ts";
-import { Masthead } from "../Masthead.tsx";
+import { Masthead, useSheetRead } from "../Masthead.tsx";
 import { MiaLine } from "../MiaLine.tsx";
 import { PrevistoReview } from "../Previsto.tsx";
 import { keepSaveTipGone, SaveTip, saveTipGone } from "../SaveTip.tsx";
@@ -242,35 +249,39 @@ const afterGone = (line: Element | null) => {
 };
 
 /**
- * Hoje's answer while the sheet is first read (the head says so): its own rows (the title and how
- * much is used, the figure, the bar and its two ends), each a glass shape inside a line of the same
- * text, so the reading brings the words and numbers at the height they will take. On a desk the
- * same two columns as the answer (styles.css).
+ * Hoje's answer while the sheet is first read: its own rows (the title and how much is used, the
+ * figure and the bar), each a glass shape inside a line of the same text, so the reading brings the
+ * words and numbers at the height they will take. Under the bar, where its two ends will be, a line
+ * says what is happening, and after a while that it still is. On a desk the same two columns as the
+ * answer (styles.css).
  */
-const TopSkeleton = () => (
-  <section className="today top-skeleton" aria-busy="true" aria-label="Lendo a planilha">
-    <div className="today-answer" aria-hidden="true">
-      <div className="today-head">
-        <span className="title-shape">
-          <i className="sk w-title" />
+const TopSkeleton = () => {
+  const { said } = useSheetRead();
+  return (
+    <section className="today top-skeleton">
+      <div className="today-answer" aria-hidden="true">
+        <div className="today-head">
+          <span className="title-shape">
+            <i className="sk w-title" />
+          </span>
+          <i className="sk chip-shape" />
+        </div>
+        <span className="big-money">
+          <span className="int">
+            <i className="sk w-figure" />
+          </span>
         </span>
-        <i className="sk chip-shape" />
       </div>
-      <span className="big-money">
-        <span className="int">
-          <i className="sk w-figure" />
-        </span>
-      </span>
-    </div>
-    <div className="today-bar" aria-hidden="true">
-      <i className="sk bar-shape" />
-      <p className="bar-ends">
-        <i className="sk w-short" />
-        <i className="sk w-short" />
-      </p>
-    </div>
-  </section>
-);
+      <div className="today-bar">
+        <i className="sk bar-shape" aria-hidden="true" />
+        <p className="bar-ends reading" role="status">
+          <IconSheet />
+          {said}
+        </p>
+      </div>
+    </section>
+  );
+};
 
 /**
  * Hoje's top with its head, then what follows it: the same element before the first reading and
@@ -294,14 +305,32 @@ const HojeFrame = ({
 }) => (
   <>
     <StateTop tone={tone} said={said} stage={stage} heightKey="neko.topHeight" strip={strip}>
-      <Masthead screen="/" inTop />
+      <Masthead screen="/" inTop opening={stage === "reading"} />
       {top}
     </StateTop>
     {children}
   </>
 );
 
-/** One panel's shape while the sheet is first read; as many as the window has columns (styles.css). */
+/** Para lançar's shape while the sheet is first read: what comes first under the top. */
+const DeckShape = () => (
+  <div className="deck-shape">
+    <i className="line title" />
+    <div className="panel">
+      <div className="who">
+        <i className="tile" />
+        <span>
+          <i className="line" />
+          <i className="line" />
+        </span>
+      </div>
+      <i className="box" />
+      <i className="pill" />
+    </div>
+  </div>
+);
+
+/** The shape of a panel beside it; as many as the window has columns (styles.css). */
 const PanelShape = () => (
   <div className="panel">
     <i className="line short" />
@@ -317,7 +346,7 @@ const PanelShape = () => (
 const hojeLoading = (
   <HojeFrame tone="neutral" stage="reading" top={<TopSkeleton />}>
     <div className="skeleton board-shape" aria-hidden="true">
-      <PanelShape />
+      <DeckShape />
       <PanelShape />
       <PanelShape />
     </div>

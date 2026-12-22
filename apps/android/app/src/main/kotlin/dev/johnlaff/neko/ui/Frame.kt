@@ -221,6 +221,11 @@ fun <T> ScreenFrame(
     /** Hoje: before the first reading the top is already in place, neutral, with the head in it. */
     loadingTop: Boolean = false,
     /**
+     * Hoje: the day on this phone, which leads its head while the sheet is first read; a line under
+     * the bar then says what it waits for.
+     */
+    openingDay: String? = null,
+    /**
      * In a top, the day that leads its head ("Segunda, 5 de outubro"). When the sheet was read takes
      * its place when something is off, while the phone's own copy is on screen, or right after a read
      * the person asked for.
@@ -315,15 +320,16 @@ fun <T> ScreenFrame(
         }
         // In the top (inTop) the screen's name is for TalkBack only and the day leads the row, as on
         // the approved canvas and the site.
+        val opening = openingDay?.takeIf { v == null && state.error == null }
         val head = @Composable { inTop: Boolean ->
                 // The round buttons' touch is 48 around a 44 tile: 4 apart keeps the tiles 8 apart.
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     (page?.onBack ?: onBack)?.let { back -> RoundButton(R.drawable.ic_chevron_left, "Voltar", back) }
-                    val lead = today?.takeIf { inTop }
+                    val lead = (opening ?: today)?.takeIf { inTop }
                     val named = if (inTop) {
                         Modifier.semantics(mergeDescendants = true) {
                             heading()
-                            contentDescription = listOfNotNull(title, lead, read).joinToString(". ")
+                            contentDescription = listOfNotNull(title, lead, read.takeIf { opening == null }).joinToString(". ")
                             // Pull to refresh has no button: the heading offers the same read.
                             customActions = listOf(CustomAccessibilityAction("Ler a planilha de novo") { onRefresh(); true })
                         }
@@ -349,7 +355,7 @@ fun <T> ScreenFrame(
                         }
                     }
                     page?.right?.let { Text(it, color = LocalLedger.current.muted, style = MaterialTheme.typography.bodyMedium) }
-                    if (page == null || rail) HideValues()
+                    HideValues()
                     // On a wide window, read with a mouse or a keyboard, the read again has a
                     // button of its own beside its name, as the site's head; a phone pulls.
                     if (rail) RoundButton(
@@ -365,7 +371,7 @@ fun <T> ScreenFrame(
         val firstRead = loadingTop && v == null && state.error == null
         // A first reading that fails keeps the neutral top and its head, the error under it.
         val waiting = loadingTop && v == null
-        val heroContent = panels?.heroContent ?: if (firstRead) TopSkeleton else null
+        val heroContent = panels?.heroContent ?: if (firstRead) ({ TopSkeleton(read.orEmpty()) }) else null
         val wideTop = rail && with(LocalDensity.current) {
             androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp()
         } >= WIDE_MAX_WIDTH
@@ -434,7 +440,8 @@ fun <T> ScreenFrame(
                     if (state.error != null) ErrorPanel(state, onRefresh)
                     // As many as the columns that will follow, so a wide window does not wait on one.
                     else Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        repeat(2) { Box(Modifier.weight(1f)) { Skeleton(figure = false) } }
+                        Box(Modifier.weight(1f)) { if (opening != null) DeckSkeleton() else Skeleton(figure = false) }
+                        Box(Modifier.weight(1f)) { Skeleton(figure = false) }
                     }
                 } else {
                     val scope = rememberCoroutineScope()
@@ -553,7 +560,7 @@ fun <T> ScreenFrame(
             } else item { Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) { head(false) } }
             when {
                 v == null && state.error != null -> item { Box(side) { ErrorPanel(state, onRefresh) } }
-                v == null -> item { Box(side) { Skeleton(figure = !firstRead) } }
+                v == null -> item { Box(side) { if (opening != null) DeckSkeleton() else Skeleton(figure = !firstRead) } }
                 else -> panels?.columns?.flatten()?.forEach { panel ->
                     item(key = panel.key) { CompositionLocalProvider(LocalShowPanel provides show) { Box(side) { panel.content() } } }
                 }
@@ -661,7 +668,7 @@ internal object DockScroll {
  * out after the next one came in never undoes it.
  */
 @Composable
-private fun WhiteStatusIcons(on: Boolean) {
+internal fun WhiteStatusIcons(on: Boolean) {
     val view = androidx.compose.ui.platform.LocalView.current
     val dark = androidx.compose.foundation.isSystemInDarkTheme()
     androidx.compose.runtime.DisposableEffect(on, dark) {
@@ -795,19 +802,7 @@ private fun HeadTile(icon: Int, name: String? = null, busy: Boolean = false) {
 @Composable
 private fun Skeleton(figure: Boolean = true) {
     val l = LocalLedger.current
-    val shimmer = rememberInfiniteTransition(label = "skeleton")
-    val x by shimmer.animateFloat(-1f, 2f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "x")
-    val glow = l.text.copy(alpha = 0.06f)
-    val block = Modifier.drawWithContent {
-        drawRect(l.surface2)
-        drawRect(
-            Brush.horizontalGradient(
-                listOf(Color.Transparent, glow, Color.Transparent),
-                startX = size.width * (x - 0.5f),
-                endX = size.width * (x + 0.5f),
-            ),
-        )
-    }
+    val block = shimmer(l.surface2, l.text.copy(alpha = 0.06f))
     Panel(Modifier.semantics { contentDescription = "Lendo a planilha" }) {
         Box(Modifier.fillMaxWidth(0.4f).height(14.dp).clip(RoundedCornerShape(8.dp)).then(block))
         if (figure) {
@@ -828,21 +823,53 @@ private fun Skeleton(figure: Boolean = true) {
     }
 }
 
-/**
- * Hoje's answer while the sheet is first read (the head says so), in its top: the answer's own rows
- * (the title and how much is used, the figure, the bar and its two ends), each a white glass shape
- * inside a line of the same height, so the reading brings the words and numbers at the height they
- * will take. On a desk-wide top the same two columns as the answer (as the site).
- */
-private val TopSkeleton = @Composable {
-    val l = LocalLedger.current
-    val shimmer = rememberInfiniteTransition(label = "top-skeleton")
-    val x by shimmer.animateFloat(-1f, 2f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "x")
-    val glow = Color.White.copy(alpha = 0.06f)
-    val block = Modifier.drawWithContent {
-        drawRect(l.pill)
-        drawRect(Brush.horizontalGradient(listOf(Color.Transparent, glow, Color.Transparent), startX = size.width * (x - 0.5f), endX = size.width * (x + 0.5f)))
+/** The light that crosses the shapes of a screen on its way, over a [ground]. */
+@Composable
+private fun shimmer(ground: Color, light: Color): Modifier {
+    val move = rememberInfiniteTransition(label = "shimmer")
+    val x by move.animateFloat(-1f, 2f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "x")
+    return Modifier.drawWithContent {
+        drawRect(ground)
+        drawRect(Brush.horizontalGradient(listOf(Color.Transparent, light, Color.Transparent), startX = size.width * (x - 0.5f), endX = size.width * (x + 0.5f)))
     }
+}
+
+/**
+ * Para lançar's shape under Hoje's top while the sheet is first read: its title, then a card with an
+ * item, what changes and the button (the site's DeckShape). The line in the top says what is going
+ * on, so TalkBack skips it.
+ */
+@Composable
+private fun DeckSkeleton() {
+    val l = LocalLedger.current
+    val block = shimmer(l.surface2, l.text.copy(alpha = 0.06f))
+    Column(Modifier.clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.padding(horizontal = 4.dp, vertical = 6.dp).size(120.dp, 20.dp).clip(CircleShape).then(block))
+        Panel {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(Radii.icon)).then(block))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.fillMaxWidth(0.6f).height(14.dp).clip(CircleShape).then(block))
+                    Box(Modifier.fillMaxWidth(0.35f).height(14.dp).clip(CircleShape).then(block))
+                }
+            }
+            Box(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(Radii.inner)).then(block))
+            Box(Modifier.fillMaxWidth().height(48.dp).clip(CircleShape).then(block))
+        }
+    }
+}
+
+/**
+ * Hoje's answer while the sheet is first read, in its top: the answer's own rows (the title and how
+ * much is used, the figure and the bar), each a white glass shape inside a line of the same height,
+ * so the reading brings the words and numbers at the height they will take. Under the bar, where its
+ * two ends will be, [read] says what is happening. On a desk-wide top the same two columns as the
+ * answer (as the site).
+ */
+@Composable
+private fun TopSkeleton(read: String) {
+    val l = LocalLedger.current
+    val block = shimmer(l.pill, Color.White.copy(alpha = 0.06f))
     val density = LocalDensity.current
     val type = MaterialTheme.typography
     fun dp(sp: androidx.compose.ui.unit.TextUnit) = with(density) { sp.toDp() }
@@ -859,18 +886,40 @@ private val TopSkeleton = @Composable {
     val rest = @Composable {
         Column(verticalArrangement = Arrangement.spacedBy(if (shortPhone()) 6.dp else 10.dp)) {
             Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(10.dp).clip(CircleShape).then(block))
-            Row(Modifier.fillMaxWidth().height(dp(type.bodyMedium.lineHeight)), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                repeat(2) { Box(Modifier.width(dp(91.sp))) { shape(dp(91.sp), dp(type.bodyMedium.fontSize) * 0.75f) } }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.Icon(SheetIcon, contentDescription = null, tint = l.muted, modifier = Modifier.size(16.dp))
+                Text(
+                    read, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = l.muted, style = type.bodyMedium.copy(fontSize = 13.5.sp),
+                )
             }
         }
     }
     // The answer's height at the last reading lands the first reading in the same room.
     val room = TopRoom.read()
-    Box(
-        // Shorter answers too (no ceiling yet): its height, the shapes past it cut.
-        (if (room != null) Modifier.height(room).clipToBounds() else Modifier)
-            .semantics { contentDescription = "Lendo a planilha" },
-    ) { TopColumns(if (shortPhone()) 10.dp else 14.dp, answer, rest) }
+    // Shorter answers too (no ceiling yet): its height, the shapes past it cut.
+    Box(if (room != null) Modifier.height(room).clipToBounds() else Modifier) {
+        TopColumns(if (shortPhone()) 10.dp else 14.dp, answer, rest)
+    }
+}
+
+/**
+ * A screen of its own over the whole window (the login, the lock): two blocks placed by [rows], in a
+ * column no wider than a phone's, that scrolls when the text is large or the window short.
+ */
+@Composable
+internal fun WholeWindow(
+    rows: Arrangement.Vertical,
+    across: Alignment.Horizontal,
+    room: Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) = androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+    Column(
+        Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).widthIn(max = 432.dp).fillMaxWidth().then(room),
+        verticalArrangement = rows,
+        horizontalAlignment = across,
+        content = content,
+    )
 }
 
 /**

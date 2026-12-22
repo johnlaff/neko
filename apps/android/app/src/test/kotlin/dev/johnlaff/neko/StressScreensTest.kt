@@ -101,6 +101,22 @@ class StressScreensTest {
     @Test fun filaParado() = deck("fila-parado", night = true, Device.SmallLargeText, today.copy(stalled = listOf(StalledBank("Banco Muito Comprido do Brasil", "2026-10-02"))))
     @Test fun filaFechado() = deck("fila-fechado", night = false, Device.SmallLargeText, today.copy(queue = emptyList(), saldo = null, allLaunched = true))
 
+    @Test fun entrar() = compose.shot(path("entrar"), night = true, Device.SmallLargeText) {
+        dev.johnlaff.neko.ui.LoginContent(busy = false, error = "Sem conexão. Confere a internet e tenta de novo.", onEnter = {})
+    }
+
+    @Test fun entrarHugeText() = compose.shot(path("entrar-200"), night = false, Device.HugeText) {
+        dev.johnlaff.neko.ui.LoginContent(busy = false, error = null, onEnter = {})
+    }
+
+    @Test fun entrarTablet() = compose.shot(path("entrar-tablet"), night = true, Device.Tablet) {
+        dev.johnlaff.neko.ui.LoginContent(busy = false, error = null, onEnter = {})
+    }
+
+    @Test fun bloqueadoHugeText() = compose.shot(path("bloqueado-200"), night = true, Device.HugeText) {
+        dev.johnlaff.neko.ui.LockScreen {}
+    }
+
     @Test fun hojeHugeText() = compose.shot(path("hoje-200"), night = false, Device.HugeText, Tab.Hoje) {
         HojeScreen(ScreenState(today), {}, {}, launcher = Fakes.launcher)
     }

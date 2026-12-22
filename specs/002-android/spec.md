@@ -20,10 +20,11 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
 - Sessão: o mesmo cookie `__Host-` do site, guardado no armazenamento privado do app e fora do
   backup do Android, cifrado com AES-GCM por uma chave do Android Keystore (o cache do Hoje também).
 - Bloqueio opcional (Ajustes › Neste aparelho): digital forte ou a senha do celular ao abrir o app e
-  ao voltar depois de 5 minutos fora. Ligado, a prévia em Recentes some. Os lembretes mostram só o
+  ao voltar depois de 5 minutos fora. A tela bloqueada diz "Seus números estão protegidos", com a
+  marca de olhos fechados e o botão redondo da digital ao alcance do polegar. Ligado, a prévia em Recentes some. Os lembretes mostram só o
   título na tela bloqueada.
 - Esconder valores, como no site: o olho no topo de cada tela troca todo valor em reais por
-  "R$ ••••" (e tira os números dos eixos dos gráficos), também no widget. A escolha fica guardada
+  "R$ ••••" (e tira os números dos eixos dos gráficos), também nos widgets. A escolha fica guardada
   neste aparelho e vale até ser desligada.
 - Integração com o Android: tela de abertura do sistema até a sessão ser conhecida, com a marca
   animada no Android 12+ (`drawable/splash_mark.xml`: a linha se desenha e os olhos acendem, menos
@@ -70,11 +71,17 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
   rede; Faturas e Mês são lidos em segundo plano depois do primeiro Hoje; nada de disco, Keystore ou
   rede na thread principal ao abrir (StrictMode nas builds de debug); o código do app é compilado
   na instalação por um baseline profile.
-- Widget responsivo em três formas, como a tela inicial o dimensiona: só o número; o número com a
-  fatura aberta e o plano ao lado; e, mais alto, os próximos dias com algo na planilha, quantos
-  itens esperam em Para lançar, numa linha própria (o toque abre Hoje em Para lançar), e a semana
-  em pontos só ao lado da sequência ("Planilha em dia há 12 dias"), para não ser lida como uma
-  contagem. A prévia do seletor usa números inventados.
+- Dois widgets no seletor, com o topo de Hoje em miniatura: o fundo na cor do estado do mês e tudo
+  branco. O grande (4x2) tem o que ainda cabe, com centavos, a barra, "24% usado · faltam 26 dias" e
+  "6 para lançar" (a mesma conta de "1 de 6" em Hoje, com o Saldo; o toque abre Hoje em Para lançar).
+  O pequeno (2x2) só o número, em reais inteiros: o que cabe arredonda para baixo e o que passou, para
+  cima. Cada um muda de forma quando é redimensionado, e o antigo, de uma linha, continua na tela de
+  quem já o tem. O amarelo sempre vem com palavras ("acima do previsto", "80% usado"). Os dias que
+  faltam não contam hoje, como no ciclo do cartão em Hoje; o último dia diz "último dia". Uma leitura
+  de outro dia diz de quando é ("lido 5 out") em vez dos dias, e, depois que o mês vira, o número velho
+  sai: "O mês virou", "Abra o Neko". Os próximos dias, a sequência e a semana saíram do widget: estão
+  em Hoje. A fonte é a do celular, porque um widget não carrega a do app. A prévia do seletor usa
+  números inventados.
 - `GET /api/today`: o que o Hoje e o widget mostram, já calculado (quanto ainda cabe, próximos dias
   agrupados com o saldo de cada dia, pontos de conferência abertos, avisos, link da linha de hoje).
 - `GET /api/invoices`, `GET /api/months` e `GET /api/ajustes` (`apps/neko/src/shared/screens.ts`):

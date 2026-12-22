@@ -162,7 +162,7 @@ export const Person = ({
               className="row-link"
               to="/faturas"
               search={{ m: month, cartao: o.card.card }}
-              aria-label={`${o.card.card}, fatura inteira, ${money(o.card.amount)}: abrir a fatura`}
+              aria-label={`${o.card.card}, ${money(o.card.amount)}, fatura inteira, vence ${shortDate(o.card.due)}: abrir a fatura`}
             >
               <RowBody
                 icon={<CardAvatar name={o.card.card} />}
@@ -179,7 +179,7 @@ export const Person = ({
               type="button"
               className="row-link"
               aria-haspopup="dialog"
-              aria-label={`${bankLineName(i)}, ${i.card}, ${itemMeta(i)}, ${money(i.part)}: de quem é`}
+              aria-label={`${bankLineName(i)}, ${money(i.part)}, ${i.card}, ${itemMeta(i)}: de quem é`}
               onClick={() => setPicked(i)}
             >
               <RowBody

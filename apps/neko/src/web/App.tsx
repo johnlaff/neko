@@ -9,16 +9,20 @@ import {
   RouterProvider,
   useRouterState,
 } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { UsageEvent } from "../shared/usage.ts";
 import { api, used } from "./api.ts";
+import { BrandMark } from "./BrandMark.tsx";
 import { type FaturasSearch, faturasPage, faturasSearch } from "./faturas/search.ts";
 import { IconCard, IconHome, IconMonth } from "./icons.tsx";
+import { inviteFromUrl } from "./invite.ts";
+import { LoginGround } from "./LoginGround.tsx";
 import { Masthead, TITLES } from "./Masthead.tsx";
 import { MiaScreen, MiaTab } from "./Mia.tsx";
 import { syncPush } from "./Reminders.tsx";
 import { reportError } from "./report.ts";
 import { Hoje } from "./screens/Hoje.tsx";
+import { keepSignedIn, wasSignedIn } from "./signedIn.ts";
 import { ErrorBlock, Skeleton } from "./useProjection.tsx";
 
 // Hoje is where the app opens; the other screens load on their own and are fetched while the
@@ -329,19 +333,28 @@ declare module "@tanstack/react-router" {
   }
 }
 
+/**
+ * Who may see the app is the Worker's to say (`/api/me`). Until it answers, a device that was signed
+ * in opens on its screen, tabs and reading already under way; any other keeps the opening's mark.
+ */
 export const App = () => {
   const me = useQuery({ queryKey: ["me"], queryFn: api.me });
+  // An invite in the address is for the login: it waits for the answer with the address untouched.
+  const [was] = useState(() => wasSignedIn() && inviteFromUrl() === null);
+  const answered = me.data && me.data.email !== null;
+  useEffect(() => {
+    if (answered !== undefined) keepSignedIn(answered);
+  }, [answered]);
+  if (answered ?? was) return <RouterProvider router={router} />;
   if (me.isPending)
     return (
-      <main className="page">
-        <Skeleton />
+      <main className="opening" aria-label="Abrindo o Neko">
+        <BrandMark />
       </main>
     );
-  if (!me.data?.email)
-    return (
-      <Suspense fallback={<main className="center login" />}>
-        <Login />
-      </Suspense>
-    );
-  return <RouterProvider router={router} />;
+  return (
+    <Suspense fallback={<LoginGround />}>
+      <Login />
+    </Suspense>
+  );
 };
