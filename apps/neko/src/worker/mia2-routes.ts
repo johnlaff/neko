@@ -50,7 +50,6 @@ const turnDeps = async (
   env: Env,
   client: Anthropic,
   today: LocalDate,
-  spent: number,
   data: () => Promise<ProjectionResponse>,
 ): Promise<Omit<TurnDeps, "write">> => {
   const { memoria } = await loadPrefs(env.DB);
@@ -68,7 +67,6 @@ const turnDeps = async (
     db: env.DB,
     today,
     now: () => new Date(),
-    spentMicroUsd: spent,
     memoria,
     voz: Boolean(env.ELEVENLABS_API_KEY),
     readings: async () => {
@@ -132,7 +130,7 @@ mia2Routes.post("/", async (c) => {
       open = false;
     });
   };
-  const deps = await turnDeps(c.env, client, today, spent, () => getProjection(c.env, today));
+  const deps = await turnDeps(c.env, client, today, () => getProjection(c.env, today));
   const turn = runTurn({ ...deps, write }, setup, ask)
     .catch((e) => {
       console.error("mia2", e);
@@ -304,7 +302,7 @@ export const miaRoutine = async (env: Env) => {
     (m) => `${m.year}-${String(m.month).padStart(2, "0")}` === closed,
   );
   await routines.runRoutine({
-    ...(await turnDeps(env, client, today, spent, async () => data)),
+    ...(await turnDeps(env, client, today, async () => data)),
     setup: await ensureSetup(client, env.DB, site, token),
     tom: month && month.result < 0 ? "neg" : null,
     notify: (r) => raiseNotice(env, "mia", today, routines.routineReminder(r)),

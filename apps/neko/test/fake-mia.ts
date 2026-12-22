@@ -18,6 +18,8 @@ export const fakeApi = (
     history?: Ev[];
     cost?: string[];
     title?: string;
+    /** The conversation it opens. */
+    session?: string;
     /** Answers what the fake does not know, by method and path. */
     answer?: (method: string, path: string, body: unknown, url: URL) => unknown;
   } = {},
@@ -46,7 +48,8 @@ export const fakeApi = (
     if (method === "POST" && path === "/v1/agents") return json({ id: "agent_1", version: 1 });
     if (method === "POST" && path === "/v1/agents/agent_1")
       return json({ id: "agent_1", version: ++agentVersion + 1 });
-    if (method === "POST" && path === "/v1/sessions") return json({ id: "sesn_0000000001" });
+    if (method === "POST" && path === "/v1/sessions")
+      return json({ id: opts.session ?? "sesn_0000000001" });
     if (method === "POST" && path === "/v1/messages")
       return json({
         content: [{ type: "text", text: opts.title ?? "Um título" }],
@@ -97,6 +100,15 @@ export const KNOWN = {
   record: async () => undefined,
 };
 
+/** What Mia already cost this month. */
+export const spend = (db: ReturnType<typeof sqliteD1>, microUsd: number) =>
+  db.sqlite
+    .prepare(
+      `INSERT INTO mia_usage (at, month, model, input_tokens, output_tokens, cache_write_tokens,
+       cache_read_tokens, micro_usd) VALUES (?, ?, 'x', 0, 0, 0, 0, ?)`,
+    )
+    .run(`${TODAY}T10:00:00Z`, TODAY.slice(0, 7), microUsd);
+
 export const turn = async (
   api: ReturnType<typeof fakeApi>,
   db: ReturnType<typeof sqliteD1>,
@@ -106,6 +118,7 @@ export const turn = async (
   setup: Mia2Setup = SETUP,
 ) => {
   const lines: Mia2Line[] = [];
+  if (spentMicroUsd > 0) spend(db, spentMicroUsd);
   await runTurn(
     {
       ...KNOWN,
@@ -114,7 +127,6 @@ export const turn = async (
       db: db as unknown as D1Database,
       today: TODAY,
       now: () => new Date("2026-11-12T15:00:00Z"),
-      spentMicroUsd,
       write: (l) => lines.push(l),
     },
     setup,

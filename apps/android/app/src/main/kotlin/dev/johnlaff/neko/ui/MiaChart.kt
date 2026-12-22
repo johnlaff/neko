@@ -104,6 +104,14 @@ internal fun miaAxis(reais: Double, step: Double): String {
 private fun cents(reais: Double) = Math.round(reais * 100)
 private fun short(name: String) = if (name.length > END_LABEL) "${name.take(END_LABEL - 1)}…" else name
 
+private fun hiddenChart(g: Mia2Grafico) = g.copy(
+    titulo = Format.hideMoneyIn(g.titulo),
+    rotulos = g.rotulos.map(Format::hideMoneyIn),
+    series = g.series.map { it.copy(nome = Format.hideMoneyIn(it.nome)) },
+    nota = g.nota?.let(Format::hideMoneyIn),
+    limite = g.limite?.let { it.copy(nome = Format.hideMoneyIn(it.nome)) },
+)
+
 /**
  * A chart Mia draws in the conversation (the site's MiaChart): money over time (linha) or side by
  * side (barras), up to three series in a fixed order of color. A finger reads any point; the table,
@@ -111,7 +119,9 @@ private fun short(name: String) = if (name.length > END_LABEL) "${name.take(END_
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MiaChart(g: Mia2Grafico, fresh: Boolean = false, table: Boolean = false) {
+fun MiaChart(grafico: Mia2Grafico, fresh: Boolean = false, table: Boolean = false) {
+    // Her labels are free text and may carry an amount: hidden values hide there too.
+    val g = if (Format.hidden) hiddenChart(grafico) else grafico
     val l = LocalLedger.current
     val bars = g.tipo == "barras"
     val n = g.rotulos.size
@@ -120,7 +130,7 @@ fun MiaChart(g: Mia2Grafico, fresh: Boolean = false, table: Boolean = false) {
     // Bars of one series alone are read by touch, by their labels and in the table: no axis.
     val plain = bars && series.size == 1
     /** The label the answer is about: its bar in ink, the others quiet. */
-    val star = if (plain && g.destaque != null) g.rotulos.indexOfFirst { it.equals(g.destaque, ignoreCase = true) } else -1
+    val star = if (plain && grafico.destaque != null) grafico.rotulos.indexOfFirst { it.equals(grafico.destaque, ignoreCase = true) } else -1
     // One series needs no color to tell it apart: neutral, red below zero.
     val colorOf = { k: Int -> if (series.size == 1) (if (star >= 0) l.borderInput else l.muted) else l.series.getOrElse(k) { l.muted } }
     Panel(padding = PaddingValues(16.dp), gap = 10.dp) {
@@ -131,10 +141,10 @@ fun MiaChart(g: Mia2Grafico, fresh: Boolean = false, table: Boolean = false) {
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                Format.maskMoney(g.titulo), Modifier.padding(end = 12.dp), color = l.text,
+                g.titulo, Modifier.padding(end = 12.dp), color = l.text,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             )
-            g.nota?.let { Text(Format.maskMoney(it), color = l.muted, style = MaterialTheme.typography.bodySmall) }
+            g.nota?.let { Text(it, color = l.muted, style = MaterialTheme.typography.bodySmall) }
         }
         if (series.size > 1) {
             FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -217,7 +227,7 @@ private fun Plot(g: Mia2Grafico, bars: Boolean, plain: Boolean, star: Int, color
             Modifier
                 .fillMaxWidth()
                 .height(with(density) { (px(if (plain) 118f else 158f) + labelH).toDp() })
-                .semantics { contentDescription = "${Format.maskMoney(g.titulo)}. Os valores estão em Ver em tabela." }
+                .semantics { contentDescription = "${g.titulo}. Os valores estão em Ver em tabela." }
                 .pointerInput(g, width) { detectTapGestures { at = if (at == pick(it.x)) null else pick(it.x) } }
                 .pointerInput(g, width) {
                     detectHorizontalDragGestures(onDragStart = { at = pick(it.x) }) { change, _ -> at = pick(change.position.x) }

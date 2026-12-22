@@ -48,3 +48,11 @@ CREATE TABLE mia2_voice_use (
   month TEXT PRIMARY KEY,
   chars INTEGER NOT NULL
 );
+
+-- What each question being answered may still spend, in US cents, held against the month's cap until
+-- its real cost is booked, so two at once cannot both take the last of the month.
+CREATE TABLE mia2_hold (
+  id TEXT PRIMARY KEY,
+  cents INTEGER NOT NULL,
+  at TEXT NOT NULL
+);

@@ -28,20 +28,27 @@ export const sqliteD1 = () => {
     first: async <T>() => (db.prepare(sql).get(...args) as T | undefined) ?? null,
     all: async <T>() => ({ results: db.prepare(sql).all(...args) as T[] }),
   });
+  // D1 runs one batch at a time, whole; here the next one waits for the last.
+  let last: Promise<unknown> = Promise.resolve();
+  const whole = async (stmts: { run: () => Promise<unknown> }[]) => {
+    db.exec("BEGIN");
+    try {
+      const out = [];
+      for (const s of stmts) out.push(await s.run());
+      db.exec("COMMIT");
+      return out;
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  };
   return {
     sqlite: db,
     prepare: (sql: string) => statement(sql),
-    batch: async (stmts: { run: () => Promise<unknown> }[]) => {
-      db.exec("BEGIN");
-      try {
-        const out = [];
-        for (const s of stmts) out.push(await s.run());
-        db.exec("COMMIT");
-        return out;
-      } catch (e) {
-        db.exec("ROLLBACK");
-        throw e;
-      }
+    batch: (stmts: { run: () => Promise<unknown> }[]) => {
+      const next = last.then(() => whole(stmts));
+      last = next.catch(() => undefined);
+      return next;
     },
   };
 };

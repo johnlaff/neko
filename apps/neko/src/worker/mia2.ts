@@ -434,8 +434,6 @@ export interface TurnDeps {
   readonly db: D1Database;
   readonly today: LocalDate;
   readonly now: () => Date;
-  /** Spent this month, Mia 1 and 2 together, in micro-dollars. */
-  readonly spentMicroUsd: number;
   /** One NDJSON line to the phone; it may have left, which never stops the turn. */
   readonly write: (line: Mia2Line) => void;
   /** "Lembrar entre conversas" is on. */
@@ -468,10 +466,47 @@ export interface TurnResult {
   readonly ended: Ended;
 }
 
-const known = async (db: D1Database, id: string) =>
-  (await db.prepare("SELECT memory_store FROM mia2_session WHERE id = ?").bind(id).first<{
-    memory_store: string | null;
-  }>()) ?? null;
+const known = (db: D1Database, id: string) =>
+  db
+    .prepare("SELECT memory_store, cost_cents FROM mia2_session WHERE id = ?")
+    .bind(id)
+    .first<{ memory_store: string | null; cost_cents: number }>();
+
+/** A turn is long over by then: what it held was left by a Worker that died, and is let go. */
+const HOLD_MS = 60 * 60_000;
+
+/**
+ * Holds up to `want` cents of what is left of the month, in one statement, so two questions at once
+ * never count on the same money. Null when the month has nothing left.
+ */
+const hold = async (deps: TurnDeps, want: number) => {
+  const { db } = deps;
+  const id = crypto.randomUUID();
+  const now = deps.now();
+  await db
+    .prepare("DELETE FROM mia2_hold WHERE at < ?")
+    .bind(new Date(now.getTime() - HOLD_MS).toISOString())
+    .run();
+  await db
+    .prepare(
+      `WITH room AS (SELECT CAST((?1 - (SELECT COALESCE(SUM(micro_usd), 0) FROM mia_usage
+         WHERE month = ?2)) / 10000 AS INTEGER)
+         - (SELECT COALESCE(SUM(cents), 0) FROM mia2_hold) AS cents)
+       INSERT INTO mia2_hold (id, cents, at) SELECT ?3, MIN(?4, cents), ?5 FROM room WHERE cents > 0`,
+    )
+    .bind(CAP_MICRO_USD, ledgerMonth(deps.today), id, want, now.toISOString())
+    .run();
+  const row = await db
+    .prepare("SELECT cents FROM mia2_hold WHERE id = ?")
+    .bind(id)
+    .first<{ cents: number }>();
+  if (!row) return null;
+  const release = () => db.prepare("DELETE FROM mia2_hold WHERE id = ?").bind(id).run();
+  return { cents: Number(row.cents), release };
+};
+
+const budgetOf = (cents: number) =>
+  ({ type: "limit", max_list_cost: { amount: String(cents), currency: "USD" } }) as const;
 
 /**
  * Takes her lines as the phone does: a redone answer replaces what came before it, and a message
@@ -517,14 +552,37 @@ export const runTurn = async (
     write({ t: "erro", motivo: "lembrancas" });
     return null;
   }
-  let session = old ? ask.sessao : undefined;
+  // A conversation that already spent its own limit is refused by its budget, at no cost.
+  const spent = Number(old?.cost_cents ?? 0);
+  const want = Math.max(1, SESSION_CAP_CENTS - spent);
+  const held = await hold(deps, want);
+  if (!held) {
+    write({ t: "erro", motivo: "limite_mes" });
+    return null;
+  }
+  try {
+    // An old conversation keeps the budget it began with: near the month's end it gets only what
+    // is left.
+    if (old && ask.sessao && held.cents < want)
+      await client.beta.sessions.update(ask.sessao, { budget: budgetOf(spent + held.cents) });
+    return await answer(deps, setup, ask, store, old ? ask.sessao : undefined, held.cents);
+  } finally {
+    await held.release().catch((e) => console.error("mia2 hold", e));
+  }
+};
+
+/** The question itself, with its spending already held (`cents`). */
+const answer = async (
+  deps: TurnDeps,
+  setup: Mia2Setup,
+  ask: Ask,
+  store: string,
+  going: string | undefined,
+  cents: number,
+): Promise<TurnResult> => {
+  const { client, db, write } = deps;
+  let session = going;
   if (!session) {
-    const left = Math.floor((CAP_MICRO_USD - deps.spentMicroUsd) / 10_000);
-    const cap = Math.min(SESSION_CAP_CENTS, left);
-    if (cap < 1) {
-      write({ t: "erro", motivo: "limite_mes" });
-      return null;
-    }
     write({ t: "status", texto: "Abrindo a conversa…" });
     const created = await client.beta.sessions.create({
       agent: { type: "agent", id: setup.agent, version: setup.version },
@@ -540,7 +598,7 @@ export const runTurn = async (
             },
           ]
         : [],
-      budget: { type: "limit", max_list_cost: { amount: String(cap), currency: "USD" } },
+      budget: budgetOf(cents),
       title: "Mia",
       metadata: { app: "neko" },
     });

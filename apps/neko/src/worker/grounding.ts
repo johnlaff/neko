@@ -46,6 +46,8 @@ const keep = (seen: Seen, reais: number, source: Source) => {
  * month (`"mes": "2026-09"`) leads to that month; `mes` asked of the tool is the fallback.
  */
 export const seeToolResult = (seen: Seen, tool: string, input: unknown, text: string) => {
+  // It only repeats the entry she proposed: a value read off a photo is not one the Neko knows.
+  if (tool === "propor_lancamento") return;
   const tela = TOOL_TELA[tool];
   const asked = (input as { mes?: unknown } | null)?.mes;
   let data: unknown;

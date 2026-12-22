@@ -50,7 +50,9 @@ chave da API, o token do MCP e o endereço do site estão configurados; senão r
   A volta continua até o fim mesmo se o celular sair, para o custo ser contado e a resposta ficar
   em Conversas. As rotas do que ela guarda estão em "O que fica guardado".
 - **Limites:** US$ 2 por conversa, dentro do teto do mês; uma pergunta que passa de 4 minutos é
-  parada e dada como falha.
+  parada e dada como falha. Antes de perguntar, o Worker reserva em `mia2_hold` o que ela ainda pode
+  gastar, para duas perguntas ao mesmo tempo não contarem com o mesmo dinheiro; perto do fim do teto,
+  a conversa antiga também passa a ter só o que sobrou. A reserva sai quando o custo real é contado.
 
 ### Ferramentas do Neko (MCP)
 

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import type { Mia2Conversa, Mia2Conversas } from "../../shared/types.ts";
@@ -13,6 +13,9 @@ import { forgetTalk, openTalk, restart } from "./store.ts";
 import { olderTalks, TALKS, talkDay, talkGroups } from "./text.ts";
 
 const KEY = ["mia2-conversas"] as const;
+/** Her routine still kept for the Mia screen would open again a conversation that is gone. */
+const forgetRoutine = (queryClient: QueryClient) =>
+  queryClient.removeQueries({ queryKey: ["mia2-rotina"] });
 const dayOf = (iso: string) => momentOf(iso)?.day ?? civilToday();
 
 /** One conversation: a tap opens it, dragged aside (or with the mouse over it) it can be deleted. */
@@ -35,6 +38,7 @@ const Row = ({
     mutationFn: () => api.deleteTalk(talk.id),
     onSuccess: () => {
       forgetTalk(talk.id);
+      forgetRoutine(queryClient);
       // The row leaves with the keys on it: they go to the page's name.
       document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true });
       queryClient.setQueryData<Mia2Conversas>(KEY, (d) =>
@@ -109,6 +113,7 @@ export const Talks = () => {
     onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }),
     onSuccess: () => {
       forgetTalk(null);
+      forgetRoutine(queryClient);
       document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true });
       queryClient.setQueryData<Mia2Conversas>(KEY, { conversas: [], antigas: 0 });
     },

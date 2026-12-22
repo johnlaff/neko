@@ -85,7 +85,7 @@ const onShortcut = (e: KeyboardEvent) => {
   if (target instanceof HTMLButtonElement && target.disabled) return;
   e.preventDefault();
   // A field takes the keyboard; anything else is pressed.
-  if (target instanceof HTMLInputElement) target.focus();
+  if (isTyping(target, "")) target.focus();
   else target.click();
 };
 

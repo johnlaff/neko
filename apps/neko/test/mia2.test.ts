@@ -33,6 +33,7 @@ import {
   message,
   SETUP,
   SITE,
+  spend,
   TODAY,
   toolResult,
   toolUse,
@@ -398,6 +399,71 @@ describe("mia2 turn", () => {
     });
   });
 
+  it("holds an old conversation to what is left of the month too", async () => {
+    const db = sqliteD1();
+    const api = fakeApi({
+      cost: ["7"],
+      streams: [[idle("end_turn")], [idle("end_turn")]],
+      answer: (method, path) =>
+        method === "POST" && path === "/v1/sessions/sesn_0000000001" ? { id: "x" } : undefined,
+    });
+    await turn(api, db, { pergunta: "Oi" });
+    // 7 cents booked and 79.50 spent elsewhere: 43 cents left, over the 7 the conversation cost.
+    const more = { pergunta: "E agora?", sessao: "sesn_0000000001" };
+    await turn(api, db, more, 79_500_000);
+    expect(api.posted("/v1/sessions/sesn_0000000001").map((s) => s.body)).toEqual([
+      { budget: { type: "limit", max_list_cost: { amount: "50", currency: "USD" } } },
+    ]);
+    const before = api.sent.length;
+    expect(await turn(api, db, more, 430_000)).toEqual([{ t: "erro", motivo: "limite_mes" }]);
+    expect(api.sent).toHaveLength(before);
+  });
+
+  it("never lets two questions at once count on the same money", async () => {
+    const db = sqliteD1();
+    spend(db, 77_000_000);
+    const asked = [1, 2, 3].map((n) =>
+      fakeApi({ session: `sesn_000000000${n}`, streams: [[idle("end_turn")]] }),
+    );
+    const lines = await Promise.all(asked.map((api) => turn(api, db, { pergunta: "Oi" })));
+    const given = asked.flatMap((api) => api.posted("/v1/sessions").map((s) => s.body)) as {
+      budget: { max_list_cost: { amount: string } };
+    }[];
+    // 3 dollars left: the first takes its 2, the second the last 1, the third is refused.
+    expect(given.map((b) => b.budget.max_list_cost.amount).sort()).toEqual(["100", "200"]);
+    expect(lines.filter((l) => l.at(-1)?.t === "erro")).toEqual([
+      [{ t: "erro", motivo: "limite_mes" }],
+    ]);
+    // Answered, nothing stays held; one left by a Worker that died is let go after an hour.
+    const held = () => db.sqlite.prepare("SELECT COUNT(*) AS n FROM mia2_hold").get()?.n;
+    expect(held()).toBe(0);
+    db.sqlite.exec("INSERT INTO mia2_hold VALUES ('dead', 9000, '2026-11-12T13:59:00.000Z')");
+    const api = fakeApi({ session: "sesn_0000000004", streams: [[idle("end_turn")]] });
+    await turn(api, db, { pergunta: "Oi" });
+    expect(api.posted("/v1/sessions")).toHaveLength(1);
+    expect(held()).toBe(0);
+  });
+
+  it("does not take the value of an entry she proposed as one the Neko knows", async () => {
+    const proposed = [
+      toolUse("u1", "propor_lancamento", { valor: 38 }),
+      toolResult("u1", { lancamento: { valor: 38 } }),
+      message("m1", "Anotei R$ 38,00."),
+      idle("end_turn"),
+    ];
+    const checked = async (pergunta: string, history: Ev[] = []) => {
+      const api = fakeApi({ streams: [proposed], history });
+      const lines = await turn(api, sqliteD1(), { pergunta });
+      const said = lines.find((l) => l.t === "mensagem") as { valores: object };
+      return said.valores;
+    };
+    expect(await checked("", proposed)).toMatchObject({ "R$ 38,00": { conferido: false } });
+    // Typed by the owner, it is known.
+    expect(await checked("gastei 38 na padaria")).toMatchObject({
+      "R$ 38,00": { conferido: true },
+    });
+  });
+
   it("stops her and says so when the stream ends before she is done", async () => {
     const api = fakeApi({ streams: [[toolUse("u1", "hoje", {})]] });
     const lines = await turn(api, sqliteD1(), { pergunta: "Oi" });
@@ -454,7 +520,6 @@ describe("mia2 routines", () => {
       db: d1,
       today,
       now: () => new Date(`${today}T09:05:00Z`),
-      spentMicroUsd: 0,
       setup: SETUP,
       notify: async (x) => {
         told.push(x);

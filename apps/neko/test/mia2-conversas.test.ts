@@ -144,7 +144,6 @@ describe("mia2 conversations", () => {
         db: d1(db),
         today: localDate("2026-11-01"),
         now: () => new Date("2026-11-01T09:05:00Z"),
-        spentMicroUsd: 0,
         setup: SETUP,
         tom: "neg",
         notify: async () => undefined,

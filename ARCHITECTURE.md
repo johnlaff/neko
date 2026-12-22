@@ -235,6 +235,7 @@ These are mostly things that are absent, so they are easy to break without notic
 | D1 `notice`, `phone_purchase`, `bank_notice`, `usage_day` | Pending notices, phone reads (15 days), usage counts (no amounts). |
 | D1 `mia_usage`, `mia2_setup` | Mia's spending and the Anthropic objects the Worker created. |
 | D1 `mia2_session`, `mia2_turn`, `mia2_rating`, `mia2_voice` | Her conversations as shown (a photo is never kept), the marks on an answer (no words or amounts) and the audio already paid for. |
+| D1 `mia2_hold` | What each question being answered may still spend, held against the month's cap until its cost is booked. |
 | Anthropic | Mia 2's agent, sessions and memory store. |
 
 ## External services

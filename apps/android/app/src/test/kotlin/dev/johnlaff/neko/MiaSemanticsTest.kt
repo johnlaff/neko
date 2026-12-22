@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import dev.johnlaff.neko.data.Mia2Ask
 import dev.johnlaff.neko.data.Mia2Grafico
+import dev.johnlaff.neko.data.Mia2Limite
 import dev.johnlaff.neko.data.Mia2Line
 import dev.johnlaff.neko.data.Mia2Serie
 import dev.johnlaff.neko.ui.Format
@@ -67,6 +69,23 @@ class MiaSemanticsTest {
         Format.hidden = true
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Jun: Entradas R\$\u00a05.000,00, Saídas R\$\u00a04.100,50").assertDoesNotExist()
+    }
+
+    @Test fun hiddenValuesHideInTheNamesOfAChartToo() {
+        Format.hidden = true
+        val named = Mia2Grafico(
+            titulo = "Contra R\$ 3.500,00", tipo = "barras", rotulos = listOf("até R\$ 10,00"),
+            series = listOf(Mia2Serie("Com R\$ 100,00", listOf(3200.0)), Mia2Serie("Com R\$ 200,00", listOf(3900.0))),
+            nota = "Menos R\$ 50,00", limite = Mia2Limite("Meta de R\$ 3.600,00", 3600.0),
+        )
+        val chat = Mia2Chat().apply { turns = listOf(Mia2Turno(1, "Como foi?", listOf(Mia2Desenho("g", named)))) }
+        mia(chat)
+        compose.onNodeWithText("Ver em tabela").performScrollTo().performClick()
+        compose.onNodeWithText("Meta de", substring = true).assertExists()
+        for (money in listOf("3.500", "3.600", "100,00", "200,00", "50,00", "10,00")) {
+            compose.onAllNodes(hasText(money, substring = true)).assertCountEquals(0)
+            compose.onAllNodes(hasContentDescription(money, substring = true)).assertCountEquals(0)
+        }
     }
 
     @Test fun stoppedAfterHerChartItsNumbersStillOpenInATable() {
@@ -120,7 +139,7 @@ class MiaSemanticsTest {
         mia(Mia2Chat(), talk)
         val field = compose.onNode(hasSetTextAction() and hasContentDescription("Pergunta para a Mia"))
         val one = field.fetchSemanticsNode().size.height
-        val long = "Posso comprar uma geladeira de R$ 3.000 no Pix ou em 5x no cartão, sem passar do teto?"
+        val long = "Posso comprar uma geladeira de R\$ 3.000 no Pix ou em 5x no cartão, sem passar do teto?"
         field.performTextInput(long)
         compose.waitForIdle()
         assertTrue(field.fetchSemanticsNode().size.height > one)

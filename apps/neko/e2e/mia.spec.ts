@@ -2,7 +2,17 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { changed, open, projection } from "./fixtures.ts";
-import { ANSWERS, answerWith, askMia, MEMORIES, MIA_API, MIA_ON, neverEnds, TALKS } from "./mia.ts";
+import {
+  ANSWERS,
+  answerWith,
+  askMia,
+  MEMORIES,
+  MIA_API,
+  MIA_ON,
+  neverEnds,
+  ROUTINE,
+  TALKS,
+} from "./mia.ts";
 
 // Mia's screens (specs/004-mia): what she keeps, what she asks and what only a tap does.
 
@@ -270,6 +280,42 @@ test("Conversas opens one where it stopped, and deletes only after asking", asyn
   expect(errors).toEqual([]);
 });
 
+test("her routine deleted before it was shown does not come back", async ({ page }) => {
+  const errors = await open(page, "/mia", projection, MIA_API);
+  // The routine arrives while she answers, so the screen does not open it yet.
+  let kept = true;
+  let arrive = () => {};
+  const asked = new Promise<void>((done) => {
+    arrive = done;
+  });
+  await page.route("**/api/mia2/rotina", async (r) => {
+    await asked;
+    await r.fulfill({ json: { rotina: kept ? ROUTINE : null } });
+  });
+  await page.reload();
+  await neverEnds(page, ANSWERS.leu.slice(0, 2));
+  await page.getByRole("textbox", { name: "Pergunta para a Mia" }).fill("Quanto cabe?");
+  await page.getByRole("button", { name: "Enviar", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Parar" })).toBeVisible();
+  const came = page.waitForResponse("**/api/mia2/rotina");
+  arrive();
+  await came;
+  await page.waitForTimeout(700);
+  await page.getByRole("button", { name: "Parar" }).click();
+  await page.getByRole("link", { name: "Conversas" }).click();
+  await page.getByRole("button", { name: "Apagar Resumo da semana" }).click();
+  kept = false;
+  await page.getByRole("button", { name: "Apagar", exact: true }).click();
+  // Deleted, not only asked: the question left with its row.
+  await expect(page.getByText("Apagar esta conversa?")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Resumo da semana/ })).toHaveCount(0);
+  await page.goBack();
+  await expect(page.getByText("Quanto cabe?")).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page.getByText(ROUTINE.titulo)).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("deleting every conversation takes the open one too, and says what else goes", async ({
   page,
 }) => {
@@ -333,6 +379,31 @@ test("hidden values stay hidden on every page of hers", async ({ page }) => {
     await expect(page.getByRole("button", { name: /^Ouvir/ })).toHaveCount(0);
   }
   await page.getByRole("button", { name: "Ver em tabela" }).click();
+  expect(await words()).not.toMatch(amount);
+  // The names in a chart are her own words, and may carry an amount.
+  const named = { valores: [3200, 3900] };
+  await answerWith(page, [
+    { t: "sessao", id: "sesn_nomes" },
+    {
+      t: "grafico",
+      id: "g2",
+      grafico: {
+        titulo: "Contra R$ 3.500,00",
+        tipo: "linha",
+        rotulos: ["até R$ 10,00", "acima de R$ 10,00"],
+        series: [
+          { ...named, nome: "Com R$ 100,00" },
+          { ...named, nome: "Com R$ 200,00" },
+        ],
+        limite: { nome: "Meta de R$ 3.500,00", valor: 3500 },
+      },
+    },
+    { t: "mensagem", id: "m9", texto: "Aí está.", valores: {} },
+    { t: "fim", turno: 1 },
+  ]);
+  await askMia(page, "E contra a meta?");
+  await page.getByRole("button", { name: "Ver em tabela" }).last().click();
+  await expect(page.getByText(/^Meta de/)).toBeVisible();
   expect(await words()).not.toMatch(amount);
   await page.getByRole("link", { name: "Conversas" }).click();
   await expect(page.getByRole("button", { name: /^Resumo da semana/ })).toBeVisible();

@@ -92,14 +92,19 @@ export const MiaChart = ({
     return () => ro.disconnect();
   }, []);
 
-  const { rotulos, series, tipo, limite } = grafico;
+  // Her labels are free text and may carry an amount: hidden values hide there too.
+  const rotulos = grafico.rotulos.map(maskMoney);
+  const series = grafico.series.map((s) => ({ ...s, id: s.nome, nome: maskMoney(s.nome) }));
+  const { tipo, limite } = grafico;
   const n = rotulos.length;
   const values = [...series.flatMap((s) => s.valores), ...(limite ? [limite.valor] : [])];
   const bars = tipo === "barras";
   const plain = bars && series.length === 1;
   const HEIGHT = plain ? LOW : TALL;
   /** The label the answer is about: its bar in ink, the others quiet. */
-  const star = rotulos.findIndex((r) => r.toLowerCase() === grafico.destaque?.toLowerCase());
+  const star = grafico.rotulos.findIndex(
+    (r) => r.toLowerCase() === grafico.destaque?.toLowerCase(),
+  );
   const lo0 = Math.min(...values);
   const hi0 = Math.max(...values);
   // Bars stand on zero; a line keeps zero in view only when it is near or crossed.
@@ -192,7 +197,7 @@ export const MiaChart = ({
         {series.length > 1 && (
           <span className="mia-chart-legend">
             {series.map((s, k) => (
-              <span key={s.nome} className={`s${k + 1}${bars ? " bar" : ""}`}>
+              <span key={s.id} className={`s${k + 1}${bars ? " bar" : ""}`}>
                 {s.nome}
               </span>
             ))}
@@ -239,7 +244,7 @@ export const MiaChart = ({
           )}
           {bars
             ? series.map((s, k) => (
-                <g key={s.nome} className={`s${k + 1}`}>
+                <g key={s.id} className={`s${k + 1}`}>
                   {s.valores.map((v, i) => {
                     const x = X(i) - groupW / 2 + k * (barW + 2);
                     const y = Y(v);
@@ -260,7 +265,7 @@ export const MiaChart = ({
                 </g>
               ))
             : series.map((s, k) => (
-                <g key={s.nome} className={`s${k + 1}`}>
+                <g key={s.id} className={`s${k + 1}`}>
                   <path
                     className="line"
                     pathLength={1}
@@ -294,7 +299,7 @@ export const MiaChart = ({
               <line x1={X(at)} x2={X(at)} y1={PAD.top} y2={bottom} />
               {series.map((s, k) => (
                 <circle
-                  key={s.nome}
+                  key={s.id}
                   className={`s${k + 1}`}
                   cx={X(at)}
                   cy={Y(s.valores[at] ?? 0)}
@@ -313,7 +318,7 @@ export const MiaChart = ({
           >
             <span className="date">{capitalize(rotulos[at] ?? "")}</span>
             {series.map((s, k) => (
-              <span key={s.nome} className={series.length > 1 ? `s${k + 1}` : undefined}>
+              <span key={s.id} className={series.length > 1 ? `s${k + 1}` : undefined}>
                 <b>{money(cents(s.valores[at] ?? 0))}</b>
                 {series.length > 1 ? ` ${s.nome}` : ""}
               </span>
@@ -325,7 +330,7 @@ export const MiaChart = ({
         {at === null ? "" : read(at)}
       </p>
       {limite && (
-        <p className="mia-chart-limit">{`${limite.nome} de ${money(cents(limite.valor))}`}</p>
+        <p className="mia-chart-limit">{`${maskMoney(limite.nome)} de ${money(cents(limite.valor))}`}</p>
       )}
       {table && (
         <table className="mia-chart-table" id={tableId}>
@@ -335,7 +340,7 @@ export const MiaChart = ({
                 <span className="sr-only">Ponto</span>
               </th>
               {series.map((s) => (
-                <th key={s.nome} scope="col">
+                <th key={s.id} scope="col">
                   {s.nome}
                 </th>
               ))}
@@ -347,7 +352,7 @@ export const MiaChart = ({
               <tr key={`${r}-${i}`}>
                 <th scope="row">{capitalize(r)}</th>
                 {series.map((s) => (
-                  <td key={s.nome}>{money(cents(s.valores[i] ?? 0))}</td>
+                  <td key={s.id}>{money(cents(s.valores[i] ?? 0))}</td>
                 ))}
               </tr>
             ))}
