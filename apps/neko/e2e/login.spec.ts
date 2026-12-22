@@ -210,6 +210,12 @@ test("what the ended session refuses late does not undo a new sign-in", async ({
   net.late = new Promise((resolve) => {
     answer = resolve;
   });
+  // The session answers once the reading is on its way: on a fast answer it would never be asked.
+  const asked = page.waitForRequest("**/api/projection");
+  await page.route("**/api/me", async (route) => {
+    await asked;
+    await route.fallback();
+  });
   await page.reload();
   await enter(page).click();
   await expect(page.locator("#h-dial")).toBeVisible();
