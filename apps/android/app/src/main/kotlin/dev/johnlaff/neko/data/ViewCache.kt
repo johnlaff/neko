@@ -21,15 +21,21 @@ class ViewCache<T>(private val file: SealedFile, private val serializer: KSerial
 
     suspend fun write(view: T) = withContext(Dispatchers.IO) { file.write(json.encodeToString(serializer, view)) }
 
-    /** Reads with [fetch] and keeps the answer, unless the owner signed out while it was read. */
+    /**
+     * Reads with [fetch] and keeps the answer. When the owner signed out while it was read, it fails
+     * as the Worker would answer now, so no caller (a screen, the widget, a shortcut) shows it.
+     */
     suspend fun keep(fetch: suspend () -> T): T {
         val before = synchronized(this) { cleared }
         val view = fetch()
-        withContext(Dispatchers.IO) {
+        return withContext(Dispatchers.IO) {
             val text = json.encodeToString(serializer, view)
-            synchronized(this@ViewCache) { if (cleared == before) file.write(text) }
+            synchronized(this@ViewCache) {
+                if (cleared != before) throw ApiException(401, "unauthorized", "Você saiu da conta.")
+                file.write(text)
+            }
+            view
         }
-        return view
     }
 
     fun clear() = synchronized(this) {

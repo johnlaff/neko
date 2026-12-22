@@ -1,6 +1,7 @@
 package dev.johnlaff.neko
 
 import androidx.lifecycle.viewModelScope
+import dev.johnlaff.neko.data.ApiException
 import dev.johnlaff.neko.data.Neko
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.ui.AppModel
@@ -11,6 +12,7 @@ import dev.johnlaff.neko.ui.Tab
 import java.io.File
 import java.nio.file.Files
 import java.util.Collections
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -214,6 +216,20 @@ class AppModelTest {
         m.signedIn()
         until("read again") { m.today.value.view != null && m.invoices.value.view != null }
         assertTrue(File(dir, "today.json").exists())
+    }
+
+    /** The widget's worker reads outside the model, and hangs the sheet's shortcut on the answer. */
+    @Test fun theWidgetsReadIsRefusedWhenItLandsAfterSigningOut() {
+        val neko = neko()
+        val m = model(neko)
+        until("prefetched") { m.months.value.view != null }
+        val gate = hold("/today")
+        val read = CompletableFuture.supplyAsync { runBlocking { runCatching { neko.today.refresh() } } }
+        until("read on its way") { reads("/today") == 2 }
+        m.logout()
+        until("signed out") { m.session.value == Session.SignedOut }
+        gate.countDown()
+        assertEquals(401, (read.get(5, TimeUnit.SECONDS).exceptionOrNull() as? ApiException)?.status)
     }
 
     @Test fun aScreenOrATapCountsWithOnlyItsNameAndAFailedCountChangesNothing() {

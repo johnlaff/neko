@@ -31,9 +31,9 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     override suspend fun doWork(): Result {
         val app = applicationContext as NekoApp
         return try {
-            val view = app.today.refresh()
+            // Refused after signing out, so the shortcut to the sheet does not come back.
+            Shortcuts.lancar(applicationContext, app.today.refresh().todayUrl)
             TodayWidget().updateAll(applicationContext)
-            Shortcuts.lancar(applicationContext, view.todayUrl)
             // The phone has no push service: the server's alerts come along with this read.
             if (Reminders.enabled(applicationContext)) {
                 runCatching { Reminders.showNotices(applicationContext, app.api.notices().notices) }
