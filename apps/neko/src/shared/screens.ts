@@ -100,6 +100,8 @@ export interface InvoiceRow {
   /** Whose card it is, for a card someone else pays, when a named person's name is in it. */
   readonly owner: string | null;
   readonly reimbursed: boolean;
+  /** The day the sheet has the money coming back; null without one. */
+  readonly payback: string | null;
   /**
    * Of the bank's lines, the owner's and each other person's part, when someone has one: the bar
    * "Seu" and "Lia" on the bill. Null when it is all the owner's.
@@ -583,6 +585,7 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
         closesInDays: state === "open" ? diffDays(today as LocalDate, cycle.closing) + 1 : 0,
         closingEstimated: card.closingEstimated,
         reimbursed: false,
+        payback: null,
         others: view.others,
       });
     }
@@ -658,6 +661,7 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
         others: c.others,
         owner: c.others ? cardOwner(c.card, people) : null,
         reimbursed: c.reimbursed,
+        payback: c.payback,
         split: splitOf(lines),
         linked: linked.has(normalizeName(c.card)),
         bank: check

@@ -4,16 +4,15 @@ import type { InvoiceRow } from "../../shared/screens.ts";
 import { BANK_MARKS } from "../bankMarks.ts";
 import { money } from "../format.ts";
 
-/** The bank's mark alone, on the card: its brand colour, the card's own ground behind it. */
-const Mark = ({ name, ink }: { name: string; ink: string }) => {
+/** The bank's mark alone, white as the words, the card's own ground behind it. */
+const Mark = ({ name }: { name: string }) => {
   const inst = institutionOf(name);
   const mark = inst && BANK_MARKS[inst.slug];
   if (!inst || !mark) return null;
   return (
     <svg
       viewBox="0 0 24 24"
-      // A white mark on a light card would fade into it: there it takes the card's ink.
-      fill={inst.fg === "#FFFFFF" ? ink : inst.fg}
+      fill="currentColor"
       className="bank-mark"
       aria-hidden="true"
       focusable="false"
@@ -24,7 +23,7 @@ const Mark = ({ name, ink }: { name: string; ink: string }) => {
 };
 
 /**
- * A bill drawn as the card it belongs to, in its bank's colours: the mark on top (the name too,
+ * A bill drawn as the card it belongs to, white on its bank's colours: the mark on top (the name too,
  * where the mark does not already say it), a line, what the sheet has and the last digits.
  */
 export const BankCard = ({
@@ -41,7 +40,7 @@ export const BankCard = ({
   /** On the bill's own page: the amount a step larger. */
   page?: boolean;
 }) => {
-  const { card, ink } = paintOf(c.card);
+  const { card } = paintOf(c.card);
   return (
     <span
       className={page ? "bank-card of-page" : "bank-card"}
@@ -50,13 +49,11 @@ export const BankCard = ({
           "--card-from": card[0],
           "--card-mid": card[1],
           "--card-to": card[2],
-          "--card-ink": ink,
-          "--card-pill": ink === "#FFFFFF" ? "rgb(0 0 0 / 0.22)" : "rgb(255 255 255 / 0.24)",
         } as CSSProperties
       }
     >
       <span className="bank-card-top">
-        <Mark name={c.card} ink={ink} />
+        <Mark name={c.card} />
         {needsName(c.card) && <span className="bank-card-name">{c.card}</span>}
         {pill && <span className="bank-card-pill">{pill}</span>}
       </span>

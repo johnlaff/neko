@@ -1,8 +1,10 @@
 export interface BankPaint {
-  /** The bill's card, a gradient in three stops: a light one, the brand's, a dark one. */
+  /**
+   * The bill's card, a gradient in three stops from light to dark. The logo and the words on it are
+   * white in every bank and theme, so each stop is the brand's colour deepened until white holds
+   * 4.5:1 on it. Banco do Brasil's yellow cannot get there: its card and bars take its blue.
+   */
   readonly card: readonly [string, string, string];
-  /** The words on it, 4.5:1 or more on all three. */
-  readonly ink: string;
   /**
    * Its part of a bar, per theme: in a month behind, then in the one picked. Both hold 3:1 against
    * a panel, which most brand colours do not on one theme or the other.
@@ -16,7 +18,6 @@ export interface BankPaint {
 /** A card of a bank the app does not know: warm grey, as the rest of the app. */
 export const NEUTRAL_PAINT: BankPaint = {
   card: ["#4A453E", "#37332D", "#24211D"],
-  ink: "#FFFFFF",
   bar: { dark: ["#69655E", "#87837C"], light: ["#96918A", "#37332D"] },
 };
 
@@ -36,7 +37,6 @@ export const INSTITUTIONS = [
     fg: "#FF9900",
     paint: {
       card: ["#374454", "#232F3E", "#101C29"],
-      ink: "#FFFFFF",
       bar: { dark: ["#586677", "#778597"], light: ["#8593A5", "#232F3E"] },
     },
   },
@@ -47,8 +47,7 @@ export const INSTITUTIONS = [
     bg: "#FF6200",
     fg: "#FFFFFF",
     paint: {
-      card: ["#FF9A3D", "#EC7000", "#CB6003"],
-      ink: "#1C1000",
+      card: ["#CE4A00", "#C34600", "#9F3800"],
       bar: { dark: ["#A34C02", "#EC7000"], light: ["#E96F02", "#B35301"] },
     },
   },
@@ -60,7 +59,6 @@ export const INSTITUTIONS = [
     fg: "#FFFFFF",
     paint: {
       card: ["#DF2B3E", "#CC092F", "#88011B"],
-      ink: "#FFFFFF",
       bar: { dark: ["#CB062E", "#F13F4D"], light: ["#FF565D", "#CC092F"] },
     },
   },
@@ -71,8 +69,7 @@ export const INSTITUTIONS = [
     bg: "#EA7100",
     fg: "#FFFFFF",
     paint: {
-      card: ["#FF9047", "#EA7100", "#C96104"],
-      ink: "#1C1000",
+      card: ["#C45400", "#B94F00", "#964000"],
       bar: { dark: ["#A24D04", "#EA7100"], light: ["#E87004", "#B25505"] },
     },
   },
@@ -84,7 +81,6 @@ export const INSTITUTIONS = [
     fg: "#FFFFFF",
     paint: {
       card: ["#9B3FF0", "#820AD1", "#5A0791"],
-      ink: "#FFFFFF",
       bar: { dark: ["#9029E2", "#AC57FE"], light: ["#B570FE", "#820AD1"] },
     },
   },
@@ -92,11 +88,10 @@ export const INSTITUTIONS = [
     slug: "mercadopago",
     name: "Mercado Pago",
     words: ["mercado pago", "mercadopago"],
-    bg: "#00BCFF",
-    fg: "#0A0080",
+    bg: "#009EE3",
+    fg: "#FFFFFF",
     paint: {
-      card: ["#80D2FE", "#00BCFF", "#058EC1"],
-      ink: "#1C1000",
+      card: ["#007DB5", "#0076AC", "#005A84"],
       bar: { dark: ["#036C95", "#00BCFF"], light: ["#009CD4", "#0077A3"] },
     },
   },
@@ -107,9 +102,8 @@ export const INSTITUTIONS = [
     bg: "#FCFC30",
     fg: "#465EFF",
     paint: {
-      card: ["#FEFF4E", "#FCFC30", "#CDCD08"],
-      ink: "#1C1000",
-      bar: { dark: ["#696900", "#FCFC30"], light: ["#989706", "#737305"] },
+      card: ["#4263EB", "#2F4BD0", "#1C2F94"],
+      bar: { dark: ["#445EDC", "#5B76FF"], light: ["#6E86FF", "#4263EB"] },
     },
   },
   {
@@ -120,7 +114,6 @@ export const INSTITUTIONS = [
     fg: "#C9D200",
     paint: {
       card: ["#1B4B57", "#003641", "#002128"],
-      ink: "#FFFFFF",
       bar: { dark: ["#3D6C78", "#5C8B97"], light: ["#6999A6", "#003641"] },
     },
   },
@@ -132,7 +125,6 @@ export const INSTITUTIONS = [
     fg: "#FFFFFF",
     paint: {
       card: ["#EA0101", "#EA0101", "#A40101"],
-      ink: "#FFFFFF",
       bar: { dark: ["#CC0301", "#FE2A1E"], light: ["#FF5847", "#E00302"] },
     },
   },
@@ -144,7 +136,6 @@ export const INSTITUTIONS = [
     fg: "#FFFFFF",
     paint: {
       card: ["#2674C3", "#005CA9", "#013667"],
-      ink: "#FFFFFF",
       bar: { dark: ["#1366B3", "#3A86D7"], light: ["#4A95E7", "#005CA9"] },
     },
   },
@@ -156,7 +147,6 @@ export const INSTITUTIONS = [
     fg: "#FFFFFF",
     paint: {
       card: ["#383838", "#242424", "#121212"],
-      ink: "#FFFFFF",
       bar: { dark: ["#656565", "#838383"], light: ["#929292", "#242424"] },
     },
   },
@@ -167,8 +157,7 @@ export const INSTITUTIONS = [
     bg: "#21C25E",
     fg: "#FFFFFF",
     paint: {
-      card: ["#49DC77", "#21C25E", "#049342"],
-      ink: "#1C1000",
+      card: ["#00873C", "#007F39", "#005E29"],
       bar: { dark: ["#037533", "#21C25E"], light: ["#01A84D", "#008039"] },
     },
   },
@@ -180,7 +169,6 @@ export const INSTITUTIONS = [
     fg: "#FFFFFF",
     paint: {
       card: ["#333333", "#1A1A1A", "#000000"],
-      ink: "#FFFFFF",
       bar: { dark: ["#656565", "#838383"], light: ["#929292", "#0A0A0A"] },
     },
   },

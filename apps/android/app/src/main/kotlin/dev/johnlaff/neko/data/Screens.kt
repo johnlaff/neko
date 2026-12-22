@@ -254,6 +254,8 @@ data class InvoiceRow(
     /** Whose card it is, for a card someone else pays, when a named person's name is in it. */
     val owner: String? = null,
     val reimbursed: Boolean = false,
+    /** The day the sheet has the money coming back; null without one. */
+    val payback: String? = null,
     /** Of the bank's lines, the owner's and each other person's part; null when all the owner's. */
     val split: BillSplit? = null,
     /** The bank's side of this bill; null while the bank has nothing on it. */
