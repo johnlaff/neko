@@ -10,8 +10,13 @@ import type {
   DailySource,
   HistoryResponse,
   Mia2Ask,
+  Mia2Conversa,
+  Mia2Conversas,
+  Mia2Lembrancas,
   Mia2Line,
+  Mia2Motivo,
   Mia2Rotina,
+  Mia2Turno,
   MiaReply,
   MiaStatus,
   ProjectionResponse,
@@ -226,7 +231,15 @@ export const api = {
    * Mia 2: one question, her work handed to `line` as it happens. Resolves when she is done;
    * aborting stops the reading here (stopMia2 stops her).
    */
-  askMia2: async (ask: Mia2Ask, line: (l: Mia2Line) => void, signal: AbortSignal) => {
+  askMia2: async ({
+    ask,
+    line,
+    signal,
+  }: {
+    ask: Mia2Ask;
+    line: (l: Mia2Line) => void;
+    signal: AbortSignal;
+  }) => {
     const res = await fetch("/api/mia2", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -259,6 +272,59 @@ export const api = {
   mia2Rotina: () => request<{ rotina: Mia2Rotina | null }>("/mia2/rotina"),
   stopMia2: (sessao: string) =>
     request<{ ok: true }>("/mia2/parar", { method: "POST", body: JSON.stringify({ sessao }) }),
+  talks: () => request<Mia2Conversas>("/mia2/conversas"),
+  talk: (id: string) =>
+    request<{ conversa: Mia2Conversa; turnos: readonly Mia2Turno[] }>(
+      `/mia2/conversas/${encodeURIComponent(id)}`,
+    ),
+  deleteTalk: (id: string) =>
+    request<unknown>(`/mia2/conversas/${encodeURIComponent(id)}`, { method: "DELETE" }, LONG_WAIT),
+  /** Every conversation, a step at a time: again while what is left goes down. */
+  deleteTalks: async () => {
+    for (let left = Number.POSITIVE_INFINITY; ; ) {
+      const { restam } = await request<{ restam: number }>(
+        "/mia2/conversas",
+        { method: "DELETE" },
+        LONG_WAIT,
+      );
+      if (restam === 0) return;
+      if (restam >= left) throw new ApiError(502, "unknown", "");
+      left = restam;
+    }
+  },
+  /** What the owner thought of an answer; null takes it back. */
+  rateAnswer: (sessao: string, n: number, boa: boolean | null, motivo?: Mia2Motivo) =>
+    request<unknown>("/mia2/avaliar", {
+      method: "POST",
+      body: JSON.stringify({ sessao, n, boa, ...(motivo ? { motivo } : {}) }),
+    }),
+  /** Her voice saying an answer. */
+  hearAnswer: async (sessao: string, n: number): Promise<Blob> => {
+    const res = await fetch("/api/mia2/ouvir", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ sessao, n }),
+      signal: AbortSignal.timeout(LONG_WAIT),
+    });
+    if (!res.ok) throw new ApiError(res.status, "unknown", res.statusText);
+    return res.blob();
+  },
+  memories: () => request<Mia2Lembrancas>("/mia2/lembrancas"),
+  deleteMemory: (id: string) =>
+    request<unknown>(`/mia2/lembrancas/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  deleteMemories: () => request<unknown>("/mia2/lembrancas", { method: "DELETE" }, LONG_WAIT),
+  /** Desfazer on "Anotei": refused (409) once the note changed. */
+  undoMemory: (texto: string, caminho: string) =>
+    request<unknown>("/mia2/lembrancas/desfazer", {
+      method: "POST",
+      body: JSON.stringify({ texto, caminho }),
+    }),
+  saveMiaPrefs: (prefs: { sobre?: true; memoria?: boolean }) =>
+    request<{ sobre: boolean; memoria: boolean }>("/mia2/preferencias", {
+      method: "PUT",
+      body: JSON.stringify(prefs),
+    }),
   askMia: (ask: MiaAsk) =>
     request<MiaReply>("/mia", { method: "POST", body: JSON.stringify(ask) }, LONG_WAIT),
   miaEntry: (frase: string, cartoes: readonly string[]) =>

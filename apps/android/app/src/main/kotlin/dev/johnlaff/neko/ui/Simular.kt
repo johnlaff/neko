@@ -318,13 +318,11 @@ fun SimularScreen(
     ) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().weight(1f)) {
             Row(
-                Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+                Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                IconButton(onClick = back) {
-                    Icon(painterResource(R.drawable.ic_chevron_left), "Voltar", tint = l.text)
-                }
+                RoundButton(R.drawable.ic_chevron_left, "Voltar", back)
                 Text("Simular", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics { heading() })
                 Chip("Nada é salvo", ChipTone.Plain)
             }

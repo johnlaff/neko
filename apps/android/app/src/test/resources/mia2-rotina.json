@@ -5,6 +5,7 @@
     "titulo": "Semana de 8 a 14 nov",
     "dia": "2026-11-15",
     "sessao": "sesn_0000000001",
+    "tom": null,
     "partes": [
       {
         "t": "mensagem",
@@ -32,6 +33,23 @@
             "tela": "hoje"
           }
         ]
+      }
+    ],
+    "fontes": [
+      {
+        "nome": "Semana passada",
+        "de": "bancos"
+      },
+      {
+        "nome": "Hoje",
+        "de": "planilha",
+        "lida": "2026-11-12T09:00:00Z"
+      },
+      {
+        "nome": "Bancos",
+        "detalhe": "Azul e Verde",
+        "de": "bancos",
+        "lida": "2026-11-12T09:01:00Z"
       }
     ]
   }

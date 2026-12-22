@@ -16,6 +16,7 @@ import {
 } from "@neko/engine";
 import { describe, expect, it } from "vitest";
 import type { InvoiceRow, MonthItem } from "../src/shared/screens.ts";
+import type { Mia2Fonte } from "../src/shared/types.ts";
 import { winText } from "../src/shared/wins.ts";
 import { insightView, issueText } from "../src/web/Alerts.tsx";
 import { answerOf, boxOf, howOf } from "../src/web/Answer.tsx";
@@ -90,6 +91,53 @@ import {
   toneSaid,
   topLabel,
 } from "../src/web/mesText.ts";
+import {
+  ABOUT,
+  ATTACH,
+  clock,
+  creditLabel,
+  ENDED,
+  FILLS,
+  fillOf,
+  HELD,
+  HELLO,
+  HELLO_LINE,
+  hintFor,
+  LAUNCH_GONE,
+  LAUNCH_LOADING,
+  LAUNCH_WAITS,
+  launchedText,
+  MEMORY,
+  MIA_ROLE,
+  NOTE_CHANGED,
+  NOTE_UNDONE,
+  NOTED,
+  nextQuestions,
+  olderTalks,
+  onlyStem,
+  PAY,
+  PHOTO_GONE,
+  type Purchase,
+  payAnswer,
+  purchaseLabel,
+  RATE_ASK,
+  RATE_BAD,
+  RATE_GOOD,
+  RATE_NOTE,
+  RATE_REASON,
+  RATE_THANKS,
+  RESTING,
+  readTitle,
+  SETTINGS,
+  STOPPED_VALUES,
+  sourceLine,
+  starters,
+  TALKS,
+  talkDay,
+  VERDICT,
+  VOICE_FAILED,
+  VOICE_REST,
+} from "../src/web/mia/text.ts";
 import {
   changeDetail,
   changeTitle,
@@ -409,6 +457,33 @@ const SIM_CHANGES = [
   { kind: "saida", count: 1, date: "2025-01-01", due: null, pay: "Pix", valid: false },
 ] as const;
 
+const bought = (d: Partial<Purchase>): Purchase => ({
+  veredito: "aperta",
+  valor: 600,
+  parcelas: 3,
+  meio: "cartao",
+  cartao: "Cartão Azul",
+  dura: null,
+  ...d,
+});
+const PURCHASES = [
+  bought({}),
+  bought({ dura: 96 }),
+  bought({ dura: 0 }),
+  bought({ dura: 1 }),
+  bought({ dura: 12 }),
+  bought({ dura: 18 }),
+  bought({ parcelas: 1, veredito: "nao_cabe" }),
+  bought({ meio: "pix", parcelas: 1, veredito: "cabe" }),
+  bought({ cartao: null, valor: 1234.56 }),
+];
+const BILLS = { de: "planilha", nome: "Faturas", detalhe: "Cartão Azul" } as const;
+const SOURCES: Mia2Fonte[] = [
+  { ...BILLS },
+  { de: "planilha", nome: "Mês", detalhe: null },
+  { de: "bancos", nome: "Bancos", detalhe: "Banco Azul" },
+] as Mia2Fonte[];
+
 /**
  * Every sentence and label the site and the Android app both show, as the site says it: the
  * app's unit tests (CopyContractTest.kt) read this file and fail when a word differs, the same
@@ -705,6 +780,91 @@ const contract = () => ({
     ]),
     title: [null, 600_00].map((a) => [a, changeTitle("compra", a === null ? null : cents(a))]),
   },
+  mia: {
+    role: MIA_ROLE,
+    hello: HELLO,
+    helloLine: HELLO_LINE,
+    fills: FILLS,
+    verdict: VERDICT,
+    rate: {
+      good: RATE_GOOD,
+      bad: RATE_BAD,
+      ask: RATE_ASK,
+      note: RATE_NOTE,
+      thanks: RATE_THANKS,
+      reasons: RATE_REASON,
+    },
+    pay: PAY,
+    launch: { waits: LAUNCH_WAITS, gone: LAUNCH_GONE, loading: LAUNCH_LOADING },
+    noted: { title: NOTED, undone: NOTE_UNDONE, changed: NOTE_CHANGED },
+    ended: ENDED,
+    lines: {
+      stoppedValues: STOPPED_VALUES,
+      photoGone: PHOTO_GONE,
+      resting: RESTING,
+      held: HELD,
+      voiceRest: VOICE_REST,
+      voiceFailed: VOICE_FAILED,
+    },
+    attach: ATTACH,
+    talks: TALKS,
+    memory: MEMORY,
+    about: ABOUT,
+    settings: SETTINGS,
+    starters: (["hoje", "faturas", "mes"] as const).map((t) => [t, starters(t)]),
+    purchase: PURCHASES.map((v) => [v, purchaseLabel(v, false), purchaseLabel(v, true)]),
+    hint: Object.keys(FILLS).flatMap((q) =>
+      [undefined, PURCHASES[6]].map((v) => [
+        q,
+        v ?? null,
+        hintFor(FILLS[q] as (typeof FILLS)[string], v, false),
+      ]),
+    ),
+    stem: [
+      "",
+      "Posso comprar",
+      "posso comprar…",
+      "Posso comprar um sofá",
+      "E se eu parcelar em",
+    ].map((t) => [t, onlyStem(t), fillOf(t)?.hint ?? null]),
+    next: (
+      [
+        [["Quanto ainda cabe este mês?"], "hoje", null, null],
+        [["quanto ainda cabe este mês"], "mes", null, null],
+        [["Resumo da semana"], "hoje", "semana", null],
+        [["Fechamento de setembro"], "hoje", "mes", null],
+        ...PURCHASES.slice(5, 8).map((v) => [["Posso comprar um sofá?"], "faturas", null, v]),
+      ] as [string[], "hoje" | "faturas" | "mes", "semana" | "mes" | null, Purchase | null][]
+    ).map(([asked, topic, routine, v]) => [
+      asked,
+      topic,
+      routine,
+      v,
+      nextQuestions(asked, topic, routine ?? undefined, v ?? undefined),
+    ]),
+    clock: [6, 11, 72].map((s) => [s, clock(s)]),
+    read: [1, 2, 3].map((n) => [SOURCES.slice(0, n), readTitle(SOURCES.slice(0, n))]),
+    source: SOURCES.flatMap((s) =>
+      [null, { day: "2026-10-05", time: "06:00" }, { day: "2026-10-03", time: "21:30" }].map(
+        (when) => [s, when, sourceLine(s, when, "2026-10-05")],
+      ),
+    ),
+    credit: creditLabel("Cartão Azul"),
+    answer: (
+      [
+        [null, null],
+        ["Cartão Azul", 6],
+      ] as const
+    ).map(([card, times]) => [card, times, payAnswer(card, times)]),
+    launched: [null, "Diário de 5 out", "Entrada de 5 out", "Saída de 5 out"].map((l) => [
+      l,
+      launchedText(l),
+    ]),
+    older: [1, 3].map((n) => [n, olderTalks(n)]),
+    day: ["2026-10-05", "2026-10-04", "2026-10-03", "2026-09-29", "2026-09-28", "2025-12-30"].map(
+      (d) => [d, talkDay(d, "2026-10-05")],
+    ),
+  },
   insights: INSIGHTS.map((insight) => {
     const v = insightView(insight);
     return { insight, title: v?.title, detail: v?.detail };
@@ -749,6 +909,16 @@ describe("copy contract", () => {
       ...c.sim.outcomes.flatMap((o) => o.said.map((x) => x.title)),
       ...c.sim.when.map(([, , detail]) => detail as string),
       ...c.labels.saveStep.map(([, text]) => text ?? ""),
+      ...[c.mia.ended, c.mia.fills, c.mia.verdict]
+        .flatMap((o) => Object.values(o).flatMap((v) => Object.values(v)))
+        .filter((l) => /^[A-ZÀ-Ý]/.test(l) || l.includes(" ")),
+      ...[c.mia.rate.reasons, c.mia.pay, c.mia.launch, c.mia.noted, c.mia.lines, c.mia.attach]
+        .concat([c.mia.talks, c.mia.memory, c.mia.settings] as never)
+        .flatMap((o) => Object.values(o)),
+      ...c.mia.about.rows.flatMap((r) => [r.title, r.text]),
+      ...c.mia.next.flatMap(([, , , , said]) => said as string[]),
+      ...c.mia.source.map(([, , said]) => said as string).filter(Boolean),
+      ...c.mia.day.map(([, said]) => said as string),
     ];
     for (const l of lines) expect(l, l).toMatch(/^[A-ZÀ-Ý0-9"]/);
   });

@@ -346,6 +346,79 @@ class Api(
         call("/mia2/parar", buildJsonObject { put("sessao", sessao) }.asBody())
     }
 
+    /** Conversas: what the Neko keeps of each conversation with her. */
+    suspend fun miaTalks(): Mia2Conversas = json.decodeFromString(call("/mia2/conversas"))
+
+    suspend fun miaTalk(id: String): Mia2ConversaAberta = json.decodeFromString(call("/mia2/conversas/${part(id)}"))
+
+    suspend fun deleteMiaTalk(id: String) {
+        call("/mia2/conversas/${part(id)}", method = "DELETE", via = patient)
+    }
+
+    /** Every conversation, a step at a time: again while what is left goes down. */
+    suspend fun deleteMiaTalks() {
+        var left = Int.MAX_VALUE
+        while (true) {
+            val still = json.decodeFromString<Mia2Restam>(call("/mia2/conversas", method = "DELETE", via = patient)).restam
+            if (still == 0) return
+            if (still >= left) throw ApiException(502, "unknown", "")
+            left = still
+        }
+    }
+
+    /** What the owner thought of an answer; null takes it back. */
+    suspend fun rateMia(sessao: String, n: Int, boa: Boolean?, motivo: String?) {
+        call("/mia2/avaliar", buildJsonObject {
+            put("sessao", sessao)
+            put("n", n)
+            put("boa", boa)
+            if (motivo != null) put("motivo", motivo)
+        }.asBody())
+    }
+
+    /** Her voice saying an answer, as an MP3. */
+    suspend fun hearMia(sessao: String, n: Int): ByteArray {
+        val body = buildJsonObject {
+            put("sessao", sessao)
+            put("n", n)
+        }.asBody()
+        return withContext(Dispatchers.IO) {
+            patient.newCall(Request.Builder().url("$baseUrl/api/mia2/ouvir").post(body).build()).execute().use { res ->
+                if (!res.isSuccessful) throw ApiException(res.code, "unknown", res.message)
+                res.body.bytes()
+            }
+        }
+    }
+
+    suspend fun miaMemories(): Mia2Lembrancas = json.decodeFromString(call("/mia2/lembrancas"))
+
+    suspend fun deleteMiaMemory(id: String) {
+        call("/mia2/lembrancas/${part(id)}", method = "DELETE")
+    }
+
+    suspend fun deleteMiaMemories() {
+        call("/mia2/lembrancas", method = "DELETE", via = patient)
+    }
+
+    /** Desfazer on "Anotei": refused (409) once the note changed. */
+    suspend fun undoMiaMemory(texto: String, caminho: String) {
+        call("/mia2/lembrancas/desfazer", buildJsonObject {
+            put("texto", texto)
+            put("caminho", caminho)
+        }.asBody())
+    }
+
+    /** `sobre`: the owner read what she uses; `memoria`: whether she keeps notes. */
+    suspend fun saveMiaPrefs(sobre: Boolean = false, memoria: Boolean? = null): Mia2Prefs {
+        val body = buildJsonObject {
+            if (sobre) put("sobre", true)
+            if (memoria != null) put("memoria", memoria)
+        }.asBody()
+        return json.decodeFromString(call("/mia2/preferencias", body, "PUT"))
+    }
+
+    private fun part(id: String) = java.net.URLEncoder.encode(id, "UTF-8")
+
     /** WebAuthn request options, as JSON for Credential Manager. */
     suspend fun passkeyLoginOptions(): String = call("/passkey/login/options", JsonObject(emptyMap()).asBody())
 

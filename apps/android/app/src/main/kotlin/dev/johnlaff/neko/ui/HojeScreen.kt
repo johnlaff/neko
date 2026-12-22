@@ -11,11 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import dev.johnlaff.neko.R
 import androidx.compose.ui.res.painterResource
@@ -23,15 +21,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -108,6 +101,8 @@ fun HojeScreen(
     /** The day's moment: its line opens it, or sets it aside for good (AppModel). */
     onMoment: (dev.johnlaff.neko.data.Story) -> Unit = {},
     onMomentGone: (String) -> Unit = {},
+    /** What was launched and can still be undone: shared with Mia's cards (MiaQueue). */
+    launches: Launches = rememberLaunches(),
 ) {
     // Lançar à mão, over Hoje. The launch is Hoje's: closing the sheet while it writes loses nothing.
     var byHand by rememberSaveable { mutableStateOf(launchOpen) }
@@ -115,7 +110,6 @@ fun HojeScreen(
     val launch = remember { Action(scope) }
     // The payday's tip has its own, for the same reason: scrolled away, it still hears the answer.
     val saving = remember { Action(scope) }
-    val launches = rememberLaunches()
     // What Conferência's last tap hid: kept here, so the panel stays to bring them back.
     var hidPoints by rememberSaveable { mutableStateOf<List<String>?>(null) }
     // Z presses Desfazer from anywhere on Hoje, as on the site; a field that takes the key keeps it.

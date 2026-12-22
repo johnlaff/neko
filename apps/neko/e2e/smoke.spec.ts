@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { API, banked, ceiling, changed, cycle, open, projection } from "./fixtures.ts";
+import { MIA_API } from "./mia.ts";
 
 /** Items the queue only has at times (e2e/make-projection.ts): a question, and one from Mia. */
 const queueStates = readFileSync(join(import.meta.dirname, "queue-states.json"), "utf8");
@@ -244,10 +245,7 @@ test("the Diário previsto paces the month, closes the day and asks for its revi
 });
 
 test("Parar on Mia 2 keeps a question typed during her answer, unsent", async ({ page }) => {
-  const errors = await open(page, "/mia", projection, {
-    ...API,
-    "/api/mia": { ligada: true, usadoPct: 3, pausadaAte: null, versao: 2 },
-  });
+  const errors = await open(page, "/mia", projection, MIA_API);
   const asked: string[] = [];
   // She takes her time: the answer is still on its way when Parar is tapped.
   await page.route("**/api/mia2", async (route) => {
@@ -262,9 +260,9 @@ test("Parar on Mia 2 keeps a question typed during her answer, unsent", async ({
   await expect(page.locator("p.mia-held")).toHaveText("Sua pergunta vai quando ela terminar.");
   await page.waitForTimeout(700);
   await page.getByRole("button", { name: "Parar" }).click();
-  await expect(page.getByText("Você parou esta resposta.")).toBeVisible();
+  await expect(page.getByText("Você parou esta resposta")).toBeVisible();
   await expect(field).toHaveValue("E a fatura de dezembro?");
-  await expect(page.getByRole("button", { name: "Enviar" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Enviar", exact: true })).toBeEnabled();
   expect(asked).toEqual(["Quanto ainda cabe este mês?"]);
   expect(errors).toEqual([]);
 });
@@ -272,10 +270,7 @@ test("Parar on Mia 2 keeps a question typed during her answer, unsent", async ({
 test("Posso comprar on Mia 2 starts the question in the field and sends nothing", async ({
   page,
 }) => {
-  const errors = await open(page, "/mia", projection, {
-    ...API,
-    "/api/mia": { ligada: true, usadoPct: 3, pausadaAte: null, versao: 2 },
-  });
+  const errors = await open(page, "/mia", projection, MIA_API);
   const asked: string[] = [];
   const lines = [
     { t: "sessao", id: "sesn_teste" },
@@ -309,7 +304,7 @@ test("Posso comprar on Mia 2 starts the question in the field and sends nothing"
   await expect(field).toBeFocused();
   await expect(field).toHaveValue("Posso comprar ");
   // Only the start: nothing to send yet, and the line under it says what she needs.
-  await expect(page.getByRole("button", { name: "Enviar" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Enviar", exact: true })).toBeDisabled();
   await expect(field).toHaveAccessibleDescription(/O quê, quanto e como paga/);
   await expect(page.getByRole("button", { name: "Quanto ainda cabe este mês?" })).toHaveCount(0);
   // The cursor waits after the words: what is typed next finishes the question.
@@ -320,7 +315,7 @@ test("Posso comprar on Mia 2 starts the question in the field and sends nothing"
   await expect.poll(() => asked).toEqual(["Posso comprar um tênis de R$ 400 em 2x?"]);
   // The verdict is the Neko's, over her reason, with the purchase as it was checked.
   const answer = page.getByRole("list", { name: "Conversa com a Mia" });
-  await expect(answer.getByText("Aperta", { exact: true })).toBeVisible();
+  await expect(answer.getByText("Veredito do Neko: Aperta")).toBeVisible();
   await expect(answer.getByText("R$ 400,00 em 2x no cartão, dura uns 8 anos")).toBeVisible();
   // Next, the same purchase another way.
   await expect(page.getByRole("button", { name: "E em 1x no cartão?" })).toBeVisible();
@@ -2611,10 +2606,7 @@ test.describe("at a desk", () => {
   test("Mia is a chat in the middle, beside the rail, the field under her intro and in focus", async ({
     page,
   }) => {
-    const errors = await open(page, "/mia", projection, {
-      ...API,
-      "/api/mia": { ligada: true, usadoPct: 3, pausadaAte: null, versao: 2 },
-    });
+    const errors = await open(page, "/mia", projection, MIA_API);
     await page.route("**/api/mia2", (route) =>
       route.fulfill({
         status: 200,
@@ -2640,7 +2632,7 @@ test.describe("at a desk", () => {
     const side = await rail.boundingBox();
     const bar = await page.locator(".mia-bar").boundingBox();
     const form = await page.locator("form.mia-form").boundingBox();
-    const title = await page.getByRole("heading", { name: /Pergunte/ }).boundingBox();
+    const title = await page.getByRole("heading", { name: "Oi, eu sou a Mia." }).boundingBox();
     // Her bar runs from the rail to the window's edge; one column of 48rem in the room left.
     expect(side && bar && bar.x >= side.x + side.width && bar.x + bar.width === 1440).toBe(true);
     expect(form && Math.round(form.width)).toBe(768);

@@ -18,7 +18,7 @@ import {
   type ScenarioPoint,
 } from "@neko/engine";
 import { z } from "zod";
-import { scenarioInput, scenarioView } from "../shared/screens.ts";
+import { invoicesView, scenarioInput, scenarioView } from "../shared/screens.ts";
 import type { ProjectionResponse } from "../shared/types.ts";
 
 /**
@@ -148,10 +148,10 @@ const ProposeInput = z.object({
 });
 
 /**
- * Leaves one entry in Para lançar, with the owner's sentence behind it; the owner launches or
- * ignores it there.
+ * Leaves one entry in Para lançar, with the owner's sentence behind it, and says its id; the owner
+ * launches or ignores it there, or under her answer (`mia:<id>`).
  */
-export type Propose = (entry: EntryInput, said?: string) => Promise<void>;
+export type Propose = (entry: EntryInput, said?: string) => Promise<string>;
 
 const proposeTool = async (
   d: McpData,
@@ -181,9 +181,10 @@ const proposeTool = async (
     ...(e.card ? { card: e.card } : {}),
     ...(e.installments ? { installments: e.installments } : {}),
   };
-  await propose(entry, input.frase || undefined);
+  const id = await propose(entry, input.frase || undefined);
   return answer({
     em_para_lancar: true,
+    chave: `mia:${id}`,
     lancamento: {
       tipo: input.tipo,
       valor: reais(entry.amount),
@@ -361,6 +362,52 @@ const purchaseTool = (d: McpData, input: z.infer<typeof PurchaseInput>): CallToo
     if (e instanceof RangeError) return refuse(`Não dá para conferir: ${e.message}`);
     throw e;
   }
+};
+
+/** Months ahead of parcels an answer needs; the rest is in the total. */
+const PARCEL_MONTHS = 12;
+
+/** Faturas › Parcelas (specs/008-parcelas), the owner's side and each person's. */
+const parcelsTool = (d: McpData): CallToolResult => {
+  const v = invoicesView(d.data).parcels;
+  if (!v) return answer({ compras: [], observacao: "Nenhuma compra parcelada nos cartões." });
+  const who = (person: string | null) => person ?? "dono";
+  return answer({
+    faturas_de: v.month,
+    resumo: v.sides.map((s) => ({
+      de: who(s.person),
+      compras: s.count,
+      nas_faturas_do_mes: reais(s.now),
+      falta_pagar: reais(s.left),
+      ultima_fatura_com_parcela: s.last,
+      parte_da_renda_pct: s.ofIncome,
+      parte_do_teto_pct: s.ofCeiling,
+      por_mes: s.months.slice(0, PARCEL_MONTHS).map((m) => ({
+        fatura_de: m.key,
+        parcelas: reais(m.amount),
+        terminam: m.ending,
+      })),
+    })),
+    compras: v.sides.flatMap((s) =>
+      s.groups.flatMap((g) =>
+        g.plans.map((p) => ({
+          de: who(s.person),
+          nome: p.description,
+          cartao: p.card,
+          parcela: `${p.installment} de ${p.installments}`,
+          valor_da_parcela: reais(p.part),
+          falta_pagar: reais(p.left),
+          ultima_fatura: p.last,
+        })),
+      ),
+    ),
+    faturas_sem_as_parcelas_na_planilha: v.short.map((b) => ({
+      cartao: b.card,
+      vence: b.due,
+      falta_na_planilha: reais(b.missing),
+    })),
+    cartoes_sem_leitura_do_banco: v.leftOut,
+  });
 };
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
@@ -573,6 +620,18 @@ export const nekoServer = (load: () => Promise<McpData>, propose?: Propose): Mcp
         })),
       });
     },
+  );
+
+  server.registerTool(
+    "parcelas",
+    {
+      title: "Compras parceladas",
+      description:
+        "Cada compra parcelada nos cartões, como o banco mostra: a parcela atual, o valor, quanto falta, a última fatura e, mês a mês, quanto as parcelas já compradas pesam nas próximas faturas. A parte do dono e a de cada pessoa vêm separadas. Use quando perguntarem de parcelas ou do que já está comprometido.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    async () => parcelsTool(await data()),
   );
 
   server.registerTool(

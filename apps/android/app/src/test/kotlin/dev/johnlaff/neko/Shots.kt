@@ -64,3 +64,16 @@ fun ComposeContentTestRule.shot(
     }
     onRoot().captureRoboImage(path)
 }
+
+/** A phone with its dictation, so Mia's field has the microphone it has on a real one. */
+fun canDictate() {
+    val ask = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+    val app = android.content.pm.ActivityInfo().apply {
+        packageName = "dictation"
+        name = "Dictation"
+        applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = "dictation" }
+    }
+    @Suppress("DEPRECATION")
+    org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication().packageManager)
+        .addResolveInfoForIntent(ask, android.content.pm.ResolveInfo().apply { activityInfo = app })
+}

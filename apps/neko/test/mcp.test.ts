@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cents, type EntryInput } from "@neko/engine";
 import { describe, expect, it } from "vitest";
+import { invoicesView } from "../src/shared/screens.ts";
 import type { ProjectionResponse } from "../src/shared/types.ts";
 import type { Env } from "../src/worker/env.ts";
 import worker from "../src/worker/index.ts";
@@ -94,6 +95,7 @@ describe("mcp", () => {
       "simular",
       "posso_comprar",
       "para_lancar",
+      "parcelas",
       "vigia",
     ]);
     expect(
@@ -259,12 +261,36 @@ describe("mcp", () => {
     });
   });
 
+  it("tells the parcels as Faturas does, the owner's apart from each person's", async () => {
+    const ask = async (data: ProjectionResponse) => {
+      const r = await result(
+        await serveMcp(
+          modern("tools/call", { name: "parcelas", arguments: {} }, "parcelas"),
+          async () => ({ data, ceiling: null }),
+        ),
+      );
+      return JSON.parse(r.content[0].text);
+    };
+    const view = invoicesView(fixture).parcels;
+    const told = await ask(fixture);
+    expect(told.faturas_de).toBe(view?.month);
+    expect(told.resumo.map((s: { de: string }) => s.de)).toEqual(
+      view?.sides.map((s) => s.person ?? "dono"),
+    );
+    expect(told.resumo[0].falta_pagar).toBe((view?.sides[0]?.left ?? 0) / 100);
+    expect(told.compras).toHaveLength(
+      (view?.sides ?? []).flatMap((s) => s.groups.flatMap((g) => g.plans)).length,
+    );
+    expect((await ask({ ...fixture, bank: null })).compras).toEqual([]);
+  });
+
   it("leaves an entry in Para lançar through propor_lancamento, never in the sheet", async () => {
     const kept: EntryInput[] = [];
     const phrases: (string | undefined)[] = [];
     const propose = async (e: EntryInput, said?: string) => {
       kept.push(e);
       phrases.push(said);
+      return "p1";
     };
     const listed = await result(await serveMcp(modern("tools/list"), load, propose));
     const tool = listed.tools.find((t: { name: string }) => t.name === "propor_lancamento");
@@ -282,6 +308,7 @@ describe("mcp", () => {
     const today = fixture.projection.today;
     expect(await ask({ tipo: "pix", valor: 52.3, nome: "Mercado" })).toMatchObject({
       em_para_lancar: true,
+      chave: "mia:p1",
       lancamento: { tipo: "pix", valor: 52.3, dia: today, nome: "Mercado" },
     });
     expect(kept).toEqual([{ kind: "diario", amount: 5230, date: today, description: "Mercado" }]);

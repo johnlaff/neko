@@ -1,0 +1,5 @@
+{"t":"status","texto":"Abrindo a conversa…"}
+{"t":"sessao","id":"sesn_0000000001"}
+{"t":"mensagem","id":"m1","texto":"Pra ver se cabe, me diz:","valores":{}}
+{"t":"escolha","id":"c1","cartao":"Azul"}
+{"t":"fim","turno":1}

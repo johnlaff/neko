@@ -28,6 +28,8 @@ export interface Env {
   ANTHROPIC_API_KEY?: string;
   /** Bearer token of Mia 2's agent for the read-only tools at /api/mcp; absent, the route is off. */
   MIA_MCP_TOKEN?: string;
+  /** ElevenLabs key for "Ouvir", Mia's voice; absent, the button is not there. */
+  ELEVENLABS_API_KEY?: string;
   /** Bearer token of the script that sends the bank's bill PDF from the owner's e-mail. */
   STATEMENT_INBOX_TOKEN?: string;
   /** Passwords the banks lock the bill PDF with, comma-separated; absent, a locked bill is not read. */

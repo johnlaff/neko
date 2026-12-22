@@ -1,11 +1,13 @@
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useCanGoBack, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { Fragment, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ApiError, api, type MiaReply } from "./api.ts";
 import { BrandMark } from "./BrandMark.tsx";
 import { maskMoney, money, monthName, shortDate } from "./format.ts";
-import { IconChevron, IconChevronLeft } from "./icons.tsx";
-import { Mia2Screen, useMia2Open } from "./Mia2.tsx";
+import { IconChevron, IconPlus } from "./icons.tsx";
+import { MiaHead, useBack } from "./mia/Head.tsx";
+import { Mia2Screen } from "./mia/Screen.tsx";
+import { useMia2Open } from "./mia/store.ts";
 import { useValuesHidden } from "./privacy.ts";
 import { ErrorBlock } from "./useProjection.tsx";
 
@@ -226,6 +228,11 @@ export const refocusOpener = () => {
   // The screen it lives on may still be loading: a few frames, then give up quietly.
   let tries = 20;
   const look = () => {
+    // One of her own pages (Conversas) opened over her: the way in waits for her to close.
+    if (o && window.location.pathname.startsWith("/mia")) {
+      opener ??= o;
+      return;
+    }
     if (!o || window.location.pathname !== o.path) return;
     const el = document.querySelector<HTMLElement>(o.selector);
     if (el) el.focus({ preventScroll: true });
@@ -284,6 +291,8 @@ export const MiaTab = () => {
   const topic = MIA_TOPIC[path] ?? "hoje";
   // On her own screen the button only marks where you are: named "Mia", no action promised.
   const here = path === "/mia";
+  // On one of her pages (Conversas) it leads back to her.
+  const within = path.startsWith("/mia/");
   // With a conversation open she continues it, as the Hoje row says; otherwise she starts on this screen.
   const label = here
     ? "Mia"
@@ -293,7 +302,7 @@ export const MiaTab = () => {
   return (
     <Link
       // There a press would start over the topic and the way back.
-      onClick={here ? (e) => e.preventDefault() : opened(".mia-tab")}
+      onClick={here ? (e) => e.preventDefault() : within ? undefined : opened(".mia-tab")}
       to="/mia"
       search={topic === "hoje" ? {} : { de: topic }}
       className="mia-tab"
@@ -340,30 +349,12 @@ export const MiaScreen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined }) 
 
 /** Mia before her status is read, or when it could not be: a phone has no tabs here, only the bar. */
 const MiaWaiting = () => {
-  const navigate = useNavigate();
-  const canGoBack = useCanGoBack();
-  const router = useRouter();
   const status = useMiaStatus();
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
   return (
     <>
-      <header className="mia-bar">
-        <button
-          type="button"
-          className="icon"
-          onClick={() => (canGoBack ? router.history.back() : navigate({ to: "/" }))}
-          aria-label="Voltar"
-          aria-keyshortcuts="Escape"
-          title="Voltar (Esc)"
-        >
-          <IconChevronLeft />
-        </button>
-        <h1 ref={title} tabIndex={-1}>
-          <BrandMark width={28} className="mia-mark" />
-          Mia
-        </h1>
-      </header>
+      <MiaHead title={title} />
       <div className="mia-body">
         {status.isError ? (
           <ErrorBlock
@@ -384,9 +375,6 @@ const MiaWaiting = () => {
 
 const Mia1Screen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined }) => {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const canGoBack = useCanGoBack();
-  const router = useRouter();
   const status = useMiaStatus();
   const { talk, pending, failed, limited } = useChat();
   useValuesHidden();
@@ -419,7 +407,7 @@ const Mia1Screen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined }) => {
   useEffect(() => {
     if (pending) window.scrollTo({ top: document.documentElement.scrollHeight });
   }, [pending]);
-  const back = () => (canGoBack ? router.history.back() : navigate({ to: "/" }));
+  const back = useBack();
 
   const s = status.data;
   const send = (q: string) => {
@@ -436,26 +424,14 @@ const Mia1Screen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined }) => {
 
   return (
     <>
-      <header className="mia-bar">
-        <button
-          type="button"
-          className="icon"
-          onClick={back}
-          aria-label="Voltar"
-          aria-keyshortcuts="Escape"
-          title="Voltar (Esc)"
-        >
-          <IconChevronLeft />
-        </button>
-        <h1 ref={title} tabIndex={-1}>
-          <BrandMark width={28} className="mia-mark" />
-          Mia
-        </h1>
+      <MiaHead title={title}>
         {talk.length > 0 && (
           // Stays put while an answer is on its way, so the bar does not jump; usable again after.
           <button
             type="button"
-            className="text-link mia-restart"
+            className="soft round"
+            aria-label="Nova conversa"
+            title="Nova conversa"
             disabled={Boolean(pending)}
             onClick={() => {
               setChat({ talk: [], failed: null });
@@ -463,10 +439,10 @@ const Mia1Screen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined }) => {
               (input.current ?? body.current)?.focus();
             }}
           >
-            Nova conversa
+            <IconPlus />
           </button>
         )}
-      </header>
+      </MiaHead>
       <div className="mia-body" ref={body} tabIndex={-1}>
         {s && !s.ligada ? (
           <p className="muted mia-lead">A Mia não está ligada neste Neko.</p>
@@ -531,7 +507,13 @@ const Mia1Screen = ({ topic = "hoje" }: { topic?: MiaTopic | undefined }) => {
               </ol>
             )}
             <div className="mia-wait">
-              {pending && <span className="mia-dots" aria-hidden="true" />}
+              {pending && (
+                <span className="mia-dots" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              )}
               <p className="mia-status" aria-live="polite">
                 {pending
                   ? miaWaiting(seconds)

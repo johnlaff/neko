@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { INSTITUTIONS } from "../src/shared/institutions.ts";
+import type { Mia2Line } from "../src/shared/types.ts";
 import { API, banked, ceiling, cycle, open, projection } from "./fixtures.ts";
+import { ANSWERS, answerWith, askMia, MIA_API, MIA_ON, neverEnds, ROUTINE } from "./mia.ts";
 import { everyStory } from "./moments.ts";
 
 /**
@@ -15,6 +17,8 @@ interface Screen {
   path: string;
   /** Changes to the invented projection this screen needs. */
   data?: (d: ReturnType<typeof JSON.parse>) => void;
+  /** The API's other answers, when they are not the usual ones. */
+  answers?: Record<string, unknown>;
   /** The invented cards under the names of banks the app knows, in their colours. */
   banks?: true;
   /** Taps from the opened path to the state to draw. */
@@ -83,6 +87,23 @@ const toItem = async (page: Page, name: string) => {
 const states: Record<"question" | "mia", unknown> = JSON.parse(
   readFileSync(join(import.meta.dirname, "queue-states.json"), "utf8"),
 );
+
+/** A question to Mia and her answer, and what is opened in it after. */
+const mia = (
+  name: string,
+  pergunta: string,
+  lines: readonly Mia2Line[],
+  then?: (page: Page) => Promise<unknown>,
+): Screen => ({
+  name,
+  path: "/mia",
+  answers: MIA_API,
+  reach: async (page) => {
+    await answerWith(page, lines);
+    await askMia(page, pergunta);
+    await then?.(page);
+  },
+});
 
 const SCREENS: Screen[] = [
   { name: "hoje", path: "/" },
@@ -692,9 +713,108 @@ const SCREENS: Screen[] = [
       await page.getByRole("dialog").waitFor({ state: "hidden" });
     },
   },
-  { name: "ajustes", path: "/ajustes" },
-  { name: "mia", path: "/mia" },
+  { name: "ajustes", path: "/ajustes", answers: MIA_API },
+  // Mia, on her agent (specs/004-mia).
+  { name: "mia", path: "/mia", answers: MIA_API },
   {
+    name: "mia-antes",
+    path: "/mia",
+    answers: { ...MIA_API, "/api/mia": { ...MIA_ON, sobre: false } },
+  },
+  mia("mia-aperta", "Posso comprar uma cadeira de R$ 600 em 3x?", ANSWERS.aperta),
+  mia("mia-grafico", "Como foram meus últimos 6 meses?", ANSWERS.grafico),
+  mia("mia-tabela", "Como foram meus últimos 6 meses?", ANSWERS.grafico, async (page) => {
+    await page.getByRole("button", { name: "Ver em tabela" }).click();
+  }),
+  mia("mia-leu", "Quanto vem nas faturas de dezembro?", ANSWERS.leu, async (page) => {
+    await page.getByRole("button", { name: /^Leu Faturas/ }).click();
+    await page.getByRole("button", { name: "Não gostei" }).click();
+  }),
+  mia("mia-escolha", "Posso comprar um celular de R$ 1.800?", ANSWERS.escolha, async (page) => {
+    await page.getByRole("radio", { name: "6x" }).click({ force: true });
+  }),
+  {
+    ...mia("mia-lancar", "Paguei R$ 18 na padaria no Pix, lança aí", ANSWERS.lancar),
+    data: (d) => {
+      d.bank.queue.unshift(states.mia);
+    },
+  },
+  mia("mia-falhou", "Quanto vem nas faturas de dezembro?", ANSWERS.falhou),
+  {
+    // Her answer does not come: what she read so far, and what she is reading.
+    name: "mia-pensando",
+    path: "/mia",
+    answers: MIA_API,
+    reach: async (page) => {
+      await neverEnds(page, ANSWERS.pensando);
+      await page.getByRole("textbox", { name: "Pergunta para a Mia" }).fill("E dezembro?");
+      await page.getByRole("button", { name: "Enviar", exact: true }).click();
+      await page.getByText("Lendo as faturas", { exact: true }).waitFor();
+    },
+  },
+  {
+    name: "mia-fechamento",
+    path: "/mia",
+    answers: { ...MIA_API, "/api/mia2/rotina": { rotina: ROUTINE } },
+    reach: (page) => page.getByText("Fechamento de setembro").waitFor(),
+  },
+  {
+    name: "mia-valores-escondidos",
+    path: "/mia",
+    answers: { ...MIA_API, "/api/mia2/rotina": { rotina: ROUTINE } },
+    reach: async (page) => {
+      // Shown once: read before it is forgotten, so the first page cannot mark it again.
+      await page.getByText("Fechamento de setembro").waitFor();
+      await page.evaluate(() => localStorage.setItem("neko.hideValues", "1"));
+      await page.evaluate(() => localStorage.removeItem("neko.mia2.rotina"));
+      await page.reload();
+      await page.getByText("Fechamento de setembro").waitFor();
+    },
+  },
+  {
+    // A picture chosen, waiting for the question that goes with it.
+    name: "mia-foto",
+    path: "/mia",
+    answers: MIA_API,
+    reach: async (page) => {
+      await page
+        .locator('form.mia-form input[accept="image/*"]')
+        .first()
+        .setInputFiles(join(import.meta.dirname, "../public/icon-512.png"));
+      await page.getByAltText("Foto para enviar").waitFor();
+    },
+  },
+  {
+    // A long question, whole in the field before it goes.
+    name: "mia-pergunta-longa",
+    path: "/mia",
+    answers: MIA_API,
+    reach: (page) =>
+      page
+        .getByRole("textbox", { name: "Pergunta para a Mia" })
+        .fill(
+          "Posso comprar uma geladeira de R$ 3.000 no Pix ou em 5x no cartão, sem passar do teto?",
+        ),
+  },
+  {
+    // Large text on a small phone: the longest answer, the card with the most choices.
+    ...mia("mia-pequeno", "Posso comprar um celular de R$ 1.800?", ANSWERS.escolha),
+    viewport: { width: 320, height: 640 },
+  },
+  { name: "mia-conversas", path: "/mia/conversas", answers: MIA_API },
+  {
+    name: "mia-conversas-apagar",
+    path: "/mia/conversas",
+    answers: MIA_API,
+    reach: async (page) => {
+      await page.getByRole("button", { name: "Apagar todas as conversas" }).click();
+      await page.getByText("Apagar todas as conversas?").waitFor();
+    },
+  },
+  { name: "mia-lembrancas", path: "/mia/lembrancas", answers: MIA_API },
+  { name: "mia-dados", path: "/mia/sobre", answers: MIA_API },
+  {
+    // The first Mia, the way back when her agent is off.
     name: "mia-resposta",
     path: "/mia",
     reach: async (page) => {
@@ -721,7 +841,7 @@ for (const screen of SCREENS) {
     if (screen.viewport || screen.phone)
       test.skip(!variant.startsWith("celular"), "Desenhada só nos projetos do celular.");
     if (screen.viewport) await page.setViewportSize(screen.viewport);
-    await open(page, screen.path, body, screen.out ? signedOut : API);
+    await open(page, screen.path, body, screen.out ? signedOut : (screen.answers ?? API));
     await expect(page.locator("h1").first()).toBeAttached();
     if (screen.waiting) {
       // Registered last, it answers before open()'s: the reading never comes back.

@@ -12,6 +12,8 @@ import { resetHints } from "../Hint.tsx";
 import { IconChevron } from "../icons.tsx";
 import { LaunchToast } from "../lancar/launch.tsx";
 import { IDEAS, LEARN_INTRO } from "../learn.ts";
+import { useMiaStatus } from "../Mia.tsx";
+import { MiaSettings } from "../mia/Settings.tsx";
 import { PrevistoSetting } from "../Previsto.tsx";
 import { useValuesHidden, valuesHidden } from "../privacy.ts";
 import { Reminders } from "../Reminders.tsx";
@@ -289,6 +291,7 @@ export const Ajustes = () => {
   const queryClient = useQueryClient();
   const settings = useQuery({ queryKey: ["settings"], queryFn: api.settings });
   const projection = useProjection();
+  const mia = useMiaStatus();
   useValuesHidden();
 
   if (settings.isError || projection.isError)
@@ -317,6 +320,8 @@ export const Ajustes = () => {
           ),
           writing: <Writing settings={settings.data} previsto={projection.data.previsto} />,
           moments: <Moments settings={settings.data} />,
+          // Nothing to set while she is off (or is still the first Mia): no empty place either.
+          mia: mia.data?.ligada && mia.data.versao === 2 && <MiaSettings />,
           banks: <Banks sheetCards={projection.data.cardsKnown.map((c) => c.name)} />,
           device: (
             <section className="group" aria-labelledby="g-device">
@@ -349,11 +354,11 @@ export const Ajustes = () => {
         }}
         // Wide screens: each column takes the next groups in the phone's order.
         two={[
-          ["form", "writing", "moments"],
+          ["form", "writing", "moments", "mia"],
           ["banks", "device", "devices", "usage", "learn", "session"],
         ]}
         three={[
-          ["form", "writing", "moments"],
+          ["form", "writing", "moments", "mia"],
           ["banks", "device", "devices"],
           ["usage", "learn", "session"],
         ]}

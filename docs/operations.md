@@ -57,6 +57,7 @@ NEKO_REAL_SHEET=<sheet.json> ./real-prints.sh <out-dir>        # screens with re
 | `PLUGGY_WEBHOOK_SECRET` | Header Pluggy sends back on every webhook | Webhooks are refused; the daily sync still runs |
 | `ANTHROPIC_API_KEY` | Key of the Console workspace for Mia (monthly limit set there too) | Mia is hidden; PDF bills are not read |
 | `MIA_MCP_TOKEN` | Random bearer token Mia 2's agent uses on `/api/mcp`; never derived from another secret | Mia 1 answers instead |
+| `ELEVENLABS_API_KEY` | Mia's voice (Ouvir); at most 20,000 characters a month | Ouvir is not shown |
 | `STATEMENT_INBOX_TOKEN` | Bearer token for `/api/inbox/statement` (a script sending PDF bills) | That route refuses everything |
 | `STATEMENT_PDF_PASSWORDS` | Passwords banks lock e-mailed PDF bills with, comma-separated | Locked bills are not read |
 | `BILL_SENDERS` | Domains of billers (light, phone) whose e-mails `fatura@` keeps | Those e-mails are refused |

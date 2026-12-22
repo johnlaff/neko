@@ -5,6 +5,13 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
+    <!-- Mia's microphone hands the words to the phone's own dictation: is there one? -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
+
     <!-- Nothing here is worth a cloud backup: the session must not travel to another phone, and
          every figure comes back from the sheet on the next read. -->
     <application

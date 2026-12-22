@@ -42,6 +42,77 @@ const asBase64 = (file: File) =>
 
 const STATEMENT = ["statement"];
 
+/** Reads the PDF of a bill; the read outlives the screen that asked for it. */
+export const useReadStatement = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: STATEMENT,
+    // The answer stays a while after leaving the screen, as the lines it brought do.
+    gcTime: 30 * 60_000,
+    mutationFn: async (file: File) => api.readStatement(await asBase64(file)),
+    onSuccess: async (a) => {
+      if (a.read) await queryClient.invalidateQueries({ queryKey: ["projection"] });
+    },
+  });
+};
+
+/** The last read asked for, on this screen or another: still going, or done. */
+export const useLastStatement = () =>
+  useMutationState({
+    filters: { mutationKey: STATEMENT },
+    select: (m) => m.state as MutationState<StatementAnswer>,
+  }).at(-1);
+
+/** What the last read came to, with the lines it brought. */
+export const StatementStatus = ({
+  month,
+  onPick,
+}: {
+  /** The month on screen; null where there is none, and the way to the bill always shows. */
+  month: string | null;
+  onPick: (month: string) => void;
+}) => {
+  const last = useLastStatement();
+  const answer = last?.status === "success" ? last.data : undefined;
+  // The lines landed on the bill's own month, which may not be the one on screen.
+  const elsewhere =
+    answer?.read && (month === null || answer.added.length > 0) && answer.due.slice(0, 7) !== month;
+  return (
+    <div aria-live="polite">
+      {last?.status === "pending" && <p className="hint">Lendo a fatura. Leva uns 2 minutos…</p>}
+      {answer && <p className={answer.read ? "hint" : "warn"}>{statementText(answer)}</p>}
+      {answer?.read && answer.added.length > 0 && (
+        <div className="bank-lines">
+          <ul>
+            {answer.added.map((l, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: two equal lines are two lines here.
+              <li key={`${l.card}-${l.description}-${i}`}>
+                <span className="text">
+                  {bankText(merchantName(l.description))}
+                  <small>{l.card}</small>
+                </span>
+                <span>{money(l.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {answer?.read && elsewhere && (
+        <button type="button" className="text-link" onClick={() => onPick(answer.due.slice(0, 7))}>
+          Ver {monthOf(answer.due.slice(0, 7))}
+        </button>
+      )}
+      {last?.status === "error" && (
+        <p className="warn">
+          {last.error instanceof Unopened
+            ? "Esse arquivo não abriu. Tente de novo."
+            : reasonOf(last.error)}
+        </p>
+      )}
+    </div>
+  );
+};
+
 /**
  * The bank's own bill, as a PDF: its lines fill in what Open Finance left out (a credit, the
  * second of two equal purchases). Optional: the bill e-mailed to the Neko address is read alone.
@@ -53,25 +124,8 @@ export const StatementUpload = ({
   month: string;
   onPick: (month: string) => void;
 }) => {
-  const queryClient = useQueryClient();
-  const read = useMutation({
-    mutationKey: STATEMENT,
-    // The answer stays a while after leaving Faturas, as the lines it brought do.
-    gcTime: 30 * 60_000,
-    mutationFn: async (file: File) => api.readStatement(await asBase64(file)),
-    onSuccess: async (a) => {
-      if (a.read) await queryClient.invalidateQueries({ queryKey: ["projection"] });
-    },
-  });
-  // The read outlives the screen: leaving Faturas and coming back finds it, still going or done.
-  const last = useMutationState({
-    filters: { mutationKey: STATEMENT },
-    select: (m) => m.state as MutationState<StatementAnswer>,
-  }).at(-1);
-  const pending = last?.status === "pending";
-  const answer = last?.status === "success" ? last.data : undefined;
-  // The lines landed on the bill's own month, which may not be the one on screen.
-  const elsewhere = answer?.read && answer.added.length > 0 && answer.due.slice(0, 7) !== month;
+  const read = useReadStatement();
+  const pending = useLastStatement()?.status === "pending";
   return (
     <div className="statement">
       <label className="text-link">
@@ -92,42 +146,7 @@ export const StatementUpload = ({
           }}
         />
       </label>
-      <div aria-live="polite">
-        {pending && <p className="hint">Lendo a fatura. Leva uns 2 minutos…</p>}
-        {answer && <p className={answer.read ? "hint" : "warn"}>{statementText(answer)}</p>}
-        {answer?.read && answer.added.length > 0 && (
-          <div className="bank-lines">
-            <ul>
-              {answer.added.map((l, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: two equal lines are two lines here.
-                <li key={`${l.card}-${l.description}-${i}`}>
-                  <span className="text">
-                    {bankText(merchantName(l.description))}
-                    <small>{l.card}</small>
-                  </span>
-                  <span>{money(l.amount)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {answer?.read && elsewhere && (
-          <button
-            type="button"
-            className="text-link"
-            onClick={() => onPick(answer.due.slice(0, 7))}
-          >
-            Ver {monthOf(answer.due.slice(0, 7))}
-          </button>
-        )}
-        {last?.status === "error" && (
-          <p className="warn">
-            {last.error instanceof Unopened
-              ? "Esse arquivo não abriu. Tente de novo."
-              : reasonOf(last.error)}
-          </p>
-        )}
-      </div>
+      <StatementStatus month={month} onPick={onPick} />
     </div>
   );
 };
