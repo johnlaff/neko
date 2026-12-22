@@ -175,6 +175,7 @@ class MainActivity : ComponentActivity() {
                         tab = Tab.Hoje
                         miaOpen = false
                         simOpen = false
+                        fromFaturas = false
                     }
                 }
                 // Coming back to the app after a while reads the sheet again, silently, like the site does.

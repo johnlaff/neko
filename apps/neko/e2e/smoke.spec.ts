@@ -525,6 +525,8 @@ test("in a purchase's sheet the keyboard is never under the head, and Fechar sta
   await page.getByRole("button", { name: /^Loja de Móveis/ }).click();
   const sheet = page.getByRole("dialog", { name: "De quem é?" });
   const close = sheet.getByRole("button", { name: "Fechar" });
+  // Still sliding in, its parts are measured where they pass, below the screen.
+  await sheet.evaluate((d) => Promise.all(d.getAnimations().map((a) => a.finished)));
   await sheet.getByRole("button", { name: "Salvar" }).focus();
   await expect(close).toBeInViewport({ ratio: 1 });
   // Up again, control by control: each one seen, none behind what stays on top.
