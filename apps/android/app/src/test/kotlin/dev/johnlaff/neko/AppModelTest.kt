@@ -1,6 +1,7 @@
 package dev.johnlaff.neko
 
 import androidx.lifecycle.viewModelScope
+import dev.johnlaff.neko.data.ApiException
 import dev.johnlaff.neko.data.Neko
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.ui.AppModel
@@ -11,6 +12,7 @@ import dev.johnlaff.neko.ui.Tab
 import java.io.File
 import java.nio.file.Files
 import java.util.Collections
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -24,6 +26,11 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -31,6 +38,7 @@ import mockwebserver3.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -49,6 +57,9 @@ class AppModelTest {
     private val todayChanges: MutableList<TodayView?> = Collections.synchronizedList(mutableListOf())
     /** What each usage count sent. */
     private val counted: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
+    /** What each launch sent. */
+    private val launched: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
     /** Path → answer; anything missing is a 404. */
     private val answers = mutableMapOf<String, MockResponse>()
@@ -75,6 +86,7 @@ class AppModelTest {
                 val path = request.url.encodedPath.removePrefix("/api")
                 asked += path
                 if (path == "/usage" && request.method == "POST") counted += request.body?.utf8() ?: ""
+                if (path == "/entries") launched += request.body?.utf8() ?: ""
                 gates[path]?.await(5, TimeUnit.SECONDS)
                 return answers[path] ?: MockResponse(code = 404, body = """{"error":"not-found"}""")
             }
@@ -102,8 +114,8 @@ class AppModelTest {
     private fun model(neko: Neko = neko()) = AppModel(neko, clock = { now }) { todayChanges += it }.also { models += it }
 
     /**
-     * Waits for [check]. The first test of a run pays the JVM's cold start while CI also runs lint
-     * and R8, so 20 s was once too little; a passing test never waits this long.
+     * Waits for [check]. Long, because the first test of a run pays the JVM's cold start while CI also
+     * runs lint and R8; a passing test never waits this long.
      */
     private fun until(what: String, check: () -> Boolean) = runBlocking {
         runCatching { withTimeout(60_000) { while (!check()) delay(10) } }
@@ -181,6 +193,43 @@ class AppModelTest {
         until("checked") { again.session.value != Session.Checking }
         assertNull(again.today.value.view)
         assertFalse(File(dir, "today.json").exists())
+    }
+
+    @Test fun aReadThatLandsAfterSigningOutLeavesNothingBehind() {
+        val m = model()
+        until("prefetched") { m.invoices.value.view != null && m.months.value.view != null }
+        val gates = listOf(hold("/today"), hold("/invoices"))
+        m.refresh(Tab.Hoje)
+        m.refresh(Tab.Faturas)
+        until("both on their way") { reads("/today") == 2 && reads("/invoices") == 2 }
+        m.logout()
+        until("signed out") { m.session.value == Session.SignedOut }
+        gates.forEach { it.countDown() }
+        settle()
+        assertNull(m.today.value.view)
+        assertNull(m.invoices.value.view)
+        // The widget goes blank and stays so.
+        assertNull(todayChanges.last())
+        assertFalse(File(dir, "today.json").exists())
+        assertFalse(File(dir, "invoices.json").exists())
+        // Signing in again reads again: nothing waits for the reads that were dropped.
+        m.signedIn()
+        until("read again") { m.today.value.view != null && m.invoices.value.view != null }
+        assertTrue(File(dir, "today.json").exists())
+    }
+
+    /** The widget's worker reads outside the model, and hangs the sheet's shortcut on the answer. */
+    @Test fun theWidgetsReadIsRefusedWhenItLandsAfterSigningOut() {
+        val neko = neko()
+        val m = model(neko)
+        until("prefetched") { m.months.value.view != null }
+        val gate = hold("/today")
+        val read = CompletableFuture.supplyAsync { runBlocking { runCatching { neko.today.refresh() } } }
+        until("read on its way") { reads("/today") == 2 }
+        m.logout()
+        until("signed out") { m.session.value == Session.SignedOut }
+        gate.countDown()
+        assertEquals(401, (read.get(5, TimeUnit.SECONDS).exceptionOrNull() as? ApiException)?.status)
     }
 
     @Test fun aScreenOrATapCountsWithOnlyItsNameAndAFailedCountChangesNothing() {
@@ -294,6 +343,41 @@ class AppModelTest {
         settle()
         // The refresh rode on the read already on its way.
         assertEquals(2, reads("/invoices"))
+    }
+
+    /** What the launch before it left in the sheet is not on screen until the read after it lands. */
+    @Test fun aReadFromBeforeAWriteIsNotShownOverIt() {
+        val m = model()
+        until("prefetched") { m.months.value.view != null }
+        answers["/queue/ignore"] = json(200, """{"ok":true}""")
+        val shown = m.today.value.view
+        val gate = hold("/today")
+        m.refresh(Tab.Hoje)
+        until("read on its way") { reads("/today") == 2 }
+        val told = todayChanges.size
+        runBlocking { m.launcher.ignore("mov:a") }
+        gate.countDown()
+        until("read again") { reads("/today") == 3 && !m.today.value.loading }
+        settle()
+        assertTrue(shown !== m.today.value.view)
+        // The widget heard of the reading after the write only.
+        assertEquals(told + 1, todayChanges.size)
+    }
+
+    @Test fun twoEqualPixAreTwoWritesEvenWhenTheFirstAnswerIsLost() {
+        val m = model()
+        until("prefetched") { m.months.value.view != null }
+        val draft = buildJsonObject { put("type", "new"); put("amount", 1890) }
+        answers["/entries"] = json(503, "{}")
+        runBlocking {
+            runCatching { m.launcher.launch(draft, "mov:a", null) }
+            runCatching { m.launcher.launch(draft, "mov:a", null) }
+            runCatching { m.launcher.launch(draft, "mov:b", null) }
+        }
+        val ids = launched.map { Json.parseToJsonElement(it).jsonObject.getValue("id").jsonPrimitive.content }
+        // The same item again keeps its id, so it writes once; the other has its own.
+        assertEquals(ids[0], ids[1])
+        assertNotEquals(ids[0], ids[2])
     }
 
     @Test fun withNothingToShowTheFirstReadShowsLoading() {

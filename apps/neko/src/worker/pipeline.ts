@@ -1,5 +1,6 @@
 import {
   addDays,
+  type Cents,
   cardsBillSpend,
   cents,
   closedSpend,
@@ -31,6 +32,7 @@ import {
   SHEET_FIELDS,
   yearTabRanges,
 } from "@neko/sheet-reader";
+import { SALDO_KEY, saldoKey } from "../shared/queue.ts";
 import type {
   DailyForecast,
   DailySource,
@@ -45,7 +47,7 @@ import { accessToken, fileVersion, revisionTimes, spreadsheet, tabs } from "./go
 import { loadSettings, ownerMarks, settingsHash } from "./settings.ts";
 
 /** Increment when the engine or reader changes output, so cached projections are recomputed. */
-const PIPELINE_VERSION = "117";
+const PIPELINE_VERSION = "118";
 
 /**
  * A cached projection still says when the sheet was last checked: the Drive call above just
@@ -101,6 +103,7 @@ const readProjection = async (
   const { year } = parts(today);
   const tabGids = await tabs(env.SHEET_ID, token);
   const years = [year - 1, year, year + 1].filter((y) => String(y) in tabGids);
+  const asked = new Date();
   const doc = (await spreadsheet(
     env.SHEET_ID,
     token,
@@ -129,7 +132,23 @@ const readProjection = async (
   )
     .bind(version, today, hash, monthEnd, JSON.stringify(response))
     .run();
+  if (response.bank?.saldo) await forgetSaldo(env.DB, response.bank.saldo.diff, asked);
   return response;
+};
+
+/**
+ * An answer to the Saldo is for that very difference. Ignorar holds until it moves: the same value
+ * months later is another difference, and it asks again. Lançar holds only until the sheet is read
+ * after it (`asked`): a difference still there was not closed by that entry (one put on another
+ * day), and waits to be launched or ignored.
+ */
+export const forgetSaldo = async (db: D1Database, diff: Cents, asked: Date): Promise<void> => {
+  await db
+    .prepare(
+      "DELETE FROM queue_decision WHERE key GLOB ? AND (key <> ? OR (state = 'launched' AND created_at < ?))",
+    )
+    .bind(`${SALDO_KEY}*`, saldoKey(diff), asked.toISOString())
+    .run();
 };
 
 /**

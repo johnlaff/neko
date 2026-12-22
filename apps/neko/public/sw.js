@@ -32,14 +32,29 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+/** The newest read kept of each address: one asked before it that lands after keeps nothing. */
+const kept = new Map();
+let asked = 0;
+/** Reads asked up to here belong to a session that ended: they keep nothing either. */
+let ended = 0;
+const forget = () => {
+  ended = asked;
+  return caches.delete(DATA);
+};
+
 const networkFirst = async (request, cacheName, fallbackUrl) => {
+  const turn = ++asked;
   const cache = await caches.open(cacheName);
   try {
     const response = await fetch(request);
-    if (response.ok) await cache.put(fallbackUrl ?? request, response.clone());
+    const at = fallbackUrl ?? request.url;
+    if (response.ok && turn > Math.max(ended, kept.get(at) ?? 0)) {
+      kept.set(at, turn);
+      await cache.put(fallbackUrl ?? request, response.clone());
+    }
     // Signed out on the server (from another device, or the session ended): the finance data
     // kept for offline use goes too, so it cannot be read on this device afterwards.
-    else if (response.status === 401 && cacheName === DATA) await caches.delete(DATA);
+    else if (response.status === 401 && cacheName === DATA) await forget();
     return response;
   } catch {
     const hit = await cache.match(fallbackUrl ?? request);
@@ -79,7 +94,7 @@ self.addEventListener("fetch", (event) => {
 
 // Logging out wipes the cached sheet data from this device.
 self.addEventListener("message", (event) => {
-  if (event.data === "logout") event.waitUntil(caches.delete(DATA));
+  if (event.data === "logout") event.waitUntil(forget());
 });
 
 // Notifications the Worker sends (worker/push.ts): the morning message, the evening one with what
