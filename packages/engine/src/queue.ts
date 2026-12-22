@@ -6,6 +6,7 @@ import {
   isAutoInvest,
   isBillPayment,
   isReserveMove,
+  isYield,
   linesBehind,
   MATCH_DAYS,
   matchMovements,
@@ -223,7 +224,16 @@ export interface QueueInput {
    * planned; it goes in as the Entrada their Pix becomes.
    */
   readonly onArrival?: readonly string[];
+  /** Yields the bank paid without listing them (yields.ts): no movement, so none pairs with a line. */
+  readonly yields?: readonly BankMovement[];
 }
+
+/** The key of a yield the bank did not list: `rend:<account>:<day>:<value>`. */
+export const YIELD_KEY = "rend:";
+
+/** The key of a movement the bank listed: `mov:<id>`. */
+export const movKey = (m: BankMovement): string =>
+  `mov:${m.id ?? `${m.account}|${m.date}|${m.amount}|${m.description}`}`;
 
 /**
  * An entry Mia proposed when the owner told her about it (Mia 2): as typed by hand, so Lançar
@@ -531,8 +541,6 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
   const savings = (account: string | undefined) =>
     account !== undefined && use.get(account) === "guardado";
 
-  const movKey = (m: BankMovement) =>
-    `mov:${m.id ?? `${m.account}|${m.date}|${m.amount}|${m.description}`}`;
   const matching = matchMovements(ledger, input.movements, today, (m) =>
     input.decided.has(movKey(m)),
   );
@@ -847,6 +855,20 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
       date: m.date,
       bank,
       options: [{ label: "", draft: newDraft(m, "diario", nameOf(m)) }],
+    });
+  }
+
+  for (const m of input.yields ?? []) {
+    // A name the next reads know a yield by: its line pairs with no movement (`isYield`).
+    const called = nameOf(m);
+    push({
+      key: `${YIELD_KEY}${m.id}`,
+      kind: "entrada",
+      date: m.date,
+      bank: bankOf(m),
+      options: [
+        { label: "", draft: newDraft(m, "entrada", isYield(called) ? called : "Rendimentos") },
+      ],
     });
   }
 
@@ -1344,10 +1366,10 @@ export interface SaldoCheck {
 }
 
 /** How many planned lines are tried together to make up the difference. */
-const WAITING_MAX = 10;
+export const WAITING_MAX = 10;
 
 /** The fewest of `xs` whose values add up to `target`, else none. */
-const fewestMaking = <T>(xs: readonly T[], value: (x: T) => number, target: number): T[] => {
+export const fewestMaking = <T>(xs: readonly T[], value: (x: T) => number, target: number): T[] => {
   const bits = (n: number) => n.toString(2).replaceAll("0", "").length;
   const masks = Array.from({ length: 2 ** xs.length - 1 }, (_, i) => i + 1).sort(
     (a, b) => bits(a) - bits(b) || a - b,
@@ -1405,6 +1427,8 @@ const billPaidBy =
     );
   };
 
+const isYieldLine = (l: SheetLine) => l.column === "entrada" && isYield(l.description);
+
 const asWaiting = (l: SheetLine): SaldoWaiting => ({
   date: l.date,
   column: l.column === "entrada" ? "entrada" : "saida",
@@ -1419,7 +1443,8 @@ const asWaiting = (l: SheetLine): SaldoWaiting => ({
  * Planned lines of the last MATCH_DAYS days up to `date` that no movement stands for yet, whose
  * sum is the difference: a class planned on payday and paid by Pix days later leaves the money
  * in the bank meanwhile, and so does a card bill due on a weekend or holiday. The fewest lines
- * that make it up win.
+ * that make it up win. A yield is not planned: the bank may never list it (yields.ts), so its line
+ * stays unpaired and explains nothing.
  */
 const waitingLines = (
   ledger: Ledger,
@@ -1441,6 +1466,7 @@ const waitingLines = (
         l.column !== "diario" &&
         !(isCardSection(l.section) && billPaid(l)) &&
         l.section !== "reserva" &&
+        !isYieldLine(l) &&
         diffDays(l.date, date) >= 0 &&
         diffDays(l.date, date) < MATCH_DAYS,
     )
@@ -1454,12 +1480,14 @@ const waitingLines = (
  * when the bank has less, Entradas when it has more). A bank can take a payment off the balance
  * hours or days before it lists it (Mercado Pago lists late), and then yesterday's Saldo cannot be
  * told apart from today's payments: the gap waits for tomorrow's check instead of being launched.
+ * Not today's yields once the balance has them (`arrived`).
  */
 const todayLines = (
   ledger: Ledger,
   movements: readonly BankMovement[],
   today: LocalDate,
   diff: Cents,
+  arrived: boolean,
 ): SaldoWaiting[] => {
   if (diff === 0) return [];
   const matching = matchMovements(ledger, movements, today);
@@ -1469,6 +1497,7 @@ const todayLines = (
       (l) =>
         l.date === today &&
         l.column === (diff < 0 ? "saida" : "entrada") &&
+        !(arrived && isYieldLine(l)) &&
         l.section !== "reserva" &&
         !(isCardSection(l.section) && billPaid(l)),
     )
@@ -1494,7 +1523,20 @@ export const saldoCheck = (
   if (sheet === null || sheet === undefined || balances.length === 0) return null;
   const listed = add(ZERO, ...balances.map((b) => sub(b.balance, b.today ?? ZERO)));
   const expected = add(sheet, launching);
-  const bank = add(listed, heldPending(movements, today, sub(listed, expected)));
+  const without = (arrived: Cents) => {
+    const have = sub(listed, arrived);
+    return add(have, heldPending(movements, today, sub(have, expected)));
+  };
+  // Today's yields in the sheet that the bank did not list: when the balance is over by as much,
+  // they are in it, like the day's movements.
+  const yields = add(
+    ZERO,
+    ...matchMovements(ledger, movements, today)
+      .free.filter((l) => l.date === today && isYieldLine(l))
+      .map((l) => l.amount),
+  );
+  const arrived = yields > 0 && sub(without(ZERO), expected) >= yields;
+  const bank = without(arrived ? yields : ZERO);
   const diff = sub(bank, expected);
   const late = waitingLines(ledger, movements, today, date, diff);
   return {
@@ -1504,6 +1546,6 @@ export const saldoCheck = (
     launching,
     diff,
     stale: [...new Set(balances.filter((b) => b.readOn !== today).map((b) => b.label))],
-    waiting: late.length > 0 ? late : todayLines(ledger, movements, today, diff),
+    waiting: late.length > 0 ? late : todayLines(ledger, movements, today, diff, arrived),
   };
 };

@@ -835,3 +835,143 @@ describe("each card's last digits", () => {
     expect(ends(map.map((m) => ({ ...m, card: "Visa" })))).toEqual([]);
   });
 });
+
+describe("a yield the bank does not list", () => {
+  const today = localDate("2026-10-20");
+  const settings = UserSettings.parse({ bankCards: map });
+  const yieldLine = (amount: number) => ({
+    entrada: {
+      amount: cents(amount),
+      items: [{ amount: cents(amount), description: "Rendimentos Azul", section: null }],
+      unparsed: [],
+      ref: { tab: "t", a1: "A1" },
+    },
+  });
+  const view = async (
+    balance: number,
+    {
+      days = {},
+      ignored = [],
+      readAt = "2026-10-20T09:02:00Z",
+      more = [],
+    }: {
+      days?: Record<string, ReturnType<typeof yieldLine>>;
+      ignored?: string[];
+      readAt?: string | null;
+      more?: BankTxnRow[];
+    } = {},
+  ) => {
+    const { ledger } = await import("../../../packages/engine/test/builders.ts");
+    const syncedAt = "2026-10-20T09:02:00Z";
+    const bank: BankRows = {
+      items: 1,
+      syncedAt,
+      itemRows: [{ item_id: "i", label: "Banco Azul", synced_at: syncedAt, read_at: readAt }],
+      accounts: [{ id: "azul", type: "BANK", item_id: "i", balance }],
+      // Listed once, when the bank still did.
+      txns: [
+        txn({
+          id: "y",
+          account_id: "azul",
+          date: "2026-10-02",
+          amount: 31,
+          type: "CREDIT",
+          description: "RENDIMENTOS",
+        }),
+        ...more,
+      ],
+      bills: [],
+      ignored,
+      decided: ignored,
+    };
+    return bankView(
+      bank,
+      ledger("2026-10-01", 92, 100000, { "2026-10-02": yieldLine(31), ...days }),
+      cards,
+      settings,
+      today,
+    );
+  };
+
+  it("comes to Para lançar, and the Saldo does not ask for the same money", async () => {
+    const v = await view(100031 + 60);
+    expect(v?.queue).toMatchObject([
+      {
+        key: "rend:azul:2026-10-20:60",
+        kind: "entrada",
+        title: "Rendimentos Azul",
+        sub: "Rendimento · 20\u00a0out",
+        note: "O banco não listou este rendimento: é o que o saldo tem a mais que a planilha.",
+        atBank: null,
+        brand: "Banco Azul",
+        amount: 60,
+      },
+    ]);
+    expect(v?.saldo).toMatchObject({ diff: 0, sheet: 100031, bank: 100031 });
+  });
+
+  it("is quiet once launched today, with the Saldo matching", async () => {
+    const v = await view(100031 + 60, { days: { "2026-10-20": yieldLine(60) } });
+    expect(v?.queue).toEqual([]);
+    expect(v?.saldo).toMatchObject({ diff: 0, waiting: [] });
+  });
+
+  it("ignored, stays in the Saldo's gap", async () => {
+    const v = await view(100031 + 60, { ignored: ["rend:azul:2026-10-20:60"] });
+    expect(v?.queue).toEqual([]);
+    expect(v?.ignored?.map((i) => i.key)).toEqual(["rend:azul:2026-10-20:60"]);
+    expect(v?.saldo).toMatchObject({ diff: 60 });
+  });
+
+  it("is one a day: what the balance gains after it is asked by the Saldo, never hidden", async () => {
+    const v = await view(100031 + 90, { days: { "2026-10-20": yieldLine(60) } });
+    expect(v?.queue).toEqual([]);
+    expect(v?.saldo).toMatchObject({ diff: 30, waiting: [] });
+  });
+
+  it("does not bring back a listed credit the owner ignored", async () => {
+    const pix = txn({
+      id: "a",
+      account_id: "azul",
+      date: "2026-10-19",
+      amount: 60,
+      type: "CREDIT",
+      description: "PIX RECEBIDO",
+    });
+    const v = await view(100031 + 60, { more: [pix], ignored: ["mov:a"] });
+    expect(v?.queue).toEqual([]);
+    expect(v?.saldo).toMatchObject({ diff: 60 });
+  });
+
+  it("waits for Meu Pluggy to read the bank, though Neko fetched it today", async () => {
+    // Or when it does not say when it did.
+    for (const readAt of ["2026-10-18T09:00:00Z", null]) {
+      const v = await view(100031 + 60, { readAt });
+      expect(v?.queue).toEqual([]);
+      expect(v?.saldo).toMatchObject({ diff: 60 });
+    }
+  });
+
+  it("leaves the day of a Cofrinho withdrawal to the Saldo", async () => {
+    const pot = (over: Partial<BankTxnRow>) =>
+      txn({ account_id: "azul", date: "2026-10-20", ...over });
+    const v = await view(100031 - 8, {
+      more: [
+        pot({ id: "out", amount: -1500, description: "Liberação de dinheiro" }),
+        pot({
+          id: "in",
+          amount: 1492,
+          type: "CREDIT",
+          description: "Dinheiro retirado Cofrinho X",
+        }),
+      ],
+    });
+    expect(v?.queue?.map((i) => i.title)).toEqual(["Desconto resgate Cofrinho X"]);
+  });
+
+  it("leaves a bigger gap to the Saldo", async () => {
+    const v = await view(100031 + 6000);
+    expect(v?.queue).toEqual([]);
+    expect(v?.saldo).toMatchObject({ diff: 6000 });
+  });
+});

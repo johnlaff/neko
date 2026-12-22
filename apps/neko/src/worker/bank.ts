@@ -1,5 +1,6 @@
 import {
   ADJUSTED,
+  add,
   addDays,
   type BankCardLine,
   type BankMovement,
@@ -18,10 +19,13 @@ import {
   launchingMoves,
   localDate,
   movedToday,
+  movKey,
   normalizeName,
   onePerPurchase,
   type PhoneRead,
   phoneReads,
+  type QueueInput,
+  type QueueItem,
   type Statement,
   saldoCheck,
   stalledBanks,
@@ -29,9 +33,11 @@ import {
   subscriptionNews,
   todayIn,
   transfersDue,
+  unlistedYield,
   unmatchedMovements,
   watchNews,
   withStatements,
+  YIELD_KEY,
 } from "@neko/engine";
 import { parseNote } from "@neko/sheet-reader";
 import {
@@ -72,7 +78,7 @@ export interface BankItemRow {
   readonly item_id: string;
   readonly label: string;
   readonly synced_at: string | null;
-  /** When Meu Pluggy last read this bank (or Neko asked, before that was kept). */
+  /** When Meu Pluggy last read this bank; null when it did not say. */
   readonly read_at?: string | null;
 }
 
@@ -394,7 +400,7 @@ export const bankView = (
   // nobody ignored anything, so they are not listed to bring back.
   const ignored = new Set(rows.ignored ?? []);
   const gaps = ignoredGaps(ignored);
-  const built = buildQueue({
+  const asked: QueueInput = {
     ledger,
     cards,
     today,
@@ -418,13 +424,13 @@ export const bankView = (
     proposals: proposalsOf(rows.proposals ?? []),
     owners: ownerMarks(settings),
     onArrival: settings.onArrival,
-  });
-  const queue = built.filter((i) => !ignored.has(i.key));
+  };
   const synced = (a: BankAccountRow) => labels.get(a.item_id ?? "")?.synced_at ?? null;
   const moving = [...movements, ...pending];
   const daily = checking
     .filter((a) => settings.accountUse[a.id] !== "guardado")
     .map((a) => ({
+      id: a.id,
       label: labels.get(a.item_id ?? "")?.label ?? "Banco",
       balance: cents(a.balance ?? 0),
       readOn: synced(a) ? todayIn(new Date(synced(a) as string)) : null,
@@ -438,11 +444,45 @@ export const bankView = (
     }));
   // The Saldo is asked last, already counting what the items before it will launch; while an open
   // question leaves that unknown, it is not asked at all.
-  const launching = launchingMoves(queue, ledger, cards, addDays(today, -1));
   // A pending debit is already counted above, so its line is not waiting on the bank either; one
   // the balance still holds (an automatic debit taken at night) counts as gone when it is the
   // whole gap.
-  const checked = launching === null ? null : saldoCheck(ledger, today, daily, moving, launching);
+  const check = (items: readonly QueueItem[], balances: typeof daily) => {
+    const launching = launchingMoves(items, ledger, cards, addDays(today, -1));
+    return launching === null ? null : saldoCheck(ledger, today, balances, moving, launching);
+  };
+  const waits = (i: QueueItem) => !ignored.has(i.key);
+  const listed = buildQueue(asked);
+  const gap = check(listed.filter(waits), daily);
+  // What that check finds over the sheet may be a yield the bank did not list: then it is an item
+  // too, and the Saldo is asked again counting it, not to ask for the same money twice.
+  // When Meu Pluggy read each bank, not when Neko fetched it: a stalled bank is fetched every day.
+  const readToday = checking
+    .filter((a) => settings.accountUse[a.id] !== "guardado")
+    .every((a) => {
+      const at = labels.get(a.item_id ?? "")?.read_at;
+      return at != null && todayIn(new Date(at)) === today;
+    });
+  const paid =
+    gap && readToday
+      ? unlistedYield(ledger, today, movements, gap, daily, [
+          ...pending,
+          ...movements.filter((m) => ignored.has(movKey(m)) && m.date >= asked.since),
+        ])
+      : null;
+  const built = paid ? buildQueue({ ...asked, yields: [paid] }) : listed;
+  const queue = built.filter(waits);
+  // One of today is in the balance and not in yesterday's Saldo, like the day's movements; an
+  // older one counts as what Para lançar will write.
+  const arrived = paid?.date === today && queue.some((i) => i.key.startsWith(YIELD_KEY));
+  const checked = paid
+    ? check(
+        queue,
+        daily.map((b) =>
+          arrived && b.id === paid.account ? { ...b, today: add(b.today, paid.amount) } : b,
+        ),
+      )
+    : gap;
   const saldo: SaldoRead | null = checked && {
     ...checked,
     banks: [...new Set(daily.map((b) => b.label))],
@@ -584,9 +624,7 @@ export const loadBank = async (db: D1Database): Promise<BankRows | null> => {
       launched,
     ] = await Promise.all([
       db
-        .prepare(
-          "SELECT item_id, label, synced_at, COALESCE(bank_updated_at, synced_at) AS read_at FROM bank_item",
-        )
+        .prepare("SELECT item_id, label, synced_at, bank_updated_at AS read_at FROM bank_item")
         .all<BankItemRow>(),
       db
         .prepare(
@@ -679,8 +717,11 @@ const launchedBrands = (
   );
   return new Map(
     entries.flatMap((e) => {
-      // `mov:<id>` and `tr:<id>` name the movement behind the item (engine buildQueue).
-      const name = from.get(e.key.replace(/^(?:mov|tr):/, ""));
+      // `mov:<id>` and `tr:<id>` name the movement behind the item (engine buildQueue), and
+      // `rend:<account>:…` the account.
+      const name = e.key.startsWith(YIELD_KEY)
+        ? label.get(e.key.split(":")[1] ?? "")
+        : from.get(e.key.replace(/^(?:mov|tr):/, ""));
       return name ? [[e.entryId, name] as const] : [];
     }),
   );

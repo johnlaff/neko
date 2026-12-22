@@ -195,6 +195,24 @@ com valores diferentes, valor negativo.
      saiu do Cofrinho ("Liberação de dinheiro", R$ 15,00) e, à parte, o que chegou ("Dinheiro
      retirado Cofrinho X", R$ 14,92): só a diferença vira item, no Diário ("Desconto resgate
      Cofrinho X", R$ 0,08).
+   - Rendimento que o banco não lista (`unlistedYield`, em `yields.ts`): o Mercado Pago soma o que o
+     Cofrinho rende ao saldo e deixou de pôr isso no extrato. O Neko não calcula rendimento: o valor
+     é o que o saldo tem a mais que a planilha, já contando o que está em Para lançar, e vem como
+     Entrada nova com o nome que a planilha dá aos rendimentos ("Rendimentos", se ele começa de
+     outro jeito). É um por dia útil (sem feriado bancário, `isBankDay`), no último deles, mesmo que
+     junte vários dias, e cabe num rendimento: até R$ 0,70 por R$ 1.000,00 de saldo em cada dia útil
+     desde o último, no máximo cinco. Se a diferença pode ter outra origem, ela segue no Saldo:
+     - um banco que o Meu Pluggy não leu hoje;
+     - duas contas que rendem (já listaram "Rendimentos" ou têm Cofrinho, com menos de 60 dias entre
+       a última vez de uma e a da outra), ou nenhuma;
+     - Cofrinho mexido hoje;
+     - crédito pendente ou ignorado que cabe nela;
+     - Entrada de hoje na planilha que cabe nela e o banco não listou;
+     - linhas dos últimos dias que o banco ainda não cobrou e somam a diferença.
+
+     Ignorado, o valor volta para o Saldo e entra na soma do próximo dia. A linha de um rendimento
+     não casa com dinheiro que alguém mandou (Pix, TED) e não explica diferença no "Saldo bate"; a
+     de hoje conta como já no saldo do banco quando ele tem esse tanto a mais.
    - Só o confirmado (pendente espera), só os últimos 40 dias. Ignorado e lançado não voltam
      (`queue_decision`, migração 0009); desfazer traz o item de volta.
    - "Saldo bate": o Saldo de ontem contra a soma das contas correntes (sem as de guardar, com as

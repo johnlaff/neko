@@ -360,6 +360,15 @@ const BILL_PAYMENT_BACK =
 const AUTO_INVEST = /aplic(?:a[cç][aã]o)?\.?\s+aut/i;
 export const isAutoInvest = (description: string): boolean => AUTO_INVEST.test(description);
 
+/** What an account pays on the money kept in it: "Rendimentos" at the bank and in the sheet. */
+export const isYield = (description: string): boolean =>
+  /^rendimentos?\b/.test(normalizeName(description)) && !isAutoInvest(description);
+
+/** Money someone sent: never what pays a yield's line, whatever its value (yields.ts). */
+const SENT = /(?<![a-z])(pix|ted|doc|transf[a-z]*)(?![a-z])/i;
+const mayPay = (m: BankMovement, l: SheetLine): boolean =>
+  !(l.amount > 0 && isYield(l.description) && SENT.test(m.description));
+
 /**
  * Money put in or taken out of a Reserva or Cofrinho inside the account ("Dinheiro reservado
  * Viagem", "Dinheiro retirado Cofrinho"): the account's balance counts what it keeps there
@@ -511,6 +520,10 @@ const withdrawnFrom = (description: string): string | null =>
 /** What left the Cofrinho, as Mercado Pago lists it when it keeps part of it at the withdrawal. */
 const RELEASE = /^libera[cç][aã]o de dinheiro$/i;
 
+/** Either side of money put in or taken out of a Cofrinho: the bank may list only one, or late. */
+export const isPotMove = (description: string): boolean =>
+  isReserveMove(description) || RELEASE.test(description.trim());
+
 /**
  * At most what the bank can keep of a Cofrinho withdrawal: income tax is 22,5% at most, and only
  * of the yield, which is part of what left.
@@ -645,7 +658,9 @@ export const matchMovements = (
       pool
         .filter(
           (p) =>
-            p.line.amount === m.amount && Math.abs(diffDays(p.line.date, m.date)) <= MATCH_DAYS,
+            p.line.amount === m.amount &&
+            Math.abs(diffDays(p.line.date, m.date)) <= MATCH_DAYS &&
+            mayPay(m, p.line),
         )
         .map((p) => ({ m, p, distance: Math.abs(diffDays(p.line.date, m.date)) })),
     )
@@ -665,7 +680,8 @@ export const matchMovements = (
       (p) =>
         !p.used &&
         Math.sign(p.line.amount) === Math.sign(m.amount) &&
-        Math.abs(diffDays(p.line.date, m.date)) <= MATCH_DAYS,
+        Math.abs(diffDays(p.line.date, m.date)) <= MATCH_DAYS &&
+        mayPay(m, p.line),
     );
     const pair = near.flatMap((a, i) =>
       near

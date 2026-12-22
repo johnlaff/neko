@@ -26,6 +26,7 @@ import {
   type QueueKind,
   type SaldoCheck,
   todayIn,
+  YIELD_KEY,
 } from "@neko/engine";
 import { institutionOf } from "./institutions.ts";
 import { bankText, ofThe, shownName, theName } from "./text.ts";
@@ -438,6 +439,7 @@ const kindAndDay = (item: QueueItem): { readonly what: string; readonly when: st
   if (item.key.startsWith("tr:"))
     return { what: item.kind === "resgate" ? "Tirado da reserva" : "Guardado", when };
   if (item.key.startsWith("mail:")) return { what: "Conta por e-mail", when: `vence ${when}` };
+  if (item.key.startsWith(YIELD_KEY)) return { what: "Rendimento", when };
   if (draft?.type === "parte") return { what: `Parte de ${draft.person}`, when };
   const [seen] = item.bank;
   return { what: seen ? wayOf(seen.description, seen.amount) : "", when };
@@ -512,7 +514,8 @@ const atBankOf = (
   amount: Cents | null,
 ): QueueItemView["atBank"] => {
   const [seen, other] = item.bank;
-  if (!seen || other || item.key.startsWith("mail:")) return null;
+  // A yield is there because the bank did not list it: it has no words of the bank's.
+  if (!seen || other || item.key.startsWith("mail:") || item.key.startsWith(YIELD_KEY)) return null;
   return originKey(shownName(seen.description)) === originKey(title) &&
     Math.abs(seen.amount) === amount
     ? null
@@ -554,6 +557,8 @@ const noteOf = (item: QueueItem): string => {
         ? "A fatura fechou com outro valor no banco."
         : "O banco já tem compras que a planilha não tem.";
     case "entrada":
+      if (item.key.startsWith(YIELD_KEY))
+        return "O banco não listou este rendimento: é o que o saldo tem a mais que a planilha.";
       if (draft?.type === "parte")
         return draft.days.every((d) => d.amount === 0)
           ? `A compra não é mais de ${draft.person}: a Entrada dessa parte sai da planilha.`
