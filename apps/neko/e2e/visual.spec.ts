@@ -95,6 +95,15 @@ const toItem = async (page: Page, name: string) => {
   await page.getByRole("dialog").waitFor({ state: "detached" });
 };
 
+/** Livelo's points about to expire: what Faturas and their page say about it. */
+const SOON = {
+  points: 1_200,
+  title: "Vencem a partir de 31 out",
+  note: "Faltam 26 dias · lido na Livelo em 2 out, 08:12",
+  soon: true,
+  when: "a partir de 31 out",
+};
+
 const states: Record<"question" | "mia", unknown> = JSON.parse(
   readFileSync(join(import.meta.dirname, "queue-states.json"), "utf8"),
 );
@@ -527,6 +536,30 @@ const SCREENS: Screen[] = [
   },
   { name: "faturas-pontos", path: "/faturas?pontos=true" },
   {
+    // What expires, before it was ever read on Livelo's page.
+    name: "faturas-pontos-sem-leitura",
+    path: "/faturas?pontos=true",
+    data: (d) => {
+      if (d.points) d.points.expiry = null;
+    },
+  },
+  {
+    // Points about to expire: the amber clock, and the days left.
+    name: "faturas-pontos-vencendo",
+    path: "/faturas?pontos=true",
+    data: (d) => {
+      if (d.points) d.points.expiry = SOON;
+    },
+  },
+  {
+    // The same in Faturas, in the balance's place.
+    name: "faturas-vencendo",
+    path: "/faturas",
+    data: (d) => {
+      if (d.points) d.points.expiry = SOON;
+    },
+  },
+  {
     // The points hide with the amounts, on the card and in each row.
     name: "faturas-pontos-escondidos",
     path: "/faturas?pontos=true",
@@ -548,6 +581,14 @@ const SCREENS: Screen[] = [
     data: (d) => {
       const points = d.points;
       if (!points) return;
+      points.source = "Conferido na Livelo em 5 out, 08:20";
+      points.expiry = {
+        points: 0,
+        title: "Nenhum ponto a vencer",
+        note: "Lido na Livelo em 5 out, 08:20",
+        soon: false,
+        when: "",
+      };
       const row = { icon: "ajuste", detail: null };
       points.months[0].rows.unshift(
         { ...row, title: "Ajuste da Livelo", note: "5 out · saiu sem e-mail", points: -10 },

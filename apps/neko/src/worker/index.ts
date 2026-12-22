@@ -111,7 +111,7 @@ import {
   syncAll,
   WebhookEvent,
 } from "./pluggy.ts";
-import { loadPoints } from "./points.ts";
+import { loadPoints, PointsReading, saveReading } from "./points.ts";
 import { loadPrefs } from "./prefs.ts";
 import { eveningMessage, morningMessage, readFailedMessage, sendReminder } from "./push.ts";
 import { ScenarioBody } from "./scenario.ts";
@@ -245,6 +245,7 @@ app.use("/entries", requireSession);
 app.use("/entries/*", requireSession);
 app.use("/queue/*", requireSession);
 app.use("/usage", requireSession);
+app.use("/points/*", requireSession);
 app.use("/purchases", requireSession);
 app.use("/purchases/*", requireSession);
 app.use("/statement", requireSession);
@@ -783,6 +784,18 @@ const withPoints = async (env: Env, data: ProjectionResponse): Promise<Projectio
 app.get("/projection", async (c) => {
   const data = await getProjection(c.env, todayIn(new Date()));
   return c.json(await withPoints(c.env, await withMoments(c.env, await withNote(c.env, data))));
+});
+
+/**
+ * Pontos Livelo › Ver na Livelo: the owner signed in on Livelo's own page, on the phone, and the
+ * app read two numbers there. Answers with the page as it is now.
+ */
+app.post("/points/reading", async (c) => {
+  const parsed = PointsReading.safeParse(await c.req.json().catch(() => null));
+  const now = new Date();
+  if (!parsed.success || !(await saveReading(c.env.DB, parsed.data, now)))
+    throw new HTTPException(400);
+  return c.json(await loadPoints(c.env.DB, todayIn(now)));
 });
 
 /** Hoje already grouped and filtered, for the Android app and its widget. */

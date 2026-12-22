@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -34,13 +35,15 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.johnlaff.neko.R
 import dev.johnlaff.neko.data.PointsDetail
+import dev.johnlaff.neko.data.PointsExpiry
 import dev.johnlaff.neko.data.PointsMonth
 import dev.johnlaff.neko.data.PointsRow
 import dev.johnlaff.neko.data.PointsView
 
 /**
  * Faturas › Pontos Livelo, as the site draws it (web/faturas/Points.tsx, specs/011-pontos): how many
- * points there are and where that comes from, then what came in and went out, month by month.
+ * points there are and where that comes from, what expires next, then what came in and went out, month
+ * by month.
  */
 
 /** Livelo's own colour, deepened until white holds 4.5:1 on the whole card. */
@@ -48,7 +51,7 @@ private val LIVELO = listOf(Color(0xFFDF0979), Color(0xFFC2086A), Color(0xFF8A0A
 
 /** What a movement was: a card's bill, a ride, a purchase, an exchange, a difference. */
 @Composable
-internal fun PointsIcon(icon: String, size: Int = 36) = RoundIcon(
+internal fun PointsIcon(icon: String, size: Int = 36, warn: Boolean = false) = RoundIcon(
     rememberVectorPainter(
         when (icon) {
             "cartao" -> CardIcon
@@ -58,6 +61,7 @@ internal fun PointsIcon(icon: String, size: Int = 36) = RoundIcon(
             else -> BagIcon
         },
     ),
+    warn = warn,
     size = size,
 )
 
@@ -99,6 +103,38 @@ internal fun PointsCard(v: PointsView) {
             }
         }
         Text(v.source, style = small)
+    }
+}
+
+/**
+ * What expires next, as last read on Livelo's page. Only that page says it, so [onSee] opens it: from
+ * the button before the first reading, and from the row to read it again.
+ */
+@Composable
+internal fun PointsExpiryCard(e: PointsExpiry?, onSee: () -> Unit) {
+    val clock = rememberVectorPainter(ClockIcon)
+    if (e != null) return RowsPanel(listOf(e), id = { i, _ -> i }) {
+        BuyRow(
+            name = e.title,
+            value = if (e.points > 0) points(e.points) else "",
+            meta = e.note,
+            onClick = onSee,
+            label = "ler de novo na Livelo",
+        ) { RoundIcon(clock, warn = e.soon) }
+    }
+    Panel(gap = 14.dp) {
+        Row(
+            Modifier.semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            RoundIcon(clock)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(EXPIRY, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                Text("A Livelo só mostra isso depois do login.", color = LocalLedger.current.muted, style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        Answer("Ver na Livelo", Modifier.fillMaxWidth(), raised = true, onClick = onSee)
     }
 }
 

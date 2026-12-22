@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { PointsView } from "../src/shared/points.ts";
 import type { ProjectionResponse } from "../src/shared/types.ts";
 import type { Env } from "../src/worker/env.ts";
 import worker from "../src/worker/index.ts";
@@ -37,12 +38,28 @@ const signedIn = async () => {
       { waitUntil: () => undefined } as unknown as ExecutionContext,
     );
     expect(res.status).toBe(200);
-    return (await res.json()) as { points?: { balance: number } | null };
+    return (await res.json()) as { points?: PointsView | null };
   };
-  return { db, read };
+  const post = (body: unknown, cookie = "__Host-neko_session=t") =>
+    worker.fetch(
+      new Request("https://neko.test/api/points/reading", {
+        method: "POST",
+        headers: { cookie, "content-type": "application/json", origin: "https://neko.test" },
+        body: JSON.stringify(body),
+      }) as never,
+      env,
+      { waitUntil: () => undefined } as unknown as ExecutionContext,
+    );
+  const kept = async () =>
+    (await db.prepare("SELECT kind, at, date, who, points, balance FROM livelo_event").all())
+      .results;
+  return { db, read, post, kept };
 };
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 it.each(["/api/projection", "/api/invoices"])(
   "%s brings the points of the e-mails",
@@ -66,4 +83,65 @@ it("still answers the screen when the points cannot be read", async () => {
   await db.prepare("DROP TABLE livelo_event").run();
   expect((await read("/api/projection")).points).toBeUndefined();
   expect((await read("/api/invoices")).points).toBeNull();
+});
+
+describe("what the phone read on Livelo's page", () => {
+  /** 08:20 of 5 October in São Paulo. */
+  const now = () =>
+    vi.useFakeTimers({ now: new Date("2026-10-05T11:20:00.000Z"), toFake: ["Date"] });
+
+  it("keeps the balance and what expires, at the server's own time, and answers with the page", async () => {
+    now();
+    const { post, kept } = await signedIn();
+    const res = await post({ balance: 1_010, expiring: { points: 300, date: "2027-01-31" } });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      balance: 1_010,
+      source: "Conferido na Livelo em 5 out, 08:20",
+      expiry: { points: 300, title: "Vencem a partir de 31 jan" },
+    });
+    const at = "2026-10-05T11:20:00.000Z";
+    expect(await kept()).toEqual([
+      { kind: "saldo", at, date: "2026-10-05", who: null, points: 0, balance: 1_010 },
+      { kind: "vencimento", at, date: "2027-01-31", who: null, points: 300, balance: null },
+    ]);
+  });
+
+  it("shows what the e-mails had not told as an adjustment", async () => {
+    now();
+    const { db, post } = await signedIn();
+    await db
+      .prepare(
+        `INSERT INTO livelo_event (id, kind, at, date, who, points, balance)
+         VALUES ('a', 'saldo', '2026-09-15T11:12:00.000Z', '2026-09-15', 'Banco Azul', 200, 1000)`,
+      )
+      .run();
+    const view = (await (await post({ balance: 1_010, expiring: null })).json()) as PointsView;
+    expect(view.months[0]?.rows[0]).toMatchObject({ title: "Ajuste da Livelo", points: 10 });
+    expect(view.expiry).toMatchObject({ points: 0, title: "Nenhum ponto a vencer" });
+  });
+
+  it.each([
+    ["a page not loaded yet", { balance: 0, expiring: null }],
+    ["a balance that is no whole number", { balance: 10.5, expiring: null }],
+    [
+      "more to expire than there is",
+      { balance: 100, expiring: { points: 101, date: "2027-01-31" } },
+    ],
+    ["nothing to expire on a day", { balance: 100, expiring: { points: 0, date: "2027-01-31" } }],
+    ["a day that is over", { balance: 100, expiring: { points: 10, date: "2026-10-04" } }],
+    ["a day that does not exist", { balance: 100, expiring: { points: 10, date: "2027-02-30" } }],
+    ["no word on what expires", { balance: 100 }],
+  ])("refuses %s and keeps nothing", async (_, body) => {
+    now();
+    const { post, kept } = await signedIn();
+    expect((await post(body)).status).toBe(400);
+    expect(await kept()).toEqual([]);
+  });
+
+  it("is only for who is signed in", async () => {
+    const { post, kept } = await signedIn();
+    expect((await post({ balance: 100, expiring: null }, "")).status).toBe(401);
+    expect(await kept()).toEqual([]);
+  });
 });

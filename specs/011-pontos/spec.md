@@ -3,14 +3,12 @@
 ## Objetivo
 
 Os pontos do cartão ficam em outro app, e o saldo só aparece para quem entra lá. Esta parte traz para
-o Neko quantos pontos há, de onde vieram e para onde foram, sem a senha da Livelo e sem nada para
-digitar.
+o Neko quantos pontos há, de onde vieram, para onde foram e quando vencem. O saldo chega sozinho; o
+vencimento, só quando o dono entra na Livelo pelo app, e a senha não passa pelo Neko.
 
 Critério de aceite: com o filtro do Gmail ligado, o saldo que o Neko calcula é o mesmo que o site da
-Livelo mostra no dia, e um resgate ou uma corrida entram sozinhos quando o e-mail chega.
-
-Entregue até aqui: a leitura dos e-mails, a conta do saldo e as telas, no site e no Android. Falta o
-que vence: nenhum e-mail diz, e depende de uma leitura feita no celular do dono (abaixo).
+Livelo mostra no dia, e um resgate ou uma corrida entram sozinhos quando o e-mail chega. Depois de
+"Ver na Livelo" no Android, o que vence aparece no app e no site como a Livelo diz.
 
 ## Regras que não mudam
 
@@ -18,7 +16,8 @@ que vence: nenhum e-mail diz, e depende de uma leitura feita no celular do dono 
   diz quanto ele vale em reais.
 - **Só o que a Livelo disse.** Sem um saldo oficial não há saldo nenhum: créditos soltos não dizem
   quantos pontos existem. O Neko não prevê pontos.
-- **Sem senha nem sessão da Livelo no servidor.**
+- **Sem senha nem sessão da Livelo no servidor.** No celular, a senha é digitada na página dela, o
+  Neko não lê o que se digita nem os cookies, e a sessão é apagada na saída.
 
 ## Decisões
 
@@ -45,9 +44,23 @@ que vence: nenhum e-mail diz, e depende de uma leitura feita no celular do dono 
   à noite.
 - **Cada saldo oficial recomeça a conta.** Se ele não bate com o que os e-mails somavam, a diferença
   vira um movimento "ajuste", com o dia: ela aparece, em vez de sumir dentro do saldo.
-- **O vencimento não vem em e-mail nenhum.** A tabela já tem o tipo `vencimento` (quantos pontos e em
-  que dia) para uma leitura feita no celular, pelo dono, no site da própria Livelo. Se ela for
-  possível, só esses números saem do aparelho.
+- **O vencimento não vem em e-mail nenhum**, então o dono o busca: "Ver na Livelo", só no Android,
+  abre a página de login da própria Livelo (`LiveloLogin.kt`). Ela recusa navegador automatizado, e
+  o Neko não tenta passar por isso: quem entra é o dono. O login começa como o botão do site
+  (`/api/login/token`, depois `/api/login/loginPage`), porque o endereço do extrato aberto sem sessão
+  não termina nunca. De volta, o app lê do topo do extrato só o total e "Pontos a expirar", espera
+  os números repetirem, apaga cookies e dados do site e sai. Se a Livelo recusar, der voltas ou não
+  mostrar os números em um minuto, o app diz e oferece tentar de novo; o saldo segue pelos e-mails.
+- **A leitura vira duas linhas** em `livelo_event` (`POST /api/points/reading`): um `saldo`, que
+  recomeça a conta como o de um e-mail e diz "Conferido na Livelo" como origem, e um `vencimento`.
+  Só pontos e uma data saem do aparelho, e o Worker põe a hora.
+- **"Vencem a partir de 31 jan."** A Livelo soma o que vence nos próximos doze meses e diz só o
+  primeiro dia, então o Neko não diz que todos vencem nele. Com zero, "Nenhum ponto a vencer". A
+  trinta dias ou menos do dia, o relógio fica âmbar, a frase diz quantos faltam e a linha em Faturas
+  troca o saldo pelo que vence.
+- **O que o Neko não sabe mais, ele não mostra.** O dia que passou e uma troca feita depois da
+  leitura (que pode ter gastado esses pontos) apagam o vencimento, e o cartão volta a pedir a
+  leitura. No site, sem leitura, ele diz para entrar pelo app do celular.
 
 - **Uma linha em Faturas e uma página (dezembro de 2026, desenho aprovado).** "Pontos Livelo" fica
   com Parcelas e Assinaturas, com o saldo na própria linha; sem nenhum e-mail lido, a linha não

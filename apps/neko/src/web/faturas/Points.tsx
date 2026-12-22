@@ -1,18 +1,20 @@
 import { Fragment, type ReactNode, useState } from "react";
 import type {
+  PointsExpiryView,
   PointsIcon,
   PointsMonthView,
   PointsRowView,
   PointsView,
 } from "../../shared/points.ts";
 import { Board } from "../Board.tsx";
-import { IconBag, IconCar, IconCard, IconDiff, IconGift } from "../icons.tsx";
+import { IconBag, IconCar, IconCard, IconClock, IconDiff, IconGift } from "../icons.tsx";
 import { useValuesHidden } from "../privacy.ts";
 import { Sheet } from "../Sheet.tsx";
 import { LiveloMark } from "./LiveloMark.tsx";
 import { RowBody } from "./Row.tsx";
 import {
   buyDay,
+  EXPIRY,
   points,
   pointsSince,
   pointsSums,
@@ -58,6 +60,30 @@ const Balance = ({ view }: { view: PointsView }) => {
     </section>
   );
 };
+
+/**
+ * What expires next, or where to see it: only the Android app can open Livelo's page and read it,
+ * so here the card says so.
+ */
+const Expiry = ({ expiry }: { expiry: PointsExpiryView | null }) => (
+  <ul className="panel rows lead">
+    <li className="buy">
+      <div className="row-link">
+        <RowBody
+          icon={
+            <span className={expiry?.soon ? "round-icon warn" : "round-icon"} aria-hidden="true">
+              <IconClock />
+            </span>
+          }
+          name={expiry?.title ?? EXPIRY}
+          value={expiry?.points ? points(expiry.points) : ""}
+          meta={expiry?.note ?? "Para ver aqui, entre na Livelo pelo app do celular."}
+          chevron={false}
+        />
+      </div>
+    </li>
+  </ul>
+);
 
 const Move = ({ row, onPick }: { row: PointsRowView; onPick: () => void }) => {
   const body = (
@@ -109,7 +135,7 @@ const Month = ({
 
 /**
  * Faturas › Pontos Livelo (specs/011-pontos): how many points there are and where that comes from,
- * then what came in and went out, month by month. A partner with more than one credit in a month is
+ * what expires next, then what came in and went out, month by month. A partner with more than one credit in a month is
  * one line, and opens each of them.
  */
 export const Points = ({ view, today }: { view: PointsView; today: string }) => {
@@ -123,6 +149,7 @@ export const Points = ({ view, today }: { view: PointsView; today: string }) => 
       <Board
         panels={{
           balance: <Balance view={view} />,
+          expiry: <Expiry expiry={view.expiry} />,
           months: (
             <div className="stack points-months">
               {view.months.map((m) => (
@@ -136,7 +163,7 @@ export const Points = ({ view, today }: { view: PointsView; today: string }) => 
             </div>
           ),
         }}
-        two={[["balance"], ["months"]]}
+        two={[["balance", "expiry"], ["months"]]}
       />
       <Sheet
         open={picked !== undefined}

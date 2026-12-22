@@ -151,6 +151,13 @@ internal fun pointsWord(n: Long) = if (n == 1L && !Format.hidden) "ponto" else "
 /** `48.250 pontos`, `1 ponto`. */
 internal fun pointsText(n: Long) = "${points(n)} ${pointsWord(n)}"
 
+/** Faturas' line when points are about to expire: `1.200 pontos vencem a partir de 31 out`. */
+internal fun pointsExpiring(points: Long, from: String) =
+    "${pointsText(points)} ${if (pointsWord(points) == "ponto") "vence" else "vencem"} $from"
+
+/** What expires, before it is read on the phone or once that reading no longer holds. */
+internal const val EXPIRY = "Quando os pontos vencem"
+
 /** The page with nothing to show: before Livelo's first balance, or when it could not be read. */
 internal const val NO_POINTS = "Sem pontos para mostrar agora. Eles vêm dos e-mails da Livelo."
 

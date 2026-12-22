@@ -15,6 +15,8 @@ import dev.johnlaff.neko.data.PersonSetting
 import dev.johnlaff.neko.data.PhoneTrust
 import dev.johnlaff.neko.ui.FaturasScreen
 import dev.johnlaff.neko.ui.HojeScreen
+import dev.johnlaff.neko.ui.LiveloPage
+import dev.johnlaff.neko.ui.LiveloStep
 import dev.johnlaff.neko.ui.MesScreen
 import dev.johnlaff.neko.ui.ParaLancar
 import dev.johnlaff.neko.ui.SimularScreen
@@ -190,6 +192,15 @@ class StressScreensTest {
 
     @Test fun pontosHugeText() = compose.shot(path("pontos-200"), night = false, Device.HugeText, Tab.Faturas) {
         FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos")
+    }
+
+    /** Before the first reading: the button on a small phone, and Livelo's sign-in with huge text. */
+    @Test fun pontosSemLeitura() = compose.shot(path("pontos-sem-leitura"), night = false, Device.SmallLargeText, Tab.Faturas) {
+        FaturasScreen(ScreenState(invoices.copy(points = invoices.points!!.copy(expiry = null))), {}, {}, startPage = "pontos")
+    }
+
+    @Test fun liveloFalhou() = compose.shot(path("livelo-falhou-200"), night = true, Device.HugeText) {
+        LiveloPage(LiveloStep.Unread, "acesso.livelo.com.br", {}, {}) {}
     }
 
     @Test fun pontosTablet() = compose.shot(path("pontos-tablet"), night = true, Device.Tablet, Tab.Faturas) {

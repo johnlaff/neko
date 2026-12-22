@@ -22,6 +22,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
+import dev.johnlaff.neko.data.PointsReading
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -64,6 +65,9 @@ class AppModelTest {
     /** What each change of Ajustes sent, with its method. */
     private val changed: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
+    /** What each reading of Livelo's page sent. */
+    private val read: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
     /** Path → answer; anything missing is a 404. */
     private val answers = mutableMapOf<String, MockResponse>()
 
@@ -89,6 +93,7 @@ class AppModelTest {
                 val path = request.url.encodedPath.removePrefix("/api")
                 asked += path
                 if (path == "/usage" && request.method == "POST") counted += request.body?.utf8() ?: ""
+                if (path == "/points/reading") read += request.body?.utf8() ?: ""
                 if (path == "/entries") launched += request.body?.utf8() ?: ""
                 if (path.startsWith("/settings") && request.method != "GET") changed += "${request.method} ${request.body?.utf8() ?: ""}"
                 gates[path]?.await(5, TimeUnit.SECONDS)
@@ -515,6 +520,28 @@ class AppModelTest {
     }
 
     /** The photo is kept on the phone with the person it is of, never sent, and gone on sign-out. */
+    @Test fun whatWasReadOnLiveloIsOnThePageAtOnceAndKeptByTheWorker() {
+        val m = model()
+        until("Faturas read") { m.invoices.value.view != null }
+        val before = reads("/invoices")
+        var saved: Boolean? = null
+        val seen = PointsReading(48_260, PointsReading.Expiring(1_200, "2027-01-31"))
+        m.savePoints(seen) { saved = it }
+        until("the refusal said") { saved == false }
+        assertEquals(48_250L, m.invoices.value.view?.points?.balance)
+        answers["/points/reading"] = json(200, """{"balance":48260,"source":"Conferido na Livelo em 5 out, 08:20"}""")
+        val gate = hold("/invoices")
+        m.savePoints(seen) { saved = it }
+        until("saved") { saved == true }
+        assertEquals(48_260L, m.invoices.value.view?.points?.balance)
+        gate.countDown()
+        until("Faturas read again") { reads("/invoices") > before }
+        assertEquals("""{"balance":48260,"expiring":{"points":1200,"date":"2027-01-31"}}""", read.last())
+        m.savePoints(seen.copy(expiring = null)) {}
+        until("nothing to expire sent") { read.size == 3 }
+        assertEquals("""{"balance":48260,"expiring":null}""", read.last())
+    }
+
     @Test fun aPersonsPhotoStaysOnThePhoneUntilSigningOut() {
         val m = atAjustes()
         var done = false

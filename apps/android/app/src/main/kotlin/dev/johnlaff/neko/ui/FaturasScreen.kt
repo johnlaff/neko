@@ -69,6 +69,7 @@ import dev.johnlaff.neko.data.InvoicesView
 import dev.johnlaff.neko.data.Owed
 import dev.johnlaff.neko.data.OwedItem
 import dev.johnlaff.neko.data.ParcelPlan
+import dev.johnlaff.neko.data.PointsReading
 import dev.johnlaff.neko.data.Subscription
 import dev.johnlaff.neko.data.SubscriptionMark
 import dev.johnlaff.neko.ui.Format.capitalize
@@ -93,6 +94,8 @@ class FaturasActions(
     val owner: (key: String, person: String?, share: Long?, after: (Boolean) -> Unit) -> Unit = { _, _, _, a -> a(true) },
     /** When a person's part goes into the sheet: on the due day, or when their Pix lands. */
     val person: (person: String, onArrival: Boolean, after: (Boolean) -> Unit) -> Unit = { _, _, a -> a(true) },
+    /** What was read on Livelo's own page, kept by the Worker. */
+    val points: (read: PointsReading, after: (Boolean) -> Unit) -> Unit = { _, a -> a(true) },
 )
 
 private const val PARCELAS = "parcelas"
@@ -447,9 +450,12 @@ private fun PointsPage(f: Faturas) {
     // By name, so a credit that arrives while the sheet is open enters it too.
     var month by rememberSaveable { mutableStateOf<String?>(null) }
     var title by rememberSaveable { mutableStateOf<String?>(null) }
+    var signingIn by remember { mutableStateOf(false) }
+    if (signingIn) LiveloLogin(f.actions.points) { signingIn = false }
     Over(f, "Pontos Livelo", gone = if (points == null) NO_POINTS else null) { view ->
         if (points == null) return@Over
         item { PointsCard(points) }
+        item { PointsExpiryCard(points.expiry) { signingIn = true } }
         column()
         points.months.forEach { m -> item { key(m.key) { PointsMonthRows(m) { row ->
             month = m.key
@@ -703,7 +709,13 @@ private fun linksOf(v: InvoicesView, m: InvoiceMonth, returned: String?, open: (
     }
     v.points?.let { p ->
         add(LinkRow(PONTOS) {
-            NavRow("Pontos Livelo", pointsText(p.balance), { open(PONTOS) }, modifier = Modifier.takesFocus(returned == PONTOS)) { PointsIcon("troca") }
+            val soon = p.expiry?.takeIf { it.soon }
+            NavRow(
+                "Pontos Livelo",
+                if (soon != null) pointsExpiring(soon.points, soon.from) else pointsText(p.balance),
+                { open(PONTOS) },
+                modifier = Modifier.takesFocus(returned == PONTOS),
+            ) { PointsIcon("troca", warn = soon != null) }
         })
     }
     m.owed.forEach { o ->

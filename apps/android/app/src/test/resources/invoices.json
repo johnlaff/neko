@@ -1589,6 +1589,13 @@
   "points": {
     "balance": 48250,
     "source": "Pelos e-mails da Livelo · último hoje, 08:12",
+    "expiry": {
+      "points": 1200,
+      "title": "Vencem a partir de 31 jan",
+      "note": "Lido na Livelo em 2 out, 08:12",
+      "soon": false,
+      "when": "a partir de 31 jan"
+    },
     "months": [
       {
         "key": "2026-10",

@@ -33,6 +33,7 @@ import dev.johnlaff.neko.data.Neko
 import dev.johnlaff.neko.data.Person
 import dev.johnlaff.neko.data.PersonSetting
 import dev.johnlaff.neko.data.Photos
+import dev.johnlaff.neko.data.PointsReading
 import dev.johnlaff.neko.data.normalizeName
 import dev.johnlaff.neko.shortcuts.Shortcuts
 import dev.johnlaff.neko.widget.WidgetRefresh
@@ -376,6 +377,13 @@ class AppModel(
     /** Faturas › De quem é: a purchase marked as someone else's (or split), then the screen read again. */
     fun markOwner(key: String, person: String?, share: Long? = null, after: (Boolean) -> Unit = {}) = change(after) {
         neko.api.markOwner(key, person, share)
+        read(Tab.Faturas, shown = false, after = true)
+    }
+
+    /** Pontos Livelo › Ver na Livelo: what was read there, on the page at once, then the screen read again. */
+    fun savePoints(seen: PointsReading, after: (Boolean) -> Unit) = change(after) {
+        val points = neko.api.pointsReading(seen)
+        _invoices.update { it.copy(view = it.view?.copy(points = points)) }
         read(Tab.Faturas, shown = false, after = true)
     }
 

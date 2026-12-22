@@ -381,6 +381,7 @@ class MainActivity : ComponentActivity() {
                                                 reviewed = model::reviewed,
                                                 owner = model::markOwner,
                                                 person = model::markPerson,
+                                                points = model::savePoints,
                                             )
                                         }
                                         FaturasScreen(invoices, { model.refresh(Tab.Faturas) }, onAjustes = { page -> openAjustes("faturas", page) }, onHoje = {

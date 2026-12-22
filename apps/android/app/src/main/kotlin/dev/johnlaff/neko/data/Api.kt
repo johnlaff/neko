@@ -279,6 +279,20 @@ class Api(
         }.asBody(), "PUT")
     }
 
+    /** Pontos Livelo › Ver na Livelo: what the phone read there; the answer is the page with it. */
+    suspend fun pointsReading(read: PointsReading): PointsView {
+        val body = buildJsonObject {
+            put("balance", read.balance)
+            put("expiring", read.expiring?.let { e ->
+                buildJsonObject {
+                    put("points", e.points)
+                    put("date", e.date)
+                }
+            } ?: JsonNull)
+        }
+        return json.decodeFromString(call("/points/reading", body.asBody()))
+    }
+
     /** Faturas › a person: their part goes into the sheet on the due day, or when their Pix lands. */
     suspend fun markPerson(person: String, onArrival: Boolean) {
         call("/banks/person", buildJsonObject {

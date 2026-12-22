@@ -8,7 +8,8 @@ import type { LocalDate } from "./date.ts";
 export interface PointsEvent {
   /**
    * `saldo` is the programme's own balance, which already counts the `points` a card's bill gave
-   * with it; `vencimento` is how many points expire next, on `date`.
+   * with it (none when read on its own site); `vencimento` is how many points expire next, from
+   * `date` on.
    */
   readonly kind: "saldo" | "credito" | "troca" | "devolucao" | "vencimento";
   /**
@@ -42,7 +43,12 @@ export interface PointsLedger {
   readonly at: string;
   /** Newest first. */
   readonly moves: readonly PointsMove[];
-  /** The next points to expire, as last read, unless their day has passed. */
+  /** The balance was last read on the programme's own site, and no e-mail has moved it since. */
+  readonly read: boolean;
+  /**
+   * The next points to expire, as last read: 0 when the programme said there are none. Null when
+   * never read, when their day has passed, and after an exchange, which may have spent them.
+   */
   readonly expiring: {
     readonly points: number;
     readonly date: LocalDate;
@@ -66,14 +72,15 @@ export const pointsLedger = (
   let balance: number | null = null;
   let checked: LocalDate | null = null;
   let last = "";
+  let read = false;
   let expiring: PointsLedger["expiring"] = null;
   for (const e of [...events].sort(inOrder)) {
     if (e.kind === "vencimento") {
-      // Read again with nothing to expire: what was known is no longer so.
-      expiring = e.points > 0 ? { points: e.points, date: e.date, at: e.at } : null;
+      expiring = { points: e.points, date: e.date, at: e.at };
       continue;
     }
     last = e.at;
+    read = e.kind === "saldo" && e.who === null;
     if (e.kind === "saldo") {
       const official = e.balance ?? 0;
       const gap: number = balance === null ? 0 : official - (balance + e.points);
@@ -83,6 +90,7 @@ export const pointsLedger = (
       checked = e.date;
       continue;
     }
+    if (e.kind === "troca") expiring = null;
     const points = e.kind === "troca" ? -e.points : e.points;
     moves.push({ kind: e.kind, date: e.date, who: e.who, points });
     if (balance !== null) balance += points;
@@ -93,6 +101,7 @@ export const pointsLedger = (
     checked,
     at: last,
     moves: moves.reverse(),
-    expiring: expiring && expiring.date >= today ? expiring : null,
+    read,
+    expiring: expiring && (expiring.points === 0 || expiring.date >= today) ? expiring : null,
   };
 };

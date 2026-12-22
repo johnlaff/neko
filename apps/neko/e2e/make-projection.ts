@@ -353,7 +353,7 @@ const watch: WatchNews[] = [
   },
 ];
 
-/** Livelo's e-mails, invented: two card bills with the official balance, rides and an exchange. */
+/** Livelo's points, invented: two card bills with the official balance, rides, an exchange and a reading. */
 const livelo = (
   day: string,
   points: number,
@@ -415,6 +415,9 @@ const ledger = pointsLedger(
       [3, 7],
       [5, 6],
     ]),
+    // Read on Livelo's page, on the phone: the balance the e-mails already gave, and what expires.
+    livelo("2026-10-02", 0, { kind: "saldo", balance: 48_237 }),
+    livelo("2026-10-02", 1_200, { kind: "vencimento", date: localDate("2027-01-31") }),
   ],
   TODAY,
 );
