@@ -17,6 +17,7 @@ export * from "./money.ts";
 export * from "./month.ts";
 export * from "./owners.ts";
 export * from "./phone.ts";
+export * from "./points.ts";
 export * from "./projection.ts";
 export * from "./purchase.ts";
 export * from "./queue.ts";

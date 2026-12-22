@@ -1,4 +1,4 @@
-import { localDate } from "@neko/engine";
+import { localDate, type PointsEvent, pointsLedger } from "@neko/engine";
 import { describe, expect, it } from "vitest";
 import type { StatementAnswer } from "../src/shared/types.ts";
 import type { Env } from "../src/worker/env.ts";
@@ -7,6 +7,7 @@ import {
   billerOf,
   mailedBill,
   mailedConta,
+  mailedPoints,
   receiveEmail,
 } from "../src/worker/inbox.ts";
 import { sqliteD1 } from "./d1.ts";
@@ -264,5 +265,164 @@ describe("fatura@: a bill from a biller the owner set", () => {
       { biller: "Luzdovale", due_date: "2026-11-15", total: 18760, read_at: now.toISOString() },
       { biller: "Fonix", due_date: "2026-12-01", total: 6250, read_at: now.toISOString() },
     ]);
+  });
+});
+
+// Livelo writes the points in the e-mail: invented numbers and people (public repo).
+const LIVELO = "livelo@mail.infolivelo.com.br";
+const SALDO = `Caso não esteja visualizando corretamente esta mensagem
+https://click.livelo.example/?qs=ABC
+acesse aqui
+
+ Saldo em 14/09/2026:
+ 10.000 pts
+
+ Fulano, pode comemorar!
+
+ Você ganhou 1.500 pontos Livelo
+ com o pagamento da fatura do seu
+ cartão de crédito Banco do Brasil este mês!
+
+ Pontos recebidos no mês:
+
+ 1.500 pts
+
+ Saldo total:
+
+ 10.000 pts`;
+const CREDITO = `Você recebeu pontos Livelo da compra realizada no parceiro Uber Do
+Brasil!
+Nº do pedido Livelo: 00000000-0000-4000-8000-000000000000
+Data do pedido: 16/09/2026
+
+Pontos recebidos
+6 pts
+Saldo total em :
+pts`;
+const PAGSTIX = `Olá Fulano, recebemos seu pedido no PagStix!
+Numero do pedido
+w1
+Data do pedido
+17/09/2026
+Pontos
+2.000`;
+const AMAZON = `Seu pedido na Amazon Brasil usando pontos Livelo foi realizado com sucesso!
+Nº do pedido: 1 Data do pedido: 18/09/2026 Valor total: 4.000 pontos`;
+const CANCELADO = `Fulano, seu pedido na Amazon Brasil usando pontos Livelo foi cancelado pelo parceiro.
+Os pontos serão devolvidos. Nº do pedido: 1 Valor total: 4.000 pontos`;
+
+describe("fatura@: what Livelo says about the points", () => {
+  const at = new Date("2026-09-19T01:30:00Z");
+  const base = { at: at.toISOString(), balance: null };
+
+  it("reads the month's card points with the official balance, one card per e-mail", () => {
+    expect(mailedPoints(SALDO, at)).toEqual({
+      ...base,
+      kind: "saldo",
+      date: "2026-09-14",
+      who: "Banco do Brasil",
+      points: 1_500,
+      balance: 10_000,
+    });
+    // The same words out of the HTML alone.
+    const html =
+      "<p>Saldo em 14/09/2026:<br> <span style='color: #000'> 10.000 pts</span></p><p>Voc&ecirc; ganhou 8 pontos Livelo\n com o pagamento da fatura do seu cart&atilde;o de cr&eacute;dito Bradesco este m&ecirc;s!</p>";
+    expect(mailedPoints(html, at)).toMatchObject({ who: "Bradesco", points: 8, balance: 10_000 });
+  });
+
+  it("reads points from a purchase, an exchange and a cancelled one", () => {
+    expect(mailedPoints(CREDITO, at)).toEqual({
+      ...base,
+      kind: "credito",
+      date: "2026-09-16",
+      who: "Uber",
+      points: 6,
+    });
+    expect(mailedPoints(PAGSTIX, at)).toEqual({
+      ...base,
+      kind: "troca",
+      date: "2026-09-17",
+      who: "PagStix",
+      points: 2_000,
+    });
+    expect(mailedPoints(AMAZON, at)).toEqual({
+      ...base,
+      kind: "troca",
+      date: "2026-09-18",
+      who: "Amazon",
+      points: 4_000,
+    });
+    // With no day in the words, it is the day the e-mail was written, in São Paulo.
+    expect(mailedPoints(CANCELADO, at)).toEqual({
+      ...base,
+      kind: "devolucao",
+      date: "2026-09-18",
+      who: "Amazon",
+      points: 4_000,
+    });
+  });
+
+  it("reads nothing from an offer, or from an e-mail with the number missing", () => {
+    expect(mailedPoints("Ganhe até 10 pontos por real no parceiro!", at)).toBeNull();
+    expect(mailedPoints(CREDITO.replace("6 pts", ""), at)).toBeNull();
+    expect(mailedPoints(SALDO.replace("Saldo em", "Saldo de"), at)).toBeNull();
+  });
+
+  const livelo = (from: string, id: string, date: string, text: string) => ({
+    from,
+    raw: new Response(
+      [
+        "From: Livelo <livelo@mail.infolivelo.com.br>",
+        `Message-ID: <${id}@livelo.example>`,
+        `Date: ${date}`,
+        "Subject: Pontos",
+        "MIME-Version: 1.0",
+        "Content-Type: text/plain; charset=utf-8",
+        "Content-Transfer-Encoding: 8bit",
+        "",
+        text,
+      ].join("\r\n"),
+    ).body as ReadableStream<Uint8Array>,
+    setReject: () => {
+      throw new Error("refused");
+    },
+  });
+
+  it("keeps each e-mail once, in the order Livelo wrote them, and the balance follows", async () => {
+    const db = sqliteD1();
+    const { taken, take } = taker();
+    const withDb = { ...env, DB: db } as unknown as Env;
+    const now = new Date("2026-09-20T12:00:00Z");
+    const filter = "dono+caf_=fatura=neko.example@example.com";
+    const credit = () => livelo(filter, "b", "Wed, 16 Sep 2026 20:00:00 -0300", CREDITO);
+    await receiveEmail(credit(), withDb, take, now);
+    await receiveEmail(
+      livelo(LIVELO, "a", "Tue, 15 Sep 2026 02:00:00 -0300", SALDO),
+      withDb,
+      take,
+      now,
+    );
+    await receiveEmail(credit(), withDb, take, now);
+    await receiveEmail(
+      livelo(filter, "c", "Thu, 17 Sep 2026 09:00:00 -0300", "Ofertas da semana"),
+      withDb,
+      take,
+      now,
+    );
+    expect(taken).toEqual([]);
+    const rows = db.sqlite
+      .prepare("SELECT kind, at, date, who, points, balance FROM livelo_event ORDER BY at")
+      .all() as unknown as PointsEvent[];
+    expect(rows.map((r) => [r.kind, r.at])).toEqual([
+      ["saldo", "2026-09-15T05:00:00.000Z"],
+      ["credito", "2026-09-16T23:00:00.000Z"],
+    ]);
+    expect(pointsLedger(rows, localDate("2026-09-20"))?.balance).toBe(10_006);
+  });
+
+  it("takes only Livelo's own domain", () => {
+    expect(allowedSender(LIVELO, [OWNER])).toBe(true);
+    expect(allowedSender("livelo@infolivelo.com.br.golpe.example", [OWNER])).toBe(false);
+    expect(allowedSender("livelo@golpeinfolivelo.com.br", [OWNER])).toBe(false);
   });
 });
