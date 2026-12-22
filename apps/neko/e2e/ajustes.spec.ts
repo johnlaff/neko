@@ -208,36 +208,45 @@ test("someone renamed on another device meanwhile is not brought back", async ({
   expect(errors.filter((e) => !e.includes("409"))).toEqual([]);
 });
 
-test("a save answered after the sign-out keeps no photo", async ({ page }) => {
-  await open(page, "/ajustes?p=pessoa&nome=Bia");
-  let answer = () => {};
-  const held = new Promise<void>((done) => {
-    answer = done;
+for (const where of ["this tab", "another tab"])
+  test(`a save answered after the sign-out in ${where} keeps no photo`, async ({ page }) => {
+    await open(page, "/ajustes?p=pessoa&nome=Bia");
+    let answer = () => {};
+    const held = new Promise<void>((done) => {
+      answer = done;
+    });
+    await page.route("**/api/settings/person", async (route) => {
+      await held;
+      await route.fallback();
+    });
+    await page.locator("input[type=file]").setInputFiles({
+      name: "foto.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "base64",
+      ),
+    });
+    await expect(page.getByRole("button", { name: "Trocar foto" })).toBeVisible();
+    await page.getByRole("button", { name: "Salvar" }).click();
+    if (where === "this tab") {
+      await page.getByRole("button", { name: "Voltar" }).click();
+      await page.getByRole("button", { name: "Sair deste aparelho" }).click();
+      await page.getByRole("button", { name: "Sair", exact: true }).click();
+      await expect(page.getByRole("button", { name: "Sair deste aparelho" })).toHaveCount(0);
+    } else {
+      // What a sign-out there leaves on the device.
+      await page.evaluate(() => {
+        localStorage.removeItem("neko.in");
+        localStorage.removeItem("neko.photos");
+      });
+    }
+    const late = page.waitForResponse("**/api/settings/person");
+    answer();
+    await (await late).finished();
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => localStorage.getItem("neko.photos"))).toBeNull();
   });
-  await page.route("**/api/settings/person", async (route) => {
-    await held;
-    await route.fallback();
-  });
-  await page.locator("input[type=file]").setInputFiles({
-    name: "foto.png",
-    mimeType: "image/png",
-    buffer: Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-      "base64",
-    ),
-  });
-  await expect(page.getByRole("button", { name: "Trocar foto" })).toBeVisible();
-  await page.getByRole("button", { name: "Salvar" }).click();
-  await page.getByRole("button", { name: "Voltar" }).click();
-  await page.getByRole("button", { name: "Sair deste aparelho" }).click();
-  await page.getByRole("button", { name: "Sair", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Sair deste aparelho" })).toHaveCount(0);
-  const late = page.waitForResponse("**/api/settings/person");
-  answer();
-  await (await late).finished();
-  await page.waitForTimeout(300);
-  expect(await page.evaluate(() => localStorage.getItem("neko.photos"))).toBeNull();
-});
 
 test("a photo stays on this device, shows in Faturas and leaves with the session", async ({
   page,

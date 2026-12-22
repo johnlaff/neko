@@ -531,7 +531,7 @@ class AppModelTest {
         until("cleared") { runBlocking { neko().photos.run { read(); all.value.isEmpty() } } }
     }
 
-    /** A save that was on its way when the phone signed out brings no photo back. */
+    /** A save that was on its way when the phone signed out brings no photo back, even signed in again. */
     @Test fun aPhotoSavedAfterSigningOutIsNotKept() {
         val m = atAjustes()
         val gate = CountDownLatch(1)
@@ -542,6 +542,7 @@ class AppModelTest {
         answers["/logout"] = json(200, "{}")
         m.logout()
         until("signed out") { m.session.value == Session.SignedOut }
+        m.signedIn()
         gate.countDown()
         until("answered") { done }
         assertEquals(emptyMap<String, String>(), m.photos.value)
