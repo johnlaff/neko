@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import dev.johnlaff.neko.data.Saving
+import dev.johnlaff.neko.data.PointsRow
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.data.UndoFirst
 import dev.johnlaff.neko.data.json
@@ -868,6 +869,39 @@ class ScreenshotTest {
         val subs = invoices.subscriptions!!
         val none = subs.copy(items = emptyList(), hidden = subs.items.take(1), total = 0, toCancel = 0, undecided = 0)
         FaturasScreen(ScreenState(invoices.copy(subscriptions = none)), {}, {}, startPage = "assinaturas")
+    }
+
+    /** Pontos Livelo: the balance on its card, and what moved it month by month. */
+    @Test fun pontosDark() = shot("pontos-dark", night = true, tall = 1000) { FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos") }
+
+    @Test fun pontosLight() = shot("pontos-light", night = false, tall = 1000) { FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos") }
+
+    /** One partner's month: each credit it gave. */
+    @Test fun pontosCorridasDark() = shot("pontos-corridas-dark", night = true, tap = "3 viagens, até 5 out", screen = true) {
+        FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos")
+    }
+
+    /** What Livelo changed with no e-mail about it, and points that came back from an exchange. */
+    @Test fun pontosAjusteLight() = shot("pontos-ajuste-light", night = false, tall = 1100) {
+        val points = invoices.points!!
+        val now = points.months.first()
+        val more = listOf(
+            PointsRow("ajuste", "Ajuste da Livelo", "5 out · veio sem e-mail", -10),
+            PointsRow("troca", "Pontos devolvidos", "2 out · PagStix", 2_000),
+        )
+        val month = now.copy(entered = now.entered + 2_000, left = 10, rows = more + now.rows)
+        val changed = points.copy(balance = points.balance + 1_990, since = "2026-07-15", months = listOf(month) + points.months.drop(1))
+        FaturasScreen(ScreenState(invoices.copy(points = changed)), {}, {}, startPage = "pontos")
+    }
+
+    /** The points hide with the amounts, on the card and in each row. */
+    @Test fun pontosEscondidosDark() {
+        dev.johnlaff.neko.ui.Format.hidden = true
+        try {
+            shot("pontos-escondidos-dark", night = true, tall = 1000) { FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos") }
+        } finally {
+            dev.johnlaff.neko.ui.Format.hidden = false
+        }
     }
 
     @Test fun cartaoParcelasLight() = shot("cartao-parcelas-light", night = false, scrollTo = "Compras no banco", tap = "Parcelas") {

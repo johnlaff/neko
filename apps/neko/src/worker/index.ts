@@ -111,6 +111,7 @@ import {
   syncAll,
   WebhookEvent,
 } from "./pluggy.ts";
+import { loadPoints } from "./points.ts";
 import { loadPrefs } from "./prefs.ts";
 import { eveningMessage, morningMessage, readFailedMessage, sendReminder } from "./push.ts";
 import { ScenarioBody } from "./scenario.ts";
@@ -768,9 +769,20 @@ const withMoments = async (env: Env, data: ProjectionResponse): Promise<Projecti
   }
 };
 
+/** Livelo's points for Faturas (points.ts); a failure only hides them. */
+const withPoints = async (env: Env, data: ProjectionResponse): Promise<ProjectionResponse> => {
+  try {
+    return { ...data, points: await loadPoints(env.DB, data.projection.today) };
+  } catch (error) {
+    console.error("points failed", error);
+    Sentry.captureException(error);
+    return data;
+  }
+};
+
 app.get("/projection", async (c) => {
   const data = await getProjection(c.env, todayIn(new Date()));
-  return c.json(await withMoments(c.env, await withNote(c.env, data)));
+  return c.json(await withPoints(c.env, await withMoments(c.env, await withNote(c.env, data))));
 });
 
 /** Hoje already grouped and filtered, for the Android app and its widget. */
@@ -815,7 +827,7 @@ app.post("/habit/check", async (c) => {
 
 /** Faturas, Mês and Ajustes ready to draw, for the Android app (see shared/screens.ts). */
 app.get("/invoices", async (c) =>
-  c.json(invoicesView(await getProjection(c.env, todayIn(new Date())))),
+  c.json(invoicesView(await withPoints(c.env, await getProjection(c.env, todayIn(new Date()))))),
 );
 
 app.get("/months", async (c) =>

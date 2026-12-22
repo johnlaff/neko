@@ -240,6 +240,25 @@ export const IconBag = () => (
     <path d="M6 2.5 3.5 6v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V6L18 2.5zM3.5 6h17M16 10a4 4 0 0 1-8 0" />
   </Svg>
 );
+/** Pontos Livelo (Lucide car, gift and diff, ISC): a ride, an exchange, a difference. */
+export const IconCar = () => (
+  <Svg>
+    <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2M9 17h6" />
+    <circle cx="7" cy="17" r="2" />
+    <circle cx="17" cy="17" r="2" />
+  </Svg>
+);
+export const IconGift = () => (
+  <Svg>
+    <rect x="3" y="8" width="18" height="4" rx="1" />
+    <path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5" />
+  </Svg>
+);
+export const IconDiff = () => (
+  <Svg>
+    <path d="M12 4v10M7 9h10M7 19h10" />
+  </Svg>
+);
 export const IconOutgo = () => (
   <Svg>
     <path d="M12 20V8M7 13l5-5 5 5M5 4h14" />

@@ -9,8 +9,8 @@ digitar.
 Critério de aceite: com o filtro do Gmail ligado, o saldo que o Neko calcula é o mesmo que o site da
 Livelo mostra no dia, e um resgate ou uma corrida entram sozinhos quando o e-mail chega.
 
-Entregue até aqui: a leitura dos e-mails e a conta do saldo. As telas entram depois de aprovadas no
-desenho.
+Entregue até aqui: a leitura dos e-mails, a conta do saldo e as telas, no site e no Android. Falta o
+que vence: nenhum e-mail diz, e depende de uma leitura feita no celular do dono (abaixo).
 
 ## Regras que não mudam
 
@@ -48,6 +48,20 @@ desenho.
 - **O vencimento não vem em e-mail nenhum.** A tabela já tem o tipo `vencimento` (quantos pontos e em
   que dia) para uma leitura feita no celular, pelo dono, no site da própria Livelo. Se ela for
   possível, só esses números saem do aparelho.
+
+- **Uma linha em Faturas e uma página (dezembro de 2026, desenho aprovado).** "Pontos Livelo" fica
+  com Parcelas e Assinaturas, com o saldo na própria linha; sem nenhum e-mail lido, a linha não
+  existe. A página (`?pontos=true`) mostra o saldo num cartão na cor da Livelo, como as faturas, com
+  a origem e a hora dele ("Pelos e-mails da Livelo · último hoje, 08:12"), e os movimentos por mês.
+- **Cada mês diz o que entrou e o que saiu.** O fechamento do cartão, a troca e a devolução têm uma
+  linha cada. Os créditos de um parceiro no mês são uma linha só ("Uber, 12 viagens"), que abre um
+  por um: uma corrida por linha encheria a página de números pequenos. Ficam doze meses; enquanto o
+  histórico inteiro cabe, o fim da lista diz em que dia ele começa.
+- **O olho esconde os pontos** como esconde os valores.
+- **As frases vêm prontas** de `apps/neko/src/shared/points.ts`, as mesmas nos dois. Os pontos vão
+  separados delas, para o olho poder escondê-los. Eles entram na resposta depois da projeção
+  guardada (`withPoints`): um e-mail novo aparece na leitura seguinte, e uma falha aqui esconde só os
+  pontos.
 
 ## Fora do escopo
 

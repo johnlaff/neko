@@ -26,6 +26,7 @@ import dev.johnlaff.neko.ui.Learn
 import dev.johnlaff.neko.ui.MesText
 import dev.johnlaff.neko.ui.Mia2Veredicto
 import dev.johnlaff.neko.ui.MiaWords
+import dev.johnlaff.neko.ui.NO_POINTS
 import dev.johnlaff.neko.ui.PersonColor
 import dev.johnlaff.neko.ui.SimText
 import dev.johnlaff.neko.ui.answerOf
@@ -35,8 +36,12 @@ import dev.johnlaff.neko.ui.cardText
 import dev.johnlaff.neko.ui.howOf
 import dev.johnlaff.neko.ui.phoneOf
 import dev.johnlaff.neko.ui.phoneText
+import dev.johnlaff.neko.ui.pointsSince
+import dev.johnlaff.neko.ui.pointsSums
+import dev.johnlaff.neko.ui.pointsText
 import dev.johnlaff.neko.ui.readAtText
 import dev.johnlaff.neko.ui.readDayText
+import dev.johnlaff.neko.ui.signedPoints
 import androidx.compose.ui.graphics.toArgb
 import java.io.File
 import kotlinx.serialization.builtins.ListSerializer
@@ -81,6 +86,15 @@ class CopyContractTest {
             shown.jsonPrimitive.contentOrNull?.let { assertEquals(it, phoneText(phoneOf(typed.s)!!)) }
         }
         p.cases("cards").forEach { (name, text) -> assertEquals(text.s, cardText(name.s)) }
+    }
+
+    @Test fun points() {
+        val p = c.obj("points")
+        assertEquals(p.str("none"), NO_POINTS)
+        p.cases("balance").forEach { (n, text) -> assertEquals(text.s, pointsText(n.jsonPrimitive.long)) }
+        p.cases("moves").forEach { (n, text) -> assertEquals(text.s, signedPoints(n.jsonPrimitive.long)) }
+        p.cases("sums").forEach { (entered, left, text) -> assertEquals(text.s, pointsSums(entered.jsonPrimitive.long, left.jsonPrimitive.long)) }
+        p.cases("since").forEach { (day, text) -> assertEquals(text.s, pointsSince(day.s, "2026-10-05")) }
     }
 
     @Test fun learn() {

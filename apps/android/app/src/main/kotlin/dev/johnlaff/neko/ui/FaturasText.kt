@@ -8,6 +8,7 @@ import dev.johnlaff.neko.ui.Format.monthName
 import dev.johnlaff.neko.ui.Format.shortDate
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlin.math.abs
 
 /** Faturas' words, as the site writes them (web/faturas/text.ts). */
 
@@ -137,3 +138,26 @@ internal fun monthAfter(key: String, n: Int): String {
     val at = key.take(4).toInt() * 12 + key.substring(5, 7).toInt() - 1 + n
     return "${at / 12}-${(at % 12 + 1).toString().padStart(2, '0')}"
 }
+
+/** Points as the screen says them, `48.250`; they hide with the values, as an amount does. */
+internal fun points(n: Long) =
+    if (Format.hidden) Format.DOTS else abs(n).toString().reversed().chunked(3).joinToString(".").reversed()
+
+/** What a movement did to the balance: `+17`, `−2.000`. */
+internal fun signedPoints(n: Long) = "${if (n < 0) "−" else "+"}${points(n)}"
+
+internal fun pointsWord(n: Long) = if (n == 1L && !Format.hidden) "ponto" else "pontos"
+
+/** `48.250 pontos`, `1 ponto`. */
+internal fun pointsText(n: Long) = "${points(n)} ${pointsWord(n)}"
+
+/** Where the line of the points would open, before there are any. */
+internal const val NO_POINTS = "Os pontos aparecem depois do primeiro e-mail da Livelo."
+
+/** Under the oldest month, while the whole history is on screen. */
+internal fun pointsSince(day: String, today: String) = "O histórico começa em ${Format.dayLabel(day, today)}."
+
+/** A month's points beside its name: `Entraram 1.711 · saíram 2.000`. */
+internal fun pointsSums(entered: Long, left: Long) = capitalize(
+    listOfNotNull("entraram ${points(entered)}".takeIf { entered > 0 }, "saíram ${points(left)}".takeIf { left > 0 }).joinToString(" · "),
+)

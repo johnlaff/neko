@@ -69,6 +69,7 @@ import dev.johnlaff.neko.data.InvoicesView
 import dev.johnlaff.neko.data.Owed
 import dev.johnlaff.neko.data.OwedItem
 import dev.johnlaff.neko.data.ParcelPlan
+import dev.johnlaff.neko.data.PointsRow
 import dev.johnlaff.neko.data.Subscription
 import dev.johnlaff.neko.data.SubscriptionMark
 import dev.johnlaff.neko.ui.Format.capitalize
@@ -98,12 +99,13 @@ class FaturasActions(
 private const val PARCELAS = "parcelas"
 private const val ASSINATURAS = "assinaturas"
 private const val REVISAR = "revisar"
+private const val PONTOS = "pontos"
 private const val CARTAO = "cartao:"
 private const val PESSOA = "pessoa:"
 
 /**
  * Where Faturas is, as the site's URL says it: the month (null for the current one) and the page
- * open over it (`cartao:<card>`, `pessoa:<name>`, `parcelas`, `assinaturas`, `revisar`), null for
+ * open over it (`cartao:<card>`, `pessoa:<name>`, `parcelas`, `assinaturas`, `revisar`, `pontos`), null for
  * the month's bills.
  */
 private data class Place(val month: String?, val page: String?)
@@ -146,8 +148,8 @@ private class Faturas(
 
 /**
  * The site's Faturas (web/screens/Faturas.tsx): what leaves the account in a month, each bill as
- * its bank's card, and the months. A card, a person, the parcels, the subscriptions and their
- * review open pages of their own over it, which back closes one by one; a purchase, a plan and a
+ * its bank's card, and the months. A card, a person, the parcels, the subscriptions, their review
+ * and Livelo's points open pages of their own over it, which back closes one by one; a purchase, a plan and a
  * subscription open a sheet.
  */
 @Composable
@@ -228,6 +230,7 @@ fun FaturasScreen(
                 at.page == PARCELAS -> ParcelsPage(f, at)
                 at.page == ASSINATURAS -> SubscriptionsPage(f, at)
                 at.page == REVISAR -> ReviewPage(f)
+                at.page == PONTOS -> PointsPage(f)
                 at.page.startsWith(CARTAO) -> CardPage(f, at, at.page.removePrefix(CARTAO))
                 else -> PersonPage(f, at, at.page.removePrefix(PESSOA))
             }
@@ -435,6 +438,26 @@ private fun ReviewPage(f: Faturas) {
     Over(f, "Revisar", right = if (going) "${review.at + 1} de ${review.rows.size}" else null, dock = false) {
         item { Review(review, subs, f.actions, f.back) }
         if (going) foot { ReviewFoot(review, f.actions) }
+    }
+}
+
+@Composable
+private fun PointsPage(f: Faturas) {
+    val v = f.state.view
+    val points = v?.points
+    var picked by rememberSaveable(stateSaver = sheetSaver<PointsRow>()) { mutableStateOf(null) }
+    Over(f, "Pontos Livelo", gone = if (points == null) NO_POINTS else null) { view ->
+        if (points == null) return@Over
+        item { PointsCard(points) }
+        column()
+        points.months.forEach { m -> item { key(m.key) { PointsMonthRows(m) { picked = it } } } }
+        points.since?.let { item { PointsSince(it, view.today) } }
+    }
+    val p = picked
+    if (p?.detail != null && v != null) {
+        Sheet(p.title, { picked = null }, item = { ItemHead(p.title, p.detail.note, signedPoints(p.points)) { PointsIcon(p.icon, size = 40) } }) {
+            PointsCredits(p.detail, v.today)
+        }
     }
 }
 
@@ -646,7 +669,7 @@ private fun MonthsPanel(v: InvoicesView, m: InvoiceMonth, onPick: (String) -> Un
 /** A way into a page or a sheet, under the months. */
 private class LinkRow(val key: String, val row: @Composable () -> Unit)
 
-/** What else there is about the month's bills: the parcels, the subscriptions, each person, where to buy today. */
+/** What else there is about the month's bills: the parcels, the subscriptions, Livelo's points, each person, where to buy today. */
 private fun linksOf(v: InvoicesView, m: InvoiceMonth, returned: String?, open: (String) -> Unit, onBuy: () -> Unit): List<LinkRow> = buildList {
     v.parcels?.let { p ->
         val own = p.sides.firstOrNull { it.person == null }
@@ -672,6 +695,11 @@ private fun linksOf(v: InvoicesView, m: InvoiceMonth, returned: String?, open: (
                 { open(ASSINATURAS) },
                 modifier = Modifier.takesFocus(returned == ASSINATURAS),
             ) { RoundIcon(R.drawable.ic_repeat, warn = again != null) }
+        })
+    }
+    v.points?.let { p ->
+        add(LinkRow(PONTOS) {
+            NavRow("Pontos Livelo", pointsText(p.balance), { open(PONTOS) }, modifier = Modifier.takesFocus(returned == PONTOS)) { PointsIcon("troca") }
         })
     }
     m.owed.forEach { o ->

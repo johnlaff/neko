@@ -1,0 +1,146 @@
+import { clockIn, type LocalDate, type PointsLedger, type PointsMove, todayIn } from "@neko/engine";
+import { MONTHS } from "./text.ts";
+
+/** What a movement was, for its icon. */
+export type PointsIcon = "cartao" | "viagem" | "compra" | "troca" | "ajuste";
+
+/** A line of Pontos Livelo: its words come ready, its points apart so the eye can hide them. */
+export interface PointsRowView {
+  readonly icon: PointsIcon;
+  /** `Uber`, `Cartão Bradesco`, `Troca no PagStix`. */
+  readonly title: string;
+  /** `15 set · saldo conferido`, `3 viagens, até 5 out`. */
+  readonly note: string;
+  /** Signed: what it did to the balance. */
+  readonly points: number;
+  /** A partner's credits of the month, one by one, newest first; null when there is only one. */
+  readonly detail: {
+    /** `3 viagens em outubro`. */
+    readonly note: string;
+    readonly each: readonly { readonly date: LocalDate; readonly points: number }[];
+  } | null;
+}
+
+export interface PointsMonthView {
+  /** `yyyy-MM`. */
+  readonly key: string;
+  /** `Outubro`, or `Dezembro de 2025` outside today's year. */
+  readonly name: string;
+  readonly in: number;
+  readonly out: number;
+  readonly rows: readonly PointsRowView[];
+}
+
+/** Faturas › Pontos Livelo (specs/011-pontos), the same on the site and on Android. */
+export interface PointsView {
+  readonly balance: number;
+  /** Where the balance comes from and how fresh it is. */
+  readonly source: string;
+  /** Newest first, a year at most. */
+  readonly months: readonly PointsMonthView[];
+  /** The day the history begins, while all of it is on screen; null once older months left it. */
+  readonly since: LocalDate | null;
+}
+
+const MONTHS_SHOWN = 12;
+
+const monthOf = (day: string) => MONTHS[Number(day.slice(5, 7)) - 1] ?? "";
+const shortDay = (day: LocalDate) => `${Number(day.slice(8, 10))} ${monthOf(day).slice(0, 3)}`;
+const capitalize = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+const two = (n: number) => String(n).padStart(2, "0");
+
+/** Livelo sends one e-mail a ride; any other partner sells something. */
+const isRide = (who: string | null) => who === "Uber";
+
+/** One movement on a line of its own. */
+const single = (m: PointsMove): PointsRowView => {
+  const day = shortDay(m.date);
+  const who = m.who ?? "Livelo";
+  const row = (icon: PointsIcon, title: string, note: string): PointsRowView => ({
+    icon,
+    title,
+    note,
+    points: m.points,
+    detail: null,
+  });
+  switch (m.kind) {
+    case "cartao":
+      return row("cartao", `Cartão ${who}`, `${day} · saldo conferido`);
+    case "troca":
+      return row("troca", `Troca ${who === "PagStix" ? "no" : "em"} ${who}`, day);
+    case "devolucao":
+      return row("troca", "Pontos devolvidos", `${day} · ${who}`);
+    case "ajuste":
+      return row(
+        "ajuste",
+        "Ajuste da Livelo",
+        `${day} · ${m.points > 0 ? "veio" : "saiu"} sem e-mail`,
+      );
+    case "credito":
+      return row(isRide(m.who) ? "viagem" : "compra", who, day);
+  }
+};
+
+/** What one partner gave in a month, on one line: ride by ride they would hide everything else. */
+const partner = (moves: readonly PointsMove[], open: boolean): PointsRowView | null => {
+  const [last] = moves;
+  if (!last) return null;
+  const row = single(last);
+  if (moves.length === 1) return row;
+  const count = `${moves.length} ${isRide(last.who) ? "viagens" : "compras"}`;
+  return {
+    ...row,
+    // In a month that still goes on, until when they were counted.
+    note: open ? `${count}, até ${shortDay(last.date)}` : count,
+    points: moves.reduce((sum, m) => sum + m.points, 0),
+    detail: {
+      note: `${count} em ${monthOf(last.date)}`,
+      each: moves.map(({ date, points }) => ({ date, points })),
+    },
+  };
+};
+
+const monthView = (
+  key: string,
+  moves: readonly PointsMove[],
+  today: LocalDate,
+): PointsMonthView => {
+  const credits = moves.filter((m) => m.kind === "credito");
+  const partners = [...new Set(credits.map((m) => m.who))].map((who) =>
+    partner(
+      credits.filter((m) => m.who === who),
+      key === today.slice(0, 7),
+    ),
+  );
+  const sum = (sign: 1 | -1) => moves.reduce((total, m) => total + Math.max(0, sign * m.points), 0);
+  const name = capitalize(monthOf(key));
+  return {
+    key,
+    name: key.slice(0, 4) === today.slice(0, 4) ? name : `${name} de ${key.slice(0, 4)}`,
+    in: sum(1),
+    out: sum(-1),
+    rows: [
+      ...moves.filter((m) => m.kind !== "credito").map(single),
+      ...partners.filter((row) => row !== null),
+    ],
+  };
+};
+
+export const pointsView = (ledger: PointsLedger, today: LocalDate): PointsView => {
+  const last = new Date(ledger.at);
+  const day = todayIn(last);
+  const { hour, minute } = clockIn(last);
+  const keys = [...new Set(ledger.moves.map((m) => m.date.slice(0, 7)))].sort().reverse();
+  return {
+    balance: ledger.balance,
+    source: `Pelos e-mails da Livelo · último ${day === today ? "hoje" : shortDay(day)}, ${two(hour)}:${two(minute)}`,
+    months: keys.slice(0, MONTHS_SHOWN).map((key) =>
+      monthView(
+        key,
+        ledger.moves.filter((m) => m.date.startsWith(key)),
+        today,
+      ),
+    ),
+    since: keys.length > MONTHS_SHOWN ? null : (ledger.moves.map((m) => m.date).sort()[0] ?? null),
+  };
+};

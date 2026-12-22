@@ -1,5 +1,6 @@
 package dev.johnlaff.neko.data
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -30,7 +31,50 @@ data class InvoicesView(
     val onArrival: List<String> = emptyList(),
     /** Every purchase in parcels (specs/008-parcelas); null with none. */
     val parcels: Parcels? = null,
+    /** Pontos Livelo (specs/011-pontos); null before its first e-mail. */
+    val points: PointsView? = null,
 )
+
+/** Faturas › Pontos Livelo (shared/points.ts): how many points there are and what moved them. */
+@Serializable
+data class PointsView(
+    val balance: Long,
+    /** Where the balance comes from and how fresh it is. */
+    val source: String = "",
+    /** Newest first, a year at most. */
+    val months: List<PointsMonth> = emptyList(),
+    /** The day the history begins, while all of it is here; null once older months left it. */
+    val since: String? = null,
+)
+
+@Serializable
+data class PointsMonth(
+    /** `yyyy-MM`. */
+    val key: String,
+    /** `Outubro`, or `Dezembro de 2025` outside today's year. */
+    val name: String,
+    @SerialName("in") val entered: Long = 0,
+    @SerialName("out") val left: Long = 0,
+    val rows: List<PointsRow> = emptyList(),
+)
+
+@Serializable
+data class PointsRow(
+    /** `cartao`, `viagem`, `compra`, `troca` or `ajuste`. */
+    val icon: String = "",
+    val title: String,
+    val note: String,
+    /** Signed: what it did to the balance. */
+    val points: Long,
+    /** A partner's credits of the month, one by one; null when there is only one. */
+    val detail: PointsDetail? = null,
+)
+
+@Serializable
+data class PointsDetail(val note: String, val each: List<PointsCredit> = emptyList())
+
+@Serializable
+data class PointsCredit(val date: String, val points: Long)
 
 @Serializable
 data class BankRead(val syncedAt: String? = null)

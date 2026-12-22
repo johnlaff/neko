@@ -56,6 +56,14 @@ class ScreensContractTest {
         assertEquals(bia.items.sumOf { it.part }, bia.total)
         assertEquals("2027-02", bia.until)
         assertEquals(false, bia.onArrival)
+        // Livelo's points: each month adds up to its rows, and a partner's line to its credits.
+        val points = v.points!!
+        assertEquals(48_250L, points.balance)
+        assertEquals("2026-08-01", points.since)
+        points.months.forEach { m -> assertEquals(m.entered - m.left, m.rows.sumOf { it.points }) }
+        val rides = points.months.flatMap { it.rows }.filter { it.icon == "viagem" }
+        assertEquals(3, rides.size)
+        rides.forEach { r -> assertEquals(r.points, r.detail!!.each.sumOf { it.points }) }
         assertEquals(listOf("Bia"), v.people)
         assertEquals(emptyList<String>(), v.onArrival)
         // The subscriptions with the owner's marks: to cancel, kept, cut, split, charged again.

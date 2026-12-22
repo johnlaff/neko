@@ -184,6 +184,18 @@ class StressScreensTest {
         FaturasScreen(ScreenState(invoices), {}, {}, startPage = "parcelas")
     }
 
+    @Test fun pontos() = compose.shot(path("pontos"), night = true, Device.SmallLargeText, Tab.Faturas) {
+        FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos")
+    }
+
+    @Test fun pontosHugeText() = compose.shot(path("pontos-200"), night = false, Device.HugeText, Tab.Faturas) {
+        FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos")
+    }
+
+    @Test fun pontosTablet() = compose.shot(path("pontos-tablet"), night = true, Device.Tablet, Tab.Faturas) {
+        FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos")
+    }
+
     @Test fun assinaturas() = compose.shot(path("assinaturas"), night = false, Device.SmallLargeText, Tab.Faturas) {
         FaturasScreen(ScreenState(invoices), {}, {}, startPage = "assinaturas")
     }

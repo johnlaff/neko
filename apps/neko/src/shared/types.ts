@@ -21,6 +21,7 @@ import type {
 } from "@neko/engine";
 import { z } from "zod";
 import { Person } from "./people.ts";
+import type { PointsView } from "./points.ts";
 import type { IgnoredItem, LaunchedView, QueueItemView, SaldoRead } from "./queue.ts";
 
 /** Shared by the Worker and the web app; no runtime-specific types here. */
@@ -83,6 +84,11 @@ export interface ProjectionResponse {
   readonly days?: DayCounts;
   /** The moment to show now and the ones to see again; attached fresh, never cached. */
   readonly moments?: MomentsView;
+  /**
+   * Livelo's points (specs/011-pontos), for Faturas; attached fresh, never cached. Null before
+   * Livelo's first balance, absent from older copies.
+   */
+  readonly points?: PointsView | null;
 }
 
 /** A moment (specs/009-momentos) in full: the pages both the site and the app draw as they come. */

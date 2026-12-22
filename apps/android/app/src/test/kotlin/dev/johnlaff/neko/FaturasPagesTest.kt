@@ -149,6 +149,32 @@ class FaturasPagesTest {
         assertEquals(1, sent.distinct().size)
     }
 
+    /** The balance, a partner's month one credit at a time, and back to the row that opened it. */
+    @Test fun pointsOpenFromTheirRowAndSayEachRide() {
+        compose.setContent { NekoTheme { FaturasScreen(ScreenState(invoices), {}, {}) } }
+        scrollTo("Pontos Livelo")
+        compose.onNodeWithText("48.250 pontos").performClick()
+        compose.onNode(hasContentDescription("48.250 pontos")).assertExists()
+        compose.onNodeWithText("Entraram 1.711 · saíram 2.000").assertExists()
+        compose.onNodeWithText("3 viagens, até 5 out").performClick()
+        compose.onNodeWithText("3 viagens em outubro").assertExists()
+        listOf("Hoje" to "+6", "Sábado, 3 out" to "+7", "Quinta, 1 out" to "+4").forEach { (day, points) ->
+            compose.onNode(hasText(day) and hasText(points)).assertExists()
+        }
+    }
+
+    /** From before the points reached the Worker: no row, and the page says when they come. */
+    @Test fun noPointsNoRow() {
+        var page by mutableStateOf<String?>(null)
+        compose.setContent {
+            androidx.compose.runtime.key(page) { NekoTheme { FaturasScreen(ScreenState(invoices.copy(points = null)), {}, {}, startPage = page) } }
+        }
+        scrollTo("Assinaturas")
+        compose.onNodeWithText("Pontos Livelo").assertDoesNotExist()
+        page = "pontos"
+        compose.onNodeWithText("Os pontos aparecem depois do primeiro e-mail da Livelo.").assertExists()
+    }
+
     /** Hidden, no page shows or says an amount: not a figure, a bar's words, a card nor a button's name. */
     @Test fun hiddenValuesStayHiddenOnEveryPage() {
         Format.hidden = true
@@ -158,8 +184,9 @@ class FaturasPagesTest {
                 NekoTheme { FaturasScreen(ScreenState(invoices), {}, {}, startMonth = "2026-11", startPage = page) }
             }
         }
-        val amount = Regex("""\d,\d{2}\b""")
-        listOf(null, "cartao:Cartão Azul", "pessoa:Bia", "parcelas", "assinaturas", "revisar").forEach { p ->
+        // An amount, or points: `48.250`, `+17`.
+        val amount = Regex("""\d,\d{2}\b|\d\.\d{3}|[+−]\d""")
+        listOf(null, "cartao:Cartão Azul", "pessoa:Bia", "parcelas", "assinaturas", "revisar", "pontos").forEach { p ->
             page = p
             compose.waitForIdle()
             val said = compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().flatMap { root ->

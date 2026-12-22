@@ -2,7 +2,8 @@
 
 /**
  * What Faturas shows: the month (`m`), and a page over it: a card's bill, a person, every parcel
- * (`parcelas`, with `cartao` when opened from that card's bill), the subscriptions or their review.
+ * (`parcelas`, with `cartao` when opened from that card's bill), the subscriptions or their review,
+ * or Livelo's points.
  */
 export interface FaturasSearch {
   m?: string;
@@ -11,6 +12,7 @@ export interface FaturasSearch {
   assinaturas?: boolean;
   revisar?: boolean;
   parcelas?: boolean;
+  pontos?: boolean;
 }
 
 export const faturasSearch = (s: Record<string, unknown>): FaturasSearch => {
@@ -25,9 +27,10 @@ export const faturasSearch = (s: Record<string, unknown>): FaturasSearch => {
   if (s.assinaturas === true || s.assinaturas === "true") out.assinaturas = true;
   if (s.revisar === true || s.revisar === "true") out.revisar = true;
   if (s.parcelas === true || s.parcelas === "true") out.parcelas = true;
+  if (s.pontos === true || s.pontos === "true") out.pontos = true;
   return out;
 };
 
 /** Whether a page is open over the month's bills: it draws its own head, with the way back. */
 export const faturasPage = (s: FaturasSearch): boolean =>
-  Boolean(s.cartao || s.pessoa || s.revisar || s.parcelas || s.assinaturas);
+  Boolean(s.cartao || s.pessoa || s.revisar || s.parcelas || s.assinaturas || s.pontos);

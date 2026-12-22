@@ -16,11 +16,12 @@ import { BankCard } from "../faturas/BankCard.tsx";
 import { CardBill } from "../faturas/CardBill.tsx";
 import { Parcels } from "../faturas/Parcels.tsx";
 import { Person } from "../faturas/Person.tsx";
+import { Points } from "../faturas/Points.tsx";
 import { nameOf, Review, Subscriptions } from "../faturas/Subscriptions.tsx";
 import { type FaturasSearch, faturasPage } from "../faturas/search.ts";
-import { cardLine, monthOf, plural, shortMonth } from "../faturas/text.ts";
+import { cardLine, monthOf, NO_POINTS, plural, pointsText, shortMonth } from "../faturas/text.ts";
 import { capitalize, days, money, shortDate } from "../format.ts";
-import { IconAlert, IconCard, IconChevron, IconMonth, IconRepeat } from "../icons.tsx";
+import { IconAlert, IconCard, IconChevron, IconGift, IconMonth, IconRepeat } from "../icons.tsx";
 import { CARDS_COME_FROM } from "../learn.ts";
 import { Masthead } from "../Masthead.tsx";
 import { PersonAvatar } from "../PersonAvatar.tsx";
@@ -186,7 +187,7 @@ const Bills = ({
   const subs = v.subscriptions;
   const again = subs?.items.find((r) => r.again !== null);
   const own = v.parcels?.sides.find((s) => s.person === null);
-  const links = (v.parcels || subs || m.owed.length > 0 || v.buyToday.length > 0) && (
+  const links = (v.parcels || subs || v.points || m.owed.length > 0 || v.buyToday.length > 0) && (
     <ul className="panel nav-rows">
       {v.parcels && (
         <NavRow
@@ -227,6 +228,19 @@ const Bills = ({
                 : `${plural(subs.items.length, "ativa", "ativas")} · ${money(subs.total)} por mês`
           }
           search={{ m: m.key, assinaturas: true }}
+        />
+      )}
+      {v.points && (
+        <NavRow
+          id="f-pontos"
+          icon={
+            <Round>
+              <IconGift />
+            </Round>
+          }
+          title="Pontos Livelo"
+          sub={pointsText(v.points.balance)}
+          search={{ m: m.key, pontos: true }}
         />
       )}
       {m.owed.map((o) => (
@@ -343,7 +357,9 @@ const titleOf = (s: FaturasSearch) =>
       ? "Revisar"
       : s.assinaturas
         ? "Assinaturas"
-        : (s.cartao ?? s.pessoa ?? "Faturas");
+        : s.pontos
+          ? "Pontos Livelo"
+          : (s.cartao ?? s.pessoa ?? "Faturas");
 
 /** Where the way back leads when the step before was not Faturas (a link, a notification). */
 const parentOf = (s: FaturasSearch): FaturasSearch => ({
@@ -352,7 +368,7 @@ const parentOf = (s: FaturasSearch): FaturasSearch => ({
   ...(s.revisar ? { assinaturas: true } : {}),
 });
 
-/** A page over the month's bills, with its own head: a card's bill, a person, every parcel. */
+/** A page over the month's bills, with its own head: a card's bill, a person, Livelo's points. */
 const Over = ({ search }: { search: FaturasSearch }) => {
   const router = useRouter();
   const canGoBack = useCanGoBack();
@@ -388,6 +404,15 @@ const Over = ({ search }: { search: FaturasSearch }) => {
             <Gone text={text} />
           </>
         );
+        if (search.pontos) {
+          if (!v.points) return gone(NO_POINTS);
+          return (
+            <>
+              {head()}
+              <Points view={v.points} today={v.today} />
+            </>
+          );
+        }
         const m = v.months.find((x) => x.key === (search.m ?? v.current)) ?? v.months.at(-1);
         if (!m) return gone(CARDS_COME_FROM);
         const same = (a: string, b: string) => normalizeName(a) === normalizeName(b);
