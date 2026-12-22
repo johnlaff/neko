@@ -49,13 +49,16 @@ const shortDay = (day: LocalDate) => `${Number(day.slice(8, 10))} ${monthOf(day)
 const capitalize = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 const two = (n: number) => String(n).padStart(2, "0");
 
+/** Who a movement is from, as its line says it. */
+const whoOf = (m: PointsMove) => m.who ?? "Livelo";
+
 /** Livelo sends one e-mail a ride; any other partner sells something. */
 const isRide = (who: string | null) => who === "Uber";
 
 /** One movement on a line of its own. */
 const single = (m: PointsMove): PointsRowView => {
   const day = shortDay(m.date);
-  const who = m.who ?? "Livelo";
+  const who = whoOf(m);
   const row = (icon: PointsIcon, title: string, note: string): PointsRowView => ({
     icon,
     title,
@@ -108,9 +111,10 @@ const monthView = (
   // The ledger goes by when each e-mail was written, and one can be late: here, by its own day.
   const moves = [...written].sort((a, b) => b.date.localeCompare(a.date));
   const credits = moves.filter((m) => m.kind === "credito");
-  const partners = [...new Set(credits.map((m) => m.who))].map((who) =>
+  // By the name on the line: the open sheet finds its line by it, so no two may share one.
+  const partners = [...new Set(credits.map(whoOf))].map((who) =>
     partner(
-      credits.filter((m) => m.who === who),
+      credits.filter((m) => whoOf(m) === who),
       key === today.slice(0, 7),
     ),
   );

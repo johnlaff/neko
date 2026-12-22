@@ -98,6 +98,17 @@ describe("Pontos Livelo, ready to draw", () => {
     expect(row?.detail?.each.map((c) => c.date)).toEqual(["2026-10-04", "2026-10-02"]);
   });
 
+  it("counts a credit with no partner under the name it reads as, so no two lines share one", () => {
+    const v = view(
+      saldo("2026-09-15", 1_000, 200),
+      event("credito", "2026-10-01", 40),
+      event("credito", "2026-10-02", 2, { who: "Livelo" }),
+      event("credito", "2026-10-03", 50),
+    );
+    expect(v.months[0]?.rows.map((r) => [r.title, r.points])).toEqual([["Livelo", 92]]);
+    expect(v.months[0]?.rows[0]?.detail?.each.map((c) => c.points)).toEqual([50, 2, 40]);
+  });
+
   it("says only how many in a month that is over, and the day when it is one", () => {
     const v = view(
       saldo("2026-08-14", 1_000, 200),
