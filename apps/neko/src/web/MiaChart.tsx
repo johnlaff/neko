@@ -1,10 +1,11 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { Mia2Grafico } from "../shared/types.ts";
 import { capitalize, maskMoney, money } from "./format.ts";
-import { IconChevron } from "./icons.tsx";
 import { valuesHidden } from "./privacy.ts";
 
-const HEIGHT = 180;
+/** With an axis; bars of one series alone are read by touch, by their labels and in the table. */
+const TALL = 180;
+const LOW = 140;
 const PAD = { top: 10, bottom: 24 } as const;
 /** About one label character at 11px Geist. */
 const CHAR_PX = 6.2;
@@ -55,10 +56,18 @@ const MIN_W = 200;
 
 /**
  * A chart Mia draws in the conversation: money over time (linha) or side by side (barras), up to
- * three series in a fixed order of color. Pointer or arrow keys read any point; the table under it
- * carries every value.
+ * three series in a fixed order of color. Pointer or arrow keys read any point; the table, opened
+ * under the answer ("Ver em tabela"), carries every value.
  */
-export const MiaChart = ({ grafico }: { grafico: Mia2Grafico }) => {
+export const MiaChart = ({
+  grafico,
+  table,
+  tableId,
+}: {
+  grafico: Mia2Grafico;
+  table: boolean;
+  tableId?: string | undefined;
+}) => {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   // Narrower than any phone until measured (before the first paint): a wider first layout would
@@ -83,25 +92,34 @@ export const MiaChart = ({ grafico }: { grafico: Mia2Grafico }) => {
     return () => ro.disconnect();
   }, []);
 
-  const { rotulos, series, tipo } = grafico;
+  const { rotulos, series, tipo, limite } = grafico;
   const n = rotulos.length;
-  const values = series.flatMap((s) => s.valores);
+  const values = [...series.flatMap((s) => s.valores), ...(limite ? [limite.valor] : [])];
   const bars = tipo === "barras";
+  const plain = bars && series.length === 1;
+  const HEIGHT = plain ? LOW : TALL;
+  /** The label the answer is about: its bar in ink, the others quiet. */
+  const star = rotulos.findIndex((r) => r.toLowerCase() === grafico.destaque?.toLowerCase());
   const lo0 = Math.min(...values);
   const hi0 = Math.max(...values);
   // Bars stand on zero; a line keeps zero in view only when it is near or crossed.
   const withZero = bars || lo0 < 0 || lo0 < hi0 * 0.3;
   const ticks = ticksFor(withZero ? Math.min(0, lo0) : lo0, withZero ? Math.max(0, hi0) : hi0);
-  const lo = ticks[0] ?? 0;
-  const hi = ticks.at(-1) ?? 1;
+  // With no axis to round to, the tallest bar takes the whole height.
+  const lo = plain ? Math.min(0, lo0) : (ticks[0] ?? 0);
+  const hi = plain ? Math.max(0, hi0) : (ticks.at(-1) ?? 1);
   const step = (ticks[1] ?? hi) - lo;
-  const left = Math.ceil(Math.max(...ticks.map((t) => axisLabel(t, step).length)) * CHAR_PX) + 10;
+  const left = plain
+    ? 0
+    : Math.ceil(Math.max(...ticks.map((t) => axisLabel(t, step).length)) * CHAR_PX) + 10;
   // Names at the ends of the lines, unless two would read the same once cut (the legend says it).
   const ends =
     !bars && series.length > 1 && new Set(series.map((s) => short(s.nome))).size === series.length;
   const right = ends
     ? Math.min(width * 0.3, Math.max(...series.map((s) => short(s.nome).length)) * CHAR_PX + 12)
-    : 8;
+    : plain
+      ? 0
+      : 8;
   const plotW = width - left - right;
   const plotH = HEIGHT - PAD.top - PAD.bottom;
   const bottom = HEIGHT - PAD.bottom;
@@ -165,7 +183,9 @@ export const MiaChart = ({ grafico }: { grafico: Mia2Grafico }) => {
     `${rotulos[i]}: ${series.map((s) => `${series.length > 1 ? `${s.nome} ` : ""}${money(cents(s.valores[i] ?? 0))}`).join(", ")}`;
 
   return (
-    <figure className={`mia-chart${bars ? " bars" : ""}${series.length === 1 ? " one" : ""}`}>
+    <figure
+      className={`panel mia-chart${bars ? " bars" : ""}${series.length === 1 ? " one" : ""}${star >= 0 && plain ? " starred" : ""}`}
+    >
       <figcaption>
         <span className="mia-chart-title">{maskMoney(grafico.titulo)}</span>
         {grafico.nota && <span className="mia-chart-note">{maskMoney(grafico.nota)}</span>}
@@ -183,6 +203,7 @@ export const MiaChart = ({ grafico }: { grafico: Mia2Grafico }) => {
       <div
         ref={box}
         className="mia-chart-plot"
+        style={{ height: HEIGHT }}
         role="group"
         aria-label={`${maskMoney(grafico.titulo)}. Setas para ler ponto a ponto.`}
         aria-describedby={`${id}-read`}
@@ -195,12 +216,14 @@ export const MiaChart = ({ grafico }: { grafico: Mia2Grafico }) => {
         onBlur={() => setAt(null)}
       >
         <svg width={width} height={HEIGHT} aria-hidden="true">
-          {ticks.map((t) => (
+          {(plain ? ticks.filter((t) => t === 0) : ticks).map((t) => (
             <g key={t} className={t === 0 ? "zero" : "grid"}>
               <line x1={left} x2={width - right} y1={Y(t)} y2={Y(t)} />
-              <text className="amount" x={left - 8} y={Y(t) + 4}>
-                {axisLabel(t, step)}
-              </text>
+              {!plain && (
+                <text className="amount" x={left - 8} y={Y(t) + 4}>
+                  {axisLabel(t, step)}
+                </text>
+              )}
             </g>
           ))}
           {rotulos.map((r, i) =>
@@ -224,7 +247,7 @@ export const MiaChart = ({ grafico }: { grafico: Mia2Grafico }) => {
                       <path
                         // biome-ignore lint/suspicious/noArrayIndexKey: one bar per label, in order
                         key={i}
-                        className={v < 0 ? "bar neg" : "bar"}
+                        className={`bar${v < 0 ? " neg" : ""}${i === star ? " star" : ""}`}
                         d={barPath(
                           x,
                           barW,
@@ -257,6 +280,15 @@ export const MiaChart = ({ grafico }: { grafico: Mia2Grafico }) => {
                   )}
                 </g>
               ))}
+          {limite && (
+            <line
+              className="limit"
+              x1={left}
+              x2={width - right}
+              y1={Y(limite.valor)}
+              y2={Y(limite.valor)}
+            />
+          )}
           {!bars && at !== null && (
             <g className="cross">
               <line x1={X(at)} x2={X(at)} y1={PAD.top} y2={bottom} />
@@ -292,12 +324,11 @@ export const MiaChart = ({ grafico }: { grafico: Mia2Grafico }) => {
       <p id={`${id}-read`} className="sr-only" aria-live="polite">
         {at === null ? "" : read(at)}
       </p>
-      <details className="formula mia-chart-table">
-        <summary>
-          <IconChevron />
-          Ver em tabela
-        </summary>
-        <table>
+      {limite && (
+        <p className="mia-chart-limit">{`${limite.nome} de ${money(cents(limite.valor))}`}</p>
+      )}
+      {table && (
+        <table className="mia-chart-table" id={tableId}>
           <thead>
             <tr>
               <th scope="col">
@@ -322,7 +353,7 @@ export const MiaChart = ({ grafico }: { grafico: Mia2Grafico }) => {
             ))}
           </tbody>
         </table>
-      </details>
+      )}
     </figure>
   );
 };

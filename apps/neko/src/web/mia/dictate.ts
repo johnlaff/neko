@@ -1,0 +1,58 @@
+import { useEffect, useRef, useState } from "react";
+
+/** The part of the browser's speech recognition used here; TypeScript's DOM has none of it. */
+interface Recognition {
+  lang: string;
+  interimResults: boolean;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+type Maker = new () => Recognition;
+const maker = (): Maker | undefined => {
+  const w = window as unknown as { SpeechRecognition?: Maker; webkitSpeechRecognition?: Maker };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition;
+};
+
+/**
+ * Speaking instead of typing, with the browser's own recognition: the words go to the field, to be
+ * read before they are sent. Null where the browser has none.
+ */
+export const useDictation = (onWords: (words: string) => void) => {
+  const [on, setOn] = useState(false);
+  const current = useRef<Recognition | null>(null);
+  const words = useRef(onWords);
+  words.current = onWords;
+  useEffect(() => () => current.current?.abort(), []);
+  const Make = maker();
+  if (!Make) return null;
+  const toggle = () => {
+    if (current.current) return current.current.stop();
+    const r = new Make();
+    r.lang = "pt-BR";
+    r.interimResults = true;
+    r.onresult = (e) =>
+      words.current(
+        Array.from(e.results)
+          .map((x) => x[0]?.transcript ?? "")
+          .join(""),
+      );
+    r.onend = () => {
+      current.current = null;
+      setOn(false);
+    };
+    current.current = r;
+    setOn(true);
+    r.start();
+  };
+  /** The question was sent, or the field cleared: what is still being heard is not for the next. */
+  const drop = () => {
+    const r = current.current;
+    if (!r) return;
+    r.onresult = null;
+    r.abort();
+  };
+  return { on, toggle, drop };
+};

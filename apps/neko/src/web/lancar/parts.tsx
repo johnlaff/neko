@@ -164,12 +164,16 @@ export const MoreMenu = ({
   describedBy,
   disabled,
   down = false,
+  label = "Mais opções",
+  icon = <IconMore />,
   children,
 }: {
-  describedBy: string;
+  describedBy?: string | undefined;
   disabled: boolean;
   /** Opens under the button, when it sits at the top of the card. */
   down?: boolean;
+  label?: string;
+  icon?: ReactNode;
   children: (close: () => void) => ReactNode;
 }) => {
   const [open, setOpen] = useState(false);
@@ -220,13 +224,13 @@ export const MoreMenu = ({
         ref={button}
         type="button"
         className="soft round"
-        aria-label="Mais opções"
+        aria-label={label}
         aria-describedby={describedBy}
         aria-expanded={open}
         disabled={disabled}
         onClick={() => setOpen(!open)}
       >
-        <IconMore />
+        {icon}
       </button>
       {open && (
         <ul ref={list} className={down ? "q-menu down" : "q-menu"}>

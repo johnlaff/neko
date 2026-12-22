@@ -228,3 +228,88 @@ export const IconPix = () => (
     <path d="M8.5 9.5 12 13l3.5-3.5" />
   </Svg>
 );
+/** The ceiling: how much still fits. */
+export const IconTarget = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="8.5" />
+    <circle cx="12" cy="12" r="4.75" />
+    <circle cx="12" cy="12" r="1.25" fill="currentColor" stroke="none" />
+  </Svg>
+);
+export const IconBars = () => (
+  <Svg>
+    <path d="M5 19.5v-6M12 19.5v-15M19 19.5V10" />
+  </Svg>
+);
+export const IconPause = () => (
+  <Svg>
+    <path d="M9 6.5v11M15 6.5v11" strokeWidth={3} />
+  </Svg>
+);
+export const IconStop = () => (
+  <Svg>
+    <rect x="7.5" y="7.5" width="9" height="9" rx="2" fill="currentColor" stroke="none" />
+  </Svg>
+);
+export const IconMic = () => (
+  <Svg>
+    <rect x="9" y="3.5" width="6" height="11" rx="3" />
+    <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" />
+  </Svg>
+);
+export const IconClip = () => (
+  <Svg>
+    <path d="m19.5 11.5-7.6 7.6a4.6 4.6 0 0 1-6.5-6.5l8-8a3.1 3.1 0 0 1 4.4 4.4l-7.9 7.9a1.6 1.6 0 0 1-2.2-2.2l7.1-7.2" />
+  </Svg>
+);
+export const IconImage = () => (
+  <Svg>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
+    <circle cx="9" cy="10" r="1.5" />
+    <path d="m4.5 17 4.5-4 3 2.5 3.5-3.5 4.5 4.5" />
+  </Svg>
+);
+export const IconCamera = () => (
+  <Svg>
+    <path d="M4.5 8h3l1.5-2.5h6L16.5 8h3a1 1 0 0 1 1 1v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V9a1 1 0 0 1 1-1z" />
+    <circle cx="12" cy="13.25" r="3.25" />
+  </Svg>
+);
+export const IconFile = () => (
+  <Svg>
+    <path d="M13.5 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5zM13.5 3.5v5h5M9 13h6M9 16.5h4" />
+  </Svg>
+);
+export const IconTrash = () => (
+  <Svg>
+    <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.5h6.4a1.5 1.5 0 0 0 1.5-1.5l.8-12M10 11v5.5M14 11v5.5" />
+  </Svg>
+);
+export const IconThumbUp = () => (
+  <Svg>
+    <path d="M7.5 10.5 11 3.5a2.2 2.2 0 0 1 2.2 2.6l-.7 3.4h5a2 2 0 0 1 2 2.4l-1.2 6a2 2 0 0 1-2 1.6H7.5zM7.5 10.5H4.5v9h3" />
+  </Svg>
+);
+export const IconThumbDown = () => (
+  <Svg>
+    <path d="M16.5 13.5 13 20.5a2.2 2.2 0 0 1-2.2-2.6l.7-3.4h-5a2 2 0 0 1-2-2.4l1.2-6a2 2 0 0 1 2-1.6h8.8zM16.5 13.5h3v-9h-3" />
+  </Svg>
+);
+/** The sheet: a table. */
+export const IconTable = () => (
+  <Svg>
+    <rect x="4" y="4.5" width="16" height="15" rx="2.5" />
+    <path d="M4 9.5h16M4 14.5h16M10 4.5v15" />
+  </Svg>
+);
+export const IconCloud = () => (
+  <Svg>
+    <path d="M7.5 18.5a4 4 0 0 1-.4-8 5.5 5.5 0 0 1 10.6 1.2 3.4 3.4 0 0 1-.7 6.8z" />
+  </Svg>
+);
+/** Conversas: a balloon with its lines. */
+export const IconTalks = () => (
+  <Svg>
+    <path d="M6 4.5h12A2.5 2.5 0 0 1 20.5 7v7a2.5 2.5 0 0 1-2.5 2.5h-6.5L7 20v-3.5H6A2.5 2.5 0 0 1 3.5 14V7A2.5 2.5 0 0 1 6 4.5zM8 9h8M8 12.5h5" />
+  </Svg>
+);

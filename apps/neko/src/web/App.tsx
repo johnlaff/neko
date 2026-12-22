@@ -28,6 +28,7 @@ const screens = {
   mes: () => import("./screens/Mes.tsx"),
   ajustes: () => import("./screens/Ajustes.tsx"),
   simular: () => import("./screens/Simular.tsx"),
+  mia: () => import("./mia/pages.ts"),
 };
 const prefetchScreens = () => {
   const run = () => {
@@ -183,12 +184,13 @@ const Shell = () => {
   // Mia's and Simular's screens are the whole page, with their own bar on top and no dock. On a
   // wide screen Mia keeps the rail, as chat apps keep their side menu: her answers send him to the
   // tabs, one click away. Simular stays a task of its own.
-  if (path === "/mia" || path === "/simular")
+  const mia = path === "/mia" || path.startsWith("/mia/");
+  if (mia || path === "/simular")
     return (
       <>
-        {path === "/mia" && <Tabs wide />}
+        {mia && <Tabs wide />}
         {/* Its own page: nothing of it is reused by the tabs' page, nor theirs by it. */}
-        <main key="whole" className={path === "/mia" ? "mia-page" : "sim-page"}>
+        <main key="whole" className={mia ? "mia-page" : "sim-page"}>
           <Outlet />
         </main>
       </>
@@ -247,6 +249,21 @@ const routeTree = rootRoute.addChildren([
   miaRoute,
   createRoute({
     getParentRoute: () => rootRoute,
+    path: "/mia/conversas",
+    component: lazyRouteComponent(screens.mia, "Talks"),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/mia/lembrancas",
+    component: lazyRouteComponent(screens.mia, "Memories"),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/mia/sobre",
+    component: lazyRouteComponent(screens.mia, "About"),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
     path: "/simular",
     component: lazyRouteComponent(screens.simular, "Simular"),
   }),
@@ -295,7 +312,8 @@ router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation, pathChanged })
   // Ajustes, Mia's and Simular's screens sit past the tabs: opening one goes forward, leaving it goes back.
   const place = (path: string) => {
     const i = TAB_ORDER.indexOf(path);
-    return i === -1 ? TAB_ORDER.length : i;
+    // Mia's pages sit past her own screen.
+    return i === -1 ? TAB_ORDER.length + (path.startsWith("/mia/") ? 1 : 0) : i;
   };
   const from = place(fromLocation.pathname);
   const to = place(toLocation.pathname);

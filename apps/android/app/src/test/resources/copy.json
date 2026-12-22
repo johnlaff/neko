@@ -3079,6 +3079,710 @@
       ]
     ]
   },
+  "mia": {
+    "role": "Lê a sua planilha",
+    "hello": "Oi, eu sou a Mia.",
+    "helloLine": "Eu leio a sua planilha todo dia, pra você não precisar fazer conta de cabeça.",
+    "fills": {
+      "Posso comprar…?": {
+        "text": "Posso comprar ",
+        "hint": "O quê, quanto e como paga. Ex.: uma geladeira de R$ 3.000 no Pix ou em 5x"
+      },
+      "E se eu parcelar…?": {
+        "text": "E se eu parcelar em ",
+        "hint": "Em quantas vezes, e quanto tempo dura. Ex.: em 5x, dura uns 8 anos."
+      }
+    },
+    "verdict": {
+      "cabe": {
+        "word": "Cabe",
+        "tone": "pos"
+      },
+      "aperta": {
+        "word": "Aperta",
+        "tone": "warn"
+      },
+      "nao_cabe": {
+        "word": "Não cabe",
+        "tone": "neg"
+      }
+    },
+    "rate": {
+      "good": "Gostei",
+      "bad": "Não gostei",
+      "ask": "O que não ficou bom?",
+      "note": "Fica guardado o motivo e qual resposta foi, para revisar depois.",
+      "thanks": "Guardado para revisar depois.",
+      "reasons": {
+        "numero": "Número errado",
+        "entendeu": "Não entendeu",
+        "longa": "Longa demais",
+        "faltou": "Faltou algo"
+      }
+    },
+    "pay": {
+      "how": "Como você vai pagar?",
+      "pix": "Pix ou débito",
+      "times": "Em quantas vezes?",
+      "other": "Outro",
+      "otherField": "Quantas vezes",
+      "go": "Ver se cabe"
+    },
+    "launch": {
+      "waits": "Se não lançar agora, ele fica em Para lançar.",
+      "gone": "Já saiu de Para lançar.",
+      "loading": "Buscando em Para lançar…"
+    },
+    "noted": {
+      "title": "Anotei:",
+      "undone": "Desfeito. Não vou usar isso.",
+      "changed": "Essa lembrança já mudou. Veja em O que a Mia lembra."
+    },
+    "ended": {
+      "falhou": {
+        "title": "Não consegui terminar essa resposta",
+        "line": "A pergunta continua aqui, é só tentar de novo.",
+        "again": "Tentar de novo"
+      },
+      "rede": {
+        "title": "A conexão caiu no meio da resposta",
+        "line": "A pergunta continua aqui, é só tentar de novo.",
+        "again": "Tentar de novo"
+      },
+      "parou": {
+        "title": "Você parou esta resposta",
+        "line": "",
+        "again": "Perguntar de novo"
+      },
+      "cheia": {
+        "title": "Esta conversa ficou longa demais",
+        "line": "Ela continua em Conversas. Comece uma nova para continuar.",
+        "again": "Nova conversa"
+      },
+      "lembrancas": {
+        "title": "Esta conversa usa lembranças que você desligou ou apagou",
+        "line": "Ela continua em Conversas. Comece uma nova para continuar.",
+        "again": "Nova conversa"
+      }
+    },
+    "lines": {
+      "stoppedValues": "Os valores acima não foram conferidos.",
+      "photoGone": "A foto não fica guardada. Envie de novo para perguntar.",
+      "resting": "A Mia descansa até o mês que vem. Os números seguem nas telas.",
+      "held": "Sua pergunta vai quando ela terminar.",
+      "voiceRest": "A voz da Mia volta no dia 1º.",
+      "voiceFailed": "O áudio não veio. Tente de novo."
+    },
+    "attach": {
+      "open": "Enviar foto ou fatura",
+      "photo": "Foto ou print",
+      "camera": "Câmera",
+      "pdf": "PDF da fatura",
+      "pdfLine": "Abre em Faturas",
+      "remove": "Tirar a foto",
+      "failed": "Essa foto não abriu. Tente outra.",
+      "sent": "Foto enviada"
+    },
+    "talks": {
+      "title": "Conversas",
+      "week": "Esta semana",
+      "older": "Mais antigas",
+      "empty": "Suas conversas com a Mia ficam aqui.",
+      "swipe": "Arraste uma conversa para o lado para apagar.",
+      "delete": "Apagar",
+      "deleteAll": "Apagar todas as conversas",
+      "askAll": "Apagar todas as conversas?",
+      "askAllLine": "Elas saem do Neko e da Anthropic. Não dá para desfazer.",
+      "ask": "Apagar esta conversa?",
+      "askLine": "Ela sai do Neko e da Anthropic. Não dá para desfazer.",
+      "gone": "Esta conversa não existe mais."
+    },
+    "memory": {
+      "title": "O que a Mia lembra",
+      "line": "Coisas que você contou e que ela usa nas respostas. Valores ela sempre lê da planilha e dos bancos, nunca daqui.",
+      "empty": "Ela ainda não anotou nada. Conte algo numa conversa e aparece aqui.",
+      "switch": "Lembrar entre conversas",
+      "switchLine": "Desligado, a Mia não usa nem anota lembranças",
+      "noted": "Anotado em",
+      "forget": "Apagar",
+      "ask": "Apagar esta lembrança?",
+      "askLine": "Ela sai do Neko e da Anthropic. Não dá para desfazer.",
+      "deleteAll": "Apagar todas as lembranças",
+      "askAll": "Apagar todas as lembranças?",
+      "askAllLine": "Elas saem do Neko e da Anthropic. Não dá para desfazer."
+    },
+    "about": {
+      "title": "Antes de conversar com a Mia",
+      "rows": [
+        {
+          "icon": "planilha",
+          "title": "O que ela lê",
+          "text": "Sua planilha, os bancos que você ligou e as fotos que enviar. Ela sugere lançamentos, mas só você confirma o que entra na planilha."
+        },
+        {
+          "icon": "nuvem",
+          "title": "Quem recebe",
+          "text": "A Anthropic, que faz o Claude, recebe suas mensagens, fotos e os dados que a Mia consultar. Ela não usa isso para treinar o modelo. Se você tocar em Ouvir, a ElevenLabs recebe o texto daquela resposta."
+        },
+        {
+          "icon": "relogio",
+          "title": "O que fica guardado",
+          "text": "Conversas e lembranças ficam no Neko e na Anthropic até você apagar. O Neko não guarda as fotos."
+        },
+        {
+          "icon": "certo",
+          "title": "Valores conferidos pelo Neko",
+          "text": "O Neko compara cada valor da resposta com a planilha e os bancos e marca quando não acha a origem."
+        }
+      ],
+      "start": "Começar",
+      "policy": "Ler a política de privacidade"
+    },
+    "settings": {
+      "title": "Mia",
+      "memory": "O que a Mia lembra",
+      "talks": "Conversas",
+      "about": "Como a Mia usa seus dados"
+    },
+    "starters": [
+      [
+        "hoje",
+        [
+          "Quanto ainda cabe este mês?",
+          "Posso comprar…?",
+          "Como foram meus últimos 6 meses?",
+          "Quanto vem nas próximas faturas?"
+        ]
+      ],
+      [
+        "faturas",
+        [
+          "Quanto vem nas próximas faturas?",
+          "Posso comprar…?",
+          "Mostra as faturas dos próximos meses",
+          "Quanto ainda cabe este mês?"
+        ]
+      ],
+      [
+        "mes",
+        [
+          "Este mês está melhor que o anterior?",
+          "Posso comprar…?",
+          "Quanto gastei com mercado este ano?",
+          "Quanto ainda cabe este mês?"
+        ]
+      ]
+    ],
+    "purchase": [
+      [
+        {
+          "veredito": "aperta",
+          "valor": 600,
+          "parcelas": 3,
+          "meio": "cartao",
+          "cartao": "Cartão Azul",
+          "dura": null
+        },
+        "R$ 600,00 em 3x no Cartão Azul",
+        "R$ •••• em 3x no Cartão Azul"
+      ],
+      [
+        {
+          "veredito": "aperta",
+          "valor": 600,
+          "parcelas": 3,
+          "meio": "cartao",
+          "cartao": "Cartão Azul",
+          "dura": 96
+        },
+        "R$ 600,00 em 3x no Cartão Azul, dura uns 8 anos",
+        "R$ •••• em 3x no Cartão Azul, dura uns 8 anos"
+      ],
+      [
+        {
+          "veredito": "aperta",
+          "valor": 600,
+          "parcelas": 3,
+          "meio": "cartao",
+          "cartao": "Cartão Azul",
+          "dura": 0
+        },
+        "R$ 600,00 em 3x no Cartão Azul, se consome logo",
+        "R$ •••• em 3x no Cartão Azul, se consome logo"
+      ],
+      [
+        {
+          "veredito": "aperta",
+          "valor": 600,
+          "parcelas": 3,
+          "meio": "cartao",
+          "cartao": "Cartão Azul",
+          "dura": 1
+        },
+        "R$ 600,00 em 3x no Cartão Azul, dura um mês",
+        "R$ •••• em 3x no Cartão Azul, dura um mês"
+      ],
+      [
+        {
+          "veredito": "aperta",
+          "valor": 600,
+          "parcelas": 3,
+          "meio": "cartao",
+          "cartao": "Cartão Azul",
+          "dura": 12
+        },
+        "R$ 600,00 em 3x no Cartão Azul, dura um ano",
+        "R$ •••• em 3x no Cartão Azul, dura um ano"
+      ],
+      [
+        {
+          "veredito": "aperta",
+          "valor": 600,
+          "parcelas": 3,
+          "meio": "cartao",
+          "cartao": "Cartão Azul",
+          "dura": 18
+        },
+        "R$ 600,00 em 3x no Cartão Azul, dura uns 18 meses",
+        "R$ •••• em 3x no Cartão Azul, dura uns 18 meses"
+      ],
+      [
+        {
+          "veredito": "nao_cabe",
+          "valor": 600,
+          "parcelas": 1,
+          "meio": "cartao",
+          "cartao": "Cartão Azul",
+          "dura": null
+        },
+        "R$ 600,00 à vista no Cartão Azul",
+        "R$ •••• à vista no Cartão Azul"
+      ],
+      [
+        {
+          "veredito": "cabe",
+          "valor": 600,
+          "parcelas": 1,
+          "meio": "pix",
+          "cartao": "Cartão Azul",
+          "dura": null
+        },
+        "R$ 600,00 no Pix",
+        "R$ •••• no Pix"
+      ],
+      [
+        {
+          "veredito": "aperta",
+          "valor": 1234.56,
+          "parcelas": 3,
+          "meio": "cartao",
+          "cartao": null,
+          "dura": null
+        },
+        "R$ 1.234,56 em 3x no cartão",
+        "R$ •••• em 3x no cartão"
+      ]
+    ],
+    "hint": [
+      [
+        "Posso comprar…?",
+        null,
+        "O quê, quanto e como paga. Ex.: uma geladeira de R$ 3.000 no Pix ou em 5x"
+      ],
+      [
+        "Posso comprar…?",
+        {
+          "veredito": "nao_cabe",
+          "valor": 600,
+          "parcelas": 1,
+          "meio": "cartao",
+          "cartao": "Cartão Azul",
+          "dura": null
+        },
+        "O quê, quanto e como paga. Ex.: uma geladeira de R$ 3.000 no Pix ou em 5x"
+      ],
+      [
+        "E se eu parcelar…?",
+        null,
+        "Em quantas vezes, e quanto tempo dura. Ex.: em 5x, dura uns 8 anos."
+      ],
+      [
+        "E se eu parcelar…?",
+        {
+          "veredito": "nao_cabe",
+          "valor": 600,
+          "parcelas": 1,
+          "meio": "cartao",
+          "cartao": "Cartão Azul",
+          "dura": null
+        },
+        "Em quantas vezes os R$ 600,00 no Cartão Azul, e quanto tempo dura. Ex.: em 5x, dura uns 8 anos."
+      ]
+    ],
+    "stem": [
+      [
+        "",
+        false,
+        null
+      ],
+      [
+        "Posso comprar",
+        true,
+        "O quê, quanto e como paga. Ex.: uma geladeira de R$ 3.000 no Pix ou em 5x"
+      ],
+      [
+        "posso comprar…",
+        true,
+        "O quê, quanto e como paga. Ex.: uma geladeira de R$ 3.000 no Pix ou em 5x"
+      ],
+      [
+        "Posso comprar um sofá",
+        false,
+        "O quê, quanto e como paga. Ex.: uma geladeira de R$ 3.000 no Pix ou em 5x"
+      ],
+      [
+        "E se eu parcelar em",
+        true,
+        "Em quantas vezes, e quanto tempo dura. Ex.: em 5x, dura uns 8 anos."
+      ]
+    ],
+    "next": [
+      [
+        [
+          "Quanto ainda cabe este mês?"
+        ],
+        "hoje",
+        null,
+        null,
+        [
+          "Posso comprar…?",
+          "Como foram meus últimos 6 meses?"
+        ]
+      ],
+      [
+        [
+          "quanto ainda cabe este mês"
+        ],
+        "mes",
+        null,
+        null,
+        [
+          "Este mês está melhor que o anterior?",
+          "Posso comprar…?"
+        ]
+      ],
+      [
+        [
+          "Resumo da semana"
+        ],
+        "hoje",
+        "semana",
+        null,
+        [
+          "Quanto vem nas próximas faturas?",
+          "Este mês está melhor que o anterior?"
+        ]
+      ],
+      [
+        [
+          "Fechamento de setembro"
+        ],
+        "hoje",
+        "mes",
+        null,
+        [
+          "Como guardo mais este mês?",
+          "Quais foram as maiores saídas do mês passado?"
+        ]
+      ],
+      [
+        [
+          "Posso comprar um sofá?"
+        ],
+        "faturas",
+        null,
+        {
+          "veredito": "aperta",
+          "valor": 600,
+          "parcelas": 3,
+          "meio": "cartao",
+          "cartao": "Cartão Azul",
+          "dura": 18
+        },
+        [
+          "E no Pix?",
+          "E em 1x no cartão?"
+        ]
+      ],
+      [
+        [
+          "Posso comprar um sofá?"
+        ],
+        "faturas",
+        null,
+        {
+          "veredito": "nao_cabe",
+          "valor": 600,
+          "parcelas": 1,
+          "meio": "cartao",
+          "cartao": "Cartão Azul",
+          "dura": null
+        },
+        [
+          "E se eu parcelar…?",
+          "Como guardo mais este mês?"
+        ]
+      ],
+      [
+        [
+          "Posso comprar um sofá?"
+        ],
+        "faturas",
+        null,
+        {
+          "veredito": "cabe",
+          "valor": 600,
+          "parcelas": 1,
+          "meio": "pix",
+          "cartao": "Cartão Azul",
+          "dura": null
+        },
+        [
+          "Posso comprar…?",
+          "Quanto vem nas próximas faturas?"
+        ]
+      ]
+    ],
+    "clock": [
+      [
+        6,
+        "0:06"
+      ],
+      [
+        11,
+        "0:11"
+      ],
+      [
+        72,
+        "1:12"
+      ]
+    ],
+    "read": [
+      [
+        [
+          {
+            "de": "planilha",
+            "nome": "Faturas",
+            "detalhe": "Cartão Azul"
+          }
+        ],
+        "Leu Faturas"
+      ],
+      [
+        [
+          {
+            "de": "planilha",
+            "nome": "Faturas",
+            "detalhe": "Cartão Azul"
+          },
+          {
+            "de": "planilha",
+            "nome": "Mês",
+            "detalhe": null
+          }
+        ],
+        "Leu Faturas e Mês"
+      ],
+      [
+        [
+          {
+            "de": "planilha",
+            "nome": "Faturas",
+            "detalhe": "Cartão Azul"
+          },
+          {
+            "de": "planilha",
+            "nome": "Mês",
+            "detalhe": null
+          },
+          {
+            "de": "bancos",
+            "nome": "Bancos",
+            "detalhe": "Banco Azul"
+          }
+        ],
+        "Leu Faturas, Mês e Bancos"
+      ]
+    ],
+    "source": [
+      [
+        {
+          "de": "planilha",
+          "nome": "Faturas",
+          "detalhe": "Cartão Azul"
+        },
+        null,
+        "Cartão Azul"
+      ],
+      [
+        {
+          "de": "planilha",
+          "nome": "Faturas",
+          "detalhe": "Cartão Azul"
+        },
+        {
+          "day": "2026-10-05",
+          "time": "06:00"
+        },
+        "Cartão Azul, planilha lida hoje às 06:00"
+      ],
+      [
+        {
+          "de": "planilha",
+          "nome": "Faturas",
+          "detalhe": "Cartão Azul"
+        },
+        {
+          "day": "2026-10-03",
+          "time": "21:30"
+        },
+        "Cartão Azul, planilha lida 3 out às 21:30"
+      ],
+      [
+        {
+          "de": "planilha",
+          "nome": "Mês",
+          "detalhe": null
+        },
+        null,
+        ""
+      ],
+      [
+        {
+          "de": "planilha",
+          "nome": "Mês",
+          "detalhe": null
+        },
+        {
+          "day": "2026-10-05",
+          "time": "06:00"
+        },
+        "Planilha lida hoje às 06:00"
+      ],
+      [
+        {
+          "de": "planilha",
+          "nome": "Mês",
+          "detalhe": null
+        },
+        {
+          "day": "2026-10-03",
+          "time": "21:30"
+        },
+        "Planilha lida 3 out às 21:30"
+      ],
+      [
+        {
+          "de": "bancos",
+          "nome": "Bancos",
+          "detalhe": "Banco Azul"
+        },
+        null,
+        "Banco Azul"
+      ],
+      [
+        {
+          "de": "bancos",
+          "nome": "Bancos",
+          "detalhe": "Banco Azul"
+        },
+        {
+          "day": "2026-10-05",
+          "time": "06:00"
+        },
+        "Banco Azul, lidos hoje às 06:00"
+      ],
+      [
+        {
+          "de": "bancos",
+          "nome": "Bancos",
+          "detalhe": "Banco Azul"
+        },
+        {
+          "day": "2026-10-03",
+          "time": "21:30"
+        },
+        "Banco Azul, lidos 3 out às 21:30"
+      ]
+    ],
+    "credit": "Crédito Cartão Azul",
+    "answer": [
+      [
+        null,
+        null,
+        "No Pix ou débito"
+      ],
+      [
+        "Cartão Azul",
+        6,
+        "No crédito Cartão Azul, em 6x"
+      ]
+    ],
+    "launched": [
+      [
+        null,
+        "Lançado na planilha"
+      ],
+      [
+        "Diário de 5 out",
+        "Lançado no Diário de 5 out"
+      ],
+      [
+        "Entrada de 5 out",
+        "Lançado na Entrada de 5 out"
+      ],
+      [
+        "Saída de 5 out",
+        "Lançado na Saída de 5 out"
+      ]
+    ],
+    "older": [
+      [
+        1,
+        "Mais 1 conversa anterior, sem o texto guardado, sai junto."
+      ],
+      [
+        3,
+        "Mais 3 conversas anteriores, sem o texto guardado, saem junto."
+      ]
+    ],
+    "day": [
+      [
+        "2026-10-05",
+        "Hoje"
+      ],
+      [
+        "2026-10-04",
+        "Ontem"
+      ],
+      [
+        "2026-10-03",
+        "Sáb"
+      ],
+      [
+        "2026-09-29",
+        "Ter"
+      ],
+      [
+        "2026-09-28",
+        "28 set"
+      ],
+      [
+        "2025-12-30",
+        "30 dez 2025"
+      ]
+    ]
+  },
   "insights": [
     {
       "insight": {
