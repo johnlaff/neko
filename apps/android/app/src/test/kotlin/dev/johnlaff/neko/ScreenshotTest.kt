@@ -1,11 +1,15 @@
 package dev.johnlaff.neko
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -40,7 +44,11 @@ import dev.johnlaff.neko.data.PhoneTrust
 import dev.johnlaff.neko.ui.RemindersSwitch
 import dev.johnlaff.neko.ui.LockScreen
 import dev.johnlaff.neko.ui.LockSwitch
+import dev.johnlaff.neko.ui.BankCard
+import dev.johnlaff.neko.ui.CardMark
+import dev.johnlaff.neko.ui.cardLine
 import dev.johnlaff.neko.ui.FaturasScreen
+import dev.johnlaff.neko.ui.INSTITUTIONS
 import dev.johnlaff.neko.ui.HojeScreen
 import dev.johnlaff.neko.ui.MesScreen
 import dev.johnlaff.neko.ui.MiaChat
@@ -173,6 +181,24 @@ class ScreenshotTest {
 
     /** Each bill in its bank's colours, and the months split by them. */
     @Test fun logosFaturasLight() = shot("logos-faturas-light", night = false) { FaturasScreen(ScreenState(bankedInvoices), {}, {}) }
+
+    /** Every bank the app knows: its bill card, Nubank's coming back later in the month, and its logo tile. */
+    @Test @Config(qualifiers = "w800dp-h1280dp-xxhdpi") fun todosOsBancosDark() = shot("todos-os-bancos-dark", night = true) {
+        val one = bankedInvoices.months.first { it.key == bankedInvoices.current }.cards.first()
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            INSTITUTIONS.chunked(3).forEach { banks ->
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    banks.forEach {
+                        val back = it.slug == "nubank"
+                        val c = one.copy(card = it.words.first(), reimbursed = back, payback = if (back) one.due.take(8) + "28" else null)
+                        BankCard(c, cardLine(c, bankedInvoices.today), Modifier.weight(1f))
+                    }
+                    repeat(3 - banks.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { INSTITUTIONS.forEach { CardMark(it.words.first()) } }
+        }
+    }
 
     /** The bank's bill PDF option under a card's purchases, after a read that brought two lines. */
     @Test fun cartaoPdfLight() = shot("cartao-pdf-light", night = false, scrollTo = "Compras no banco") {

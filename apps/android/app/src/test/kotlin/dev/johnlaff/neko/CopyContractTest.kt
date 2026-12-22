@@ -8,6 +8,7 @@ import dev.johnlaff.neko.data.QueueGo
 import dev.johnlaff.neko.data.ReserveSteps
 import dev.johnlaff.neko.data.SavingStep
 import dev.johnlaff.neko.data.Insight
+import dev.johnlaff.neko.data.InvoiceRow
 import dev.johnlaff.neko.data.SaldoWaiting
 import dev.johnlaff.neko.data.StalledBank
 import dev.johnlaff.neko.data.Win
@@ -16,6 +17,7 @@ import dev.johnlaff.neko.ui.Copy
 import dev.johnlaff.neko.ui.Format
 import dev.johnlaff.neko.ui.Learn
 import dev.johnlaff.neko.ui.answerOf
+import dev.johnlaff.neko.ui.billOwner
 import dev.johnlaff.neko.ui.boxOf
 import dev.johnlaff.neko.ui.howOf
 import dev.johnlaff.neko.ui.readAtText
@@ -135,6 +137,13 @@ class CopyContractTest {
         }
         f.cases("closesIn").forEach { (n, want) -> assertEquals(want.s, Format.closesIn(n.jsonPrimitive.int)) }
         f.cases("closesInEstimated").forEach { (n, want) -> assertEquals(want.s, Format.closesIn(n.jsonPrimitive.int, true)) }
+        f.cases("paidBack").forEach { (payback, today, want) ->
+            val bill = InvoiceRow(
+                card = "Nubank", due = "2027-01-02", closing = "2026-12-25", amount = 100_00, state = "open",
+                reimbursed = true, payback = payback.jsonPrimitive.contentOrNull,
+            )
+            assertEquals(want.s, billOwner(bill, today.s))
+        }
         f.cases("roundMoney").forEach { (cents, want) -> assertEquals(want.s, Format.roundMoney(cents.jsonPrimitive.long)) }
         f.cases("hideMoneyIn").forEach { (t, want) -> assertEquals(want.s, Format.hideMoneyIn(t.s)) }
         f.cases("readDay").forEach { (iso, want) -> assertEquals(want.s, readDayText(iso.s)) }

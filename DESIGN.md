@@ -459,10 +459,13 @@ borrow a status colour.
   bar, their round initial and their card. Teal apart from jade, so "Bia's part" never reads as
   "good". White holds 4.5:1 over both stops of their ground.
 - **A bank's own colours** live only on that bank's things: its bill card, its logo tile and its
-  stretch in a bar or column (`institutions.ts`, the same list on Android). Each brand ground is
-  stepped until its ink holds 4.5:1 over all of it; a bank Neko does not know gets a neutral card
-  with its name. A brand colour never means a state, and nothing is told by it alone: each card and
-  each stretch is named in words beside it or for screen readers.
+  stretch in a bar or column (`institutions.ts`, the same list on Android). On a bill card the logo
+  and the words are always white, in both themes: each brand ground is deepened until white holds
+  4.5:1 over all of it, never the words darkened instead. Banco do Brasil's yellow cannot get there,
+  so its card and bars take its blue. The logo tile keeps a pair of the brand's own colours; Mercado
+  Pago's is its blue under the white logo, because the navy one read as black. A bank Neko does not
+  know gets a neutral card with its name. A brand colour never means a state, and nothing is told by
+  it alone: each card and each stretch is named in words beside it or for screen readers.
 - **Attention (amber):** above the pace, something to check, a subscription charged after it was
   marked to cancel (the amber only on its icon). Mia's amber lives only in her eyes,
   never in a title, so it is never read as a warning.
@@ -687,8 +690,10 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
 - **Bill card (Faturas):** each bill is a card in its bank's colours with the logo, when it closes
   and is due, the amount and the last four digits, in a row that moves sideways and shows the edge
   of the next one, with dots under it; on a wide window they stand side by side. The card opens its
-  bill. The name stands beside the logo only when two cards share a bank. A bill that does not
-  match the bank says so in a neutral notice under the row, with the way to Para lançar.
+  bill. The name stands beside the logo only when two cards share a bank. A bill the sheet has
+  coming back says the day ("Reembolso dia 12"), and "Reembolsada" only once that day passed. A bill
+  that does not match the bank says so in a neutral notice under the row, with the way to Para
+  lançar.
 - **Months (Faturas):** one column per month, a stretch per bank in a quieter shade of its colour,
   the open month in the full one; months ahead are dashed outlines ("Meses à frente: o que a
   planilha já tem") and a dashed line marks the average.

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { INSTITUTIONS } from "../src/shared/institutions.ts";
 import { banked, ceiling, cycle, open, projection } from "./fixtures.ts";
 
 /**
@@ -344,6 +345,24 @@ const SCREENS: Screen[] = [
   { name: "faturas", path: "/faturas" },
   // The same cards under the names of banks the app knows: each bill in its bank's colours.
   { name: "faturas-bancos", path: "/faturas", banks: true },
+  {
+    // One bill for every bank the app knows, Nubank's coming back later in the month: the logo and
+    // the words white on all of them.
+    name: "faturas-todos-os-bancos",
+    path: "/faturas",
+    viewport: { width: 1280, height: 900 },
+    data: (d) => {
+      const month = d.projection.invoices.find(
+        (m: { month: string }) => m.month === d.projection.invoiceMonth,
+      );
+      const { due } = month.cards[0].cycle;
+      month.cards = INSTITUTIONS.map((i) => ({
+        ...month.cards[0],
+        card: i.name,
+        ...(i.slug === "nubank" && { reimbursed: true, payback: `${due.slice(0, 8)}28` }),
+      }));
+    },
+  },
   { name: "faturas-cartao", path: "/faturas?m=2026-11&cartao=Cartão Azul" },
   { name: "faturas-cartao-banco", path: "/faturas?m=2026-11&cartao=Nubank", banks: true },
   {

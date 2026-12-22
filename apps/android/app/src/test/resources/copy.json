@@ -372,6 +372,33 @@
         "Fecha em 3 dias"
       ]
     ],
+    "paidBack": [
+      [
+        "2027-01-12",
+        "2026-12-21",
+        "Reembolso dia 12"
+      ],
+      [
+        "2027-01-12",
+        "2027-01-12",
+        "Reembolso hoje"
+      ],
+      [
+        "2027-01-12",
+        "2027-01-13",
+        "Reembolsada"
+      ],
+      [
+        "2027-02-03",
+        "2026-12-21",
+        "Reembolso 3 fev"
+      ],
+      [
+        null,
+        "2026-12-21",
+        "Com reembolso"
+      ]
+    ],
     "closesInEstimated": [
       [
         1,

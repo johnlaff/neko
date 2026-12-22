@@ -13,9 +13,11 @@ import {
   type Win,
 } from "@neko/engine";
 import { describe, expect, it } from "vitest";
+import type { InvoiceRow } from "../src/shared/screens.ts";
 import { winShareText, winText } from "../src/shared/wins.ts";
 import { insightView, issueText } from "../src/web/Alerts.tsx";
 import { answerOf, boxOf, howOf } from "../src/web/Answer.tsx";
+import { billOwner } from "../src/web/faturas/text.ts";
 import {
   banksRead,
   bankText,
@@ -287,6 +289,19 @@ const contract = () => ({
       ],
     ].map((b) => [b, stalledTitle(b), stalledText(b)]),
     closesIn: [1, 2, 4].map((n) => [n, closesIn(n)]),
+    // A bill the sheet has coming back, due 2 jan and read on 21 dez, 12 jan and 13 jan: it only
+    // "came back" once its day passed.
+    paidBack: [
+      ["2027-01-12", "2026-12-21"],
+      ["2027-01-12", "2027-01-12"],
+      ["2027-01-12", "2027-01-13"],
+      ["2027-02-03", "2026-12-21"],
+      [null, "2026-12-21"],
+    ].map(([payback, today]) => [
+      payback,
+      today,
+      billOwner({ due: "2027-01-02", reimbursed: true, payback } as InvoiceRow, today as string),
+    ]),
     // An estimated closing day is said in words: "Deve fechar".
     closesInEstimated: [1, 2, 4].map((n) => [n, closesIn(n, true)]),
     // Whole reais, but under a real the cents stay so the sign is not lost; half a real rounds

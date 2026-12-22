@@ -56,7 +56,7 @@ internal fun CardMark(card: String) {
 }
 
 /**
- * A bill drawn as the card it belongs to, in its bank's colours (the site's BankCard): the mark on
+ * A bill drawn as the card it belongs to, white on its bank's colours (the site's BankCard): the mark on
  * top (the name too, where the mark does not already say it), a line, what the sheet has and the
  * last digits.
  */
@@ -73,13 +73,12 @@ internal fun BankCard(
     onOpen: (() -> Unit)? = null,
 ) {
     val paint = paintOf(c.card)
-    val ink = Color(paint.ink)
     val ground = remember(paint) { diagonal(paint.card.map { Color(it) }, listOf(0f, 0.48f, 1f)) }
     val shape = RoundedCornerShape(BANK_CARD)
     val lift = remember(paint) {
         Shadow(radius = 24.dp, color = Color(paint.card.last()).copy(alpha = 0.4f), spread = (-6).dp, offset = DpOffset(0.dp, 14.dp))
     }
-    val small = MaterialTheme.typography.labelMedium.copy(color = ink, fontWeight = FontWeight.Medium)
+    val small = MaterialTheme.typography.labelMedium.copy(color = Color.White, fontWeight = FontWeight.Medium)
     Column(
         modifier.dropShadow(shape, lift).clip(shape).background(ground)
             // For the banks as dark as the page: its edge, never a second frame.
@@ -101,22 +100,19 @@ internal fun BankCard(
             if (bank != null) Icon(
                 painterResource(bank.mark),
                 contentDescription = c.card.takeUnless { named },
-                // A white mark on a light card would fade into it: there it takes the card's ink.
-                tint = if (bank.fg == 0xFFFFFFFF) ink else Color(bank.fg),
+                tint = Color.White,
                 modifier = Modifier.size(28.dp),
             )
             if (named) Text(
                 c.card,
-                style = MaterialTheme.typography.titleMedium.copy(color = ink, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.titleMedium.copy(color = Color.White, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.weight(1f, fill = pill != null),
             ) else Spacer(Modifier.weight(1f))
             pill?.let {
-                // Dark glass under white words, light glass under dark ones: both keep 4.5:1.
-                val glass = if (paint.ink == 0xFFFFFFFF) Color.Black.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.24f)
                 Text(
                     it,
-                    style = MaterialTheme.typography.labelSmall.copy(color = ink, fontWeight = FontWeight.SemiBold),
-                    modifier = Modifier.background(glass, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.labelSmall.copy(color = Color.White, fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.background(Color.Black.copy(alpha = 0.22f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
                 )
             }
         }
@@ -128,7 +124,7 @@ internal fun BankCard(
             val size = with(density) { minOf(28.sp.toPx(), window * 0.08f).toSp() }
             Text(
                 money(c.amount),
-                style = MaterialTheme.typography.displayLarge.copy(color = ink, fontSize = size, lineHeight = size * 1.2f, letterSpacing = (-0.03).em),
+                style = MaterialTheme.typography.displayLarge.copy(color = Color.White, fontSize = size, lineHeight = size * 1.2f, letterSpacing = (-0.03).em),
                 maxLines = 1,
                 softWrap = false,
             )

@@ -10,6 +10,7 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   ajustesView,
+  type InvoiceRow,
   invoicesView,
   monthsView,
   scenarioView,
@@ -17,6 +18,7 @@ import {
   simulateView,
 } from "../src/shared/screens.ts";
 import { type ProjectionResponse, UserSettings } from "../src/shared/types.ts";
+import { cardLine } from "../src/web/faturas/text.ts";
 import type { Env } from "../src/worker/env.ts";
 import worker from "../src/worker/index.ts";
 
@@ -76,6 +78,23 @@ describe("invoices view", () => {
     const v = invoicesView(fixture);
     const azul = v.months.flatMap((m) => m.cards).find((c) => c.card === "Cartão Azul");
     expect(azul?.history.map((h) => h.month)).toEqual(v.months.map((m) => m.key));
+  });
+
+  it("reads a copy kept on the device from before a bill said the day it is paid back", () => {
+    const old = structuredClone(fixture) as unknown as {
+      projection: { invoices: { cards: { reimbursed: boolean; payback?: string | null }[] }[] };
+    };
+    for (const c of old.projection.invoices.flatMap((m) => m.cards)) {
+      c.reimbursed = true;
+      delete c.payback;
+    }
+    const [first] = invoicesView(old as unknown as ProjectionResponse).months.flatMap(
+      (m) => m.cards,
+    );
+    expect(first?.payback).toBeNull();
+    expect(
+      cardLine({ ...(first as InvoiceRow), others: false, owner: null }, "2026-10-05"),
+    ).toMatch(/^Com reembolso · /);
   });
 
   it("says the last digits of the cards the bank knows by number", () => {
