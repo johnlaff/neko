@@ -41,8 +41,9 @@ interruptor em Ajustes desliga todas. Site e Android com as mesmas páginas e as
   e sem nenhum toque antes disso. Vindo de uma notificação, de um atalho ou com o app já em uso, ele
   espera numa linha no alto de Hoje (abaixo do topo numa janela baixa), com o X ao lado.
 - **Nada anda sozinho** nas páginas. Stories de outros apps passam por tempo; aqui a pessoa lê no
-  próprio ritmo (WCAG 2.2.2). Seguem pelo botão, pelos lados da tela ou pelas setas; a última página
-  só fecha pelo botão ou pelo X.
+  próprio ritmo (WCAG 2.2.2). Seguem pelo botão, pelos lados da tela, deslizando o dedo ou pelas
+  setas; só o X e o botão da última página fecham. Em janela baixa ou com letra grande, a página e os
+  botões rolam juntos, e o X fica.
 - **Para rever:** cada mês fechado guarda o seu resumo em Mês ("Ver o resumo de setembro"), e os
   outros momentos ficam sete dias no mês atual.
 - **O teto da Retrospectiva é o de hoje**, e a página diz isso: o Neko não guarda o teto antigo de

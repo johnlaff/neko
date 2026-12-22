@@ -165,6 +165,7 @@
         "share": {
           "title": "Setembro fechou",
           "lines": [
+            "O maior saldo de fim de mês da planilha",
             "3 meses seguidos no azul"
           ],
           "bars": false
@@ -661,49 +662,49 @@
               "label": "J",
               "name": "Janeiro",
               "value": null,
-              "text": "Sem lançamentos",
+              "text": "Ainda sem contagem",
               "lit": false
             },
             {
               "label": "F",
               "name": "Fevereiro",
               "value": null,
-              "text": "Sem lançamentos",
+              "text": "Ainda sem contagem",
               "lit": false
             },
             {
               "label": "M",
               "name": "Março",
               "value": null,
-              "text": "Sem lançamentos",
+              "text": "Ainda sem contagem",
               "lit": false
             },
             {
               "label": "A",
               "name": "Abril",
               "value": null,
-              "text": "Sem lançamentos",
+              "text": "Ainda sem contagem",
               "lit": false
             },
             {
               "label": "M",
               "name": "Maio",
               "value": null,
-              "text": "Sem lançamentos",
+              "text": "Ainda sem contagem",
               "lit": false
             },
             {
               "label": "J",
               "name": "Junho",
               "value": null,
-              "text": "Sem lançamentos",
+              "text": "Ainda sem contagem",
               "lit": false
             },
             {
               "label": "J",
               "name": "Julho",
               "value": null,
-              "text": "Sem lançamentos",
+              "text": "Ainda sem contagem",
               "lit": false
             },
             {

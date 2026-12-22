@@ -239,6 +239,23 @@ describe("one a day, three a month, once each", () => {
   });
 });
 
+describe("what a picture and a screen reader say", () => {
+  const all = everyStory(fixture);
+  it("puts the page's own record first in the picture", () => {
+    const p = all.mes?.pages[0];
+    expect(p?.share?.lines[0]).toBe(p?.title);
+    expect(p?.share?.lines.length).toBeLessThanOrEqual(4);
+  });
+  it("never says a month had no entries when only the days were not counted yet", () => {
+    const f = all.ano?.pages
+      .map((p) => p.figure)
+      .find((f) => f?.title === "Dias em dia em cada mês");
+    const texts = f?.kind === "bars" ? f.bars.map((b) => b.text) : [];
+    expect(texts[0]).toBe("Ainda sem contagem");
+    expect(texts).not.toContain("Sem lançamentos");
+  });
+});
+
 /**
  * Every story as the Android app reads it, for its tests and pictures. UPDATE_CONTRACT=1 rewrites
  * the file after an intended change.

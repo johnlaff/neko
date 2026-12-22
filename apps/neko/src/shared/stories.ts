@@ -80,10 +80,11 @@ type Rows = StoryPage["rows"];
 const row = (label: string, value: string | null | false | undefined): Rows =>
   value ? [{ label, value }] : [];
 
-/** The twelve months of a year as bars; a month the sheet has no lines for stays empty. */
+/** The twelve months of a year as bars; a month with nothing to count stays empty and says why. */
 const yearBars = (
   title: string,
   values: ReadonlyMap<number, { readonly value: number; readonly text: string }>,
+  none: (month: number) => string = () => "Sem lançamentos",
 ): StoryFigure => {
   const top = Math.max(...[...values.values()].map((v) => v.value));
   return {
@@ -95,7 +96,7 @@ const yearBars = (
         label: capital(m).charAt(0),
         name: capital(m),
         value: v?.value ?? null,
-        text: v?.text ?? "Sem lançamentos",
+        text: v?.text ?? none(i + 1),
         lit: v !== undefined && v.value > 0 && v.value === top,
       };
     }),
@@ -154,20 +155,22 @@ const monthPages = (
     ),
     ...row("Dias fechados", days !== undefined && `${days} de ${m.lastDay}`),
   ];
-  const share =
-    m.wins.length > 0 ? { title: closed, lines: m.wins.map(winShareText), bars: false } : null;
   const older = Object.keys(r.sheet.tabs).some(
     (t) => /^\d{4}$/.test(t) && Number(t) < (p.months[0]?.year ?? 0),
   );
   const start = m.record?.ends[0];
+  const record =
+    older && start
+      ? `O maior saldo de fim de mês desde ${name(start.month)} de ${start.year}`
+      : "O maior saldo de fim de mês da planilha";
+  // The page's own fact first; the picture has room for four lines.
+  const told = [...(m.record ? [record] : []), ...m.wins.map(winShareText)].slice(0, 4);
+  const share = told.length > 0 ? { title: closed, lines: told, bars: false } : null;
   const pages: StoryPage[] = [
     m.record
       ? page({
           kicker: closed,
-          title:
-            older && start
-              ? `O maior saldo de fim de mês desde ${name(start.month)} de ${start.year}`
-              : "O maior saldo de fim de mês da planilha",
+          title: record,
           text: `${money(m.balance)} no dia ${m.lastDay}. O recorde anterior era de ${name(m.record.before.month)}${m.record.before.year === m.year ? "" : ` de ${m.record.before.year}`}: ${money(m.record.before.balance)}.`,
           figure: {
             kind: "line",
@@ -376,6 +379,11 @@ const yearStory = (r: ProjectionResponse, year: number): Story | null => {
         figure: yearBars(
           "Dias em dia em cada mês",
           new Map(closed.map((x) => [x.month, { value: x.n, text: count(x.n, "dia") }])),
+          // The days began to be counted later than the sheet: the months before are not empty ones.
+          (month) =>
+            r.days?.since && ymd(year, month, daysInMonth(year, month)) < r.days.since
+              ? "Ainda sem contagem"
+              : "Nenhum dia",
         ),
         rows: row("Maior sequência até hoje", count(r.days.best, "dia")),
         share: { title, lines: [`Em ${year}`], bars: true },

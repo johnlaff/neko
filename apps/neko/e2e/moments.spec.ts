@@ -184,3 +184,55 @@ test("the way on keeps its word in forced colours", async ({ page }) => {
     .evaluate((b) => [getComputedStyle(b).color, getComputedStyle(b).backgroundColor]);
   expect(ink).not.toBe(ground);
 });
+
+test("in a short window each page opens at its title, with the × in sight", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await open(page, "/", withMoment("mes"));
+  const d = dialog(page, "Virar o mês");
+  for (const _ of [1, 2]) {
+    await d.getByRole("button", { name: "Seguir" }).click();
+    await expect(d.getByRole("heading", { level: 2 })).toBeInViewport({ ratio: 1 });
+    await expect(d.getByRole("button", { name: "Fechar" })).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test("beside the card the sides turn the pages too; nothing there closes it", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await open(page, "/", withMoment("mes"));
+  const d = dialog(page, "Virar o mês");
+  const title = d.getByRole("heading", { level: 2 });
+  const first = await title.textContent();
+  await page.mouse.click(1000, 400);
+  await expect(title).not.toHaveText(first ?? "");
+  await page.mouse.click(20, 400);
+  await expect(title).toHaveText(first ?? "");
+  await page.mouse.click(20, 400);
+  await expect(d).toBeVisible();
+});
+
+test("a finger sideways turns the page; up and down it only scrolls", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await open(page, "/", withMoment("mes"));
+  const title = dialog(page, "Virar o mês").getByRole("heading", { level: 2 });
+  const first = await title.textContent();
+  const cdp = await context.newCDPSession(page);
+  const drag = async (dx: number, dy: number) => {
+    const at = (k: number) => [{ x: 195 + dx * k, y: 500 + dy * k }];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0) });
+    for (const k of [0.25, 0.5, 0.75, 1])
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(k) });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  await drag(20, -150);
+  await expect(title).toHaveText(first ?? "");
+  await drag(-120, 10);
+  await expect(title).toHaveText(/Sobraram/);
+  await drag(120, 10);
+  await expect(title).toHaveText(first ?? "");
+  await context.close();
+});

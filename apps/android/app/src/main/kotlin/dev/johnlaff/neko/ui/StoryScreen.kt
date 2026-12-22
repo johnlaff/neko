@@ -1,6 +1,7 @@
 package dev.johnlaff.neko.ui
 
 import android.graphics.Bitmap
+import android.util.Log
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -9,6 +10,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,14 +49,20 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -69,10 +77,12 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -95,12 +105,17 @@ import dev.johnlaff.neko.data.StoryPage
 import dev.johnlaff.neko.data.StoryRow
 import dev.johnlaff.neko.share.WinCard
 import dev.johnlaff.neko.ui.Format.maskMoney
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Past this width a story is a card in the middle, the page dimmed behind it (the site's 34rem). */
 private val STORY_CARD_FROM = 544.dp
+
+/** A finger dragged sideways this far turns the page. */
+private val SWIPE = 48.dp
 
 /**
  * A moment over the whole screen (the site's Story, specs/009-momentos): a window of its own, so
@@ -148,9 +163,12 @@ internal fun StoryScreen(
     page: Int = 0,
 ) = BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
     val card = maxWidth >= STORY_CARD_FROM
+    var at by rememberSaveable(story.id) { mutableIntStateOf(page) }
+    val turn = { by: Int -> if (at + by in 0..story.pages.lastIndex) at += by }
+    // On a wide window the card's sides go on over the dimmed page, to the screen's edges.
     if (card) Box(
         Modifier.fillMaxSize().graphicsLayer { alpha = progress() }.background(Color.Black.copy(alpha = 0.55f))
-            .pointerInput(Unit) { detectTapGestures { onClose() } },
+            .pointerInput(story.id) { detectTapGestures { turn(if (it.x < size.width / 2f) -1 else 1) } },
     )
     val l = LocalLedger.current
     val t = l.tone(if (story.tone == "good") HeroState.Good else HeroState.Neutral)
@@ -164,33 +182,36 @@ internal fun StoryScreen(
                 }
                     .then(if (card) Modifier.widthIn(max = 480.dp).height(minOf(832.dp, maxHeight - 48.dp)) else Modifier.fillMaxSize())
                     .clip(shape).heroGround(t),
-            ) { Pages(story, onClose, page, card) }
+            ) { Pages(story, onClose, at, turn, card) }
         }
     }
 }
 
 @Composable
-private fun Pages(story: Story, onClose: () -> Unit, start: Int, card: Boolean) {
-    var at by rememberSaveable(story.id) { mutableIntStateOf(start) }
-    var forward by remember { mutableStateOf(true) }
+private fun Pages(story: Story, onClose: () -> Unit, at: Int, turn: (Int) -> Unit, card: Boolean) {
     var sharing by remember { mutableStateOf(false) }
     val last = story.pages.lastIndex
-    val turn = { by: Int ->
-        if (at + by in 0..last) {
-            forward = by > 0
-            at += by
-        }
-    }
     val shift = with(LocalDensity.current) { 24.dp.roundToPx() }
     val window = LocalWindowInfo.current.containerSize
     val high = with(LocalDensity.current) { window.height.toDp() }
-    // Large text or a phone on its side: everything scrolls together, the way on after the page.
+    // Large text or a phone on its side: the page and its buttons scroll together, under the ×.
     val whole = high < 480.dp || largeText()
+    val scroll = rememberScrollState()
+    LaunchedEffect(at) { scroll.scrollTo(0) }
+    // The gestures outlive a page: they read the way to turn as it is now.
+    val go by rememberUpdatedState(turn)
     Column(
         Modifier.fillMaxSize()
             // The left third goes back and the right one on, as the hint says; the middle is for reading.
             .pointerInput(story.id) {
-                detectTapGestures { if (it.x < size.width / 3f) turn(-1) else if (it.x > size.width * 2 / 3f) turn(1) }
+                detectTapGestures { if (it.x < size.width / 3f) go(-1) else if (it.x > size.width * 2 / 3f) go(1) }
+            }
+            .pointerInput(story.id) {
+                var far = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { far = 0f },
+                    onDragEnd = { if (abs(far) >= SWIPE.toPx()) go(if (far < 0) 1 else -1) },
+                ) { _, by -> far += by }
             }
             .onKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
@@ -201,35 +222,36 @@ private fun Pages(story: Story, onClose: () -> Unit, start: Int, card: Boolean) 
                 }
             }
             .then(if (card) Modifier.padding(vertical = 8.dp) else Modifier.safeDrawingPadding())
-            .then(if (whole) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-            .padding(top = 12.dp, bottom = 16.dp),
+            .padding(top = 12.dp),
     ) {
         Head(story, at, onClose)
-        AnimatedContent(
-            at,
-            if (whole) Modifier else Modifier.weight(1f),
-            transitionSpec = { pageChange(forward, shift) },
-            label = "page",
-        ) { i ->
-            val page = story.pages.getOrNull(i) ?: return@AnimatedContent
-            Page(page, story.label, i, last, whole, high, turn)
-        }
-        Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(
-                    onClick = { if (at < last) turn(1) else onClose() },
-                    modifier = Modifier.weight(1f).heightIn(min = 54.dp),
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = LocalLedger.current.bg),
-                ) { Text(if (at < last) "Seguir" else "Continuar", color = LocalLedger.current.bg, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold) }
-                if (story.pages.getOrNull(at)?.share != null) RoundGlass(R.drawable.ic_share, "Compartilhar", 54.dp) { sharing = true }
+        Column(Modifier.weight(1f).then(if (whole) Modifier.verticalScroll(scroll) else Modifier).padding(bottom = 16.dp)) {
+            AnimatedContent(
+                at,
+                if (whole) Modifier else Modifier.weight(1f),
+                transitionSpec = { pageChange(targetState > initialState, shift) },
+                label = "page",
+            ) { i ->
+                val page = story.pages.getOrNull(i) ?: return@AnimatedContent
+                Page(page, story.label, i, last, whole, high, turn)
             }
-            // For the eye and the finger: TalkBack turns the pages with the button and its own action.
-            if (last > 0) Text(
-                "Os lados da tela também voltam e seguem",
-                Modifier.fillMaxWidth().clearAndSetSemantics {},
-                color = LocalLedger.current.muted, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
-            )
+            Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(
+                        onClick = { if (at < last) turn(1) else onClose() },
+                        modifier = Modifier.weight(1f).heightIn(min = 54.dp),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = LocalLedger.current.bg),
+                    ) { Text(if (at < last) "Seguir" else "Continuar", color = LocalLedger.current.bg, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold) }
+                    if (story.pages.getOrNull(at)?.share != null) RoundGlass(R.drawable.ic_share, "Compartilhar", 54.dp) { sharing = true }
+                }
+                // For the eye and the finger: TalkBack turns the pages with the button and its own action.
+                if (last > 0) Text(
+                    "Os lados da tela também voltam e seguem",
+                    Modifier.fillMaxWidth().clearAndSetSemantics {},
+                    color = LocalLedger.current.muted, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+                )
+            }
         }
     }
     story.pages.getOrNull(at)?.takeIf { sharing }?.let { p ->
@@ -260,6 +282,16 @@ private fun RoundGlass(icon: Int, label: String, size: Dp, onClick: () -> Unit) 
     contentAlignment = Alignment.Center,
 ) { Icon(painterResource(icon), label, tint = Color.White, modifier = Modifier.size(20.dp)) }
 
+/** What goes on under the button fades instead of being cut (the site's mask). */
+private fun Modifier.fadeEnd() = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    val from = size.height - 24.dp.toPx()
+    drawRect(
+        Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = from, endY = size.height),
+        topLeft = Offset(0f, from), blendMode = BlendMode.DstIn,
+    )
+}
+
 @Composable
 private fun Page(page: StoryPage, label: String, i: Int, last: Int, whole: Boolean, high: Dp, turn: (Int) -> Unit) {
     val focus = remember { FocusRequester() }
@@ -267,8 +299,8 @@ private fun Page(page: StoryPage, label: String, i: Int, last: Int, whole: Boole
     val where = if (last > 0) "$label, página ${i + 1} de ${last + 1}" else label
     Column(
         Modifier.fillMaxWidth()
-            .then(if (whole) Modifier else Modifier.fillMaxHeight().verticalScroll(rememberScrollState()))
-            .padding(start = 22.dp, end = 22.dp, top = (high * 0.05f).coerceIn(16.dp, 44.dp), bottom = 20.dp)
+            .then(if (whole) Modifier else Modifier.fillMaxHeight().fadeEnd().verticalScroll(rememberScrollState()))
+            .padding(start = 22.dp, end = 22.dp, top = (high * 0.05f).coerceIn(16.dp, 44.dp), bottom = 24.dp)
             .semantics { paneTitle = where },
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
@@ -332,15 +364,33 @@ private fun ShareSheet(page: StoryPage, label: String, onClose: () -> Unit) = Sh
     val scope = rememberCoroutineScope()
     var amounts by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
     val p = pictureOf(page, label, amounts)
     var drawn by remember { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(p) { drawn = withContext(Dispatchers.Default) { WinCard.draw(context, p.title, p.lines, p.note, p.bars) } }
+    // Drawing or handing it over may fail (no room for the file, no app to take it): said, not fatal.
+    suspend fun tried(work: suspend () -> Unit) {
+        failed = false
+        try {
+            work()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("neko", "share card", e)
+            failed = true
+        }
+    }
+    LaunchedEffect(p) { tried { drawn = withContext(Dispatchers.Default) { WinCard.draw(context, p.title, p.lines, p.note, p.bars) } } }
     Box(
         Modifier.align(Alignment.CenterHorizontally).widthIn(max = 272.dp).fillMaxWidth().aspectRatio(4f / 5f)
             .clip(RoundedCornerShape(Radii.inner)).background(LocalLedger.current.surface2),
     ) {
         drawn?.let { Image(it.asImageBitmap(), listOf(p.title, *p.lines.toTypedArray(), p.note).filter(String::isNotEmpty).joinToString(". "), Modifier.fillMaxSize()) }
     }
+    if (failed) Text(
+        "A imagem não foi criada. Feche e tente de novo.",
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        color = LocalLedger.current.neg, style = MaterialTheme.typography.bodyMedium,
+    )
     Setting(
         "Mostrar valores",
         if (amounts) "A imagem leva os valores em reais" else "A imagem não leva valores em reais",
@@ -351,11 +401,8 @@ private fun ShareSheet(page: StoryPage, label: String, onClose: () -> Unit) = Sh
         onClick = {
             busy = true
             scope.launch {
-                try {
-                    WinCard.share(context, p.title, p.lines, p.note, p.bars)
-                } finally {
-                    busy = false
-                }
+                tried { WinCard.share(context, p.title, p.lines, p.note, p.bars) }
+                busy = false
             }
         },
         enabled = drawn != null && !busy,

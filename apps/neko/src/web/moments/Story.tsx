@@ -10,12 +10,14 @@ import { StoryFigure } from "./StoryFigure.tsx";
 
 /**
  * A moment on the whole screen (specs/009-momentos), one fact a page, on the ground of its state.
- * Nothing moves by itself: the button, the screen's sides and the arrow keys turn the pages, and the
- * × leaves at any time. The native dialog keeps the focus inside and Esc closes it.
+ * Nothing moves by itself: the button, the screen's sides, a swipe and the arrow keys turn the pages,
+ * and only the × and the last button leave. The native dialog keeps the focus inside and Esc closes it.
  */
 
 /** The side of the page that goes back; the opposite one goes on. */
 const SIDE = 1 / 3;
+/** A finger dragged sideways this far turns the page. */
+const SWIPE_PX = 48;
 /** Its exit (--t-exit). */
 const EXIT_MS = 200;
 
@@ -69,7 +71,8 @@ export const Story = ({ story, onClose }: { story: StoryData; onClose: () => voi
   // The keyboard and a screen reader follow the page: its title is read as it comes.
   // biome-ignore lint/correctness/useExhaustiveDependencies: each page takes the focus once
   useLayoutEffect(() => {
-    const body = ref.current?.querySelector(".story-page");
+    const body = ref.current?.querySelector(".story-body");
+    // In a short window the body scrolls, page and buttons together, and stays from page to page.
     body?.scrollTo({ top: 0 });
     body?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
   }, [at]);
@@ -94,6 +97,7 @@ export const Story = ({ story, onClose }: { story: StoryData; onClose: () => voi
     setWay(by > 0 ? "on" : "back");
     setAt(to);
   };
+  const finger = useRef<{ x: number; y: number } | null>(null);
   if (!page) return null;
   const many = last > 0;
   return (
@@ -116,12 +120,26 @@ export const Story = ({ story, onClose }: { story: StoryData; onClose: () => voi
           if (e.key === "ArrowRight") turn(1);
           else if (e.key === "ArrowLeft") turn(-1);
         }}
+        // Up and down stay the page's scroll (touch-action): the browser takes those and cancels this.
+        onPointerDown={(e) => {
+          finger.current = e.pointerType === "touch" ? { x: e.clientX, y: e.clientY } : null;
+        }}
+        onPointerCancel={() => {
+          finger.current = null;
+        }}
+        onPointerUp={(e) => {
+          const from = finger.current;
+          finger.current = null;
+          const dx = from ? e.clientX - from.x : 0;
+          if (!from || Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(e.clientY - from.y))
+            return;
+          turn(dx < 0 ? 1 : -1);
+        }}
         onClick={(e) => {
           if (e.target instanceof Element && e.target.closest("button")) return;
           const box = e.currentTarget.getBoundingClientRect();
+          // On a wide window the card's sides go on over the dimmed page, to the screen's edges.
           const x = (e.clientX - box.left) / box.width;
-          // Outside the card a wide window draws it on: the backdrop.
-          if (x < 0 || x > 1 || e.clientY < box.top || e.clientY > box.bottom) return leave();
           // A title or an amount being selected is not a turn.
           if (window.getSelection()?.type === "Range") return;
           if (x < SIDE) turn(-1);
@@ -144,37 +162,39 @@ export const Story = ({ story, onClose }: { story: StoryData; onClose: () => voi
             <IconClose />
           </button>
         </div>
-        <div key={at} className="story-page" data-way={way ?? undefined}>
-          <Page page={page} />
-        </div>
-        <div className="story-foot">
-          {at > 0 && (
-            <button type="button" className="story-back" onClick={() => turn(-1)}>
-              Voltar
-            </button>
-          )}
-          <div className="story-actions">
-            <button type="button" onClick={() => (at < last ? turn(1) : leave())}>
-              {at < last ? "Seguir" : "Continuar"}
-            </button>
-            {page.share && (
-              <button
-                type="button"
-                className="icon"
-                aria-label="Compartilhar"
-                onClick={() => setSharing(true)}
-              >
-                <IconShare />
+        <div className="story-body">
+          <div key={at} className="story-page" data-way={way ?? undefined}>
+            <Page page={page} />
+          </div>
+          <div className="story-foot">
+            {at > 0 && (
+              <button type="button" className="story-back" onClick={() => turn(-1)}>
+                Voltar
               </button>
             )}
+            <div className="story-actions">
+              <button type="button" onClick={() => (at < last ? turn(1) : leave())}>
+                {at < last ? "Seguir" : "Continuar"}
+              </button>
+              {page.share && (
+                <button
+                  type="button"
+                  className="icon"
+                  aria-label="Compartilhar"
+                  onClick={() => setSharing(true)}
+                >
+                  <IconShare />
+                </button>
+              )}
+            </div>
+            {many && (
+              <p className="story-hint">
+                {keys
+                  ? "As setas do teclado também voltam e seguem"
+                  : "Os lados da tela também voltam e seguem"}
+              </p>
+            )}
           </div>
-          {many && (
-            <p className="story-hint">
-              {keys
-                ? "As setas do teclado também voltam e seguem"
-                : "Os lados da tela também voltam e seguem"}
-            </p>
-          )}
         </div>
       </dialog>
       {page.share && (

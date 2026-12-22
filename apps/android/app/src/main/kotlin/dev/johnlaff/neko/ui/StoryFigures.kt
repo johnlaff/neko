@@ -59,7 +59,7 @@ import kotlin.math.sin
  * The figure of a story's page (the site's StoryFigure), white on the page's ground: a picture for
  * the eye, which TalkBack hears as a list of what it shows.
  */
-private val REST = Color.White.copy(alpha = 0.35f)
+private val REST = Color.White.copy(alpha = 0.5f)
 private val NONE = Color.White.copy(alpha = 0.12f)
 private val BOX = RoundedCornerShape(22.dp)
 
@@ -138,10 +138,10 @@ private fun Small(text: String, modifier: Modifier = Modifier, strong: Boolean =
     maxLines = 1, softWrap = false,
 )
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBar(from: Float, width: Float, color: Color, round: Boolean = true) =
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBar(from: Float, width: Float, color: Color) =
     drawRoundRect(
         color, Offset(size.width * from, 0f), Size(size.width * width, size.height),
-        CornerRadius(if (round) size.height / 2 else 0f),
+        CornerRadius(size.height / 2),
     )
 
 @Composable
@@ -161,9 +161,23 @@ private fun Range(f: StoryFigure) {
         BoxTitle(f.title)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("${f.value}%", Modifier.fillMaxWidth().along(at(f.value)), style = MaterialTheme.typography.labelLarge)
-            Track {
-                drawBar(at(f.from), at(f.to) - at(f.from), Color.White.copy(alpha = 0.4f), round = false)
-                drawBar(0f, at(f.value), Color.White)
+            Track { drawBar(0f, at(f.value), Color.White) }
+            // The method's range, held under the bar from one of its numbers to the other.
+            Canvas(Modifier.fillMaxWidth().height(7.dp)) {
+                val w = 2.dp.toPx()
+                val corner = 4.dp.toPx()
+                val left = size.width * at(f.from) + w / 2
+                val right = size.width * at(f.to) - w / 2
+                val base = size.height - w / 2
+                val hold = Path().apply {
+                    moveTo(left, 0f)
+                    lineTo(left, base - corner)
+                    quadraticTo(left, base, left + corner, base)
+                    lineTo(right - corner, base)
+                    quadraticTo(right, base, right, base - corner)
+                    lineTo(right, 0f)
+                }
+                drawPath(hold, Color.White, style = Stroke(w))
             }
             Box(Modifier.fillMaxWidth()) {
                 listOf(0, f.from, f.to, f.max).forEach { Small("$it%", Modifier.fillMaxWidth().along(at(it))) }
@@ -178,7 +192,7 @@ private fun Modifier.block(on: Boolean) =
     else drawBehind {
         val w = 1.5.dp.toPx()
         drawRoundRect(
-            Color.White.copy(alpha = 0.5f), Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(14.dp.toPx()),
+            Color.White.copy(alpha = 0.65f), Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(14.dp.toPx()),
             style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
         )
     }

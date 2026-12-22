@@ -8,7 +8,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import dev.johnlaff.neko.data.Story
@@ -113,6 +115,32 @@ class StoryScreensTest {
         assertEquals(1, closed)
         compose.onNodeWithContentDescription("Fechar").performClick()
         assertEquals(2, closed)
+    }
+
+    /** A finger sideways turns the page, and on a tablet the dimmed sides turn it too. */
+    @Test fun turnsByASwipeAndBesideTheCard() {
+        org.robolectric.RuntimeEnvironment.setQualifiers("+${Device.Tablet.qualifiers}")
+        var closed = 0
+        val story = stories.getValue("mes")
+        val titles = story.pages.map { it.title }
+        compose.setContent { dev.johnlaff.neko.ui.NekoTheme { StoryScreen(story, { closed++ }) } }
+        compose.onRoot().performTouchInput { click(centerRight.copy(x = width - 10f)) }
+        compose.onNodeWithText(titles[1]).assertIsDisplayed()
+        compose.onRoot().performTouchInput { swipe(center, center.copy(x = centerX + 300f), 200) }
+        compose.onNodeWithText(titles[0]).assertIsDisplayed()
+        compose.onRoot().performTouchInput { swipe(center, center.copy(x = centerX - 300f), 200) }
+        compose.onNodeWithText(titles[1]).assertIsDisplayed()
+        assertEquals(0, closed)
+    }
+
+    /** A phone on its side: each page opens at its title, under a × that stays. */
+    @Test fun aShortWindowOpensEachPageAtItsTitle() {
+        org.robolectric.RuntimeEnvironment.setQualifiers("+w844dp-h390dp")
+        val story = stories.getValue("mes")
+        compose.setContent { dev.johnlaff.neko.ui.NekoTheme { StoryScreen(story, {}) } }
+        compose.onNodeWithText("Seguir").performScrollTo().performClick()
+        compose.onNodeWithText(story.pages[1].title).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Fechar").assertIsDisplayed()
     }
 
     /** With the values hidden no page says an amount, on screen or to TalkBack. */

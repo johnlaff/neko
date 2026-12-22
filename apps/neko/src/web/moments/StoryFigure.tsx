@@ -74,9 +74,10 @@ const Range = ({ f }: { f: Of<"range"> }) => {
       <div className="story-range" aria-hidden="true">
         <b style={vars({ "--x": at(f.value) })}>{f.value}%</b>
         <span className="story-track">
-          <i className="band" style={vars({ "--x": at(f.from), "--w": at(f.to) - at(f.from) })} />
           <i style={vars({ "--w": at(f.value) })} />
         </span>
+        {/* The method's range, held under the bar from one of its numbers to the other. */}
+        <i className="band" style={vars({ "--x": at(f.from), "--w": at(f.to) - at(f.from) })} />
         {[0, f.from, f.to, f.max].map((n) => (
           <small key={n} style={vars({ "--x": at(n) })}>
             {n}%

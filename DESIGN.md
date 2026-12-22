@@ -724,7 +724,8 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
   good state's ground (neutral when there is nothing to celebrate): one fact a page, its title at up
   to 36 and 10% of the screen's width, one sentence, one figure in white on dark glass and at most
   five rows. On a wide window it is a card in the middle. Nothing moves on its own: Seguir, the
-  sides or the arrows turn the page, and only the last button or the × closes it. No confetti, no
+  sides, a swipe or the arrows turn the page, and only the last button or the × closes it. A range is
+  a bracket under its bar, never a paler fill, and resting bars are half white (3:1 on the glass). No confetti, no
   sound, no points. It opens by itself once a day at most, before any tap; after that it is one line
   in Hoje's top (a card under it in a low window) with its own ×, and takes the place of Mia's line
   there. Its picture says the fact without amounts, unless the switch in the sheet lets them in.
