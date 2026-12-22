@@ -128,7 +128,10 @@ const NOTICE_TAP = {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = event.notification.data?.url ?? "/";
+  const to = event.notification.data?.url ?? "/";
+  // Hoje opened by a notification: what the notice says comes first, so no moment opens over it
+  // (web/moments/arrival.ts).
+  const url = to === "/" ? "/#aviso" : to;
   const tap = NOTICE_TAP[event.notification.tag];
   event.waitUntil(
     Promise.all([

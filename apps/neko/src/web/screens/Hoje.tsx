@@ -26,6 +26,7 @@ import { LaunchToast } from "../lancar/launch.tsx";
 import { CARDS_COME_FROM } from "../learn.ts";
 import { Masthead } from "../Masthead.tsx";
 import { MiaLine } from "../MiaLine.tsx";
+import { MomentLine, useMoment } from "../moments/Moment.tsx";
 import { PrevistoReview } from "../Previsto.tsx";
 import { keepSaveTipGone, SaveTip, saveTipGone } from "../SaveTip.tsx";
 import { type Stage, StateTop } from "../StateTop.tsx";
@@ -334,173 +335,193 @@ export const Hoje = () => {
   // On a window this tall Mia's line fits in the top with Lançar still in sight, as on the board.
   const tall = useMedia("(min-height: 47.5rem)");
   const [tipGone, setTipGone] = useState(saveTipGone);
+  const moment = useMoment();
+  const momentLine = moment.waiting && (
+    <MomentLine
+      name={moment.waiting.name}
+      onOpen={moment.show}
+      onGone={(line) => {
+        afterGone(line);
+        moment.dismiss();
+      }}
+    />
+  );
   return (
-    <WithProjection
-      loading={hojeLoading}
-      failed={(error) => (
-        <HojeFrame tone="neutral" stage="error" top={null}>
-          {error}
-        </HojeFrame>
-      )}
-    >
-      {({ projection: p, sheet, daily, habit, bank, writing, cardsKnown, previsto, nota }) => {
-        const cs = p.canSpend;
-        const todayUrl = p.todayRef
-          ? sheetCellUrl(sheet.id, sheet.tabs[p.todayRef.tab], p.todayRef.a1)
-          : null;
-        // Same window the copy promises: the last 60 days and anything ahead.
-        const since = addDays(p.today, -HEALTH_DAYS);
-        const issues = p.health.filter((i) => i.date >= since).reverse();
-        const save = saveToday(p.saving, p.today);
-        // A visit that opens with something to launch, the Saldo's difference included, keeps its
-        // first screen for it (latched).
-        const busy = busyVisit(
-          (bank?.queue?.length ?? 0) > 0 || saldoView(bank?.saldo)?.draft != null,
-        );
-        const [shown, rest] = splitDays(groupUpcomingByDay(p.upcoming));
-        const answer = cs && answerOf(cs);
-        // Over the plan, the top already says the bill is high: no second notice.
-        const alerts = (p.insights ?? []).filter(
-          (i) => inHoje(i) && !(answer?.over && i.kind === "bill-above-average"),
-        );
-        // One box in the top at a time: its own (the days ahead, the cycle's end) or Mia's line. On a
-        // short window with items to launch the line waits under Para lançar, so Lançar stays in sight.
-        const inTop = nota && cs && !boxOf(cs, p.dailyForecast) && (tall || !busy);
-        const line = nota && <MiaLine nota={nota} onGone={afterGone} />;
-        return (
-          <HojeFrame
-            tone={answer?.tone ?? "neutral"}
-            said={answer?.said ?? ""}
-            stage="answer"
-            strip={cs && <AnswerStrip cs={cs} />}
-            top={
-              cs ? (
-                <Answer
-                  cs={cs}
-                  daily={p.dailyForecast}
-                  source={daily.source}
-                  readAt={sheet.readAt}
-                  note={inTop && line}
-                />
-              ) : (
-                <section className="page-head empty-cards">
-                  <BrandMark width={64} className="quiet-mark" />
-                  <h2>Nenhum cartão na planilha</h2>
-                  <p className="muted">{CARDS_COME_FROM}</p>
-                  {/* The next step, not only where: the sheet's row of today, where the notes are. */}
-                  {todayUrl && (
-                    <a className="text-link" href={todayUrl} target="_blank" rel="noreferrer">
-                      Abrir a planilha{"\u00a0"}
-                      <span aria-hidden="true">›</span>
-                    </a>
+    <>
+      <WithProjection
+        loading={hojeLoading}
+        failed={(error) => (
+          <HojeFrame tone="neutral" stage="error" top={null}>
+            {error}
+          </HojeFrame>
+        )}
+      >
+        {({ projection: p, sheet, daily, habit, bank, writing, cardsKnown, previsto, nota }) => {
+          const cs = p.canSpend;
+          const todayUrl = p.todayRef
+            ? sheetCellUrl(sheet.id, sheet.tabs[p.todayRef.tab], p.todayRef.a1)
+            : null;
+          // Same window the copy promises: the last 60 days and anything ahead.
+          const since = addDays(p.today, -HEALTH_DAYS);
+          const issues = p.health.filter((i) => i.date >= since).reverse();
+          const save = saveToday(p.saving, p.today);
+          // A visit that opens with something to launch, the Saldo's difference included, keeps its
+          // first screen for it (latched).
+          const busy = busyVisit(
+            (bank?.queue?.length ?? 0) > 0 || saldoView(bank?.saldo)?.draft != null,
+          );
+          const [shown, rest] = splitDays(groupUpcomingByDay(p.upcoming));
+          const answer = cs && answerOf(cs);
+          // Over the plan, the top already says the bill is high: no second notice.
+          const alerts = (p.insights ?? []).filter(
+            (i) => inHoje(i) && !(answer?.over && i.kind === "bill-above-average"),
+          );
+          // One box in the top at a time: its own (the days ahead, the cycle's end) or Mia's line. On a
+          // short window with items to launch the line waits under Para lançar, so Lançar stays in sight.
+          // The day's moment goes before it, under the head.
+          const inTop =
+            nota && cs && !(momentLine && tall) && !boxOf(cs, p.dailyForecast) && (tall || !busy);
+          const line = nota && <MiaLine nota={nota} onGone={afterGone} />;
+          return (
+            <HojeFrame
+              tone={answer?.tone ?? "neutral"}
+              said={answer?.said ?? ""}
+              stage="answer"
+              strip={cs && <AnswerStrip cs={cs} />}
+              top={
+                <>
+                  {tall && momentLine}
+                  {cs ? (
+                    <Answer
+                      cs={cs}
+                      daily={p.dailyForecast}
+                      source={daily.source}
+                      readAt={sheet.readAt}
+                      note={inTop && line}
+                    />
+                  ) : (
+                    <section className="page-head empty-cards">
+                      <BrandMark width={64} className="quiet-mark" />
+                      <h2>Nenhum cartão na planilha</h2>
+                      <p className="muted">{CARDS_COME_FROM}</p>
+                      {/* The next step, not only where: the sheet's row of today, where the notes are. */}
+                      {todayUrl && (
+                        <a className="text-link" href={todayUrl} target="_blank" rel="noreferrer">
+                          Abrir a planilha{"\u00a0"}
+                          <span aria-hidden="true">›</span>
+                        </a>
+                      )}
+                    </section>
                   )}
-                </section>
-              )
-            }
-          >
-            <Board
-              panels={{
-                // What the daily watch found, or Mia's routine, when the top has no room for it: first
-                // under it, or under Para lançar on a visit that opens with items to launch.
-                nota: !inTop && !busy && line,
-                // What asks for a tap comes right after Lançar: the sheet's points (none when all is
-                // well), then what the bank found, then on payday what to save (pay yourself first).
-                // What to know follows.
-                queue: bank && hasDeck(bank, writing ?? false) && (
-                  <ParaLancar
-                    bank={bank}
-                    data={{ projection: p, cardsKnown, sheet }}
-                    habit={habit}
-                    writing={writing ?? false}
-                    todayUrl={todayUrl}
-                  />
-                ),
-                notaAfter: !inTop && busy && line,
-                // With no bank to propose anything, launching by hand is the screen's one button; with
-                // Para lançar on screen it is the quiet way in under it. Simular lives on Mês, beside
-                // the balance it plays with.
-                quick: !hasDeck(bank ?? undefined, writing ?? false) && (writing || todayUrl) && (
-                  <div className="quick one">
-                    {writing ? (
-                      <ManualLaunch
-                        data={{ projection: p, cardsKnown }}
-                        today={p.today}
-                        className="button"
-                      />
-                    ) : (
-                      todayUrl && <SheetLaunch href={todayUrl} className="button" />
-                    )}
-                  </div>
-                ),
-                conference: issues.length > 0 && <Conference issues={issues} sheet={sheet} />,
-                save: save && tipGone !== save.date && (
-                  <SaveTip
-                    save={save}
-                    step={saveStep(save, p.reserve)}
-                    today={p.today}
-                    writing={writing ?? false}
-                    data={{ projection: p, cardsKnown }}
-                    sheetUrl={todayUrl}
-                    onGone={(tip) => {
-                      keepSaveTipGone(save.date);
-                      afterGone(tip);
-                      setTipGone(save.date);
-                    }}
-                  />
-                ),
-                insights: alerts.length > 0 && <AlertList shown={SHOWN_ALERTS} items={alerts} />,
-                streak: showsStreak(habit) && <Streak habit={habit} />,
-                next: (
-                  <section className="panel">
-                    <div className="panel-head">
-                      {/* Where the keyboard goes when the Diário previsto review leaves. */}
-                      <h2 id="h-next" tabIndex={-1}>
-                        Próximos 7 dias
-                      </h2>
-                      {p.upcoming.length > 0 && (
-                        <span className="meta">
-                          {p.upcoming.length === 1 ? "1 item" : `${p.upcoming.length} itens`}
-                        </span>
+                </>
+              }
+            >
+              <Board
+                panels={{
+                  moment: !tall && momentLine,
+                  // What the daily watch found, or Mia's routine, when the top has no room for it: first
+                  // under it, or under Para lançar on a visit that opens with items to launch.
+                  nota: !inTop && !busy && line,
+                  // What asks for a tap comes right after Lançar: the sheet's points (none when all is
+                  // well), then what the bank found, then on payday what to save (pay yourself first).
+                  // What to know follows.
+                  queue: bank && hasDeck(bank, writing ?? false) && (
+                    <ParaLancar
+                      bank={bank}
+                      data={{ projection: p, cardsKnown, sheet }}
+                      habit={habit}
+                      writing={writing ?? false}
+                      todayUrl={todayUrl}
+                    />
+                  ),
+                  notaAfter: !inTop && busy && line,
+                  // With no bank to propose anything, launching by hand is the screen's one button; with
+                  // Para lançar on screen it is the quiet way in under it. Simular lives on Mês, beside
+                  // the balance it plays with.
+                  quick: !hasDeck(bank ?? undefined, writing ?? false) && (writing || todayUrl) && (
+                    <div className="quick one">
+                      {writing ? (
+                        <ManualLaunch
+                          data={{ projection: p, cardsKnown }}
+                          today={p.today}
+                          className="button"
+                        />
+                      ) : (
+                        todayUrl && <SheetLaunch href={todayUrl} className="button" />
                       )}
                     </div>
-                    {p.upcoming.length === 0 ? (
-                      <p className="muted">Nada lançado nos próximos 7 dias.</p>
-                    ) : (
-                      <>
-                        <Days days={shown} today={p.today} />
-                        {rest.length > 0 && (
-                          <details className="formula">
-                            <summary>
-                              <IconChevron />
-                              Ver mais {rest.length === 1 ? "1 dia" : `${rest.length} dias`}
-                            </summary>
-                            <Days days={rest} today={p.today} />
-                          </details>
+                  ),
+                  conference: issues.length > 0 && <Conference issues={issues} sheet={sheet} />,
+                  save: save && tipGone !== save.date && (
+                    <SaveTip
+                      save={save}
+                      step={saveStep(save, p.reserve)}
+                      today={p.today}
+                      writing={writing ?? false}
+                      data={{ projection: p, cardsKnown }}
+                      sheetUrl={todayUrl}
+                      onGone={(tip) => {
+                        keepSaveTipGone(save.date);
+                        afterGone(tip);
+                        setTipGone(save.date);
+                      }}
+                    />
+                  ),
+                  insights: alerts.length > 0 && <AlertList shown={SHOWN_ALERTS} items={alerts} />,
+                  streak: showsStreak(habit) && <Streak habit={habit} />,
+                  next: (
+                    <section className="panel">
+                      <div className="panel-head">
+                        {/* Where the keyboard goes when the Diário previsto review leaves. */}
+                        <h2 id="h-next" tabIndex={-1}>
+                          Próximos 7 dias
+                        </h2>
+                        {p.upcoming.length > 0 && (
+                          <span className="meta">
+                            {p.upcoming.length === 1 ? "1 item" : `${p.upcoming.length} itens`}
+                          </span>
                         )}
-                      </>
-                    )}
-                  </section>
-                ),
-                // Every three months: after what is due this week, the order of real use.
-                previsto: <PrevistoReview previsto={previsto} writing={writing ?? false} />,
-              }}
-              // Wide screens: the top goes across, then each column takes the next panels in the
-              // phone's order, so the eye and the keyboard go down one column and then the next. What
-              // to do now, then what to know.
-              two={[
-                ["nota", "queue", "notaAfter", "quick", "conference", "save"],
-                ["insights", "streak", "next", "previsto"],
-              ]}
-              three={[
-                ["nota", "queue", "notaAfter", "quick"],
-                ["conference", "save", "insights", "streak"],
-                ["next", "previsto"],
-              ]}
-            />
-            <LaunchToast />
-          </HojeFrame>
-        );
-      }}
-    </WithProjection>
+                      </div>
+                      {p.upcoming.length === 0 ? (
+                        <p className="muted">Nada lançado nos próximos 7 dias.</p>
+                      ) : (
+                        <>
+                          <Days days={shown} today={p.today} />
+                          {rest.length > 0 && (
+                            <details className="formula">
+                              <summary>
+                                <IconChevron />
+                                Ver mais {rest.length === 1 ? "1 dia" : `${rest.length} dias`}
+                              </summary>
+                              <Days days={rest} today={p.today} />
+                            </details>
+                          )}
+                        </>
+                      )}
+                    </section>
+                  ),
+                  // Every three months: after what is due this week, the order of real use.
+                  previsto: <PrevistoReview previsto={previsto} writing={writing ?? false} />,
+                }}
+                // Wide screens: the top goes across, then each column takes the next panels in the
+                // phone's order, so the eye and the keyboard go down one column and then the next. What
+                // to do now, then what to know.
+                two={[
+                  ["moment", "nota", "queue", "notaAfter", "quick", "conference", "save"],
+                  ["insights", "streak", "next", "previsto"],
+                ]}
+                three={[
+                  ["moment", "nota", "queue", "notaAfter", "quick"],
+                  ["conference", "save", "insights", "streak"],
+                  ["next", "previsto"],
+                ]}
+              />
+              <LaunchToast />
+            </HojeFrame>
+          );
+        }}
+      </WithProjection>
+      {moment.story}
+    </>
   );
 };

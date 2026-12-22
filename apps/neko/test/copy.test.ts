@@ -16,7 +16,7 @@ import {
 } from "@neko/engine";
 import { describe, expect, it } from "vitest";
 import type { InvoiceRow, MonthItem } from "../src/shared/screens.ts";
-import { winShareText, winText } from "../src/shared/wins.ts";
+import { winText } from "../src/shared/wins.ts";
 import { insightView, issueText } from "../src/web/Alerts.tsx";
 import { answerOf, boxOf, howOf } from "../src/web/Answer.tsx";
 import { billOwner } from "../src/web/faturas/text.ts";
@@ -510,6 +510,7 @@ const contract = () => ({
       "Cinema Estrela cobrou R$\u00a064,00 duas vezes, em 3 e 4 out.",
       "Saíram −R$ 1.234,56 e entraram R$ 5.",
       "Um ajuste de R$ +10,00 e outro de - R$ 3,20.",
+      "Próxima meta: R$\u00a03 mil, em 4 milhas.",
       "Nada aqui tem valor.",
     ].map((t) => [t, hideMoneyIn(t)]),
     // The bank-read day is São Paulo's day, not UTC's.
@@ -709,7 +710,6 @@ const contract = () => ({
     return { insight, title: v?.title, detail: v?.detail };
   }),
   issues: ISSUES.map((issue) => ({ issue, ...issueText(issue) })),
-  wins: WINS.map((win) => ({ win, text: winText(win), share: winShareText(win) })),
 });
 
 describe("copy contract", () => {
@@ -732,7 +732,7 @@ describe("copy contract", () => {
       ...Object.values(c.learn.launch).flat(),
       ...c.insights.flatMap((i) => [i.title ?? "", i.detail ?? ""]),
       ...c.issues.flatMap((i) => [i.title, i.detail]),
-      ...c.wins.map((w) => w.text),
+      ...WINS.map(winText),
       ...c.labels.steps.flatMap(([, , meta, left, , rule]) => [
         meta as string,
         (left as { before: string }).before,

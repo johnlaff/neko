@@ -34,6 +34,14 @@ describe("api", () => {
     });
     expect(res.status).toBe(401);
   });
+  it("marks a moment as seen only for a signed-in device", async () => {
+    const res = await call("/api/moments/seen", {
+      method: "POST",
+      headers: { origin: "https://neko.test", "content-type": "application/json" },
+      body: JSON.stringify({ id: "ano:2026" }),
+    });
+    expect(res.status).toBe(401);
+  });
   it("reports login as not configured while there is no Google client id", async () => {
     expect(await (await call("/api/config")).json()).toEqual({ googleClientId: null });
     const res = await call("/api/auth/google", {

@@ -25,6 +25,7 @@ import dev.johnlaff.neko.data.MiaReply
 import dev.johnlaff.neko.data.MiaStatus
 import dev.johnlaff.neko.data.MonthsView
 import dev.johnlaff.neko.data.StatementAnswer
+import dev.johnlaff.neko.data.Story
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.data.UsageSummary
 import dev.johnlaff.neko.data.UserSettings
@@ -72,6 +73,9 @@ typealias TodayState = ScreenState<TodayView>
  */
 const val FRESH_FOR = 60_000L
 
+/** Moments this phone remembers telling; the Worker keeps the rest. */
+private const val TOLD_KEPT = 20
+
 /** How the Ajustes autosave went, for the chip next to the title. */
 enum class SaveState { Idle, Saving, Saved, Failed }
 
@@ -81,6 +85,8 @@ class AppModel(
     private val clock: () -> Long = SystemClock::elapsedRealtime,
     /** Which routine of Mia's took her screen last; the app keeps it in its preferences. */
     private val routineSeen: RoutineSeen = RoutineSeen.InMemory(),
+    /** The day of the last opening and the moments told; the app keeps them in its preferences. */
+    private val moments: MomentMemory = MomentMemory.InMemory(),
     private val effects: Effects,
 ) : ViewModel() {
     private val _session = MutableStateFlow<Session>(Session.Checking)
@@ -118,10 +124,21 @@ class AppModel(
         readToday(shown = true)
     }
 
-    private fun readToday(shown: Boolean, after: Boolean = false) = load(_today, { neko.today.refresh() }, shown, after) { v ->
+    private fun readToday(shown: Boolean, after: Boolean = false) = load(_today, { heard(neko.today.refresh()) }, shown, after) { v ->
         effects.todayChanged(v)
+        if (arrived && onHoje) v.moment?.let(::openStory)
+        arrived = false
         prefetch()
         side { _mia.value = neko.api.mia() }
+    }
+
+    /** Hoje without a moment this phone already told. */
+    private fun untold(v: TodayView) = if (v.moment?.id in moments.told) v.copy(moment = null) else v
+
+    /** The same for a reading: the Worker did not hear of it, so it is said again, or the next one never comes. */
+    private fun heard(v: TodayView): TodayView {
+        v.moment?.id?.takeIf { it in moments.told }?.let { side { neko.api.seeMoment(it) } }
+        return untold(v)
     }
 
     private var prefetched = false
@@ -165,6 +182,56 @@ class AppModel(
         val v = _today.value.view
         if (v?.nota?.id == id) _today.value = _today.value.copy(view = v.copy(nota = null))
         side { neko.api.seeNote(id) }
+    }
+
+    /** The story on screen, over everything; null most of the time. */
+    private val _story = MutableStateFlow<Story?>(null)
+    val story: StateFlow<Story?> = _story
+
+    /** Opens a story: the day's from its line on Hoje, a closed month's or a past one from Mês. */
+    fun openStory(s: Story) {
+        _story.value = s
+    }
+
+    fun closeStory() {
+        _story.value = null
+    }
+
+    /** Hoje is what is on screen, with nothing over it (MainActivity). */
+    var onHoje = true
+
+    /** The app left the screen since it was last in front (not a turn of the phone). */
+    var away = true
+
+    /** The day's first opening is still untouched: the reading that lands may tell the moment. */
+    private var arrived = false
+
+    /**
+     * The app came to the front by its own icon, on [day]: on the day's first time, the moment that
+     * the next reading of Hoje brings opens by itself. By a notification, a shortcut or the widget's
+     * Para lançar it does not: MainActivity does not say it arrived.
+     */
+    fun arrived(day: String) {
+        arrived = moments.last != day
+        moments.last = day
+    }
+
+    /** A touch or a key: whoever is already using the app is not interrupted. */
+    fun touched() {
+        arrived = false
+    }
+
+    /** Told or set aside: gone from Hoje here for good, and from the other devices once the Worker has it. */
+    fun momentSeen(id: String) {
+        val v = _today.value.view
+        if (v?.moment?.id != id) return
+        moments.told = (moments.told + id).takeLast(TOLD_KEPT)
+        _today.value = _today.value.copy(view = v.copy(moment = null))
+        side {
+            neko.api.seeMoment(id)
+            // Mês shows it again for a week.
+            read(Tab.Mes, shown = false, after = true)
+        }
     }
 
     /** The evening message's hour, for the account (Ajustes › Neste aparelho). */
@@ -582,6 +649,7 @@ class AppModel(
         _history.value = null
         _devices.value = null
         _banks.value = null
+        _story.value = null
         _mia.value = null
         _usage.value = null
         miaChat.clear()
@@ -597,7 +665,7 @@ class AppModel(
     init {
         viewModelScope.launch {
             // Every screen opens with its last reading, read off the main thread while the splash shows.
-            _today.value = TodayState(view = neko.today.cached(), kept = true)
+            _today.value = TodayState(view = neko.today.cached()?.let(::untold), kept = true)
             _invoices.value = ScreenState(view = neko.caches.invoices.read())
             _months.value = ScreenState(view = neko.caches.months.read())
             _ajustes.value = ScreenState(view = neko.caches.ajustes.read())
@@ -628,6 +696,7 @@ val AppModelFactory = viewModelFactory {
                 dev.johnlaff.neko.tile.LancarTile.refresh(app)
             },
             routineSeen = RoutineSeen.Stored(app),
+            moments = MomentMemory.Stored(app),
         )
     }
 }

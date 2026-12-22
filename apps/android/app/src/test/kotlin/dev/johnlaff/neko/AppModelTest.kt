@@ -118,7 +118,7 @@ class AppModelTest {
      * runs lint and R8; a passing test never waits this long.
      */
     private fun until(what: String, check: () -> Boolean) = runBlocking {
-        runCatching { withTimeout(20_000) { while (!check()) delay(10) } }
+        runCatching { withTimeout(60_000) { while (!check()) delay(10) } }
             .onFailure { throw AssertionError("never happened: $what (asked: $asked)") }
     }
 
@@ -389,5 +389,88 @@ class AppModelTest {
         gate.countDown()
         until("Hoje read") { m.today.value.view != null }
         assertFalse(m.today.value.loading)
+    }
+
+    /** The fixture's Hoje with September's story waiting, and the model that would tell it. */
+    private fun withMoment(day: dev.johnlaff.neko.ui.MomentMemory = dev.johnlaff.neko.ui.MomentMemory.InMemory()): AppModel {
+        val stories = File("src/test/resources/stories.json").readText()
+        val mes = dev.johnlaff.neko.data.json.parseToJsonElement(stories).let { it as kotlinx.serialization.json.JsonObject }.getValue("mes")
+        val today = File("src/test/resources/today.json").readText()
+        assertTrue("\"moment\": null" in today)
+        answers["/today"] = json(200, today.replace("\"moment\": null", "\"moment\": $mes"))
+        answers["/moments/seen"] = json(200, "{}")
+        return AppModel(neko(), clock = { now }, moments = day) { todayChanges += it }.also { models += it }
+    }
+
+    @Test fun theFirstOpeningOfTheDayTellsTheMomentOnce() {
+        val gate = hold("/today")
+        val day = dev.johnlaff.neko.ui.MomentMemory.InMemory("2026-10-01")
+        val m = withMoment(day)
+        m.arrived("2026-10-02")
+        gate.countDown()
+        until("the story open") { m.story.value?.id == "mes:2026-09" }
+        m.momentSeen("mes:2026-09")
+        until("told to the Worker") { "/moments/seen" in asked }
+        assertNull(m.today.value.view?.moment)
+        m.closeStory()
+        // The same day again: a new reading brings nothing over the screen.
+        m.arrived("2026-10-02")
+        now += FRESH_FOR + 1
+        m.show(Tab.Hoje)
+        until("read again") { reads("/today") == 2 }
+        settle()
+        assertNull(m.story.value)
+    }
+
+    /** A reading asked before the mark, or a mark that did not get there: it does not come back. */
+    @Test fun aMomentToldHereDoesNotComeBack() {
+        val memory = dev.johnlaff.neko.ui.MomentMemory.InMemory("2026-10-01")
+        val m = withMoment(memory)
+        until("Hoje read") { m.today.value.view?.moment != null }
+        m.momentSeen("mes:2026-09")
+        until("told to the Worker") { asked.count { it == "/moments/seen" } == 1 }
+        // The Worker still brings it: told again, or the next one would never come.
+        m.arrived("2026-10-02")
+        m.refresh()
+        until("told again") { asked.count { it == "/moments/seen" } == 2 }
+        settle()
+        assertNull(m.today.value.view?.moment)
+        assertNull(m.story.value)
+        // The app closed and opened with its kept reading.
+        val again = withMoment(memory)
+        until("Hoje kept") { again.today.value.view != null }
+        assertNull(again.today.value.view?.moment)
+    }
+
+    @Test fun aTouchFirstLeavesTheMomentWaitingInHoje() {
+        val gate = hold("/today")
+        val m = withMoment()
+        m.arrived("2026-10-02")
+        m.touched()
+        gate.countDown()
+        until("Hoje read") { m.today.value.view != null }
+        settle()
+        assertNull(m.story.value)
+        assertEquals("mes:2026-09", m.today.value.view?.moment?.id)
+    }
+
+    @Test fun aMomentDoesNotOpenOverAnotherScreen() {
+        val gate = hold("/today")
+        val m = withMoment()
+        m.arrived("2026-10-02")
+        m.onHoje = false
+        gate.countDown()
+        until("Hoje read") { m.today.value.view != null }
+        settle()
+        assertNull(m.story.value)
+    }
+
+    @Test fun seeingAPastStoryKeepsTheOneWaiting() {
+        val m = withMoment()
+        until("Hoje read") { m.today.value.view != null }
+        m.momentSeen("mes:2026-08")
+        settle()
+        assertEquals("mes:2026-09", m.today.value.view?.moment?.id)
+        assertFalse("/moments/seen" in asked)
     }
 }

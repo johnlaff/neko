@@ -61,6 +61,7 @@ import dev.johnlaff.neko.data.MonthsView
 import dev.johnlaff.neko.data.Outflow
 import dev.johnlaff.neko.data.Reserve
 import dev.johnlaff.neko.data.ReserveSteps
+import dev.johnlaff.neko.data.Story
 import dev.johnlaff.neko.data.TrendPoint
 import dev.johnlaff.neko.data.YearTotals
 import dev.johnlaff.neko.ui.Format.capitalize
@@ -97,6 +98,8 @@ fun MesScreen(
     onOpened: () -> Unit = {},
     /** Opens Simular, its own screen; null hides the link. */
     onSimular: (() -> Unit)? = null,
+    /** Opens a closed month's story, or a moment told in the last days (AppModel.openStory). */
+    onStory: (Story) -> Unit = {},
     onRefresh: () -> Unit,
 ) {
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
@@ -136,7 +139,11 @@ fun MesScreen(
         if (!m.past) item("ano") { Panel { bars(v, m) } }
         item("totais") { Stats(m) }
         val steps = v.steps
-        if (m.wins.isNotEmpty()) item("fechado") { key(m.key) { Closed(m, reserve = v.reserve != null && steps != null) } }
+        if (now) {
+            if (v.moments.isNotEmpty()) item("rever") { Again(v.moments, onStory) }
+        } else if (m.story != null || m.wins.any { it.kind == "reserve" }) {
+            item("fechado") { key(m.key) { Closed(m, reserve = v.reserve != null && steps != null, onStory) } }
+        }
         // Every warning on today's month, each also on its own (as on the site).
         val warnings = v.warnings.filter { now || warningMonth(it, v.today) == m.key }
         if (warnings.isNotEmpty()) item("avisos") { News(warnings, v.months, m.key) { picked = it } }
@@ -241,12 +248,17 @@ private fun StatCards(content: @Composable () -> Unit) {
     }
 }
 
-/** What a closed month leaves to celebrate: the reserve's new goal, and its recap. */
+/** The moments told in the last week, to see again on today's month. */
 @Composable
-private fun Closed(m: MonthItem, reserve: Boolean) {
+private fun Again(stories: List<Story>, onStory: (Story) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    stories.forEach { s -> SoftButton(Format.maskMoney(s.name), Modifier.fillMaxWidth(), icon = PlayIcon) { onStory(s) } }
+}
+
+/** What a closed month leaves to celebrate: the reserve's new goal, and its story. */
+@Composable
+private fun Closed(m: MonthItem, reserve: Boolean, onStory: (Story) -> Unit) {
     val l = LocalLedger.current
     val show = LocalShowPanel.current
-    var open by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         m.wins.firstOrNull { it.kind == "reserve" }?.months?.let { MesText.reserveReached(it, m.month) }?.let { (title, detail) ->
             val shape = RoundedCornerShape(Radii.panel)
@@ -266,9 +278,7 @@ private fun Closed(m: MonthItem, reserve: Boolean) {
                 if (reserve) Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = l.faint, modifier = Modifier.size(18.dp))
             }
         }
-        val name = monthName(m.month)
-        SoftButton("Ver o resumo de $name", Modifier.fillMaxWidth(), icon = PlayIcon) { open = true }
-        if (open) Sheet("Resumo de $name", onClose = { open = false }) { WinsBox(m.wins, "${capitalize(name)} de ${m.year}") }
+        m.story?.let { SoftButton("Ver o resumo de ${monthName(m.month)}", Modifier.fillMaxWidth(), icon = PlayIcon) { onStory(it) } }
     }
 }
 

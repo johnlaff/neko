@@ -27,14 +27,19 @@ object Format {
     const val DOTS = "••••"
     const val HIDDEN_MONEY = "R$\u00A0$DOTS"
 
-    /** Any amount written into a sentence by the Worker or Mia: `R$ 64,00`, `−R$ 1.234,56`, `R$ 5`. */
-    private val MONEY_IN_TEXT = Regex("""(?:[−+-][\s\u00A0]?)?R\$[\s\u00A0]?[−+-]?[\s\u00A0]?[\d.,]*\d""")
+    /** Any amount written into a sentence by the Worker or Mia: `R$ 64,00`, `−R$ 1.234,56`, `R$ 3 mil`. */
+    private val MONEY_IN_TEXT = Regex("""(?:[−+-][\s\u00A0]?)?R\$[\s\u00A0]?[−+-]?[\s\u00A0]?[\d.,]*\d(?:[\s\u00A0]+mil\b)?""")
 
     /** A sentence with its amounts hidden, so text that comes ready (Mia's line) hides like the rest. */
     fun hideMoneyIn(text: String): String = MONEY_IN_TEXT.replace(text) { HIDDEN_MONEY }
 
     /** The sentence as it is, or with its amounts hidden while values are hidden. */
     fun maskMoney(text: String): String = if (hidden) hideMoneyIn(text) else text
+
+    private val MONEY_PART = Regex("""(?:[−+-][\s\u00A0]?)?R\$[\s\u00A0]?(?:[−+-]?[\s\u00A0]?[\d.,]*\d|••••)""")
+
+    /** Where a sentence says amounts, hidden or not: the site sets them in bold (moneyParts). */
+    fun moneyIn(text: String): List<IntRange> = MONEY_PART.findAll(text).map { it.range }.toList()
 
     /**
      * The "Esconder valores" switch of this phone (security/Privacy), read while drawing: every

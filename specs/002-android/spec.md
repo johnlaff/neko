@@ -54,8 +54,9 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
   para o leitor de tela. Nos 32dp acima da barra de abas o que rolou some no fundo da página, e da
   barra para baixo o fundo esconde o resto; tocar ali não aperta nada do que está meio escondido,
   e arrastar dali continua rolando a tela.
-- Conquistas de um mês fechado viram uma imagem para compartilhar (1080×1350, com a marca e sem
-  nenhum valor), no site (`web/Wins.tsx`) e no app (`share/WinCard.kt`).
+- O resumo de um mês fechado e os outros momentos viram uma imagem para compartilhar (1080×1350, com
+  a marca e sem nenhum valor, a não ser que o dono peça; spec 009), no site
+  (`web/moments/picture.ts`) e no app (`share/WinCard.kt`).
 - Movimento igual ao do site (`styles.css`, "Motion"; `ui/Motion.kt`, as mesmas quatro medidas):
   nada se move ao abrir uma tela; o que o dono causa se move: o número grande roda como odômetro e
   a barra desliza quando o valor muda (`CHANGE_MS`), o próximo item para lançar e a aba entram

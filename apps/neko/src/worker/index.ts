@@ -58,6 +58,7 @@ import {
   recordUsage,
   spentThisMonth,
 } from "./mia.ts";
+import { MomentSeenBody, markMoment, momentsFor } from "./moments.ts";
 import { markSeen, NoteSeenBody, noteFor } from "./note.ts";
 import {
   checkCeiling,
@@ -202,6 +203,7 @@ app.post("/auth/logout", async (c) => {
 app.use("/projection", requireSession);
 app.use("/today", requireSession);
 app.use("/habit/*", requireSession);
+app.use("/moments/*", requireSession);
 app.use("/invoices", requireSession);
 app.use("/months", requireSession);
 app.use("/ajustes", requireSession);
@@ -849,14 +851,29 @@ const withNote = async (env: Env, data: ProjectionResponse): Promise<ProjectionR
   }
 };
 
-app.get("/projection", async (c) =>
-  c.json(await withNote(c.env, await getProjection(c.env, todayIn(new Date())))),
-);
+/** The moment to show now and the ones to see again (moments.ts); a failure only hides them. */
+const withMoments = async (env: Env, data: ProjectionResponse): Promise<ProjectionResponse> => {
+  try {
+    const { moments: on } = await loadSettings(env.DB);
+    return { ...data, moments: await momentsFor(env.DB, data, on) };
+  } catch (error) {
+    console.error("moments failed", error);
+    Sentry.captureException(error);
+    return data;
+  }
+};
+
+app.get("/projection", async (c) => {
+  const data = await getProjection(c.env, todayIn(new Date()));
+  return c.json(await withMoments(c.env, await withNote(c.env, data)));
+});
 
 /** Hoje already grouped and filtered, for the Android app and its widget. */
 app.get("/today", async (c) => {
   const [data, settings] = await Promise.all([
-    getProjection(c.env, todayIn(new Date())).then((d) => withNote(c.env, d)),
+    getProjection(c.env, todayIn(new Date()))
+      .then((d) => withNote(c.env, d))
+      .then((d) => withMoments(c.env, d)),
     loadSettings(c.env.DB),
   ]);
   return c.json(todayView(data, settings.reviewed));
@@ -867,6 +884,14 @@ app.post("/mia/nota", async (c) => {
   const parsed = NoteSeenBody.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) throw new HTTPException(400);
   await markSeen(c.env.DB, parsed.data.id);
+  return c.body(null, 204);
+});
+
+/** A moment opened or dismissed (moments.ts): it does not come back, on any device. */
+app.post("/moments/seen", async (c) => {
+  const parsed = MomentSeenBody.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) throw new HTTPException(400);
+  await markMoment(c.env.DB, await getProjection(c.env, todayIn(new Date())), parsed.data.id);
   return c.body(null, 204);
 });
 
@@ -889,7 +914,7 @@ app.get("/invoices", async (c) =>
 );
 
 app.get("/months", async (c) =>
-  c.json(monthsView(await getProjection(c.env, todayIn(new Date())))),
+  c.json(monthsView(await withMoments(c.env, await getProjection(c.env, todayIn(new Date()))))),
 );
 
 app.get("/ajustes", async (c) => {

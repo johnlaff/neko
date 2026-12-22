@@ -97,6 +97,9 @@ class AjustesForm(v: AjustesView) {
     var writing by mutableStateOf(true)
     /** The writing switch as tapped here, sent until the Worker's settings show it. */
     var tapped by mutableStateOf<Boolean?>(null)
+    /** The moments' switch, the same way. */
+    var moments by mutableStateOf(true)
+    var momentsTapped by mutableStateOf<Boolean?>(null)
     /** Fields left at least once: only those say they are wrong. */
     val left = mutableStateListOf<String>()
     /** Set by a switch, a picker or leaving a field: save without waiting for typing to stop. */
@@ -120,6 +123,7 @@ class AjustesForm(v: AjustesView) {
         // Checked Conferência points are set on Hoje; saving here keeps them.
         reviewed = reviewed,
         writing = tapped,
+        moments = momentsTapped,
     )
 
     /** Nothing typed or picked waits to be sent. */
@@ -138,6 +142,8 @@ class AjustesForm(v: AjustesView) {
         others.addAll(v.settings.othersCards)
         if (v.settings.writing == tapped) tapped = null
         writing = tapped ?: v.settings.writing ?: true
+        if (v.settings.moments == momentsTapped) momentsTapped = null
+        moments = momentsTapped ?: v.settings.moments ?: true
         lastSent = payload()
     }
 
@@ -220,6 +226,7 @@ fun AjustesScreen(
                 view.previsto?.let { p -> Previsto(p, f.writing, launcher) { id, text -> undo = Toast(text, id) } }
             }
         }
+        item { Group("Momentos") { Moments(f) } }
         column()
         banks.view?.takeIf { it.configured || it.items.isNotEmpty() }?.let { b ->
             item {
@@ -397,6 +404,22 @@ private fun HourPicker(hour: Int, onPick: (Int) -> Unit) {
                 )
             }
         }
+    }
+}
+
+/** The moments' only switch (specs/009-momentos): off, none opens or waits in Hoje. */
+@Composable
+private fun Moments(f: AjustesForm) {
+    Setting(
+        "Virada do mês e conquistas",
+        if (f.moments) "No máximo uma por dia, ao abrir o Neko" else "Desligado, os resumos continuam em Mês",
+        modifier = Modifier.toggleable(f.moments, role = Role.Switch, onValueChange = toggled {
+            f.moments = it
+            f.momentsTapped = it
+            f.now = true
+        }),
+    ) {
+        Switch(checked = f.moments, onCheckedChange = null, colors = switchColors())
     }
 }
 
@@ -818,7 +841,7 @@ private fun ChangeFailed() {
 
 /** A switch's change with the system's on/off tick, as Android's own settings do. */
 @Composable
-private fun toggled(onChange: (Boolean) -> Unit): (Boolean) -> Unit {
+internal fun toggled(onChange: (Boolean) -> Unit): (Boolean) -> Unit {
     val haptics = LocalHapticFeedback.current
     return { on ->
         haptics.performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
@@ -836,7 +859,7 @@ private fun Group(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Setting(
+internal fun Setting(
     label: String,
     sub: String,
     error: Boolean = false,

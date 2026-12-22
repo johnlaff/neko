@@ -43,7 +43,8 @@ into the `Projection` every screen reads. Around it:
   `savings.ts` (how much can be kept on payday), `reserve.ts` (the reserve's goals),
   `month.ts` (the state a month's top is painted in, and the falls named on its line),
   `thermometer.ts`, `habit.ts` (the streak), `recap.ts`, `breakdown.ts` and `trend.ts`
-  (where the money went), `health.ts` and `insights.ts` (what needs a look).
+  (where the money went), `health.ts` and `insights.ts` (what needs a look), `moments.ts` (what a
+  month, a year, the reserve, a purchase in parcels or the days in order have to tell, and when).
 - Bank side: `bank.ts` (bank vs sheet), `statement.ts` (the bank's PDF bill), `transfers.ts`,
   `subscriptions.ts`, `watch.ts` (the daily watch: a charge that came twice, a refund),
   `owners.ts` (purchases that are someone else's), `phone.ts` (purchase notices read by the phone).
@@ -79,12 +80,14 @@ returns the new formula and note exactly as the owner would type them.
   or 5xx is tried again after 0.5, 1.5 and 3 s, a write never is).
 - E-mail: `inbox.ts` (`fatura@`), `statement.ts` and `pdf.ts` (the bank's PDF bill).
 - Messages: `push.ts` (what to say), `notices.ts` (getting it to the browser and the phone).
+- Moments: `moments.ts` (which one waits today, and what was already seen, kept in `setting`).
 - Mia: `mia.ts` (Mia 1, Messages API), `mia2.ts` (Mia 2, managed agent), `mcp.ts` (her tools),
   `grounding.ts` (her number check), `routines.ts` (Sunday and month-end summaries),
   `proposals.ts` (entries she leaves in Para lançar), `note.ts` (Mia's line on Hoje: what was
   tapped or set aside).
 - `src/shared/`: the API contract. `screens.ts`, `today.ts` and `queue.ts` build the views both
   clients draw; `note.ts` writes Mia's line from the watch's and her routine's own numbers;
+  `stories.ts` writes every page of a moment (words, values and figures), so the clients only draw;
   `types.ts` holds the response types. `institutions.ts` has each bank's name, logo and colours and
   `categories.ts` the icon a purchase gets from its text; Android draws both from the same lists.
 - `src/web/`: React 19 SPA with TanStack Router and Query. Screens in `web/screens/` (Hoje,
@@ -102,6 +105,8 @@ returns the new formula and note exactly as the owner would type them.
   Mês' parts live in `web/mes/` (`MonthTop.tsx`, `DayLine.tsx`, `News.tsx`, `Outflows.tsx`,
   `ReservePanel.tsx`), its words in `mesText.ts`; Simular's sheet for one what-if is
   `sim/ChangeSheet.tsx`, its words in `simText.ts`.
+  The moments live in `web/moments/`: the screen in pages (`Story.tsx`, its figures and its picture
+  to share), the line in Hoje and what counts as the day's first opening (`arrival.ts`).
 - `migrations/`: D1 schema, one numbered file per change.
 - `test/` (Vitest, with an in-memory D1 in `test/d1.ts`) and `e2e/` (Playwright on a projection
   built from invented data by `e2e/make-projection.ts`; `visual.spec.ts` draws every screen for
@@ -115,7 +120,8 @@ keeps an encrypted cache, `ui/` has one file per screen (Faturas' pages in `Card
 in `BankCard.kt` and `FaturasParts.kt`; Para lançar's parts in the `Launch*.kt` files, one for each
 of the site's; Hoje's top in `Answer.kt`, its lines in `SaveTip.kt`, `Alerts.kt` and `Streak.kt`; Mês' in
 `MesTop.kt`, `DayLine.kt` and `MesText.kt`; Simular's in `SimChart.kt`, `ChangeSheet.kt` and `SimText.kt`; the
-coloured top and its strip in `Frame.kt`), and `widget/`, `tile/`, `shortcuts/`,
+coloured top and its strip in `Frame.kt`; the moments in `StoryScreen.kt`, `StoryFigures.kt` and
+`Moment.kt`), and `widget/`, `tile/`, `shortcuts/`,
 `reminders/`, `purchases/` (purchase notices), `security/` (app lock, hidden values) and `share/` hold the
 Android-only parts. The app formats and draws; any figure it shows comes ready from the API.
 
@@ -213,7 +219,7 @@ These are mostly things that are absent, so they are easy to break without notic
 | Store | What |
 |---|---|
 | Google Sheet | The money. Everything else can be rebuilt from it and the banks. |
-| D1 `snapshot`, `setting` | Cached projections and month-end history; settings edited in Ajustes. |
+| D1 `snapshot`, `setting` | Cached projections and month-end history; settings edited in Ajustes, and the moments already seen. |
 | D1 `session`, `passkey`, `passkey_invite`, `webauthn_challenge`, `push_subscription` | Devices and sign-in. Tokens are stored only as SHA-256. |
 | D1 `bank_*`, `meu_pluggy`, `statement*`, `mailed_*` | What banks and e-mails said. Only fields a screen uses. |
 | D1 `entry_op`, `queue_decision`, `mia_proposal` | The write journal and what the owner decided in Para lançar. |

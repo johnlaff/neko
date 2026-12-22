@@ -107,6 +107,20 @@ class ScreensContractTest {
         // The warnings Hoje leaves to Mês come with it: a month ahead, a fixed bill that went up.
         assertEquals(listOf("month-negative"), v.warnings.map { it.kind })
         assertTrue(v.warnings.all { dev.johnlaff.neko.ui.Copy.insight(it) != null })
+        // A month that closed carries its story, to see again; the current one has none.
+        assertEquals(null, now.story)
+        val told = v.months.mapNotNull { it.story }
+        assertTrue(told.isNotEmpty())
+        assertTrue(told.all { it.kind == "mes" && it.pages.isNotEmpty() })
+    }
+
+    /** Every story and every kind of figure the Worker writes. */
+    @Test fun stories() {
+        val all = json.decodeFromString<Map<String, dev.johnlaff.neko.data.Story>>(text("stories.json"))
+        assertEquals(setOf("mes", "economia", "ano", "reserva", "parcela", "parcelas", "dias"), all.keys)
+        val figures = all.values.flatMap { s -> s.pages.mapNotNull { it.figure } }
+        assertEquals(setOf("line", "bars", "meter", "range", "steps", "months", "card", "ring"), figures.map { it.kind }.toSet())
+        assertTrue(all.values.all { s -> s.name.isNotEmpty() && s.label.isNotEmpty() && s.pages.all { it.title.isNotEmpty() && it.kicker.isNotEmpty() } })
     }
 
     private fun paint(p: JsonObject): dev.johnlaff.neko.ui.BankPaint {

@@ -2,7 +2,6 @@ package dev.johnlaff.neko.ui
 
 import dev.johnlaff.neko.data.HealthIssue
 import dev.johnlaff.neko.data.Insight
-import dev.johnlaff.neko.data.Win
 import dev.johnlaff.neko.ui.Format.capitalize
 import dev.johnlaff.neko.ui.Format.money
 import dev.johnlaff.neko.ui.Format.monthName
@@ -13,20 +12,6 @@ object Copy {
     enum class Tone { Bad, Warn }
 
     data class Line(val title: String, val detail: String, val tone: Tone = Tone.Warn)
-
-    /** A month's win in the recap; null for a kind this version does not know yet. */
-    fun win(w: Win): String? = when (w.kind) {
-        "blue" -> w.months?.let { if (it == 1) "Mês no azul" else "$it meses seguidos no azul" }
-        "kept" -> "Bateu a meta de guardar 20% das entradas"
-        "cards-down" -> "Faturas do cartão menores que as do mês anterior"
-        "record" -> w.share?.let { "Recorde: guardou $it% das entradas, o maior até aqui" }
-        "reserve" -> w.months?.let { "A reserva já cobre ${if (it == 1) "1 mês" else "$it meses"} de custo de vida" }
-        else -> null
-    }
-
-    /** A win as the shared picture says it: no share of the income kept (shared/wins.ts winShareText). */
-    fun winShare(w: Win): String? =
-        if (w.kind == "record") "Recorde: o mês que mais guardou até aqui" else win(w)
 
     /** Null for a kind this version does not know yet: it is skipped, not guessed. */
     fun insight(i: Insight): Line? = when (i.kind) {

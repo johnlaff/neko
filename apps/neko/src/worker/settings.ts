@@ -29,8 +29,13 @@ export const ownerMarks = (s: Pick<UserSettings, "owners">): OwnerMark[] =>
     share === undefined ? { key, person } : { key, person, share: cents(share) },
   );
 
-/** Hash of what the projection depends on; checked Conferência points only change the screen. */
-export const settingsHash = async ({ reviewed: _, ...s }: UserSettings): Promise<string> => {
+/** Hash of what the projection depends on; checked Conferência points and the moments' switch only
+ * change the screen. */
+export const settingsHash = async ({
+  reviewed: _,
+  moments: __,
+  ...s
+}: UserSettings): Promise<string> => {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(s)));
   return [...new Uint8Array(bytes)]
     .map((b) => b.toString(16).padStart(2, "0"))
@@ -53,6 +58,8 @@ const KEPT = [
   "notSubs",
   "owners",
   "onArrival",
+  // Sent by Ajustes; an app older than the moments does not know it.
+  "moments",
 ] as const;
 
 export const keepBankCards = (body: unknown, current: UserSettings): UserSettings => {
