@@ -1,5 +1,6 @@
 import {
   add,
+  type BankCardLine,
   type Cents,
   cents,
   daysInMonth,
@@ -16,6 +17,7 @@ import {
   parts,
   type ReserveStep,
   reserveSteps,
+  samePurchase,
   sub,
   usedPercent,
   type Win,
@@ -148,8 +150,7 @@ const monthPages = (
     ),
     ...row(
       "Guardado",
-      m.saved > 0 &&
-        `${money(m.saved)}${m.savedShare === null ? "" : ` · ${Math.min(100, m.savedShare)}%`}`,
+      m.saved > 0 && `${money(m.saved)}${m.savedShare === null ? "" : ` · ${m.savedShare}%`}`,
     ),
     ...row("Dias fechados", days !== undefined && `${days} de ${m.lastDay}`),
   ];
@@ -339,7 +340,7 @@ const yearStory = (r: ProjectionResponse, year: number): Story | null => {
       page({
         kicker: "Reserva",
         title: `${money(y.saved)} guardados em ${year}`,
-        text: y.savedShare === null ? "" : `Foram ${Math.min(100, y.savedShare)}% das entradas.`,
+        text: y.savedShare === null ? "" : `Foram ${y.savedShare}% das entradas.`,
         figure: steps && {
           kind: "steps",
           title: "Metas da reserva",
@@ -467,6 +468,22 @@ const lastPart = (p: InstallmentPlan): Cents => {
   return last ? sub(last.amount, last.theirs) : cents(0);
 };
 
+/** The bank lists the plan's last parcel on this bill: one it only should have is not told. */
+const listed = (lines: readonly BankCardLine[], p: InstallmentPlan) => {
+  const amount = p.bills.at(-1)?.amount;
+  return lines.some(
+    (l) =>
+      l.installment === p.installments &&
+      amount !== undefined &&
+      samePurchase(l, {
+        ...l,
+        installments: p.installments,
+        amount,
+        description: p.description,
+      }),
+  );
+};
+
 /**
  * The last parcels of the owner's purchases, once the bill that has them is closed and on the
  * sheet: "lançadas", never "pagas", because the sheet does not say a bill was paid.
@@ -488,7 +505,11 @@ const parcelStories = (r: ProjectionResponse): Story[] => {
   return bills.flatMap((c): Story[] => {
     const month = c.due.slice(0, 7);
     const ended = plans.filter(
-      (x) => x.last === month && lastPart(x) > 0 && normalizeName(x.card) === normalizeName(c.card),
+      (x) =>
+        x.last === month &&
+        lastPart(x) > 0 &&
+        normalizeName(x.card) === normalizeName(c.card) &&
+        listed(c.lines, x),
     );
     const [only] = ended;
     if (!only) return [];

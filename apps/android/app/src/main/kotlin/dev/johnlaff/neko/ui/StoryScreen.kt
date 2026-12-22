@@ -103,8 +103,8 @@ import dev.johnlaff.neko.R
 import dev.johnlaff.neko.data.Story
 import dev.johnlaff.neko.data.StoryPage
 import dev.johnlaff.neko.data.StoryRow
+import dev.johnlaff.neko.data.json
 import dev.johnlaff.neko.share.WinCard
-import dev.johnlaff.neko.ui.Format.maskMoney
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
@@ -182,13 +182,24 @@ internal fun StoryScreen(
                 }
                     .then(if (card) Modifier.widthIn(max = 480.dp).height(minOf(832.dp, maxHeight - 48.dp)) else Modifier.fillMaxSize())
                     .clip(shape).heroGround(t),
-            ) { Pages(story, onClose, at, turn, card) }
+            ) { Pages(story, if (Format.hidden) remember(story) { hiddenStory(story) } else story, onClose, at, turn, card) }
         }
     }
 }
 
+/** The story with every amount in it hidden: titles, figures, labels and what is only heard. */
+internal fun hiddenStory(story: Story): Story = json.decodeFromString(Format.hideMoneyIn(json.encodeToString(story)))
+
 @Composable
-private fun Pages(story: Story, onClose: () -> Unit, at: Int, turn: (Int) -> Unit, card: Boolean) {
+private fun Pages(
+    /** As it came: what is shared has its own switch for the amounts (ShareSheet). */
+    asCame: Story,
+    story: Story,
+    onClose: () -> Unit,
+    at: Int,
+    turn: (Int) -> Unit,
+    card: Boolean,
+) {
     var sharing by remember { mutableStateOf(false) }
     val last = story.pages.lastIndex
     val shift = with(LocalDensity.current) { 24.dp.roundToPx() }
@@ -254,7 +265,7 @@ private fun Pages(story: Story, onClose: () -> Unit, at: Int, turn: (Int) -> Uni
             }
         }
     }
-    story.pages.getOrNull(at)?.takeIf { sharing }?.let { p ->
+    asCame.pages.getOrNull(at)?.takeIf { sharing }?.let { p ->
         // On the page's own colours, not the story's.
         NekoTheme { ShareSheet(p, story.label) { sharing = false } }
     }
@@ -311,7 +322,7 @@ private fun Page(page: StoryPage, label: String, i: Int, last: Int, whole: Boole
             val window = LocalWindowInfo.current.containerSize.width
             val size = with(LocalDensity.current) { minOf(36.sp.toPx(), minOf(window.toFloat(), 480.dp.toPx()) * 0.1f).toSp() }
             Text(
-                maskMoney(page.title),
+                page.title,
                 Modifier.focusRequester(focus).focusable().semantics {
                     heading()
                     customActions = listOfNotNull(
@@ -323,7 +334,7 @@ private fun Page(page: StoryPage, label: String, i: Int, last: Int, whole: Boole
                     fontSize = size, lineHeight = size * 1.1f, letterSpacing = (-0.04).em, lineBreak = LineBreak.Heading,
                 ),
             )
-            if (page.text.isNotEmpty()) Text(strongMoney(maskMoney(page.text)), style = body)
+            if (page.text.isNotEmpty()) Text(strongMoney(page.text), style = body)
         }
         page.figure?.let { StoryFigureView(it, high) }
         if (page.rows.isNotEmpty()) Rows(page.rows)
@@ -347,8 +358,8 @@ private fun Rows(rows: List<StoryRow>) = Column(
             TwoEnds(
                 // A whole word of the label fits at any text size, or the value goes under it.
                 room = 96.sp,
-                first = { Text(maskMoney(r.label), style = style) },
-                second = { Text(maskMoney(r.value), style = style, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End) },
+                first = { Text(r.label, style = style) },
+                second = { Text(r.value, style = style, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End) },
             )
         }
     }

@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.johnlaff.neko.data.StoryFigure
-import dev.johnlaff.neko.ui.Format.maskMoney
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -80,7 +79,7 @@ private fun BoxTitle(text: String, end: String? = null) = Row(Modifier.fillMaxWi
 
 /** Heard in the picture's place: each part and its value. */
 private fun said(title: String, items: List<Pair<String, String>>) =
-    "$title. " + items.joinToString(", ") { (name, text) -> maskMoney("$name: $text") }
+    "$title. " + items.joinToString(", ") { (name, text) -> "$name: $text" }
 
 /** False for a kind this version does not know: nothing is drawn. */
 @Composable
@@ -96,7 +95,7 @@ internal fun StoryFigureView(f: StoryFigure, high: Dp) {
         "months" -> Months(f)
         "ring" -> Ring(f)
         "line" -> Line(f)
-        "card" -> PaintedCard(f.card, f.title, maskMoney(f.amount), Modifier.fillMaxWidth(), f.chip, page = true)
+        "card" -> PaintedCard(f.card, f.title, f.amount, Modifier.fillMaxWidth(), f.chip, page = true)
     }
 }
 
@@ -217,7 +216,7 @@ private fun Steps(f: StoryFigure, high: Dp) {
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 Text(
-                    maskMoney(s.label),
+                    s.label,
                     color = if (s.on) LocalLedger.current.bg else Color.White,
                     style = small.copy(fontSize = size, fontWeight = FontWeight.SemiBold, lineHeight = size * 1.2f),
                     textAlign = TextAlign.Center,

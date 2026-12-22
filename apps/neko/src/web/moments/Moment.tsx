@@ -8,9 +8,11 @@ import { useValuesHidden } from "../privacy.ts";
 import { useProjection } from "../useProjection.tsx";
 import { takeArrival } from "./arrival.ts";
 import { Story } from "./Story.tsx";
+import { tell, wasTold } from "./told.ts";
 
-/** Told once: gone from Hoje here at once, and from the other devices once the Worker has it. */
+/** Told once: gone from Hoje here for good, and from the other devices once the Worker has it. */
 const momentSeen = (queryClient: QueryClient, story: StoryData) => {
+  tell(story.id);
   queryClient.setQueryData<ProjectionResponse>(["projection"], (d) =>
     d?.moments?.now?.id === story.id
       ? {
@@ -33,7 +35,8 @@ const momentSeen = (queryClient: QueryClient, story: StoryData) => {
 export const useMoment = () => {
   const queryClient = useQueryClient();
   const { data, dataUpdatedAt } = useProjection();
-  const waiting = data?.moments?.now ?? null;
+  const now = data?.moments?.now ?? null;
+  const waiting = now && !wasTold(now.id) ? now : null;
   const offline = data?.offline === true;
   const [open, setOpen] = useState<StoryData | null>(null);
   const show = (s: StoryData) => {
@@ -42,7 +45,10 @@ export const useMoment = () => {
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: asked once for each reading
   useEffect(() => {
-    if (!data || offline || !takeArrival(dataUpdatedAt)) return;
+    if (!data || offline) return;
+    // Told here, and the Worker did not hear of it: said again, or the next one never comes.
+    if (now && !waiting) void api.seeMoment(now.id).catch(() => undefined);
+    if (!takeArrival(dataUpdatedAt)) return;
     if (waiting) show(waiting);
   }, [dataUpdatedAt]);
   // What opened it is gone from the screen: the keyboard lands on the day's answer.

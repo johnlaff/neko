@@ -83,6 +83,11 @@ describe("Virar o mês", () => {
     expect(storiesOf(lost)[0]?.tone).toBe("neutral");
   });
 
+  it("says more than was earned as it is, the same percent Mês shows", () => {
+    const more = withMonth(turning(fixture), "2026-09", { savedShare: 150 });
+    expect(rows(storiesOf(more)[0]).Guardado).toMatch(/ · 150%$/);
+  });
+
   it("shows the Economia page only inside the method's range", () => {
     const at = (savedShare: number) =>
       titles(monthStory(withMonth(inRange(fixture), "2026-09", { savedShare }), 2026, 9))?.some(
@@ -173,6 +178,26 @@ describe("the other moments", () => {
     expect(storiesOf(on(r, "2026-10-20"))).toEqual([]);
   });
 
+  it("tells the last parcel only when the bank lists it on that bill", () => {
+    const r = lastParcel(fixture);
+    const [check] = r.bank.checks;
+    const [line] = check?.lines ?? [];
+    if (!check || !line) throw new Error("no bill in the fixture");
+    // September's bill has parcel 11, with the store's text cut short, as the bank writes it.
+    const before = {
+      ...check,
+      due: localDate("2026-09-12"),
+      lines: [{ ...line, billMonth: "2026-09", installment: 11, description: "CELULAR DA V" }],
+    };
+    const told = (lines: object[]) =>
+      storiesOf({
+        ...r,
+        bank: { ...r.bank, checks: [before, { ...check, lines }] },
+      } as unknown as ProjectionResponse).map((s) => titles(s));
+    expect(told([line])).toEqual([["Acabaram as parcelas de Celular da Vila"]]);
+    expect(told([{ ...line, installment: null, installments: null, amount: 20_00 }])).toEqual([]);
+  });
+
   it("leaves out a purchase that is all someone else's", () => {
     const r = lastParcel(fixture);
     const line = r.bank.checks[0]?.lines[0];
@@ -248,6 +273,26 @@ describe("one a day, three a month, once each", () => {
     expect(after.now).toBeNull();
     expect(after.recent.map((s) => s.id)).toEqual(["reserva:2026:3"]);
     expect(todayView({ ...r, moments: after }, []).moment).toBeNull();
+  });
+
+  it("keeps both when two devices mark at once", async () => {
+    // On an empty row and over one already there.
+    for (const first of [[], ["ano:2025"]]) {
+      const db = sqliteD1();
+      if (first.length > 0)
+        db.sqlite
+          .prepare("INSERT INTO setting (key, value) VALUES ('moments', ?)")
+          .run(JSON.stringify(first.map((id) => ({ id, day: "2026-01-02" }))));
+      await Promise.all([
+        markMoment(db as never, goal(fixture), "reserva:2026:3"),
+        markMoment(db as never, lastParcel(fixture), storiesOf(lastParcel(fixture))[0]?.id ?? ""),
+      ]);
+      const row = db.sqlite.prepare("SELECT value FROM setting WHERE key = 'moments'").get();
+      const ids = (JSON.parse(String(row?.value)) as SeenMoment[]).map((s) => s.id);
+      expect(ids.sort()).toEqual(
+        [...first, "reserva:2026:3", storiesOf(lastParcel(fixture))[0]?.id].sort(),
+      );
+    }
   });
 });
 

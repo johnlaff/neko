@@ -31,12 +31,13 @@ export const MomentSeenBody = z.object({
     .max(200),
 });
 
-const load = async (db: D1Database): Promise<SeenMoment[]> => {
+/** The row as it is written, so a mark can tell whether another one got there first. */
+const load = async (db: D1Database): Promise<{ raw: string | null; seen: SeenMoment[] }> => {
   const row = await db
     .prepare("SELECT value FROM setting WHERE key = ?")
     .bind(KEY)
     .first<{ value: string }>();
-  return row ? (JSON.parse(row.value) as SeenMoment[]) : [];
+  return { raw: row?.value ?? null, seen: row ? (JSON.parse(row.value) as SeenMoment[]) : [] };
 };
 
 const free = (s: { readonly id: string }) => /^(mes|ano):/.test(s.id);
@@ -67,7 +68,11 @@ export const momentsFor = async (
   db: D1Database,
   data: ProjectionResponse,
   on: boolean,
-): Promise<MomentsView> => pickMoments(storiesOf(data), await load(db), data.projection.today, on);
+): Promise<MomentsView> =>
+  pickMoments(storiesOf(data), (await load(db)).seen, data.projection.today, on);
+
+/** Tries at writing a mark while other devices write theirs. */
+const TRIES = 5;
 
 /** Opened or dismissed, on any device; a second tap, or an id with no story today, changes nothing. */
 export const markMoment = async (
@@ -76,15 +81,26 @@ export const markMoment = async (
   id: string,
 ): Promise<void> => {
   const { today } = data.projection;
-  const seen = await load(db);
   const story = storiesOf(data).find((s) => s.id === id);
-  if (!story || seen.some((s) => s.id === id)) return;
+  if (!story) return;
   const since = addDays(today, -AGAIN_DAYS);
-  const kept = seen.map((s) => (s.day > since ? s : { id: s.id, day: s.day }));
-  await db
-    .prepare(
-      "INSERT INTO setting (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
-    )
-    .bind(KEY, JSON.stringify([...kept, { id, day: today, story }].slice(-KEEP)))
-    .run();
+  for (let i = 0; i < TRIES; i++) {
+    const { raw, seen } = await load(db);
+    if (seen.some((s) => s.id === id)) return;
+    const kept = seen.map((s) => (s.day > since ? s : { id: s.id, day: s.day }));
+    const next = JSON.stringify([...kept, { id, day: today, story }].slice(-KEEP));
+    // Written only over what was read: two devices marking at once keep both marks.
+    const put =
+      raw === null
+        ? db
+            .prepare("INSERT INTO setting (key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING")
+            .bind(KEY, next)
+        : db
+            .prepare(
+              "UPDATE setting SET value = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE key = ? AND value = ?",
+            )
+            .bind(next, KEY, raw);
+    if (((await put.run()).meta.changes ?? 0) > 0) return;
+  }
+  throw new Error("moments: the mark was not written");
 };

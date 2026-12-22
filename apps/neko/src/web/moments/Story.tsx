@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Story as StoryData, StoryPage } from "../../shared/types.ts";
 import { barTone } from "../barColour.ts";
-import { maskMoney, moneyParts } from "../format.ts";
+import { hideMoneyIn, moneyParts } from "../format.ts";
 import { IconClose, IconShare } from "../icons.tsx";
 import { useValuesHidden } from "../privacy.ts";
 import { useMedia } from "../useMedia.ts";
@@ -21,10 +21,13 @@ const SWIPE_PX = 48;
 /** Its exit (--t-exit). */
 const EXIT_MS = 200;
 
-/** A sentence with its amounts in bold, hidden while values are hidden. */
+/** The story with every amount in it hidden: titles, figures, labels and what is only heard. */
+const hidden = (story: StoryData): StoryData => JSON.parse(hideMoneyIn(JSON.stringify(story)));
+
+/** A sentence with its amounts in bold. */
 const Rich = ({ text }: { text: string }) => (
   <p>
-    {moneyParts(maskMoney(text)).map((p, i) =>
+    {moneyParts(text).map((p, i) =>
       // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed sentence
       p.money ? <strong key={i}>{p.text}</strong> : p.text,
     )}
@@ -35,7 +38,7 @@ const Page = ({ page }: { page: StoryPage }) => (
   <>
     <div className="story-says">
       <p className="story-kicker">{page.kicker}</p>
-      <h2 tabIndex={-1}>{maskMoney(page.title)}</h2>
+      <h2 tabIndex={-1}>{page.title}</h2>
       {page.text && <Rich text={page.text} />}
     </div>
     {page.figure && <StoryFigure f={page.figure} />}
@@ -43,8 +46,8 @@ const Page = ({ page }: { page: StoryPage }) => (
       <dl className="story-box story-rows">
         {page.rows.map((r) => (
           <div key={r.label}>
-            <dt>{maskMoney(r.label)}</dt>
-            <dd>{maskMoney(r.value)}</dd>
+            <dt>{r.label}</dt>
+            <dd>{r.value}</dd>
           </div>
         ))}
       </dl>
@@ -58,10 +61,12 @@ export const Story = ({ story, onClose }: { story: StoryData; onClose: () => voi
   // Which way the page came, for its slide; none on the first.
   const [way, setWay] = useState<"on" | "back" | null>(null);
   const [sharing, setSharing] = useState(false);
-  useValuesHidden();
+  const shown = useValuesHidden() ? hidden(story) : story;
   const keys = useMedia("(hover: hover) and (pointer: fine)");
   const last = story.pages.length - 1;
-  const page = story.pages[at];
+  const page = shown.pages[at];
+  // What is shared has its own switch for the amounts (ShareSheet).
+  const shared = story.pages[at];
   useLayoutEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -149,7 +154,7 @@ export const Story = ({ story, onClose }: { story: StoryData; onClose: () => voi
         <div className="story-head">
           {many && (
             <div className="story-progress" aria-hidden="true">
-              {story.pages.map((p, i) => (
+              {shown.pages.map((p, i) => (
                 <i key={p.kicker + p.title} className={i <= at ? "on" : undefined} />
               ))}
             </div>
@@ -197,10 +202,10 @@ export const Story = ({ story, onClose }: { story: StoryData; onClose: () => voi
           </div>
         </div>
       </dialog>
-      {page.share && (
+      {shared?.share && (
         <ShareSheet
           open={sharing}
-          page={page}
+          page={shared}
           label={story.label}
           onClose={() => setSharing(false)}
         />

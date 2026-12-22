@@ -30,17 +30,27 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import dev.johnlaff.neko.R
 
-/** The last day the app was opened by its own icon, `yyyy-MM-dd`: a moment opens by itself once a day. */
-interface MomentDay {
+/** What this phone keeps of the moments (the site's arrival.ts and told.ts). */
+interface MomentMemory {
+    /** The last day the app was opened by its own icon, `yyyy-MM-dd`: a moment opens by itself once a day. */
     var last: String?
 
-    class InMemory(override var last: String? = null) : MomentDay
+    /**
+     * The ids already told here. The Worker keeps them for every device; this copy holds until it
+     * does, so an older reading, the app offline or a mark that did not get there never brings one back.
+     */
+    var told: List<String>
 
-    class Stored(context: Context) : MomentDay {
+    class InMemory(override var last: String? = null, override var told: List<String> = emptyList()) : MomentMemory
+
+    class Stored(context: Context) : MomentMemory {
         private val prefs = context.getSharedPreferences("neko.ui", Context.MODE_PRIVATE)
         override var last: String?
             get() = prefs.getString("momentDay", null)
             set(value) = prefs.edit { putString("momentDay", value) }
+        override var told: List<String>
+            get() = prefs.getString("momentsTold", null)?.lines().orEmpty()
+            set(value) = prefs.edit { putString("momentsTold", value.joinToString("\n")) }
     }
 }
 

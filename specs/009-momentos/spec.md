@@ -32,11 +32,14 @@ interruptor em Ajustes desliga todas. Site e Android com as mesmas páginas e as
      terminou abaixo de zero não vira história: isso é aviso, não momento. O maior saldo de fim de
      mês da planilha toma a primeira página, depois de seis meses de histórico.
   3. *Meta da reserva*: o que foi guardado nos últimos sete dias fez a reserva passar de um degrau.
-  4. *Última parcela*: a fatura fechou e está na planilha com a última parcela de uma compra sua. A
-     tela diz "lançadas", nunca "pagas", porque a planilha não diz se a fatura foi paga.
+  4. *Última parcela*: a fatura fechou e está na planilha com a última parcela de uma compra sua,
+     listada pelo banco nessa fatura, nunca deduzida da anterior. A tela diz "lançadas", nunca
+     "pagas", porque a planilha não diz se a fatura foi paga.
   5. *Dias com a planilha em dia*: 7, 30, 100 e 365 no total, sem precisar serem seguidos.
 - **Um por dia, três por mês** além de Virar o mês e da Retrospectiva, e cada um uma vez só, em
-  qualquer aparelho: abrir ou dispensar já conta como visto.
+  qualquer aparelho: abrir ou dispensar já conta como visto. O aparelho também guarda o que já
+  contou: uma leitura antiga, o app sem internet ou um aviso que não chegou ao Worker não trazem o
+  momento de volta, e o aviso é mandado de novo na próxima leitura.
 - **Quando abre sozinho:** só na primeira abertura normal do dia em Hoje, com a planilha lida agora
   e sem nenhum toque antes disso. Vindo de uma notificação, de um atalho ou com o app já em uso, ele
   espera numa linha no alto de Hoje (abaixo do topo numa janela baixa), com o X ao lado.

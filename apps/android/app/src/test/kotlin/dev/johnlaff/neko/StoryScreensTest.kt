@@ -168,6 +168,22 @@ class StoryScreensTest {
         }
     }
 
+    /** A store's name may carry an amount: hidden everywhere the story says it. */
+    @Test fun hidesAnAmountInAStoresName() {
+        val s = dev.johnlaff.neko.data.json.let {
+            it.decodeFromString<Story>(it.encodeToString(stories.getValue("parcela")).replace("Celular da Vila", "Recarga R$ 57,00"))
+        }
+        val hidden = dev.johnlaff.neko.data.json.encodeToString(dev.johnlaff.neko.ui.hiddenStory(s))
+        assertTrue("Recarga R$" in hidden)
+        assertFalse(hidden, "57,00" in hidden)
+        assertEquals(s.pages.size, dev.johnlaff.neko.ui.hiddenStory(s).pages.size)
+        Format.hidden = true
+        compose.setContent { dev.johnlaff.neko.ui.NekoTheme { StoryScreen(s, {}) } }
+        val amount = androidx.compose.ui.test.hasText("57,00", substring = true) or
+            androidx.compose.ui.test.hasContentDescription("57,00", substring = true)
+        assertEquals(0, compose.onAllNodes(amount, useUnmergedTree = true).fetchSemanticsNodes().size)
+    }
+
     /** The line tells and lets go, each by its own press. */
     @Test fun theLineOnHojeOpensOrGoes() {
         var opened: Story? = null

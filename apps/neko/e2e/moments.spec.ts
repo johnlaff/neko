@@ -38,10 +38,19 @@ test("the first opening of the day tells the moment, once", async ({ page }) => 
   // Told, it is gone from Hoje: neither open nor waiting.
   await expect(page.getByRole("complementary", { name: "Momento" })).toHaveCount(0);
   await expect(page.locator("#h-dial")).toBeFocused();
-  // Another opening the same day: the moment waits in a line, it does not take the screen.
+  // A reading that still brings it (the Worker did not hear of it): it does not come back here,
+  // and is said again, or the next one would never come.
+  await page.reload();
+  await expect.poll(() => ids).toEqual(["ano:2026", "ano:2026"]);
+  await expect(page.getByRole("complementary", { name: "Momento" })).toHaveCount(0);
+  await expect(d).toHaveCount(0);
+  // Another opening the same day, with another one: it waits in a line, it does not take the screen.
+  await page.route("**/api/projection", (route) =>
+    route.fulfill({ contentType: "application/json", body: withMoment("reserva") }),
+  );
   await page.reload();
   await expect(page.getByRole("complementary", { name: "Momento" })).toBeVisible();
-  await expect(d).toHaveCount(0);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -84,11 +93,14 @@ test("the line opens the story or sets it aside for good", async ({ page }) => {
   await expect(line).toHaveCount(0);
   expect(ids).toEqual(["reserva:2026:3"]);
   await page.goto("about:blank");
+  await page.route("**/api/projection", (route) =>
+    route.fulfill({ contentType: "application/json", body: withMoment("dias") }),
+  );
   await page.goto("/#aviso");
   await line.getByRole("button", { name: "Dispensar" }).click();
   await expect(line).toHaveCount(0);
   await expect(page.locator("dialog[open]")).toHaveCount(0);
-  await expect.poll(() => ids).toEqual(["reserva:2026:3", "reserva:2026:3"]);
+  await expect.poll(() => ids).toEqual(["reserva:2026:3", "dias:30"]);
 });
 
 test("the button, the sides and the arrow keys turn the pages; Esc leaves", async ({ page }) => {
@@ -128,7 +140,10 @@ test("hidden values stay hidden in every page, and in what a screen reader hears
 }) => {
   await page.addInitScript(() => localStorage.setItem("neko.hideValues", "1"));
   for (const name of ["mes", "economia", "ano", "reserva", "parcela"]) {
-    await page.addInitScript(() => localStorage.removeItem("neko.momentDay"));
+    await page.addInitScript(() => {
+      localStorage.removeItem("neko.momentDay");
+      localStorage.removeItem("neko.momentsTold");
+    });
     await open(page, "/", withMoment(name));
     await page.reload();
     const d = dialog(page, story(name).label);
@@ -138,6 +153,26 @@ test("hidden values stay hidden in every page, and in what a screen reader hears
       if (p !== story(name).pages.at(-1)) await d.getByRole("button", { name: "Seguir" }).click();
     }
   }
+});
+
+test("a store with an amount in its name is hidden where it is only heard too", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("neko.hideValues", "1"));
+  const store = JSON.parse(
+    JSON.stringify(story("parcela")).replaceAll("Celular da Vila", "Recarga R$ 57,00"),
+  );
+  await open(
+    page,
+    "/",
+    changed((d) => {
+      d.moments = { now: store, recent: [] };
+    }),
+  );
+  const d = dialog(page, story("parcela").label);
+  await expect(d).toBeVisible();
+  expect(await d.innerHTML()).toContain("Recarga R$");
+  expect(await d.innerHTML()).not.toContain("57,00");
 });
 
 test("the line in Hoje hides the amount in its name", async ({ page }) => {

@@ -1,7 +1,6 @@
 import type { CSSProperties } from "react";
 import type { StoryFigure as Figure } from "../../shared/types.ts";
 import { PaintedCard } from "../faturas/BankCard.tsx";
-import { maskMoney } from "../format.ts";
 
 /**
  * The figure of a story's page, white on the page's ground. A picture for the eye: what it says is
@@ -22,7 +21,7 @@ const Said = ({
 }) => (
   <ul className="sr-only" aria-label={title}>
     {items.map((i) => (
-      <li key={i.name}>{maskMoney(`${i.name}: ${i.text}`)}</li>
+      <li key={i.name}>{`${i.name}: ${i.text}`}</li>
     ))}
   </ul>
 );
@@ -97,7 +96,7 @@ const Steps = ({ f }: { f: Of<"steps"> }) => (
           className={s.on ? "on" : undefined}
           style={vars({ "--h": (i + 1) / f.steps.length })}
         >
-          <span>{maskMoney(s.label)}</span>
+          <span>{s.label}</span>
         </li>
       ))}
     </ol>
@@ -195,8 +194,6 @@ export const StoryFigure = ({ f }: { f: Figure }) => {
     case "line":
       return <Line f={f} />;
     case "card":
-      return (
-        <PaintedCard name={f.card} line={f.title} amount={maskMoney(f.amount)} pill={f.chip} page />
-      );
+      return <PaintedCard name={f.card} line={f.title} amount={f.amount} pill={f.chip} page />;
   }
 };
