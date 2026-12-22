@@ -121,17 +121,14 @@ const ALERT_ICON: Record<Insight["kind"], () => React.JSX.Element> = {
 
 /**
  * Warnings in one neutral card, a row each: what it is about, how much under it, and the colour only
- * on the icon. Each opens where to look next: Hoje's now, Mês's month. `here` marks the ones already
- * on the right screen, which are plain rows with nowhere to go. With more than `shown`, the first
- * ones (the engine sorts the worst first) and the rest behind one line.
+ * on the icon. Each opens where to look next: Hoje's now, Mês's month. With more than `shown`, the
+ * first ones (the engine sorts the worst first) and the rest behind one line.
  */
 export const AlertList = ({
   items,
-  here = () => false,
   shown = items.length,
 }: {
   items: readonly Insight[];
-  here?: (i: Insight) => boolean;
   shown?: number;
 }) => {
   const known = items.filter((i) => insightView(i) !== null);
@@ -155,18 +152,10 @@ export const AlertList = ({
       );
       return (
         <li key={i.kind}>
-          {here(i) ? (
-            <div className={`alert ${v.tone}`}>{text}</div>
-          ) : (
-            <Link
-              to={v.to}
-              search={"month" in v ? { m: v.month } : {}}
-              className={`alert ${v.tone}`}
-            >
-              {text}
-              <IconChevron />
-            </Link>
-          )}
+          <Link to={v.to} search={"month" in v ? { m: v.month } : {}} className={`alert ${v.tone}`}>
+            {text}
+            <IconChevron />
+          </Link>
         </li>
       );
     });

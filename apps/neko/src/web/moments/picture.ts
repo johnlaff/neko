@@ -1,77 +1,4 @@
-import type { Win } from "@neko/engine";
-import { useState } from "react";
-import type { StoryBar } from "../shared/types.ts";
-import { winShareText, winText } from "../shared/wins.ts";
-import { capitalize, monthName } from "./format.ts";
-
-/**
- * A closed month's wins and a share button that turns them into a
- * picture (4:5, the size feeds and chats crop to). The picture carries the wins only, never an
- * amount: what is shared is the achievement, not the finances.
- */
-export function Wins({
-  wins,
-  year,
-  month,
-  className,
-}: {
-  wins: readonly Win[];
-  year: number;
-  month: number;
-  className?: string | undefined;
-}) {
-  if (wins.length === 0) return null;
-  const title = `${capitalize(monthName(month))} de ${year}`;
-  return (
-    <div className={className ? `recap-wins ${className}` : "recap-wins"}>
-      <ul aria-label="Conquistas do mês">
-        {wins.map((w) => (
-          <li key={w.kind}>{winText(w)}</li>
-        ))}
-      </ul>
-      <ShareButton
-        title={`${title} fechou`}
-        lines={wins.map(winShareText)}
-        label={`Compartilhar as conquistas de ${title.toLowerCase()}`}
-      />
-    </div>
-  );
-}
-
-/** Shares an achievement's picture; one share at a time, and a label that names what it shares. */
-export function ShareButton({
-  title,
-  lines,
-  label,
-}: {
-  title: string;
-  lines: readonly string[];
-  label: string;
-}) {
-  const [busy, setBusy] = useState(false);
-  const share = async () => {
-    setBusy(true);
-    try {
-      await shareCard(title, lines);
-    } catch (e) {
-      // Drawing failed: nothing to share, and the page keeps working.
-      console.warn("share card", e);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <button
-      type="button"
-      className="ghost small win-share"
-      disabled={busy}
-      aria-label={label}
-      onClick={share}
-    >
-      Compartilhar
-    </button>
-  );
-}
+import type { StoryBar } from "../../shared/types.ts";
 
 const W = 1080;
 const H = 1350;
@@ -219,11 +146,4 @@ export const sharePicture = async (canvas: HTMLCanvasElement, title: string) => 
   a.download = file.name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
-
-/** The brand mark, a heading and the lines, never an amount. */
-export const shareCard = async (title: string, lines: readonly string[]) => {
-  const canvas = document.createElement("canvas");
-  await drawPicture(canvas, { title, lines });
-  await sharePicture(canvas, title);
 };

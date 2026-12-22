@@ -331,56 +331,6 @@ internal fun MiaLine(nota: MiaNote, onOpen: () -> Unit, onGone: () -> Unit, inTo
     }
 }
 
-/** A month's wins in words, on a closed Mês. */
-@Composable
-internal fun WinsBox(all: List<dev.johnlaff.neko.data.Win>, title: String) {
-    val wins = all.mapNotNull(Copy::win)
-    val share = all.mapNotNull(Copy::winShare)
-    if (wins.isEmpty()) return
-    val l = LocalLedger.current
-    Column(
-        Modifier.fillMaxWidth()
-            // Neutral, never a tinted box: the words carry it (DESIGN.md, no tinted badges).
-            .background(l.surface2, RoundedCornerShape(Radii.inner))
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(top = 8.dp).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            wins.forEach { Text(it, color = l.text, style = MaterialTheme.typography.titleSmall) }
-        }
-        // The picture carries the wins only, never an amount (share/WinCard.kt).
-        Box(Modifier.align(Alignment.End).padding(bottom = 6.dp)) {
-            ShareButton("$title fechou", share, "Compartilhar as conquistas de ${title.lowercase()}")
-        }
-    }
-}
-
-/** Opens the share sheet with an achievement's picture (share/WinCard.kt), one at a time. */
-@Composable
-private fun ShareButton(title: String, lines: List<String>, label: String) {
-    val l = LocalLedger.current
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    OutlinedButton(
-        onClick = {
-            busy = true
-            scope.launch {
-                try {
-                    dev.johnlaff.neko.share.WinCard.share(context, title, lines)
-                } finally {
-                    busy = false
-                }
-            }
-        },
-        shape = androidx.compose.foundation.shape.CircleShape,
-        enabled = !busy,
-        modifier = Modifier.heightIn(min = 40.dp).semantics { contentDescription = label },
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = l.text),
-        border = androidx.compose.foundation.BorderStroke(1.dp, l.muted),
-        contentPadding = PaddingValues(horizontal = 14.dp),
-    ) { Text("Compartilhar", style = MaterialTheme.typography.labelLarge, maxLines = 1) }
-}
-
 /** Days shown before "Ver mais": whole days only, until about this many items (as on the site). */
 private const val UPCOMING_SHOWN = 4
 

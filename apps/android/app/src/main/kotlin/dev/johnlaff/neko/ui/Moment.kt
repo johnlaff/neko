@@ -65,7 +65,7 @@ internal fun MomentLine(name: String, onOpen: () -> Unit, onGone: () -> Unit, in
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(painterResource(R.drawable.ic_play), contentDescription = null, tint = l.text, modifier = Modifier.size(20.dp))
+            Icon(PlayIcon, contentDescription = null, tint = l.text, modifier = Modifier.size(20.dp))
             Text(
                 "$told\u00a0›",
                 Modifier.semantics { contentDescription = told },

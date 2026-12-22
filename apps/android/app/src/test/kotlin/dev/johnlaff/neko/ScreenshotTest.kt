@@ -26,6 +26,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import dev.johnlaff.neko.data.Saving
@@ -217,14 +218,81 @@ class ScreenshotTest {
 
     @Test fun faturasLight() = shot("faturas-light", night = false) { FaturasScreen(ScreenState(invoices), {}, {}) }
 
-    @Test fun mesDark() = shot("mes-dark", night = true) { MesScreen(ScreenState(months), Fakes.history, onSimular = {}) {} }
+    /** The whole page: the top, the balance's line, what came of the month and where it went. */
+    @Test fun mesDark() = shot("mes-dark", night = true, tall = 3000) { MesScreen(ScreenState(months), Fakes.history, onSimular = {}) {} }
 
-    /** On the way, "Como funciona" opened: the steps, the cost of living and the method's rule. */
+    @Test fun mesLight() = shot("mes-light", night = false, tall = 3000) { MesScreen(ScreenState(months), Fakes.history, onSimular = {}) {} }
+
+    /** Before the first reading: the top in place, neutral, with the panels' shapes. */
+    @Test fun mesCarregando() = shot("mes-carregando-dark", night = true) { MesScreen(ScreenState(loading = true), null, onSimular = {}) {} }
+
+    /** A closed month: how it ended, its year inside the top, and what it achieved. */
+    @Test fun mesFechado() = shot("mes-fechado-light", night = false, tall = 1700) {
+        MesScreen(ScreenState(months.copy(current = "2025-09"))) {}
+    }
+
+    /** A month ahead: only what the sheet has, said as such. */
+    @Test fun mesAFrente() = shot("mes-a-frente-dark", night = true, tall = 1700) {
+        MesScreen(ScreenState(months), Fakes.history, open = dev.johnlaff.neko.ui.MonthAsk("2026-11"), onSimular = {}) {}
+    }
+
+    /** The balance ends below zero, and nothing is kept yet: the red top, the reserve's way in. */
+    @Test fun mesNegativo() = shot("mes-negativo-light", night = false, tall = 2400) {
+        val by = 1_600_000L
+        val s = months.steps!!
+        MesScreen(
+            ScreenState(
+                months.copy(
+                    reserve = months.reserve!!.copy(kept = 0, coveredTenths = 0),
+                    steps = s.copy(reached = 0, next = s.steps.first(), missing = s.steps.first().amount),
+                    months = months.months.map { m ->
+                        if (m.key != "2026-11") m
+                        else m.copy(
+                            startBalance = m.startBalance - by, endSheet = m.endSheet - by,
+                            days = m.days.map { it.copy(balance = it.balance - by) },
+                            state = dev.johnlaff.neko.data.MonthState("negative", 12),
+                        )
+                    },
+                ),
+            ),
+            Fakes.history, open = dev.johnlaff.neko.ui.MonthAsk("2026-11"), onSimular = {},
+        ) {}
+    }
+
+    /** A day ahead read on the line: its balance over it and what moves it under it. */
+    @Test fun mesDiaAFrente() = shot(
+        "mes-dia-a-frente-dark", night = true, tall = 1700,
+        then = {
+            compose.onNode(androidx.compose.ui.test.hasContentDescription("Saldo de cada dia de outubro"))
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(12f) }
+        },
+    ) { MesScreen(ScreenState(months), Fakes.history, onSimular = {}) {} }
+
+    @Test fun mesExtrato() = shot("mes-extrato-light", night = false, tall = 3000, then = {
+        compose.onNodeWithText("Ver extrato").performClick()
+    }) { MesScreen(ScreenState(months), Fakes.history, onSimular = {}) {} }
+
+    /** Values hidden: dots in the top, on the line and in every row. */
+    @Test fun mesValoresEscondidos() {
+        dev.johnlaff.neko.ui.Format.hidden = true
+        try {
+            shot("mes-valores-escondidos-dark", night = true, tall = 3000) { MesScreen(ScreenState(months), Fakes.history, onSimular = {}) {} }
+        } finally {
+            dev.johnlaff.neko.ui.Format.hidden = false
+        }
+    }
+
+    /** The top scrolled away: one line with the balance and the month. */
+    @Test fun mesFaixa() = shot("mes-faixa-light", night = false, scrollTo = "Para onde foi") {
+        MesScreen(ScreenState(months), Fakes.history, onSimular = {}) {}
+    }
+
+    /** On the way, "Como funciona" opened: the goals, the cost of living and the method's rule. */
     @Test fun mesReserva() = shot("mes-reserva-dark", night = true, tap = "Como funciona") {
         dev.johnlaff.neko.ui.ReservePanel(months.reserve!!, months.steps!!, months.years.lastOrNull())
     }
 
-    /** Nothing kept yet: the first step and where the panel reads what is kept. */
+    /** Nothing kept yet: the first goal and where the panel reads what is kept. */
     @Test fun mesReservaVazia() = shot("mes-reserva-vazia-light", night = false) {
         val s = months.steps!!
         val first = s.steps.first()
@@ -235,7 +303,7 @@ class ScreenshotTest {
         )
     }
 
-    /** Past the method's 6 months: the meter climbs to 12 and the line under it says how far. */
+    /** Past the method's 6 months: the last goal, and what is still missing to it. */
     @Test fun mesReservaSeis() = shot("mes-reserva-seis-light", night = false) {
         val s = months.steps!!
         val six = s.steps[s.steps.size - 2]
@@ -247,7 +315,7 @@ class ScreenshotTest {
         )
     }
 
-    /** "Como funciona" is pulled up over the gap above it: a touch near its top edge still opens it. */
+    /** "Como funciona" takes a touch near its top edge too. */
     @Test fun reservaToggleTop() {
         org.robolectric.RuntimeEnvironment.setQualifiers("+notnight")
         compose.setContent {
@@ -258,41 +326,66 @@ class ScreenshotTest {
         compose.onNodeWithText(dev.johnlaff.neko.ui.Learn.RESERVE_RULE).assertExists()
     }
 
-    /** A closed month keeps its wins: September 2025 ended in the blue and first covered a month. */
-    @Test fun mesFechado() = shot("mes-fechado-light", night = false) {
-        MesScreen(ScreenState(months.copy(current = "2025-09"))) {}
-    }
-
     /** A destination of "Para onde foi" opened: its last six months. */
     @Test fun mesDestino() = shot("mes-destino-light", night = false) {
         dev.johnlaff.neko.ui.Trend(months.months.first { it.key == "2025-09" }.outflows.first().trend)
     }
 
-    @Test fun mesLight() = shot("mes-light", night = false) { MesScreen(ScreenState(months), Fakes.history, onSimular = {}) {} }
-
-    // No line typed yet: nothing to compare with.
-    @Test fun simularDark() = shot("simular-dark", night = true) {
-        // Opened, before any what-if: the bills leave room under the ceiling, so it is no best case.
+    /** Opened, before any what-if: the sheet as it is, or with the pace the owner uses. */
+    @Test fun simularDark() = shot("simular-dark", night = true, tall = 1500) {
         SimularScreen(
             Fakes.askScenarios, {},
             start = Fakes.scenario.copy(
                 effect = null, effects = emptyList(), full = emptyList(),
-                saving = Saving("2026-10-05", 5_600_00, 7_600_00, "2026-12-31", 510_48),
+                saving = Saving("2026-10-05", 5_600_00, 6_100_00, "2026-12-31", 510_48),
             ),
         )
     }
 
-    /** Scrolled down to the what-ifs: the answer stays in one line under the bar. */
-    @Test fun simularPeekDark() = shot("simular-peek-dark", night = true, scrollTo = "Todo dia 20, 3 meses seguidos.") {
+    /** Two what-ifs in the answer: what they take, their rows, and the months the bills fill. */
+    @Test fun simularLight() = shot("simular-light", night = false, tall = 1700) {
         SimularScreen(Fakes.askScenarios, {}, start = Fakes.scenario, startRows = Fakes.scenarioRows)
     }
 
-    @Test fun simularLight() = shot("simular-light", night = false, scrollTo = "E se…") {
+    /** Scrolled down to the chart: the answer stays in one line under the bar. */
+    @Test fun simularPeekDark() = shot("simular-peek-dark", night = true, scrollTo = "Mês a mês") {
         SimularScreen(Fakes.askScenarios, {}, start = Fakes.scenario, startRows = Fakes.scenarioRows)
     }
 
-    @Test fun simularMesesDark() = shot("simular-meses-dark", night = true, tap = "Mês a mês") {
+    @Test fun simularMesesDark() = shot("simular-meses-dark", night = true, scrollTo = "Mês a mês", tap = "Mês a mês") {
         SimularScreen(Fakes.askScenarios, {}, start = Fakes.scenario, startRows = Fakes.scenarioRows)
+    }
+
+    /** The purchase in its sheet: how it is paid, and what it does right under. */
+    @Test fun simularCompraDark() = shot("simular-compra-dark", night = true, screen = true) {
+        SimularScreen(Fakes.askScenarios, {}, start = Fakes.purchase, startRows = Fakes.scenarioRows.take(1), startOpen = 0)
+    }
+
+    @Test fun simularCompraLight() = shot("simular-compra-light", night = false, screen = true) {
+        SimularScreen(Fakes.askScenarios, {}, start = Fakes.purchase, startRows = Fakes.scenarioRows.take(1), startOpen = 0)
+    }
+
+    /** Two what-ifs at once, one mistyped, stacked in the same sheet. */
+    @Test fun simularVariasLight() = shot("simular-varias-light", night = false, screen = true, tall = 1700) {
+        val (compra, saida) = Fakes.scenarioRows
+        SimularScreen(Fakes.askScenarios, {}, start = Fakes.purchase, startRows = listOf(saida.copy(typed = "1,500.50"), compra), startOpen = 1)
+    }
+
+    /** A change that takes the balance below zero: when, how deep, and the way to undo it. */
+    @Test fun simularNegativoDark() = shot("simular-negativo-dark", night = true, tall = 1500) {
+        val by = 5_000_000L
+        val s = Fakes.scenario
+        val low = s.lowest!!.copy(balance = s.lowest.balance - by)
+        SimularScreen(
+            Fakes.askScenarios, {},
+            start = s.copy(
+                days = s.days.map { if (it.date < "2026-10-20") it else it.copy(sim = it.sim - by) },
+                months = s.months.map { it.copy(endSim = it.endSim - by) },
+                lowest = low, firstNegative = low.copy(date = "2026-10-20"), saving = null,
+                effect = dev.johnlaff.neko.data.ScenarioEffect(-by, -by), effects = s.effects.takeLast(1),
+            ),
+            startRows = listOf(dev.johnlaff.neko.ui.SimRow(0, "saida", "50.000,00", 1, "20/10/2026")),
+        )
     }
 
     @Test fun ajustesDark() = shot("ajustes-dark", night = true) {
@@ -877,13 +970,15 @@ class ScreenshotTest {
         taps: Int = 1,
         /** The whole screen with its windows, for what opens over it (a sheet). */
         screen: Boolean = false,
+        /** A taller phone, to show a whole page at once. */
+        tall: Int? = null,
         /** What to do before the picture, after `tap`: text to type, time to pass. */
         then: (() -> Unit)? = null,
         content: @androidx.compose.runtime.Composable () -> Unit,
     ) {
         // Each screen shows its own first-time tip, whatever the test before it showed.
         dev.johnlaff.neko.ui.Hints.reset(org.robolectric.RuntimeEnvironment.getApplication())
-        org.robolectric.RuntimeEnvironment.setQualifiers(if (night) "+night" else "+notnight")
+        org.robolectric.RuntimeEnvironment.setQualifiers("+${tall?.let { "h${it}dp-" } ?: ""}${if (night) "night" else "notnight"}")
         // The app's window paints the background; a bare composition here would be transparent.
         compose.setContent {
             NekoTheme { Box(Modifier.background(MaterialTheme.colorScheme.background)) { content() } }

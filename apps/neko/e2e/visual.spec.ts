@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { INSTITUTIONS } from "../src/shared/institutions.ts";
-import { banked, ceiling, cycle, open, projection } from "./fixtures.ts";
+import { API, banked, ceiling, cycle, open, projection } from "./fixtures.ts";
 import { everyStory } from "./moments.ts";
 
 /**
@@ -51,6 +51,16 @@ const moment = (name: string, story: string, pages = 0, more: Partial<Screen> = 
     await more.reach?.(page);
   },
 });
+
+/** The balances from this month on lower by the same amount, as if it had never come in. */
+const belowFrom = (d: ReturnType<typeof JSON.parse>, by: number) => {
+  for (const m of d.projection.months) {
+    if (`${m.year}-${String(m.month).padStart(2, "0")}` < d.projection.today.slice(0, 7)) continue;
+    m.startBalance -= by;
+    m.endSheet -= by;
+    for (const day of m.days ?? []) day.balance -= by;
+  }
+};
 
 /** Para lançar on this item, from the list behind "1 de 6"; before the list, one page at a time. */
 const toItem = async (page: Page, name: string) => {
@@ -473,11 +483,74 @@ const SCREENS: Screen[] = [
     },
   },
   { name: "mes", path: "/mes" },
+  // The same month with the banks' own colours in Para onde foi.
+  { name: "mes-bancos", path: "/mes", banks: true },
   {
-    // A day ahead read in the calendar: filled, today keeps its ring, the forecast dashed.
+    // Before the first reading: the top in place, neutral, with the panels' shapes.
+    name: "mes-carregando",
+    path: "/mes",
+    waiting: true,
+  },
+  // A month that ended: how it ended, its year inside the top, and its recap.
+  { name: "mes-fechado", path: "/mes?m=2026-09" },
+  {
+    name: "mes-resumo",
+    path: "/mes?m=2026-09",
+    window: true,
+    reach: (page) => page.getByRole("button", { name: "Ver o resumo de setembro" }).click(),
+  },
+  // The moments told in the last week, to see again.
+  {
+    name: "mes-rever",
+    path: "/mes",
+    data: (d) => {
+      d.moments = { now: null, recent: [stories.reserva, stories.parcelas] };
+    },
+  },
+  // A month ahead: only what the sheet has, said as such.
+  { name: "mes-a-frente", path: "/mes?m=2026-11" },
+  {
+    // The balance ends below zero, and nothing is kept yet: the red top, the reserve's way in.
+    name: "mes-negativo",
+    path: "/mes?m=2026-11",
+    data: (d) => {
+      belowFrom(d, 1_600_000);
+      d.projection.reserve.kept = 0;
+      d.projection.reserve.coveredTenths = 0;
+    },
+  },
+  {
+    // A day ahead read on the line: its balance over it and what moves it under it.
     name: "mes-dia-a-frente",
     path: "/mes",
-    reach: (page) => page.getByRole("button", { name: /^20 out:/ }).click(),
+    reach: async (page) => {
+      const line = page.getByRole("slider", { name: /^Saldo de cada dia/ });
+      await line.focus();
+      for (let i = 0; i < 7; i++) await page.keyboard.press("ArrowRight");
+      await page.getByRole("heading", { name: "12 out, pela planilha" }).waitFor();
+    },
+  },
+  {
+    name: "mes-extrato",
+    path: "/mes",
+    reach: (page) => page.getByText("Ver extrato").click(),
+  },
+  {
+    name: "mes-valores-escondidos",
+    path: "/mes",
+    reach: (page) => page.getByRole("button", { name: "Esconder valores" }).first().click(),
+  },
+  {
+    // The top scrolled away: one line with the balance and the month (phones only).
+    name: "mes-faixa",
+    path: "/mes",
+    window: true,
+    phone: true,
+    reach: async (page) => {
+      await page.getByRole("heading", { name: "Para onde foi" }).waitFor();
+      await page.evaluate(() => window.scrollTo(0, 700));
+      await page.locator(".top-strip").waitFor({ timeout: 5_000 });
+    },
   },
   {
     // Windows high contrast: the marks in the system's colours.
@@ -545,6 +618,58 @@ const SCREENS: Screen[] = [
     },
   }),
   { name: "simular", path: "/simular" },
+  {
+    // The month's ceiling as the pace, and a purchase asked: what it changes, dashed against solid.
+    name: "simular-com-teto",
+    path: "/simular",
+    data: ceiling(60_000),
+    reach: async (page) => {
+      await page.route("**/api/settings", (route) =>
+        route.fulfill({ json: { ...(API["/api/settings"] as object), cycleBudget: 250_000 } }),
+      );
+      await page.reload();
+      await page.getByRole("button", { name: /^Compra/ }).click({ timeout: 5_000 });
+      await page.keyboard.type("600");
+      await page.getByRole("button", { name: "Ver a simulação" }).click();
+      await page.getByRole("dialog").waitFor({ state: "hidden" });
+    },
+  },
+  {
+    // The purchase in its sheet: how it is paid, and what it does right under.
+    name: "simular-compra",
+    path: "/simular",
+    banks: true,
+    window: true,
+    reach: async (page) => {
+      await page.getByRole("button", { name: /^Compra/ }).click();
+      await page.keyboard.type("600");
+      await page.getByRole("radio", { name: "3x" }).click();
+    },
+  },
+  {
+    // Three what-ifs at once, one mistyped, stacked in the same sheet.
+    name: "simular-varias",
+    path: "/simular",
+    window: true,
+    reach: async (page) => {
+      await page.getByRole("button", { name: /^Saída/ }).click();
+      await page.keyboard.type("300");
+      const sheet = page.getByRole("dialog");
+      await sheet.getByRole("button", { name: "Entrada", exact: true }).click();
+      await page.keyboard.type("1,500.50");
+    },
+  },
+  {
+    // A change that takes the balance below zero: when, how deep, and the way to undo it.
+    name: "simular-negativo",
+    path: "/simular",
+    reach: async (page) => {
+      await page.getByRole("button", { name: /^Saída/ }).click();
+      await page.keyboard.type("50000");
+      await page.getByRole("button", { name: "Ver a simulação" }).click();
+      await page.getByRole("dialog").waitFor({ state: "hidden" });
+    },
+  },
   { name: "ajustes", path: "/ajustes" },
   { name: "mia", path: "/mia" },
   {

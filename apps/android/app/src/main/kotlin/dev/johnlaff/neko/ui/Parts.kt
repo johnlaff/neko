@@ -81,7 +81,13 @@ fun Panel(
 
 /** A quiet filled button: an action the screen offers without asking for it (the site's `.soft`). */
 @Composable
-internal fun SoftButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun SoftButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    onClick: () -> Unit,
+) {
     val l = LocalLedger.current
     Button(
         onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = CircleShape,
@@ -91,6 +97,9 @@ internal fun SoftButton(text: String, modifier: Modifier = Modifier, enabled: Bo
             disabledContainerColor = l.surface2.copy(alpha = 0.5f), disabledContentColor = l.text.copy(alpha = 0.5f),
         ),
     ) {
+        icon?.let {
+            androidx.compose.material3.Icon(it, contentDescription = null, tint = l.text, modifier = Modifier.padding(end = 8.dp).size(16.dp))
+        }
         Text(text, color = if (enabled) l.text else l.text.copy(alpha = 0.5f), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
@@ -176,6 +185,8 @@ fun BigMoney(
     card: Boolean = false,
     /** Hoje's answer: a short phone draws it smaller (the site's `.state-top` figure). */
     inTop: Boolean = false,
+    /** Simular's answer, a step under a screen's own: 46, or 12.5% of the width. */
+    simulated: Boolean = false,
 ) {
     val text = Format.money(cents)
     // Hidden, the dots take the integer's place, so the figure keeps its size, as on the site.
@@ -196,7 +207,7 @@ fun BigMoney(
     val width = with(density) { window.toDp() }
     fun capped(size: TextUnit, share: Float): TextUnit = with(density) { minOf(size.toDp(), width * share).toSp() }
     // Currency and cents stay muted whatever the tone, as on the site: only the integer takes it.
-    val bigSize = if (card) capped(44.sp, 0.12f) else if (inTop) topFigureSize() else figureSize(secondary)
+    val bigSize = if (card) capped(44.sp, 0.12f) else if (inTop) topFigureSize() else if (simulated) capped(46.sp, 0.125f) else figureSize(secondary)
     val small = base.copy(
         lineHeight = if (secondary) bigSize else base.lineHeight,
         fontSize = if (card) capped(17.sp, 0.046f) else if (secondary) capped(18.sp, 0.047f) else capped(20.sp, 0.052f),
@@ -220,7 +231,7 @@ fun BigMoney(
         val h = minOf(p.height, bigSize.roundToPx())
         layout(p.width, h) { p.place(0, (h - p.height) / 2) }
     }
-    Row(if (inTop || card) describe.then(tight) else describe) {
+    Row(if (inTop || card || simulated) describe.then(tight) else describe) {
         // The site's gaps: 7 after R$ (its 4 and 3), 4 before the cents.
         Text("${m.groupValues[1]}R$", style = small, modifier = Modifier.alignByBaseline().padding(end = 7.dp))
         int.forEach { ch ->

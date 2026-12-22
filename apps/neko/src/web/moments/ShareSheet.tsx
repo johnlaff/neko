@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { StoryPage } from "../../shared/types.ts";
 import { Sheet } from "../Sheet.tsx";
-import { drawPicture, type Picture, sharePicture } from "../Wins.tsx";
+import { drawPicture, type Picture, sharePicture } from "./picture.ts";
 
 /**
  * A story's page as a picture (specs/009-momentos): seen first, then shared. It says the

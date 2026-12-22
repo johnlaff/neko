@@ -14,6 +14,7 @@ export * from "./mia.ts";
 export * from "./mia-entry.ts";
 export * from "./moments.ts";
 export * from "./money.ts";
+export * from "./month.ts";
 export * from "./owners.ts";
 export * from "./phone.ts";
 export * from "./projection.ts";

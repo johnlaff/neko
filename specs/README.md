@@ -12,7 +12,7 @@ parte foi entregue; o resto descreve o Neko de hoje.
 | `003-open-finance` | Bancos pelo Meu Pluggy, conferência com a planilha, faturas em PDF e por e-mail, contas por e-mail | Entregue |
 | `004-mia` | Mia 1 e Mia 2, ferramentas do Neko por MCP, conferência dos números, Posso comprar e rotinas | Entregue; a Mia 2 é a que responde |
 | `005-lancamentos` | Lançar na planilha, Para lançar, aba Economia, Diário previsto e Lançar com a Mia | Entregue (Fases 0 a 4) |
-| `006-sobrar` | Teto do mês, mês no vermelho, assinaturas, compras de outras pessoas e reserva em degraus | Entregue |
+| `006-sobrar` | Teto do mês, mês no vermelho, assinaturas, compras de outras pessoas e reserva em metas | Entregue |
 | `007-simular` | Os meses à frente sob um ritmo e com "e se", sem salvar nada | Entregue |
 | `008-parcelas` | Todas as parcelas: peso na renda e no teto, mês a mês, quando acabam, de quem é | Entregue |
 | `009-momentos` | Virar o mês, retrospectiva do ano, meta da reserva, última parcela e dias em dia | Entregue |

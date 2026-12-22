@@ -345,6 +345,7 @@ class MainActivity : ComponentActivity() {
                                                 model.used("simular")
                                                 simOpen = true
                                             },
+                                            onStory = model::openStory,
                                         ) { model.refresh(Tab.Mes) }
                                     }
                                     Tab.Ajustes -> {

@@ -65,15 +65,17 @@ export const StateTop = ({
     }
   });
   // A change of colour under the reader's eyes (a launch, an undo, a new reading) is said aloud;
-  // the first colour, as the reading lands, is not: the head already says the sheet was read.
+  // the first colour, as the reading lands, is not: the head already says the sheet was read. A
+  // month with nothing to say (neutral) is a colour like the others, so the one after it is news.
   // Once the words change (another amount, values hidden, a reading that failed) the news is old: it
   // goes, so nobody finds there an amount the screen no longer shows.
   const [news, setNews] = useState("");
-  const was = useRef(tone);
+  const shown = stage === "answer" ? tone : null;
+  const was = useRef(shown);
   useLayoutEffect(() => {
-    setNews(tone !== was.current && was.current !== "neutral" ? said : "");
-    was.current = tone;
-  }, [tone, said]);
+    setNews(shown !== was.current && was.current !== null ? said : "");
+    was.current = shown;
+  }, [shown, said]);
   // The colour travels only from one already shown: the first lands at once with its numbers.
   // Its style is taken before the top may travel, so the browser never sees the two together.
   useLayoutEffect(() => {

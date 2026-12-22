@@ -272,3 +272,28 @@ test("a finger sideways turns the page; up and down it only scrolls", async ({ b
   await expect(title).toHaveText(first ?? "");
   await context.close();
 });
+
+test("a moment already told stays a week in the current month, with its amounts hidden", async ({
+  page,
+}) => {
+  const ids = told(page);
+  await page.addInitScript(() => localStorage.setItem("neko.hideValues", "1"));
+  const again = { ...story("reserva"), name: "A reserva chegou a R$\u00a03.000,00" };
+  const data = changed((d) => {
+    d.moments = { now: null, recent: [again] };
+  });
+  const errors = await open(page, "/mes", data);
+  const way = page.getByRole("button", { name: "A reserva chegou a R$\u00a0••••" });
+  await way.click();
+  const d = dialog(page, "Reserva");
+  await d.getByRole("button", { name: "Continuar" }).click();
+  await expect(d).toHaveCount(0);
+  // The keyboard is back where it was, and nothing is told twice.
+  await expect(way).toBeFocused();
+  expect(ids).toEqual([]);
+  // Only on today's month: a closed one has its own story.
+  await page.goto("/mes?m=2026-09");
+  await expect(page.getByRole("button", { name: "Ver o resumo de setembro" })).toBeVisible();
+  await expect(way).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

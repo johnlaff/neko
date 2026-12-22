@@ -20,7 +20,11 @@ import {
   type InstallmentSimulation,
   type InvoiceCard,
   type LocalDate,
+  type MonthFall,
+  type MonthState,
   markOf,
+  monthFalls,
+  monthState,
   monthWins,
   normalizeName,
   OPEN_BILL_MIN,
@@ -34,10 +38,12 @@ import {
   type PhoneTrust,
   paceMonthly,
   partOf,
+  parts,
   type Reserve,
   type ReserveSteps,
   reserveSteps,
   type Saving,
+  type ScenarioCard,
   type ScenarioInput,
   type ScenarioResult,
   simulate,
@@ -745,6 +751,10 @@ export interface MonthItem {
   readonly livingCost: number;
   /** The diário médio real: what a day cost, card bills included; null on a month ahead. */
   readonly dailyAverage: number | null;
+  /** The colour of the month's top, and the first day ahead below zero. */
+  readonly state: MonthState;
+  /** The balance's largest falls, named on its line. */
+  readonly falls: readonly MonthFall[];
   /** What a closed month achieved, as its recap showed it; empty for the others. */
   readonly wins: readonly Win[];
   /** "Ver o resumo de setembro" (specs/009-momentos); null for a month with none to tell. */
@@ -805,6 +815,8 @@ export const monthsView = (r: ProjectionResponse): MonthsView => {
       livingCost: m.livingCost,
       // Missing on projections cached before it existed.
       dailyAverage: m.dailyAverage ?? null,
+      state: monthState(m, parts(p.today)),
+      falls: monthFalls(m),
       wins: key < nowKey ? monthWins(p.months, m.year, m.month) : [],
       story: key < nowKey ? monthStory(r, m.year, m.month) : null,
     };
@@ -852,6 +864,8 @@ export interface ScenarioView extends ScenarioResult {
   /** The usual card a purchase goes on, and the bill its first parcel lands on; null without one. */
   readonly card: string | null;
   readonly due: LocalDate | null;
+  /** Where a purchase can go besides Pix: the owner's own cards, the usual one first. */
+  readonly cards: readonly ScenarioCard[];
   /** The paces this sheet and Ajustes allow, in the order they are offered. */
   readonly paces: readonly Pace[];
   /** What the ceiling and the last months' average spend a month, side by side; null without one. */
@@ -882,6 +896,13 @@ const paceSpends = (r: ProjectionResponse, ceiling: Cents | null) => {
   return { teto: ceiling, media };
 };
 
+/** The owner's own cards and the bill a purchase made today lands on, the usual card first. */
+const ownCards = (r: ProjectionResponse): ScenarioCard[] =>
+  r.projection.cards
+    .filter((c) => !c.others)
+    .sort((a, b) => Number(b.usual) - Number(a.usual))
+    .map((c) => ({ name: c.card.name, due: c.cycle.due }));
+
 /**
  * What Simular and "Posso comprar?" read: the sheet's months, the usual card's next bill (where a
  * purchase's first parcel lands), the ceiling and Hoje's "Ainda cabem".
@@ -892,6 +913,7 @@ export const scenarioInput = (r: ProjectionResponse, ceiling: Cents | null): Sce
     today: p.today,
     months: p.months,
     due: p.cards.find((c) => c.usual)?.cycle.due ?? null,
+    cards: ownCards(r),
     ceiling,
     canSpend: p.canSpend,
   };
@@ -948,6 +970,7 @@ export const scenarioView = (
     end: last && lastDay ? ymd(last.year, last.month, lastDay) : p.today,
     card: usual?.card.name ?? null,
     due: usual?.cycle.due ?? null,
+    cards: input.cards ?? [],
     paces,
     spends,
     paceFrom: result.monthly === null ? null : addDays(ymd(y, m, daysInMonth(y, m)), 1),

@@ -25,7 +25,7 @@ import {
 import { monthPlus, plansOf } from "./parcels.ts";
 import { bankLineName } from "./text.ts";
 import type { ProjectionResponse, Story, StoryBar, StoryFigure, StoryPage } from "./types.ts";
-import { winShareText } from "./wins.ts";
+import { winText } from "./wins.ts";
 
 /**
  * "Virar o mês" and the moments in words and figures (specs/009-momentos), ready to draw: the site
@@ -162,7 +162,7 @@ const monthPages = (
       ? `O maior saldo de fim de mês desde ${name(start.month)} de ${start.year}`
       : "O maior saldo de fim de mês da planilha";
   // The page's own fact first; the picture has room for four lines.
-  const told = [...(m.record ? [record] : []), ...m.wins.map(winShareText)].slice(0, 4);
+  const told = [...(m.record ? [record] : []), ...m.wins.map(winText)].slice(0, 4);
   const share = told.length > 0 ? { title: closed, lines: told, bars: false } : null;
   const pages: StoryPage[] = [
     m.record

@@ -13,12 +13,16 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import dev.johnlaff.neko.data.MonthsView
 import dev.johnlaff.neko.data.Story
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.data.json
 import dev.johnlaff.neko.share.WinCard
 import dev.johnlaff.neko.ui.Format
 import dev.johnlaff.neko.ui.HojeScreen
+import dev.johnlaff.neko.ui.MesScreen
+import dev.johnlaff.neko.ui.MonthAsk
+import dev.johnlaff.neko.ui.ScreenState
 import dev.johnlaff.neko.ui.StoryScreen
 import dev.johnlaff.neko.ui.TodayState
 import dev.johnlaff.neko.ui.pictureOf
@@ -46,6 +50,7 @@ class StoryScreensTest {
 
     private val stories: Map<String, Story> = json.decodeFromString(File("src/test/resources/stories.json").readText())
     private val today = readJson(File("src/test/resources/today.json"), TodayView.serializer())
+    private val months = readJson(File("src/test/resources/months.json"), MonthsView.serializer())
 
     @org.junit.After fun showValues() {
         Format.hidden = false
@@ -178,6 +183,32 @@ class StoryScreensTest {
         assertEquals(null, opened)
         compose.onNodeWithContentDescription(s.name).performClick()
         assertEquals(s.id, opened?.id)
+    }
+
+    /** The moments told in the last week, to see again on today's month. */
+    @Test fun reverNoMesDark() = compose.shot("screenshots/mes-rever-dark.png", true) {
+        MesScreen(ScreenState(months.copy(moments = listOf(stories.getValue("reserva"), stories.getValue("parcelas")))), onSimular = {}) {}
+    }
+
+    /** A closed month opens its own story; today's month, the ones told lately, their amounts hidden. */
+    @Test fun mesOpensItsStories() {
+        org.robolectric.RuntimeEnvironment.setQualifiers("+w412dp-h2400dp")
+        Format.hidden = true
+        var opened: Story? = null
+        val again = stories.getValue("reserva").copy(name = "A reserva chegou a R$\u00a03.000,00")
+        val ask = androidx.compose.runtime.mutableStateOf<MonthAsk?>(null)
+        compose.setContent {
+            dev.johnlaff.neko.ui.NekoTheme {
+                MesScreen(ScreenState(months.copy(moments = listOf(again))), open = ask.value, onStory = { opened = it }) {}
+            }
+        }
+        compose.onNodeWithText("A reserva chegou a R$\u00a0••••").performClick()
+        assertEquals(again.id, opened?.id)
+        ask.value = MonthAsk("2026-09")
+        compose.waitForIdle()
+        compose.onNodeWithText("Ver o resumo de setembro").performClick()
+        assertEquals("mes:2026-09", opened?.id)
+        compose.onNodeWithText("A reserva chegou a R$\u00a0••••").assertDoesNotExist()
     }
 
     /** The picture says the achievement; the amounts go only when asked for. */

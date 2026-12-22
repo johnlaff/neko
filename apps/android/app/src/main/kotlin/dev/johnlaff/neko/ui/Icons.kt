@@ -19,3 +19,12 @@ internal val PiggyIcon = stroke(
     "piggy",
     "M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1zM16 10h.01M2 8v1a2 2 0 0 0 2 2h1",
 )
+
+/** Simular: a spark, what the balance could be. */
+internal val SparkIcon = stroke("spark", "M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M5.6 18.4l2.9-2.9M15.5 8.5l2.9-2.9")
+internal val PlayIcon = filled("play", "M8 5.5v13l10.5-6.5z")
+
+/** The three changes Simular tries, and the Pix a purchase can go on. */
+internal val BagIcon = stroke("bag", "M6 2.5 3.5 6v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V6L18 2.5zM3.5 6h17M16 10a4 4 0 0 1-8 0")
+internal val IncomeIcon = stroke("income", "M12 4v12M7 11l5 5 5-5M5 20h14")
+internal val OutgoIcon = stroke("outgo", "M12 20V8M7 13l5-5 5 5M5 4h14")

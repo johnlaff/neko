@@ -19,7 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * A closed month's wins as a picture to share, as on the site (web/Wins.tsx): 1080×1350, the
+ * A closed month's wins as a picture to share, as on the site (web/moments/picture.ts): 1080×1350, the
  * brand mark and the wins, never an amount. What is shared is the achievement, not the
  * finances.
  */

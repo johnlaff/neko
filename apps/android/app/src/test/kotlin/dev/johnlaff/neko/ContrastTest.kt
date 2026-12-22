@@ -2,14 +2,12 @@ package dev.johnlaff.neko
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import dev.johnlaff.neko.ui.DarkLedger
 import dev.johnlaff.neko.ui.Ledger
 import dev.johnlaff.neko.ui.LightLedger
 import dev.johnlaff.neko.ui.PIX_PART
 import dev.johnlaff.neko.ui.TRACK
-import dev.johnlaff.neko.ui.bandColor
 import dev.johnlaff.neko.ui.onHero
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -46,14 +44,10 @@ class ContrastTest {
             val r = ratio(l.borderInput, ground)
             if (r < 3.0) failures += "$name borderInput on $g: %.2f".format(r)
         }
-        // Mês calendar: every band stroke, at full tone, on the panel and on a past day's tile.
-        val tile = lerp(l.surface, l.text, 0.05f)
-        listOf("negative", "attention", "healthy", "surplus").forEach { band ->
-            val stroke = bandColor(band, l)
-            listOf("surface" to l.surface, "day tile" to tile).forEach { (g, ground) ->
-                val r = ratio(stroke, ground)
-                if (r < 3.0) failures += "$name $band stroke on $g: %.2f".format(r)
-            }
+        // Mês: the balance's line and its days ahead, the bars and the goals, on their card.
+        listOf("line" to l.accent, "ahead" to l.muted, "below zero" to l.neg).forEach { (mark, stroke) ->
+            val r = ratio(stroke, l.surface)
+            if (r < 3.0) failures += "$name $mark on surface: %.2f".format(r)
         }
         // The top in the colour of each state: every text white (or 88% white) on each stop of the
         // ground (the glows are its brightest), and on the dark glass of a box.

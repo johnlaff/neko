@@ -1,3 +1,4 @@
+import { normalizeName } from "./cards.ts";
 import { addDays, clampedDay, daysInMonth, type LocalDate, parts, ymd } from "./date.ts";
 import { firstUnplannedMonth } from "./insights.ts";
 import { splitInstallments } from "./installments.ts";
@@ -21,8 +22,18 @@ export type Pace = "planilha" | "teto" | "media";
 
 /** One what-if on top of the pace. Amounts are positive; the kind says which way they go. */
 export type Change =
-  /** A purchase today on the usual card, in `count` parcels from its next bill on. */
-  | { readonly kind: "compra"; readonly amount: Cents; readonly count: number }
+  /**
+   * A purchase today in `count` parcels from the card's next bill on: the usual card, or the one of
+   * the owner's (`ScenarioInput.cards`) named by `card`.
+   */
+  | {
+      readonly kind: "compra";
+      readonly amount: Cents;
+      readonly count: number;
+      readonly card?: string | undefined;
+    }
+  /** A purchase today on Pix or debit: out of the account at once. */
+  | { readonly kind: "pix"; readonly amount: Cents }
   /** Money in or out on `date`, repeated on the same day for `months` months. */
   | {
       readonly kind: "entrada" | "saida";
@@ -41,11 +52,18 @@ export const MAX_REPEAT = 24;
 /** Full months the "como nos últimos meses" pace averages. */
 export const PACE_MONTHS = 3;
 
+export interface ScenarioCard {
+  readonly name: string;
+  readonly due: LocalDate;
+}
+
 export interface ScenarioInput {
   readonly today: LocalDate;
   readonly months: readonly MonthView[];
   /** The usual card's next due date, where a purchase's first parcel lands; null without one. */
   readonly due: LocalDate | null;
+  /** The owner's own cards and each one's next due date, for a purchase that names its card. */
+  readonly cards?: readonly ScenarioCard[] | undefined;
   /** Ajustes › Teto do mês; null when it is not set. */
   readonly ceiling: Cents | null;
   /** Hoje's "Ainda cabem", to tell what a purchase leaves of it; null without one. */
@@ -81,13 +99,18 @@ export interface ScenarioResult {
   /** From today's month to the last. */
   readonly months: readonly ScenarioMonth[];
   readonly lowest: ScenarioPoint | null;
+  /** The same for the sheet as it is, with no pace and no change. */
+  readonly sheetLowest: ScenarioPoint | null;
   /** The first day the scenario goes below zero; null when it never does. */
   readonly firstNegative: ScenarioPoint | null;
   /** The same for the sheet as it is, to tell what the scenario changed. */
   readonly sheetFirstNegative: ScenarioPoint | null;
   /** What the next payday lets you set aside in the scenario, as Hoje's "Dia de guardar" reads it. */
   readonly saving: Saving | null;
-  /** "Ainda cabem" once the purchases' first parcels are on it; null without a purchase. */
+  /**
+   * "Ainda cabem" once the purchases' first parcels (and what goes on Pix) are on it; null without
+   * a purchase it measures: a bill of another month, or another card than the plan's.
+   */
   readonly cycle: Simulation | null;
   /**
    * The months from next on whose own bills (with the purchases' parcels) already take the whole
@@ -111,6 +134,8 @@ export interface Effect {
 }
 
 export interface ChangeEffect extends Effect {
+  /** The lowest balance with this change alone, to say when it goes below zero. */
+  readonly lowestBalance: Cents;
   /**
    * A purchase's parcels the pace's monthly spending already holds: they leave the balances as
    * they were and leave that much less of the month for everything else. Null when none.
@@ -123,6 +148,8 @@ export interface ChangeEffect extends Effect {
     /** The last month that holds one, `YYYY-MM`. */
     readonly until: string;
   } | null;
+  /** "Ainda cabem" with this change alone on it; null when the plan does not measure it. */
+  readonly cycle: Simulation | null;
   /** Its dates (parcels or repeats) the sheet reaches: fewer than `of` past the sheet's last day. */
   readonly counted: number;
   readonly of: number;
@@ -161,10 +188,19 @@ export const paceMonthly = (
   return cents(Math.round(total / full.length / 100) * 100);
 };
 
-const checkChange = (c: Change, today: LocalDate, due: LocalDate | null) => {
+/** Where a purchase's first parcel lands: its own card's next bill, or the usual card's. */
+const dueOf = (c: Change & { readonly kind: "compra" }, input: ScenarioInput): LocalDate | null =>
+  c.card === undefined
+    ? input.due
+    : (input.cards?.find((x) => normalizeName(x.name) === normalizeName(c.card ?? ""))?.due ??
+      null);
+
+const checkChange = (c: Change, input: ScenarioInput) => {
+  const { today } = input;
   if (!Number.isInteger(c.amount) || c.amount <= 0) throw new RangeError("amount must be positive");
+  if (c.kind === "pix") return;
   if (c.kind === "compra") {
-    if (due === null) throw new RangeError("no card to put a purchase on");
+    if (dueOf(c, input) === null) throw new RangeError("no card to put a purchase on");
     splitInstallments(c.amount, c.count);
     return;
   }
@@ -174,9 +210,11 @@ const checkChange = (c: Change, today: LocalDate, due: LocalDate | null) => {
 };
 
 /** Each change as signed amounts on dates: money in is positive. */
-const moves = (changes: readonly Change[], due: LocalDate | null) =>
+const moves = (changes: readonly Change[], input: ScenarioInput) =>
   changes.flatMap((c) => {
+    if (c.kind === "pix") return [{ date: input.today, amount: cents(-c.amount) }];
     if (c.kind === "compra") {
+      const due = dueOf(c, input);
       if (due === null) return [];
       const d = parts(due);
       return splitInstallments(c.amount, c.count).map((amount, k) => ({
@@ -191,29 +229,81 @@ const moves = (changes: readonly Change[], due: LocalDate | null) =>
     }));
   });
 
+/**
+ * What the purchases take from "Ainda cabem": what a day-to-day plan measures, a card's cycle only
+ * its own card, the ceiling the bills of its month and the Pix, the Diário previsto all of them.
+ */
+const onPlan = (input: ScenarioInput, changes: readonly Change[]): Cents | null => {
+  const cs = input.canSpend;
+  if (!cs) return null;
+  const firsts = changes.flatMap((c) => {
+    if (c.kind === "pix") return cs.mode === "cycle" ? [] : [c.amount];
+    if (c.kind !== "compra") return [];
+    const due = dueOf(c, input);
+    const first = splitInstallments(c.amount, c.count)[0];
+    if (due === null || first === undefined) return [];
+    const counts =
+      cs.mode === "cycle"
+        ? c.card === undefined || normalizeName(c.card) === normalizeName(cs.card)
+        : cs.mode === "month" || due.slice(0, 7) === cs.due.slice(0, 7);
+    return counts ? [first] : [];
+  });
+  return firsts.length > 0 ? add(ZERO, ...firsts) : null;
+};
+
+/**
+ * A purchase is card spending: with a pace it lands on the bills the pace already fills, so only
+ * what goes past the pace moves the balances, from the day its bill is due.
+ */
+const pastPace = (
+  parcels: readonly { readonly date: LocalDate; readonly amount: Cents }[],
+  bills: ReturnType<typeof ownCardBills>,
+  next: string,
+  monthly: Cents,
+) => {
+  const room = new Map(
+    bills.filter((b) => b.month >= next).map((b) => [b.month, Math.max(0, monthly - b.amount)]),
+  );
+  return parcels
+    .toSorted((a, b) => a.date.localeCompare(b.date))
+    .map((p) => {
+      const month = p.date.slice(0, 7);
+      const fits = Math.min(-p.amount, room.get(month) ?? 0);
+      room.set(month, (room.get(month) ?? 0) - fits);
+      return { date: p.date, amount: cents(p.amount + fits) };
+    });
+};
+
 type Core = Omit<ScenarioResult, "effect" | "effects">;
 
 const core = (input: ScenarioInput, scenario: Scenario): Core => {
-  const { today, months, due, ceiling } = input;
+  const { today, months, ceiling } = input;
   if (scenario.changes.length > MAX_CHANGES) throw new RangeError(`at most ${MAX_CHANGES} changes`);
-  for (const c of scenario.changes) checkChange(c, today, due);
+  for (const c of scenario.changes) checkChange(c, input);
   const monthly = paceMonthly(scenario.pace, months, today, ceiling);
-  const shifts = moves(scenario.changes, due);
-  // A purchase is card spending: with a pace it lands on the bills the pace already fills, so
-  // only what goes past the pace moves the balances. On the sheet as it is, all of it does.
+  const next = nextMonth(today);
+  const own = ownCardBills(months);
   const parcels = moves(
     scenario.changes.filter((c) => c.kind === "compra"),
-    due,
+    input,
   );
-  const bills = ownCardBills(months).map((b) => ({
+  const bills = own.map((b) => ({
     month: b.month,
     amount: sub(
       b.amount,
       add(ZERO, ...parcels.filter((p) => p.date.startsWith(b.month)).map((p) => p.amount)),
     ),
   }));
-  const held = monthly === null ? () => ZERO : ceilingHeld(bills, today, monthly);
-  const next = nextMonth(today);
+  // The pace is held from the sheet's own bills and never less for a purchase, so buying something
+  // cannot raise the days before its bill is due.
+  const held = monthly === null ? () => ZERO : ceilingHeld(own, today, monthly);
+  const shifts = [
+    ...moves(
+      scenario.changes.filter((c) => c.kind !== "compra"),
+      input,
+    ),
+    ...(monthly === null ? parcels : pastPace(parcels, own, next, monthly)),
+  ];
   const shift = (date: LocalDate) =>
     add(ZERO, ...shifts.filter((s) => s.date <= date).map((s) => s.amount));
 
@@ -248,6 +338,11 @@ const core = (input: ScenarioInput, scenario: Scenario): Core => {
     (lo, d) => (lo === undefined || d.sim < lo.sim ? d : lo),
     undefined,
   );
+  const sheetLowest = days.reduce<ScenarioDay | undefined>(
+    (lo, d) => (lo === undefined || d.sheet < lo.sheet ? d : lo),
+    undefined,
+  );
+  const planned = onPlan(input, scenario.changes);
   // Past a month with no spending on the sheet the balances are too rosy to save from: the same
   // window Hoje's "Dia de guardar" reads, so both say the same with the ceiling and no change.
   const unplanned = firstUnplannedMonth(months, today);
@@ -262,23 +357,13 @@ const core = (input: ScenarioInput, scenario: Scenario): Core => {
     days: days.map(({ date, sheet, sim }) => ({ date, sheet, sim })),
     months: ends,
     lowest: point(lowest),
+    sheetLowest: point(sheetLowest, false),
     firstNegative: point(days.find((d) => d.sim < 0)),
     sheetFirstNegative: point(
       days.find((d) => d.sheet < 0),
       false,
     ),
-    cycle:
-      input.canSpend && parcels.length > 0
-        ? simulatePurchase(
-            input.canSpend,
-            cents(
-              -add(
-                ZERO,
-                ...parcels.filter((p) => p.date === parcels[0]?.date).map((p) => p.amount),
-              ),
-            ),
-          )
-        : null,
+    cycle: input.canSpend && planned !== null ? simulatePurchase(input.canSpend, planned) : null,
     full,
     // A best case (months with nothing for the day to day) never says to put money away.
     saving:
@@ -335,13 +420,16 @@ export const simulate = (input: ScenarioInput, scenario: Scenario): ScenarioResu
     ...result,
     effect: effectOf(result, alone),
     effects: scenario.changes.map((c) => {
-      const dates = moves([c], input.due);
+      const dates = moves([c], input);
+      const only = core(input, { pace: scenario.pace, changes: [c] });
       return {
-        ...effectOf(core(input, { pace: scenario.pace, changes: [c] }), alone),
+        ...effectOf(only, alone),
+        lowestBalance: only.lowest?.balance ?? ZERO,
         inPace:
           c.kind === "compra" && result.monthly !== null
             ? heldParcels(dates, input, result.monthly)
             : null,
+        cycle: only.cycle,
         counted: dates.filter((d) => d.date <= last).length,
         of: dates.length,
       };

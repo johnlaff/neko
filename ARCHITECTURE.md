@@ -40,7 +40,8 @@ into the `Projection` every screen reads. Around it:
 
 - Method rules: `balance.ts` (saldo chain), `cards.ts` (card cycles), `installments.ts` (a
   purchase in parcels and every plan on the bills, `installmentPlans`),
-  `savings.ts` (how much can be kept on payday), `reserve.ts` (the reserve in steps),
+  `savings.ts` (how much can be kept on payday), `reserve.ts` (the reserve's goals),
+  `month.ts` (the state a month's top is painted in, and the falls named on its line),
   `thermometer.ts`, `habit.ts` (the streak), `recap.ts`, `breakdown.ts` and `trend.ts`
   (where the money went), `health.ts` and `insights.ts` (what needs a look), `moments.ts` (what a
   month, a year, the reserve, a purchase in parcels or the days in order have to tell, and when).
@@ -100,7 +101,10 @@ returns the new formula and note exactly as the owner would type them.
   Ajustar and the payday's tip (`EntryForm.tsx`), what was answered today (`History.tsx`) and the
   reading of the banks (`Refresh.tsx`). The top of a screen in the colour of its state is
   `StateTop.tsx`, with the one-line strip it leaves on a phone's edge; what Hoje says in it is
-  `Answer.tsx`, and the lines under it are `SaveTip.tsx`, `Alerts.tsx` (Mês too) and `Streak.tsx`.
+  `Answer.tsx`, and the lines under it are `SaveTip.tsx`, `Alerts.tsx` and `Streak.tsx`.
+  Mês' parts live in `web/mes/` (`MonthTop.tsx`, `DayLine.tsx`, `News.tsx`, `Outflows.tsx`,
+  `ReservePanel.tsx`), its words in `mesText.ts`; Simular's sheet for one what-if is
+  `sim/ChangeSheet.tsx`, its words in `simText.ts`.
   The moments live in `web/moments/`: the screen in pages (`Story.tsx`, its figures and its picture
   to share), the line in Hoje and what counts as the day's first opening (`arrival.ts`).
 - `migrations/`: D1 schema, one numbered file per change.
@@ -114,7 +118,8 @@ Kotlin, Jetpack Compose and Glance, package `dev.johnlaff.neko`. `data/` talks t
 keeps an encrypted cache, `ui/` has one file per screen (Faturas' pages in `CardBill.kt`,
 `PersonPage.kt`, `Subscriptions.kt`, `Review.kt`, `Parcels.kt` and `OwnerForm.kt`, over the parts
 in `BankCard.kt` and `FaturasParts.kt`; Para lançar's parts in the `Launch*.kt` files, one for each
-of the site's; Hoje's top in `Answer.kt`, its lines in `SaveTip.kt`, `Alerts.kt` and `Streak.kt`; the
+of the site's; Hoje's top in `Answer.kt`, its lines in `SaveTip.kt`, `Alerts.kt` and `Streak.kt`; Mês' in
+`MesTop.kt`, `DayLine.kt` and `MesText.kt`; Simular's in `SimChart.kt`, `ChangeSheet.kt` and `SimText.kt`; the
 coloured top and its strip in `Frame.kt`; the moments in `StoryScreen.kt`, `StoryFigures.kt` and
 `Moment.kt`), and `widget/`, `tile/`, `shortcuts/`,
 `reminders/`, `purchases/` (purchase notices), `security/` (app lock, hidden values) and `share/` hold the
