@@ -226,7 +226,11 @@ export const DayLine = ({
             )}
           </svg>
           {below && (
-            <span className="line-word zero-word" style={{ top: `${y(0)}%` }}>
+            // At the end the line stands farther from it.
+            <span
+              className={`line-word zero-word${Math.abs(days[0]?.balance ?? 0) < Math.abs(days[last]?.balance ?? 0) ? " at-end" : ""}`}
+              style={{ top: `${y(0)}%` }}
+            >
               Zero
             </span>
           )}

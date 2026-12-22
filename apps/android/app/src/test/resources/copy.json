@@ -1219,11 +1219,11 @@
     "result": [
       [
         true,
-        "O saldo caiu é a diferença entre o começo e o fim do mês, e o que foi guardado também sai da conta."
+        "Quanto o saldo caiu é a diferença entre o começo e o fim do mês. O que foi guardado também sai da conta."
       ],
       [
         false,
-        "O saldo subiu é a diferença entre o começo e o fim do mês, e o que foi guardado também sai da conta."
+        "Quanto o saldo subiu é a diferença entre o começo e o fim do mês. O que foi guardado também sai da conta."
       ]
     ],
     "dailySource": [

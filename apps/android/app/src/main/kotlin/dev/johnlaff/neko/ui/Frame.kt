@@ -58,6 +58,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -126,13 +127,12 @@ private val WIDE_MAX_WIDTH = 1152.dp
 
 /**
  * A screen's panels in the phone's order. On a wide window (the rail's) they stand in two columns,
- * as on the site: [column] starts the second one, and [full] panels go across above both.
+ * as on the site: [column] starts the second one.
  */
 class Panels {
     /** A panel and its key: one that comes or goes above a keyed panel never takes its place (and state). */
     internal class Panel(val key: String?, val content: @Composable () -> Unit)
 
-    internal val above = mutableListOf<Panel>()
     internal val columns = mutableListOf(mutableListOf<Panel>())
     internal var heroState: HeroState? = null
     internal var heroStrip: (@Composable () -> Unit)? = null
@@ -154,11 +154,6 @@ class Panels {
     /** `key` names a panel that holds state (what is being typed): it keeps it when others come or go. */
     fun item(key: String? = null, content: @Composable () -> Unit) {
         columns.last() += Panel(key, content)
-    }
-
-    /** Across the whole width, above the columns: the month's arrows on Mês. */
-    fun full(content: @Composable () -> Unit) {
-        above += Panel(null, content)
     }
 
     /**
@@ -192,6 +187,21 @@ class Page(
 )
 
 /**
+ * What the head knows of the sheet's reading, for a top that draws its own head (Mês's): the line,
+ * and whether it can be left to TalkBack because nothing is off and no read was just asked for.
+ */
+class TopHead(
+    val said: String?,
+    val warn: Boolean,
+    val quiet: Boolean,
+    val loading: Boolean,
+    val onRefresh: () -> Unit,
+)
+
+/** Brings a keyed panel of the screen into view, from another one that speaks of it. */
+val LocalShowPanel = staticCompositionLocalOf<(String) -> Unit> { {} }
+
+/**
  * What every screen shares: the title with when the sheet was read, pull to read again, and the
  * calm loading and error panels while there is nothing to show yet. A screen with an answer in
  * its top (Panels.hero) draws the head inside that top, in the colour of its state.
@@ -218,6 +228,8 @@ fun <T> ScreenFrame(
     day: ((T) -> String)? = null,
     /** A page over the screen: its head instead of the screen's. */
     page: Page? = null,
+    /** Mês: the whole inside of its top, head included; it gets null before the first reading. */
+    ownTop: (@Composable (T?, TopHead) -> Unit)? = null,
     content: Panels.(T) -> Unit,
 ) {
     val l = LocalLedger.current
@@ -236,6 +248,12 @@ fun <T> ScreenFrame(
     // A read asked for has its answer in the head: when the sheet was read, not the day.
     var asked by remember { mutableStateOf(false) }
     LaunchedEffect(refreshing) { if (refreshing) asked = true }
+    // The person's own: a top that draws its head leaves the app's own reads silent, as the site does.
+    var wanted by remember { mutableStateOf(false) }
+    val readAgain = {
+        wanted = true
+        onRefresh()
+    }
     // A reading this long says so, so the wait never looks like a stuck screen.
     val reading = refreshing || (v == null && (state.loading || state.error == null))
     var slow by remember { mutableStateOf(false) }
@@ -264,47 +282,48 @@ fun <T> ScreenFrame(
             // The pull let go past the line: a tick says the read started.
             haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
             pulled = true
-            onRefresh()
+            readAgain()
         },
         modifier = Modifier.fillMaxSize().background(l.bg),
     ) {
         val rail = LocalRail.current
         val panels = v?.let { Panels().apply { content(it) } }
+        val at = v?.let(readAt).orEmpty()
+        // A read that failed keeps the last one on screen and says so here, as the
+        // lost connection does (as on the site).
+        val failed = state.error != null
+        // Offline is the one state the head must not let you miss: a solid dot before
+        // the words, kept while a read again is on its way.
+        val warn = failed && !state.loading
+        // The day stays whole and so does the time, as on the site: a narrow head
+        // breaks before the day, and with large text after its comma too.
+        val moment = readAtText(at).replace(Regex("(?<!,) "), "\u00A0")
+        val today = v?.let { day?.invoke(it) }?.takeIf { !failed && !refreshing && !asked && !state.kept }
+        val read = when {
+            // A page's own line; only a read the person pulled for takes its place.
+            page != null && !warn && !(state.loading && (pulled || v == null)) -> page.sub
+            // Before the first reading the line is already in place, and the reading
+            // only changes its words.
+            reading && (v == null || at.isNotEmpty()) -> if (slow) "Ainda lendo a planilha…" else "Lendo a planilha…"
+            // Nothing read yet: the error under the head says why and how to try again.
+            v == null -> if (state.error == ReadError.Offline) "Sem conexão" else "Falha ao ler"
+            failed && at.isNotEmpty() && state.error == ReadError.Offline -> "Sem conexão · Lida $moment"
+            failed && at.isNotEmpty() -> "Falha ao ler · Lida $moment"
+            failed -> "Sem conexão. Esta é a última leitura"
+            at.isNotEmpty() -> "Planilha lida $moment"
+            else -> null
+        }
         // In the top (inTop) the screen's name is for TalkBack only and the day leads the row, as on
         // the approved canvas and the site.
         val head = @Composable { inTop: Boolean ->
                 // The round buttons' touch is 48 around a 44 tile: 4 apart keeps the tiles 8 apart.
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     (page?.onBack ?: onBack)?.let { back -> RoundButton(R.drawable.ic_chevron_left, "Voltar", back) }
-                    val at = v?.let(readAt).orEmpty()
-                    // A read that failed keeps the last one on screen and says so here, as the
-                    // lost connection does (as on the site).
-                    val failed = state.error != null
-                    // Offline is the one state the head must not let you miss: a solid dot before
-                    // the words, kept while a read again is on its way.
-                    val warn = failed && !state.loading
-                    // The day stays whole and so does the time, as on the site: a narrow head
-                    // breaks before the day, and with large text after its comma too.
-                    val moment = readAtText(at).replace(Regex("(?<!,) "), "\u00A0")
-                    val today = v?.let { day?.invoke(it) }?.takeIf { inTop && !failed && !refreshing && !asked && !state.kept }
-                    val read = when {
-                        // A page's own line; only a read the person pulled for takes its place.
-                        page != null && !warn && !(state.loading && (pulled || v == null)) -> page.sub
-                        // Before the first reading the line is already in place, and the reading
-                        // only changes its words.
-                        reading && (v == null || at.isNotEmpty()) -> if (slow) "Ainda lendo a planilha…" else "Lendo a planilha…"
-                        // Nothing read yet: the error under the head says why and how to try again.
-                        v == null -> if (state.error == ReadError.Offline) "Sem conexão" else "Falha ao ler"
-                        failed && at.isNotEmpty() && state.error == ReadError.Offline -> "Sem conexão · Lida $moment"
-                        failed && at.isNotEmpty() -> "Falha ao ler · Lida $moment"
-                        failed -> "Sem conexão. Esta é a última leitura"
-                        at.isNotEmpty() -> "Planilha lida $moment"
-                        else -> null
-                    }
+                    val lead = today?.takeIf { inTop }
                     val named = if (inTop) {
                         Modifier.semantics(mergeDescendants = true) {
                             heading()
-                            contentDescription = listOfNotNull(title, today, read).joinToString(". ")
+                            contentDescription = listOfNotNull(title, lead, read).joinToString(". ")
                             // Pull to refresh has no button: the heading offers the same read.
                             customActions = listOf(CustomAccessibilityAction("Ler a planilha de novo") { onRefresh(); true })
                         }
@@ -313,7 +332,7 @@ fun <T> ScreenFrame(
                         if (page != null) PageTitle(page.title, style = MaterialTheme.typography.displayLarge)
                         else if (!inTop) Text(title, style = MaterialTheme.typography.displayLarge, modifier = Modifier.semantics { heading() })
                         val ledger = LocalLedger.current
-                        (today ?: read)?.let {
+                        (lead ?: read)?.let {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 if (warn) Box(Modifier.size(8.dp).background(ledger.warn, CircleShape))
                                 val base = if (inTop) {
@@ -381,11 +400,16 @@ fun <T> ScreenFrame(
                             Modifier.fillMaxWidth().clip(shape).heroGround(t).topEdge(shape, edge).then(inner),
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            head(true)
-                            // As wide as the head; on a desk's top it takes two columns.
-                            heroContent?.let {
-                                Box(Modifier.fillMaxWidth()) {
-                                    CompositionLocalProvider(LocalWideTop provides wideTop) { it() }
+                            if (ownTop != null) {
+                                val quiet = v != null && !wanted && !warn && !state.kept
+                                ownTop(v, TopHead(read, warn, quiet, state.loading, readAgain))
+                            } else {
+                                head(true)
+                                // As wide as the head; on a desk's top it takes two columns.
+                                heroContent?.let {
+                                    Box(Modifier.fillMaxWidth()) {
+                                        CompositionLocalProvider(LocalWideTop provides wideTop) { it() }
+                                    }
                                 }
                             }
                         }
@@ -413,11 +437,19 @@ fun <T> ScreenFrame(
                         repeat(2) { Box(Modifier.weight(1f)) { Skeleton(figure = false) } }
                     }
                 } else {
-                    panels.above.forEach { it.content() }
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
-                        panels.columns.forEach { col ->
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                col.forEach { p -> if (p.key == null) p.content() else androidx.compose.runtime.key(p.key) { p.content() } }
+                    val scope = rememberCoroutineScope()
+                    val places = remember { mutableMapOf<String, androidx.compose.foundation.relocation.BringIntoViewRequester>() }
+                    CompositionLocalProvider(LocalShowPanel provides { key -> places[key]?.let { scope.launch { it.bringIntoView() } } }) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+                            panels.columns.forEach { col ->
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    col.forEach { p ->
+                                        if (p.key == null) p.content() else androidx.compose.runtime.key(p.key) {
+                                            val place = places.getOrPut(p.key) { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+                                            Box(Modifier.bringIntoViewRequester(place)) { p.content() }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -439,7 +471,7 @@ fun <T> ScreenFrame(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         head(false)
-                        (panels.above + panels.columns.flatten()).forEach { it.content() }
+                        panels.columns.flatten().forEach { it.content() }
                     }
                     Box(Modifier.padding(top = 16.dp)) { foot() }
                 }
@@ -485,6 +517,14 @@ fun <T> ScreenFrame(
         // What the keyboard or a tap brings into view stops under the strip, never behind it.
         val clear = with(LocalDensity.current) { if (strip != null) stripPx.toFloat() + 8.dp.toPx() else 0f }
         val spec = remember(clear) { UnderStrip(clear) }
+        val topGap = with(LocalDensity.current) { 12.dp.toPx() }
+        val scope = rememberCoroutineScope()
+        val show = { key: String ->
+            // The head (or the top) is the list's first item; the panel lands clear of the strip.
+            val at = panels?.columns?.flatten()?.indexOfFirst { it.key == key } ?: -1
+            if (at >= 0) scope.launch { list.animateScrollToItem(at + 1, -(clear + topGap).toInt()) }
+            Unit
+        }
         CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec) {
         LazyColumn(
             // A phone-width column on tablets in portrait, not a stretched one. The top bleeds to the
@@ -513,7 +553,9 @@ fun <T> ScreenFrame(
             when {
                 v == null && state.error != null -> item { Box(side) { ErrorPanel(state, onRefresh) } }
                 v == null -> item { Box(side) { Skeleton(figure = !firstRead) } }
-                else -> panels?.let { p -> (p.above + p.columns.flatten()).forEach { panel -> item(key = panel.key) { Box(side) { panel.content() } } } }
+                else -> panels?.columns?.flatten()?.forEach { panel ->
+                    item(key = panel.key) { CompositionLocalProvider(LocalShowPanel provides show) { Box(side) { panel.content() } } }
+                }
             }
         }
         }
@@ -559,7 +601,6 @@ fun <T> ScreenFrame(
             val shape = RoundedCornerShape(bottomStart = Radii.hero, bottomEnd = Radii.hero)
             // While it shows, a tap on it goes back up to the top, never through to a button hidden
             // under it; a drag that starts on it still scrolls the list, as on the site.
-            val scope = rememberCoroutineScope()
             val drag = androidx.compose.foundation.gestures.rememberScrollableState { d -> list.dispatchRawDelta(d) }
             val press = if (!stripOn) Modifier else Modifier
                 .pointerInput(list) { detectTapGestures { scope.launch { list.animateScrollToItem(0) } } }
@@ -840,6 +881,9 @@ internal object TopRoom {
     private const val PREFS = "neko.ui"
     private const val KEY = "topHeight"
 
+    /** Mês's own top. */
+    const val MES = "mesTopHeight"
+
     @Composable
     private fun window(): String {
         val config = androidx.compose.ui.platform.LocalConfiguration.current
@@ -847,23 +891,23 @@ internal object TopRoom {
     }
 
     @Composable
-    fun read(): androidx.compose.ui.unit.Dp? {
+    fun read(key: String = KEY): androidx.compose.ui.unit.Dp? {
         val context = androidx.compose.ui.platform.LocalContext.current
         val window = window()
         return androidx.compose.runtime.remember(window) {
-            val kept = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getString(KEY, null)
+            val kept = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getString(key, null)
             kept?.takeIf { it.startsWith("$window:") }?.substringAfterLast(':')?.toFloatOrNull()?.takeIf { it > 0f }?.dp
         }
     }
 
     /** A setter for the answer to call with its height. */
     @Composable
-    fun keeper(): (androidx.compose.ui.unit.Dp) -> Unit {
+    fun keeper(key: String = KEY): (androidx.compose.ui.unit.Dp) -> Unit {
         val context = androidx.compose.ui.platform.LocalContext.current
         val window = window()
         return { height ->
             context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit()
-                .putString(KEY, "$window:${height.value}").apply()
+                .putString(key, "$window:${height.value}").apply()
         }
     }
 }
@@ -1289,6 +1333,8 @@ fun Columns(
     height: Dp = 96.dp,
     /** Faturas' months (the site's `.bill-columns`): wide bars split by bank, the months ahead dashed. */
     bills: Boolean = false,
+    /** Mês's year (the site's `.year-bars`): thick round bars, coral below zero on a card. */
+    thick: Boolean = false,
     /** What the columns are, for TalkBack: said once, as a finger enters them. */
     description: String? = null,
 ) {
@@ -1319,6 +1365,8 @@ fun Columns(
             ) {
                 items.forEachIndexed { n, c ->
                     val color = when {
+                        // In the top everything is white: the bar hanging from the line says it.
+                        thick && c.value < 0 && l.past == Color.Unspecified -> l.neg
                         c.picked -> l.text
                         c.faint -> l.faint
                         else -> l.borderInput
@@ -1328,11 +1376,17 @@ fun Columns(
                             .clickable(role = Role.Button) { pick.value(n) }
                             .semantics { contentDescription = c.description; selected = c.picked },
                     ) {
-                        val zero = size.height * (top / span)
-                        val h = size.height * (kotlin.math.abs(c.value) / span)
+                        // A thick bar is never shorter than it is wide, so the zero line leaves it room.
+                        val least = 14.dp.toPx()
+                        val zero = (size.height * (top / span)).let {
+                            if (!thick) it
+                            else it.coerceIn(if (items.any { x -> x.value >= 0 }) least else 0f, size.height - if (bottom < 0) least else 0f)
+                        }
+                        val h = if (c.value >= 0) zero * (c.value / top.coerceAtLeast(1L).toFloat())
+                        else (size.height - zero) * (c.value / bottom.coerceAtMost(-1L).toFloat())
                         // A thin pill centred in its slot, as the site's `.columns .bar` (10px, round).
-                        val w = (if (bills) 20.dp else 10.dp).toPx().coerceAtMost(size.width)
-                        val bar = h.coerceAtLeast((if (bills && c.faint) 10.dp else 2.dp).toPx())
+                        val w = (if (bills) 20.dp else if (thick) 14.dp else 10.dp).toPx().coerceAtMost(size.width)
+                        val bar = h.coerceAtLeast((if (thick) 14.dp else if (bills && c.faint) 10.dp else 2.dp).toPx())
                         val round = if (bills) 7.dp.toPx() else w / 2
                         if (c.parts.isNotEmpty()) {
                             val left = (size.width - w) / 2
@@ -1355,7 +1409,7 @@ fun Columns(
                         }
                         // A forecast month is an outline, told apart by shape, not by a pale fill (as on the site).
                         // Picked, it stays an outline, only darker and thicker: still just what the sheet has.
-                        val line = (if (c.picked && !bills) 2.dp else 1.5.dp).toPx()
+                        val line = (if (c.picked && thick) 2.5.dp else if (c.picked && !bills) 2.dp else 1.5.dp).toPx()
                         val inset = if (c.faint) line / 2 else 0f
                         drawRoundRect(
                             color,
@@ -1390,7 +1444,7 @@ fun Columns(
                 Text(
                     c.label,
                     color = if (c.picked) l.text else l.faint,
-                    fontWeight = if (bills && c.picked) FontWeight.SemiBold else null,
+                    fontWeight = if ((bills || thick) && c.picked) FontWeight.SemiBold else null,
                     style = label,
                     textAlign = TextAlign.Center,
                     // One line always: a label split in two reads as two words.

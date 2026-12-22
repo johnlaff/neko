@@ -367,7 +367,9 @@ internal fun TwoEnds(
             return@Layout layout(c.maxWidth, p.height) { p.place(0, 0) }
         }
         val left = c.maxWidth - end.width - gap
-        val under = left < minOf(least, start.maxIntrinsicWidth(androidx.compose.ui.unit.Constraints.Infinity))
+        val any = androidx.compose.ui.unit.Constraints.Infinity
+        // Nor a word (an amount is one) cut in two: its longest is the least it takes.
+        val under = left < maxOf(minOf(least, start.maxIntrinsicWidth(any)), start.minIntrinsicWidth(any))
         val p = start.measure(if (under) loose else loose.copy(maxWidth = left))
         if (under) return@Layout layout(c.maxWidth, p.height + end.height) {
             p.place(0, 0)

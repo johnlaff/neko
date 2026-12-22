@@ -206,25 +206,28 @@ internal fun largeText(): Boolean = textRoom() <= 304.dp
 
 /** The top once it scrolled away: the same words and colour in one line (Panels.hero's `strip`). */
 @Composable
-internal fun AnswerStrip(cs: CanSpend) {
+internal fun AnswerStrip(cs: CanSpend) = answerOf(cs).let { TopStrip(it.title, it.amount, it.used) }
+
+/** What the strip holds on every screen with a top: its label, its figure and a word at the end. */
+@Composable
+internal fun TopStrip(label: String, amount: Long, word: String?) {
     val l = LocalLedger.current
-    val a = answerOf(cs)
-    // Large text on a narrow phone: the amount needs the whole line, and the share is in the top.
+    // Large text on a narrow phone: the amount needs the whole line, and the word is in the top.
     val roomy = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.width.toDp() - 40.dp) / fontScale } >= 256.dp
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(a.title, color = l.muted, style = MaterialTheme.typography.labelMedium)
+            Text(label, color = l.muted, style = MaterialTheme.typography.labelMedium)
             Text(
-                money(a.amount),
+                money(amount),
                 color = l.text,
                 style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp, lineHeight = 26.sp, letterSpacing = (-0.02).em),
             )
         }
-        a.used?.takeIf { roomy }?.let { used ->
+        word?.takeIf { roomy }?.let {
             Box(
                 Modifier.heightIn(min = 28.dp).background(l.surface2, CircleShape).padding(horizontal = 11.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(used, color = l.text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+            ) { Text(it, color = l.text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1) }
         }
     }
 }

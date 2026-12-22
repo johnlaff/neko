@@ -167,6 +167,14 @@ class StressScreensTest {
         FaturasScreen(ScreenState(invoices), {}, {}, startPage = "revisar")
     }
 
+    // The sheet at 200%: the chips go to more rows and the amount keeps its line.
+    @Test fun simularCompraHugeText() = compose.shot(path("simular-compra-200"), night = true, Device.HugeText) {
+        dev.johnlaff.neko.ui.ChangeSheet(
+            0, Fakes.scenarioRows.take(1), Fakes.purchase, { Fakes.purchase.effects.first() },
+            room = true, onAdd = {}, onEdit = { _, _ -> }, onRemove = {}, onClose = {},
+        )
+    }
+
     @Test fun cartaoTablet() = compose.shot(path("cartao-tablet"), night = true, Device.Tablet, Tab.Faturas) {
         FaturasScreen(ScreenState(invoices), {}, {}, startMonth = "2026-11", startPage = "cartao:Cartão Azul")
     }
@@ -175,7 +183,7 @@ class StressScreensTest {
         MesScreen(ScreenState(months), Fakes.history, onSimular = {}) {}
     }
 
-    // At 200% the "Simular ›" link beside the balance takes its full height: nothing overlaps it.
+    // At 200% the top's figure, its chips and the tiles keep every word whole.
     @Test fun mesHugeText() = compose.shot(path("mes-200"), night = true, Device.HugeText, Tab.Mes) {
         MesScreen(ScreenState(months), Fakes.history, onSimular = {}) {}
     }

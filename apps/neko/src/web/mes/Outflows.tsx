@@ -2,11 +2,11 @@ import type { TrendPoint } from "@neko/engine";
 import { type CSSProperties, useState } from "react";
 import { institutionOf, paintOf } from "../../shared/institutions.ts";
 import type { MonthItem } from "../../shared/screens.ts";
-import { RowAvatar } from "../CardAvatar.tsx";
+import { CardAvatar } from "../CardAvatar.tsx";
 import { CategoryIcon } from "../CategoryIcon.tsx";
 import { Columns, ItemName, paintStyle } from "../Figures.tsx";
 import { capitalize, money, monthName } from "../format.ts";
-import { IconCard, IconChevron, IconReceipt, IconRepeat } from "../icons.tsx";
+import { IconChevron, IconReceipt, IconRepeat } from "../icons.tsx";
 import { changeText, outflowKind } from "../mesText.ts";
 
 type Outflow = MonthItem["outflows"][number];
@@ -61,13 +61,13 @@ const OutflowRow = ({ o, top }: { o: Outflow; top: number }) => {
         aria-label={`${o.label}: ver os últimos meses`}
         onClick={() => setOpen(!open)}
       />
-      <RowAvatar card={o.kind === "card" ? o.label : null}>
-        {o.kind === "card" ? (
-          <IconCard />
-        ) : (
+      {o.kind === "card" ? (
+        <CardAvatar name={o.label} />
+      ) : (
+        <span className="avatar" aria-hidden="true">
           <CategoryIcon text={o.label} fallback={o.fixed ? <IconRepeat /> : <IconReceipt />} />
-        )}
-      </RowAvatar>
+        </span>
+      )}
       <span className="name">
         <ItemName text={o.label} />
         {kind && <small>{kind}</small>}

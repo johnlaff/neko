@@ -283,10 +283,13 @@ object Fakes {
 
     /** The lines that answer is for, as typed on the screen. */
     val scenarioRows = listOf(
-        dev.johnlaff.neko.ui.SimRow(0, "compra", "600,00", 3),
+        dev.johnlaff.neko.ui.SimRow(0, "compra", "600,00", 3, pay = "Cartão Azul"),
         // A count the chips offer (3 meses), so the note and the chosen chip agree.
         dev.johnlaff.neko.ui.SimRow(1, "saida", "1.500,00", 3, "20/10/2026"),
     )
+
+    /** The same answer with the purchase alone, for its sheet. */
+    val purchase = scenario.copy(effects = scenario.effects.take(1), effect = scenario.effects.first().let { dev.johnlaff.neko.data.ScenarioEffect(it.lowest, it.end) })
 
     val askScenarios: dev.johnlaff.neko.ui.AskScenarios = { listOf(scenario) }
 

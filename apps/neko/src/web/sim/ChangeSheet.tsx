@@ -103,6 +103,7 @@ const ChangeBlock = ({
   r,
   effect,
   headed,
+  open,
   value,
   onChange,
   onRemove,
@@ -113,7 +114,9 @@ const ChangeBlock = ({
   effect: ChangeEffect | null;
   /** Others are in the sheet too: it says which one it is. */
   headed: boolean;
-  /** Its amount's field, when it is the one the sheet opened for. */
+  /** The sheet opened for it. */
+  open: boolean;
+  /** Its amount's field, when the sheet opened for it and there is still nothing in it. */
   value: RefObject<HTMLInputElement | null> | undefined;
   onChange: (patch: Partial<Row>) => void;
   onRemove: () => void;
@@ -136,7 +139,12 @@ const ChangeBlock = ({
   const said = useSettled(found.map((o) => `${o.title}, ${o.detail}.`).join(" "));
   const name = KIND_LABEL[row.kind].toLowerCase();
   return (
-    <section className="sim-change" aria-label={KIND_ASK[row.kind]}>
+    <section
+      className="sim-change"
+      aria-label={KIND_ASK[row.kind]}
+      tabIndex={-1}
+      data-open={open ? "" : undefined}
+    >
       {headed && <h3>{KIND_ASK[row.kind]}</h3>}
       <label className="sim-value">
         <span className="sr-only">Valor da {name}</span>
@@ -261,10 +269,16 @@ export const ChangeSheet = ({
   onClose: () => void;
 }) => {
   const value = useRef<HTMLInputElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const one = rows.length === 1 ? rows[0] : undefined;
-  // Another change added, or taken out, with the sheet already open: the keys go to its amount.
+  // Another change added with the sheet already open: the keys go to its amount. One already filled
+  // (reopened, or next to the one taken out) keeps its field for a tap, so a phone's keyboard never
+  // covers what it says and a hidden value is not shown; keys left with no place go to its block.
   useEffect(() => {
-    if (open !== null) value.current?.focus();
+    if (open === null) return;
+    if (value.current) value.current.focus();
+    else if (!document.activeElement?.closest("dialog"))
+      body.current?.querySelector<HTMLElement>("[data-open]")?.focus();
   }, [open]);
   return (
     <Sheet
@@ -273,7 +287,7 @@ export const ChangeSheet = ({
       onClose={onClose}
       initialFocus={value}
     >
-      <div className="sim-sheet">
+      <div className="sim-sheet" ref={body}>
         {rows.map((row) => (
           <ChangeBlock
             key={row.key}
@@ -281,7 +295,8 @@ export const ChangeSheet = ({
             r={r}
             effect={effectOf(row.key)}
             headed={!one}
-            value={row.key === open ? value : undefined}
+            open={row.key === open}
+            value={row.key === open && row.typed.trim() === "" ? value : undefined}
             onChange={(patch) => onEdit(row.key, patch)}
             onRemove={() => onRemove(row.key)}
           />

@@ -422,7 +422,7 @@ data class MonthItem(
     val outflows: List<Outflow> = emptyList(),
     val fixed: List<Fixed> = emptyList(),
     val fixedTotal: Long = 0,
-    /** The termômetro: each day's balance and band, with what moved it. */
+    /** Each day's balance and band, with what moved it: the line of "Saldo dia a dia". */
     val days: List<ThermoDay> = emptyList(),
     /** Saída under a "Reserva:" header, and its whole-percent share of entradas. */
     val saved: Long = 0,
@@ -435,6 +435,29 @@ data class MonthItem(
     val dailyAverage: Long? = null,
     /** What a closed month achieved, as its recap showed it; empty for the others. */
     val wins: List<Win> = emptyList(),
+    /** What the top's colour says of the month (engine month.ts monthState). */
+    val state: MonthState = MonthState(),
+    /** The month's largest falls, named on the balance's line. */
+    val falls: List<MonthFall> = emptyList(),
+)
+
+/** `tone` is "good", "attention", "negative" or "neutral". */
+@Serializable
+data class MonthState(
+    val tone: String = "neutral",
+    /** The first day from today on that ends below zero, on a month not closed; null without one. */
+    val below: Int? = null,
+)
+
+/** A day the balance fell by a lot, and what took most of it: "cards", "bill" or "diario". */
+@Serializable
+data class MonthFall(
+    val day: Int = 0,
+    val kind: String,
+    /** How many card bills, when they are what it is. */
+    val cards: Int = 0,
+    /** The line's own words in the sheet; empty when it has none, and for the card bills. */
+    val label: String = "",
 )
 
 @Serializable
@@ -594,6 +617,8 @@ data class ScenarioView(
     val days: List<ScenarioDay> = emptyList(),
     val months: List<ScenarioMonth> = emptyList(),
     val lowest: ScenarioPoint? = null,
+    /** The lowest balance of the sheet as it is, on the same days. */
+    val sheetLowest: ScenarioPoint? = null,
     val firstNegative: ScenarioPoint? = null,
     val saving: Saving? = null,
     /** "Ainda cabem" once the purchases' first parcels are on it; null without a purchase. */
@@ -615,6 +640,8 @@ data class ScenarioView(
     /** The usual card a purchase goes on, and the bill its first parcel lands on. */
     val card: String? = null,
     val due: String? = null,
+    /** The cards a purchase can go on, the usual one first, each with the bill it would land on. */
+    val cards: List<ScenarioCard> = emptyList(),
     /** The paces this sheet and Ajustes allow, in order. */
     val paces: List<String> = listOf("planilha"),
     /** What the ceiling and the last months' average spend a month; null without one. */
@@ -627,6 +654,9 @@ data class ScenarioView(
 )
 
 @Serializable
+data class ScenarioCard(val name: String, val due: String)
+
+@Serializable
 data class ScenarioEffect(val lowest: Long, val end: Long)
 
 /** One change on its own: its effect, the parcels the pace holds, and the dates the sheet reaches. */
@@ -635,6 +665,8 @@ data class ScenarioChangeEffect(
     val lowest: Long,
     val end: Long,
     val inPace: ScenarioHeld? = null,
+    /** Its first parcel, or the whole of it, is in what the plan still has (Hoje's "Ainda cabem"). */
+    val onPlan: Boolean = false,
     val counted: Int = 0,
     val of: Int = 0,
 )
@@ -663,7 +695,7 @@ data class ScenarioCanSpend(val mode: String, val left: Long, val overBy: Long, 
 @Serializable
 data class ScenarioBody(val pace: String? = null, val changes: List<ScenarioChange> = emptyList())
 
-/** A purchase (`count` parcels) or money in or out (`date`, repeated `months` months). */
+/** A purchase (`count` parcels on `card`, or "pix", which goes out today) or money in or out (`date`, repeated `months` months). */
 @Serializable
 data class ScenarioChange(
     val kind: String,
@@ -671,6 +703,7 @@ data class ScenarioChange(
     val count: Int? = null,
     val date: String? = null,
     val months: Int? = null,
+    val card: String? = null,
 )
 
 /** A decision about a subscription, as PUT /banks/subscription takes it; `None` takes it off. */

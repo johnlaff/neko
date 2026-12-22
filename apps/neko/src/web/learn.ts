@@ -142,7 +142,7 @@ export const TOTALS = {
 
 /** Under Ver extrato, why a month that kept money can show the balance going down. */
 export const resultNote = (down: boolean) =>
-  `O saldo ${down ? "caiu" : "subiu"} é a diferença entre o começo e o fim do mês, e o que foi guardado também sai da conta.`;
+  `Quanto o saldo ${down ? "caiu" : "subiu"} é a diferença entre o começo e o fim do mês. O que foi guardado também sai da conta.`;
 
 /** Where the diário in use comes from, after its value. */
 export const dailySourceText = (source: DailySource) =>

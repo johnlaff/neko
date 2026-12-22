@@ -1247,7 +1247,8 @@ test("Simular opens apart from Hoje, moves only copies of the balances and forge
   await back.click();
   await expect(both.getByRole("textbox", { name: "Valor da entrada" })).toHaveValue("1,500.50");
   await both.getByRole("button", { name: "Tirar entrada" }).click();
-  await expect(both.getByRole("textbox", { name: "Valor da saída" })).toBeFocused();
+  // Its neighbour already has a value: the keys go to it, not into the amount.
+  await expect(page.getByRole("dialog").getByRole("region", { name: "E se sair…" })).toBeFocused();
   await both.getByRole("button", { name: "Ver a simulação" }).click();
   await expect(both).toBeHidden();
   await expect(page.getByRole("figure").getByText("Simulação")).toBeVisible();
@@ -1291,6 +1292,8 @@ test("Simular drops a change left without a value, and one with it opens again a
   await sheet.getByRole("button", { name: "Fechar" }).click();
   await page.getByRole("button", { name: /^Compra de R\$\s80,00/ }).click();
   await expect(sheet.getByRole("textbox")).toHaveValue("80");
+  // Opened to be read: the amount, maybe hidden, waits for a tap.
+  await expect(sheet.getByRole("textbox")).not.toBeFocused();
   await expect(sheet.getByRole("radio", { name: "Pix" })).toBeChecked();
   // The only one, taken out inside the sheet: the sheet goes, the way back stays.
   await sheet.getByRole("button", { name: "Tirar compra" }).click();
