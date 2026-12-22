@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -77,7 +78,7 @@ private suspend fun signIn(activity: Activity): String? {
     } catch (_: NoCredentialException) {
         "Nenhuma chave de acesso do Neko neste aparelho. Crie uma no site com o convite e volte aqui."
     } catch (e: ApiException) {
-        if (e.status == 403) "Esta chave de acesso não abre o Neko." else "Não deu para entrar agora. Tente de novo."
+        if (e.status == 403) "Esta chave de acesso não abre o Neko." else "O Neko não respondeu agora. Tente de novo daqui a pouco."
     } catch (_: Exception) {
         "Não deu para entrar agora. Confira a conexão e tente de novo."
     }
@@ -165,7 +166,7 @@ internal fun LoginContent(busy: Boolean, error: String?, onEnter: () -> Unit) {
                             shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(containerColor = if (busy) Color.White.copy(alpha = 0.8f) else Color.White, contentColor = l.bg),
                         ) {
-                            Icon(FingerprintIcon, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Icon(FingerprintIcon, contentDescription = null, modifier = Modifier.size(withText()))
                             Spacer(Modifier.width(10.dp))
                             // The theme's text styles carry a color, which would win over the button's content color.
                             Text(
@@ -187,12 +188,15 @@ internal fun LoginContent(busy: Boolean, error: String?, onEnter: () -> Unit) {
     }
 }
 
+/** An icon beside words is as tall as their line, and grows with them. */
+@Composable
+private fun withText(): Dp = with(LocalDensity.current) { 20.sp.toDp() }
+
 /** One thing Neko does, beside its icon. */
 @Composable
 private fun Point(icon: ImageVector, text: String) = Row(
-    verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
 ) {
-    Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+    Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(withText()))
     Text(text, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp))
 }

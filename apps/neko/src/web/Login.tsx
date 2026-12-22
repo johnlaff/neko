@@ -29,13 +29,17 @@ const loadGis = () =>
 
 const passkeyError = (e: unknown, creating: boolean) => {
   if (e instanceof Error && e.name === "NotAllowedError")
-    return "Cancelado. Tente de novo quando quiser.";
+    // The browser says the same for a cancel and for a device without the key.
+    return creating
+      ? "Cancelado. Tente de novo quando quiser."
+      : "Não entrou. Tente de novo ou, se este aparelho ainda não tem a chave de acesso, abra o link do convite.";
   if (e instanceof ApiError && e.code === "invite-invalid")
-    return "Este convite expirou ou já foi usado. Peça um novo.";
+    return "Este convite expirou ou já foi usado. Se este aparelho já tem a chave de acesso, é só entrar.";
   if (e instanceof ApiError && e.code === "passkey-rejected")
     return creating
       ? "Não deu para salvar a chave de acesso. Tente de novo."
       : "Esta chave de acesso não abre o Neko.";
+  if (e instanceof ApiError) return "O Neko não respondeu agora. Tente de novo daqui a pouco.";
   return "Não deu para entrar agora. Confira a conexão e tente de novo.";
 };
 
@@ -85,7 +89,8 @@ const GoogleButton = ({
   return <div ref={button} />;
 };
 
-export const Login = () => {
+/** `onEnter` runs as the login gives way to the app's own screen. */
+export const Login = ({ onEnter }: { onEnter: () => void }) => {
   const config = useQuery({ queryKey: ["config"], queryFn: api.config });
   const queryClient = useQueryClient();
   const [invite, setInvite] = useState(inviteFromUrl);
@@ -93,9 +98,14 @@ export const Login = () => {
   const [error, setError] = useState<string | null>(null);
   const clientId = config.data?.googleClientId;
 
-  const signedIn = async () => {
+  const dropInvite = () => {
     window.history.replaceState(null, "", "/");
     setInvite(null);
+  };
+
+  const signedIn = async () => {
+    dropInvite();
+    onEnter();
     await askAgain(queryClient);
   };
 
@@ -107,6 +117,8 @@ export const Login = () => {
       await signedIn();
     } catch (e) {
       setError(passkeyError(e, creating));
+      // A spent invite is no way in: the page goes back to the one that may be.
+      if (e instanceof ApiError && e.code === "invite-invalid") dropInvite();
     } finally {
       setBusy(false);
     }

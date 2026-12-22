@@ -333,6 +333,31 @@ declare module "@tanstack/react-router" {
   }
 }
 
+/** The mark while the session is asked, on a device not known to be signed in; a long wait says so. */
+const Opening = () => {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLate(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <main className="opening" aria-label="Abrindo o Neko">
+      <BrandMark />
+      {/* The same words as the boot mark's (index.html), which this one follows. */}
+      <p role="status">
+        {late && (
+          <>
+            Está demorando.{" "}
+            <button type="button" className="text-link" onClick={() => window.location.reload()}>
+              Recarregar
+            </button>
+          </>
+        )}
+      </p>
+    </main>
+  );
+};
+
 /**
  * Who may see the app is the Worker's to say (`/api/me`). Until it answers, a device that was signed
  * in opens on its screen, tabs and reading already under way; any other keeps the opening's mark.
@@ -346,15 +371,15 @@ export const App = () => {
     if (answered !== undefined) keepSignedIn(answered);
   }, [answered]);
   if (answered ?? was) return <RouterProvider router={router} />;
-  if (me.isPending)
-    return (
-      <main className="opening" aria-label="Abrindo o Neko">
-        <BrandMark />
-      </main>
-    );
+  if (me.isPending) return <Opening />;
   return (
     <Suspense fallback={<LoginGround />}>
-      <Login />
+      {/* The login's button leaves with it: the keys go to the first screen's name (onRendered). */}
+      <Login
+        onEnter={() => {
+          left = "login";
+        }}
+      />
     </Suspense>
   );
 };

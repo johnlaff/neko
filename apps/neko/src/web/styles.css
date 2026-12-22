@@ -1168,7 +1168,17 @@ input.switch:checked::after {
 .opening {
   min-height: 100dvh;
   display: grid;
+  grid-template-rows: 1fr auto 1fr;
   place-items: center;
+}
+.opening > .brand-mark {
+  grid-row: 2;
+}
+.opening > p {
+  grid-row: 3;
+  align-self: start;
+  margin-top: 24px;
+  color: var(--muted);
 }
 .notice {
   display: flex;
@@ -2047,18 +2057,20 @@ button.text-link {
 }
 .login-points > li {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   font-size: 0.9375rem;
   line-height: 1.35;
 }
-.login-points svg {
+.login-points svg,
+.login-go > button svg {
+  /* It grows with the words beside it. */
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
 }
-/* It takes what is left under the words, more than what is over them; an error grows into it and
-   moves nothing. */
+/* It takes what is left under the words, more than what is over them; on a phone an error grows
+   into it and moves nothing. */
 .login-go {
   flex: 1.9 0 0;
   min-height: max-content;
@@ -2076,11 +2088,6 @@ button.text-link {
   min-height: 56px;
   gap: 10px;
   font-size: 1rem;
-}
-.login-go > button svg {
-  flex: none;
-  width: 20px;
-  height: 20px;
 }
 .login-go > button[aria-disabled] {
   opacity: 0.75;

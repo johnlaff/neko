@@ -149,8 +149,12 @@ class TodayViewTest {
     @Test fun aWidgetKeptFromAnotherDayCountsNoDays() {
         // The sheet could not be read today: the figure stays, with the day it is from.
         val t = widget(ceiling, today = "2026-10-06")
-        assertEquals("lido 5 out", t.also)
-        assertEquals("lido 5 out", t.cue)
+        assertEquals("lido 5 out", t.read)
+        assertEquals(null, t.also)
+        // The amber keeps its words beside the day: neither takes the other's place.
+        val ahead = widgetText(view, "2026-10-06")
+        assertEquals("acima do previsto" to "lido 5 out", ahead.cue to ahead.read)
+        assertEquals("acima do previsto", ahead.also)
         // The month is over: what fitted in it is no answer any more.
         val old = widget(ceiling, today = "2026-11-01")
         assertEquals(HeroState.Neutral, old.state)

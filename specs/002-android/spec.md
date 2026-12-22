@@ -75,10 +75,11 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
   branco. O grande (4x2) tem o que ainda cabe, com centavos, a barra, "24% usado · faltam 26 dias" e
   "6 para lançar" (a mesma conta de "1 de 6" em Hoje, com o Saldo; o toque abre Hoje em Para lançar).
   O pequeno (2x2) só o número, em reais inteiros: o que cabe arredonda para baixo e o que passou, para
-  cima. Cada um muda de forma quando é redimensionado, e o antigo, de uma linha, continua na tela de
+  cima. Cada um muda de forma quando é redimensionado: numa altura curta sai primeiro a barra, e a letra
+  nunca fica menor que 12; o antigo, de uma linha, continua na tela de
   quem já o tem. O amarelo sempre vem com palavras ("acima do previsto", "80% usado"). Os dias que
   faltam não contam hoje, como no ciclo do cartão em Hoje; o último dia diz "último dia". Uma leitura
-  de outro dia diz de quando é ("lido 5 out") em vez dos dias, e, depois que o mês vira, o número velho
+  de outro dia diz de quando é ("lido 5 out") em vez dos dias, junto das palavras do amarelo, e, depois que o mês vira, o número velho
   sai: "O mês virou", "Abra o Neko". Os próximos dias, a sequência e a semana saíram do widget: estão
   em Hoje. A fonte é a do celular, porque um widget não carrega a do app. A prévia do seletor usa
   números inventados.

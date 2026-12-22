@@ -86,6 +86,14 @@ class WidgetShotTest {
     // Three cells of a narrow phone: the footer keeps how much is used and the count.
     @Test fun largeNarrow() = draw("grande-estreito-dark", DpSize(230.dp, 110.dp), true, widgetText(good, now))
 
+    // One row where the launcher gives it 102: three lines with no bar, or one row with larger text.
+    @Test fun largeShort() = draw("grande-baixo-dark", DpSize(276.dp, 102.dp), true, widgetText(good, now))
+    @Test fun largeShortBigText() = big { draw("grande-baixo-texto-dark", DpSize(276.dp, 102.dp), true, widgetText(near, now)) }
+    @Test fun largeStale() = draw("grande-acima-lido-dark", large, true, widgetText(view, "2026-10-06"))
+    @Test fun smallStale() = draw("pequeno-acima-lido-light", square, false, widgetText(view, "2026-10-06"))
+    @Test fun smallShort() = draw("pequeno-baixo-dark", DpSize(130.dp, 102.dp), true, widgetText(near, now))
+    @Test fun smallOldMonth() = draw("pequeno-mes-virou-dark", square, true, widgetText(good, "2026-11-01"))
+
     @Test fun smallGood() = draw("pequeno-verde-dark", square, true, widgetText(good, now))
     @Test fun smallNear() = draw("pequeno-ambar-light", square, false, widgetText(near, now))
     @Test fun smallPast() = draw("pequeno-coral-dark", square, true, widgetText(past, now))
@@ -94,6 +102,7 @@ class WidgetShotTest {
 
     // One launcher row, as the first widget was placed.
     @Test fun rowNarrow() = draw("linha-estreita-dark", DpSize(140.dp, 70.dp), true, widgetText(good, now))
+    @Test fun rowNarrowNear() = draw("linha-estreita-ambar-dark", DpSize(140.dp, 70.dp), true, widgetText(near, now))
     @Test fun rowWide() = draw("linha-larga-light", DpSize(300.dp, 80.dp), false, widgetText(near, now))
 
     @Test fun preview() = draw("previa-light", large, false, PREVIEW)

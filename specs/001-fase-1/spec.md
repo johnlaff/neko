@@ -147,5 +147,7 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   lugar. Um aparelho que já entrou abre direto na tela, sem passar pela entrada nem por uma tela de
   espera, enquanto a sessão é conferida (o site guarda no aparelho só que já entrou, `neko.in`); se a
   sessão acabou, a entrada toma o lugar, e entrar de novo pede a planilha outra vez. Sair apaga isso.
+  Um convite vencido ou já usado diz isso e dá lugar ao botão de entrar, para quem já tem a chave. Num
+  aparelho que nunca entrou, a marca espera a resposta e, depois de 8 segundos, oferece "Recarregar".
 - Plano Workers Paid desde 2026-10-19: a leitura completa passou do limite de CPU do plano gratuito.
 - Fora da Fase 1, e entregues depois: Android e lembretes (002), Mia (004), Simular (007).

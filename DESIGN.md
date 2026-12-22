@@ -738,7 +738,8 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
   equal to `Theme.kt`), round as the system's widgets, in the phone's font: a widget cannot carry
   Geist. The large one (4x2) has the title, the figure with cents, the bar, how much is used with the
   days left, and "6 para lançar"; the small one (2x2) the figure alone, in whole reais, down when it
-  fits and up when it went past. Amber always comes with words. A figure from another day says so
+  fits and up when it went past. Amber always comes with words. On a short
+  widget a part goes (the bar, then what waits) before the words shrink under 12. A figure from another day says so
   ("lido 5 out"); once its month is over it leaves.
 - **Review (Revisar):** one subscription in front of the deck with its price a month and a year;
   Manter filled, Vou cancelar beside it, dragging left cancels and right keeps, "Pular esta"

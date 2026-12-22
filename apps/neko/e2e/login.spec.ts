@@ -73,6 +73,8 @@ test("an invite makes the access key, and the key opens Neko on the next visit",
   await page.goto("/?convite=convite-de-teste");
   await page.getByRole("button", { name: "Criar chave de acesso" }).click();
   await expect(page.locator("#h-dial")).toBeVisible();
+  // The button left with the login: the keys are on the screen's name.
+  await expect(page.locator("main h1")).toBeFocused();
   // The invite leaves the address with the login, so a reload never tries it again.
   expect(new URL(page.url()).search).toBe("");
   expect(net.sent[0]).toEqual({
@@ -100,7 +102,9 @@ test("a refusal says so over the button, which keeps the keyboard", async ({ pag
   await enter(page).focus();
   // No key on this device: the browser refuses, as when the unlock is cancelled.
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("alert")).toHaveText("Cancelado. Tente de novo quando quiser.");
+  await expect(page.getByRole("alert")).toHaveText(
+    "Não entrou. Tente de novo ou, se este aparelho ainda não tem a chave de acesso, abra o link do convite.",
+  );
   await expect(enter(page)).toBeFocused();
 });
 
@@ -124,9 +128,34 @@ test("a device that was signed in opens on its tabs, before the session answers"
 test("a device nobody signed in on shows the mark until the session answers", async ({ page }) => {
   const net = await serve(page, null);
   net.holdMe = true;
+  await page.clock.install();
   await page.goto("/");
   await expect(page.getByRole("main", { name: "Abrindo o Neko" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Telas" })).toHaveCount(0);
+  // An answer that does not come says so, with a way out.
+  await page.clock.runFor(8_500);
+  await expect(page.getByRole("status")).toHaveText("Está demorando. Recarregar");
+  net.holdMe = false;
+  await page.getByRole("button", { name: "Recarregar" }).click();
+  await expect(enter(page)).toBeVisible();
+});
+
+test("a spent invite gives way to the login, for who already has the key", async ({ page }) => {
+  const net = await serve(page, null);
+  await page.route("**/api/passkey/register/options", (route) =>
+    route.fulfill({ status: 403, json: { error: "invite-invalid" } }),
+  );
+  await authenticator(page);
+  await page.goto("/?convite=convite-de-teste");
+  await page.getByRole("button", { name: "Criar chave de acesso" }).click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Este convite expirou ou já foi usado. Se este aparelho já tem a chave de acesso, é só entrar.",
+  );
+  await expect(enter(page)).toBeFocused();
+  expect(new URL(page.url()).search).toBe("");
+  await page.reload();
+  await expect(enter(page)).toBeVisible();
+  expect(net.sent).toEqual([]);
 });
 
 test("the login reads whole at 200% text on a small phone", async ({ page }) => {
