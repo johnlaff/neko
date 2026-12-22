@@ -366,6 +366,9 @@ describe("fatura@: what Livelo says about the points", () => {
     expect(mailedPoints("Ganhe até 10 pontos por real no parceiro!", at)).toBeNull();
     expect(mailedPoints(CREDITO.replace("6 pts", ""), at)).toBeNull();
     expect(mailedPoints(SALDO.replace("Saldo em", "Saldo de"), at)).toBeNull();
+    // Half a number is no number.
+    expect(mailedPoints(PAGSTIX.replace("2.000", "<b>2</b>.000"), at)).toBeNull();
+    expect(mailedPoints(PAGSTIX.replace("2.000", "<b>12</b>.000"), at)).toBeNull();
   });
 
   const livelo = (from: string, id: string, date: string, text: string) => ({

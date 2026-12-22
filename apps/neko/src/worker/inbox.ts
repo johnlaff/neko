@@ -145,7 +145,8 @@ export const mailedConta = (body: string): { due: LocalDate; total: Cents } | nu
 /**
  * What a Livelo e-mail says about the points, null when it says nothing of them (an offer):
  * - the month's card points, with the official balance: "Saldo em 15/09/2026: 10.000 pts … Você
- *   ganhou 1.500 pontos Livelo com o pagamento da fatura do seu cartão de crédito Bradesco";
+ *   ganhou 1.500 pontos Livelo com o pagamento da fatura do seu cartão de crédito Bradesco este
+ *   mês!";
  * - points from a purchase: "Você recebeu pontos Livelo da compra realizada no parceiro Uber Do
  *   Brasil! Data do pedido: 16/09/2026 Pontos recebidos 6 pts" (its own balance comes empty);
  * - points exchanged ("recebemos seu pedido no PagStix! … Pontos 2.000", "Seu pedido na Amazon
@@ -164,7 +165,7 @@ export const mailedPoints = (body: string, at: Date): PointsEvent | null => {
   };
 
   const card =
-    /ganhou (\d[\d.]*) pontos Livelo com o pagamento da fatura do seu cart\S+ de cr\S+ (.+?) este m/i.exec(
+    /ganhou (\d[\d.]*) pontos Livelo com o pagamento da fatura do seu cart\S+ de cr\S+ (.{1,60}?) este m/i.exec(
       text,
     );
   const balance = count(/Saldo em [\d/]+: ?(\d[\d.]*) pts/i.exec(text));
@@ -190,14 +191,21 @@ export const mailedPoints = (body: string, at: Date): PointsEvent | null => {
           points,
           balance: null,
         };
-  const earned = /pontos Livelo da compra realizada no parceiro (.+?)!/i.exec(text);
+  const earned = /pontos Livelo da compra realizada no parceiro (.{1,60}?)!/i.exec(text);
   if (earned)
     return move("credito", earned[1], count(/Pontos recebidos:? (\d[\d.]*) pts/i.exec(text)));
   const pix = /recebemos seu pedido no (PagStix)!/i.exec(text);
   if (pix)
-    return move("troca", pix[1], count(/Data do pedido:? [\d/]+ Pontos:? (\d[\d.]*)/i.exec(text)));
+    return move(
+      "troca",
+      pix[1],
+      // No unit after this one: a number that goes on ("2 .000") is not read by its first half.
+      count(/Data do pedido:? [\d/]+ Pontos:? (\d[\d.]*)(?! ?[\d.])/i.exec(text)),
+    );
   const partner =
-    /seu pedido n[ao] (.+?) usando pontos Livelo foi (realizado com sucesso|cancelado)/i.exec(text);
+    /seu pedido n[ao] (.{1,60}?) usando pontos Livelo foi (realizado com sucesso|cancelado)/i.exec(
+      text,
+    );
   return move(
     partner?.[2]?.toLowerCase() === "cancelado" ? "devolucao" : "troca",
     partner?.[1],
@@ -264,7 +272,7 @@ export const receiveEmail = async (
       "INSERT INTO livelo_event (id, kind, at, date, who, points, balance) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
     )
       .bind(
-        mail.messageId ?? `${points.kind}:${points.at}`,
+        mail.messageId ?? `${points.kind}:${points.at}:${points.who}:${points.points}`,
         points.kind,
         points.at,
         points.date,

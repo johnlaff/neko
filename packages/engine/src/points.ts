@@ -50,6 +50,13 @@ export interface PointsLedger {
   } | null;
 }
 
+/**
+ * In the order they were said. At the same instant the official balance comes last, so it already
+ * counts the rest, and of two balances the higher one does.
+ */
+const inOrder = (a: PointsEvent, b: PointsEvent): number =>
+  a.at === b.at ? (a.balance ?? -1) - (b.balance ?? -1) : a.at < b.at ? -1 : 1;
+
 /** Null until the programme says a balance: credits alone do not tell how many points there are. */
 export const pointsLedger = (
   events: readonly PointsEvent[],
@@ -60,7 +67,7 @@ export const pointsLedger = (
   let checked: LocalDate | null = null;
   let last = "";
   let expiring: PointsLedger["expiring"] = null;
-  for (const e of [...events].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))) {
+  for (const e of [...events].sort(inOrder)) {
     if (e.kind === "vencimento") {
       // Read again with nothing to expire: what was known is no longer so.
       expiring = e.points > 0 ? { points: e.points, date: e.date, at: e.at } : null;

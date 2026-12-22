@@ -51,6 +51,20 @@ describe("the balance of a points programme", () => {
     expect(l?.balance).toBe(10_007);
   });
 
+  it("counts the same whatever order events of one instant come in", () => {
+    const at = "2026-09-15T14:00:00.000Z";
+    const three = [
+      official(at, 10_000, 1_500),
+      event("credito", at, 6),
+      official(at, 10_010, 10, { who: "Banco do Brasil" }),
+    ];
+    for (const events of [three, [...three].reverse()]) {
+      const l = pointsLedger(events, today);
+      expect(l?.balance).toBe(10_010);
+      expect(l?.moves.filter((m) => m.kind === "ajuste")).toEqual([]);
+    }
+  });
+
   it("starts again from each official balance, and shows what no event explains", () => {
     const l = pointsLedger(
       [
