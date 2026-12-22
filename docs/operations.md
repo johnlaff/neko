@@ -90,6 +90,10 @@ is no config file for it.
 
 ## Deploying
 
+`main` is protected: a change enters only after the `check` job of `ci.yml` passed on it, for
+admins too, and nobody can force-push or delete the branch. Job names must stay unique across the
+workflows that run on PRs, or the required check becomes ambiguous.
+
 Merging to `main` deploys: `ci.yml` runs the checks, then `pnpm run deploy` (the secrets check, the
 Vite build and `wrangler deploy`). `pnpm run deploy` does the same from a machine with Cloudflare credentials.
 Only the live version answers (`preview_urls: false`). The Worker runs on the Workers Paid plan,
