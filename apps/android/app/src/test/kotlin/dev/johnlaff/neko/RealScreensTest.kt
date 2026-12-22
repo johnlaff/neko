@@ -9,7 +9,6 @@ import dev.johnlaff.neko.ui.AjustesScreen
 import dev.johnlaff.neko.ui.FaturasScreen
 import dev.johnlaff.neko.ui.HojeScreen
 import dev.johnlaff.neko.ui.MesScreen
-import dev.johnlaff.neko.ui.SaveState
 import dev.johnlaff.neko.ui.ScreenState
 import dev.johnlaff.neko.ui.Tab
 import java.io.File
@@ -62,7 +61,7 @@ class RealScreensTest {
     private fun ajustes(device: Device) {
         val v = view("ajustes.json", AjustesView.serializer())
         compose.shot(path("ajustes", device), night = true, device, Tab.Ajustes) {
-            AjustesScreen(ScreenState(v), SaveState.Idle, {}, {}, {})
+            AjustesScreen(ScreenState(v), {})
         }
     }
 

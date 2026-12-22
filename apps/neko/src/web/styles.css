@@ -46,6 +46,12 @@
   --person: #7fd6cb;
   --person-top: #1d6a63;
   --person-bottom: #11433f;
+  /* Ajustes' icons: each part of it found by its colour (the jade and amber are the ones above). */
+  --tint-purple: #b98cf5;
+  --tint-blue: #7fb2f0;
+  /* The owner's own avatar: warm, nobody's colour. */
+  --own-top: #4a4237;
+  --own-bottom: #2a251f;
   /* The top in the colour of the state (Visor's aurora): a glow at the top left, a second one at
      the top right, over a dark wash. White text holds 4.5:1 on the brightest stop. */
   --hero-good-glow: #1f7a50;
@@ -105,6 +111,10 @@
     --person: #1d6a63;
     --person-top: #1d6a63;
     --person-bottom: #11433f;
+    --tint-purple: #6a32b8;
+    --tint-blue: #2a5fa8;
+    --own-top: #6b5f50;
+    --own-bottom: #4a4237;
     --hero-good-glow: #20774d;
     --hero-good-side: #1c6c47;
     --hero-good-top: #1c6c47;
@@ -953,11 +963,6 @@ a.icon {
 .start {
   justify-self: start;
 }
-
-.form {
-  display: grid;
-  gap: 16px;
-}
 .field {
   display: grid;
   gap: 6px;
@@ -1029,56 +1034,6 @@ input[aria-invalid="true"]:focus-visible {
   font-weight: 400;
   color: var(--faint);
 }
-/* Ajustes: a small table. Header once, then one row per card: name and due day, the
-   "Outra pessoa" switch and the closing day, all on the row's center line. */
-.card-head,
-.card-settings li {
-  display: grid;
-  /* Capped by the screen so a large system text size keeps the three columns on it */
-  grid-template-columns: minmax(0, 1fr) min(6rem, 24vw) min(4.5rem, 20vw);
-  gap: 0 8px;
-  align-items: center;
-}
-.card-head {
-  white-space: nowrap;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border);
-  color: var(--faint);
-  font-size: 0.75rem;
-}
-.card-head > span:not(:first-child) {
-  text-align: center;
-}
-.card-settings {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-}
-.card-settings li {
-  min-height: 60px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border);
-}
-.card-settings li:last-child {
-  border-bottom: 0;
-}
-.card-settings .who {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-.card-settings .name {
-  font-weight: 500;
-}
-.card-settings .switch {
-  justify-self: center;
-}
-input.closing {
-  min-height: 44px;
-  padding: 6px 8px;
-  text-align: center;
-}
 
 /* Switch: the platform pattern for an on/off setting */
 input.switch {
@@ -1117,14 +1072,20 @@ input.switch::after {
     scale 180ms ease-out,
     background-color 160ms ease-out;
 }
+/* On is jade, as the approved Ajustes draws it: the one place outside a figure where it is not news. */
 input.switch:checked {
-  background: var(--text);
+  background: var(--accent);
   box-shadow: none;
 }
 input.switch:checked::after {
   translate: 18px 0;
   scale: 1.25;
-  background: var(--bg);
+  background: #ffffff;
+}
+/* Not to be used now, on or off; one only waiting for its answer keeps its look. */
+input.switch:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* Upcoming: one block per day, the day's net on its header line */
@@ -1814,6 +1775,7 @@ fieldset.panel > legend {
 /* A person, not a card: round, one initial, on their teal. */
 .avatar.person {
   flex: none;
+  overflow: hidden;
   border-radius: 999px;
   background: linear-gradient(135deg, var(--person-top), var(--person-bottom));
   color: #ffffff;
@@ -1845,33 +1807,6 @@ fieldset.panel > legend {
   margin: 0;
   font-size: 0.9375rem;
   font-weight: 500;
-}
-
-/* Ajustes: grouped list, titled above and footnoted below, each row a label and its control */
-/* Ajustes' save state sits on the "Ritmo" line, so showing it moves nothing below */
-.form {
-  position: relative;
-}
-.chip.save-status {
-  position: absolute;
-  top: 0;
-  right: 2px;
-}
-.page-head.row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-}
-.group {
-  display: grid;
-  gap: 8px;
-}
-.group > h2 {
-  padding: 0 4px;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--faint);
 }
 .footnote {
   margin: 0;
@@ -1929,39 +1864,9 @@ fieldset.panel > legend {
   padding: 6px 10px;
   text-align: right;
 }
-a.setting.link {
-  min-height: 56px;
-  color: var(--text);
-  font-weight: 500;
-  text-decoration: none;
-}
-a.setting.link > svg {
-  width: 16px;
-  height: 16px;
-  color: var(--faint);
-}
-button.setting.danger {
-  width: 100%;
-  justify-content: flex-start;
-  min-height: 56px;
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--text);
-  font-weight: 500;
-}
-/* A second tap in place, for what is hard to get back (a bank's link, this device's session). */
-.setting .confirm {
-  display: flex;
-  gap: 8px;
-}
 button.ghost.danger {
   color: var(--neg);
   border-color: var(--neg);
-}
-button.setting.danger:hover {
-  background: transparent;
-  opacity: 0.8;
 }
 .chip:empty {
   display: none;
@@ -2119,24 +2024,6 @@ button.text-link {
   .skeleton i {
     animation: none;
   }
-}
-
-/* Simulator: a big amount field and one-tap sizes */
-.affix.big {
-  font-size: 1.25rem;
-}
-.affix.big > input {
-  flex: 1 1 0;
-  width: 0;
-  min-width: 0;
-  min-height: 56px;
-  /* money-medium: an amount being typed */
-  font-size: 1.625rem;
-  font-weight: 500;
-  text-align: left;
-}
-.affix.big:has(> input) {
-  display: flex;
 }
 .presets {
   display: flex;
@@ -3904,35 +3791,6 @@ html:not([data-nav])::view-transition-new(*) {
     animation: none;
   }
 }
-
-/* Signed-in devices in Ajustes: icon, name with when it was last used, and a quiet way out. */
-.devices {
-  margin: 0;
-  list-style: none;
-}
-.devices > li.setting {
-  justify-content: flex-start;
-}
-.devices .label {
-  flex: 1;
-}
-.device-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-icon);
-  background: var(--pill-active);
-  color: var(--muted);
-}
-.devices > li.setting > .device-icon > svg {
-  width: 20px;
-  height: 20px;
-}
-.setting .sub.here {
-  color: var(--text);
-}
 button.ghost.small {
   position: relative;
   min-height: 36px;
@@ -4024,11 +3882,6 @@ button.ghost.tip-ok:hover {
   background: none;
   text-decoration-color: currentColor;
 }
-/* Como funciona: a short list of ideas, each one tap away */
-.panel.list.learn details.formula,
-.panel.list.usage details.formula {
-  padding: 12px 0;
-}
 .learn-text {
   margin: 0;
   padding: 14px 0 4px;
@@ -4059,24 +3912,6 @@ button.setting.quiet:hover {
 button.setting.quiet:disabled {
   color: var(--muted);
   opacity: 1;
-}
-.panel.list.learn details.formula summary,
-.panel.list.usage details.formula summary {
-  color: var(--text);
-  font-size: 0.9375rem;
-}
-.panel.list.learn details.formula p {
-  margin: 4px 0 0;
-}
-/* Uso do Neko: where, which screens, which buttons, each a short ledger under its own word;
-   compact rows with no rules between them, as on Android, so the counts read as one list */
-.panel.list.usage h3 {
-  margin: 18px 0 0;
-}
-.panel.list.usage .ledger dt,
-.panel.list.usage .ledger dd {
-  padding: 5px 0;
-  border-bottom: 0;
 }
 
 /* Hoje's streak: one loose line outside the cards, on their inner edge; its calendar in a sheet */
@@ -4241,54 +4076,11 @@ button.streak-line {
     transition: rotate 180ms ease-out;
   }
 }
-/* Linked banks in Ajustes: each bank, its cards tied to the sheet below it, then a way to add one. */
-.banks {
-  margin: 0;
-  list-style: none;
-}
 .panel.list.banks > li {
   border-bottom: 1px solid var(--border);
 }
 .panel.list.banks > li:last-child {
   border-bottom: 0;
-}
-.banks .setting {
-  border-bottom: 0;
-}
-.banks .setting.nested {
-  min-height: 52px;
-  padding-left: 12px;
-}
-.banks .setting.nested .label {
-  font-weight: 400;
-}
-/* "Conta como Cartão Azul" in full: where it doesn't fit beside the number, it goes under it. */
-.banks .setting.nested > select {
-  max-width: 15rem;
-}
-form.setting.bank-add > p.bank-add-title {
-  flex-basis: 100%;
-  margin: 0;
-  font-weight: 500;
-}
-form.setting.bank-add > p.hint {
-  flex-basis: 100%;
-  margin: 0;
-}
-form.setting.bank-add > p.hint:empty {
-  display: none;
-}
-form.setting.bank-add > label {
-  flex: 1 1 8rem;
-  display: grid;
-  gap: 2px;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-form.setting.bank-add > label > input {
-  min-height: 44px;
-  padding: 6px 10px;
-  font-size: 1rem;
 }
 
 /* Mia's screens (specs/004-mia): the whole page, her head on top, the question field pinned where
@@ -5205,9 +4997,6 @@ main.mia-page form.mia-form > input {
 }
 
 /* Her pages: Conversas, O que a Mia lembra, Antes de conversar. */
-.mia-pages .group > h2 {
-  margin-bottom: 8px;
-}
 ul:is(.mia-talks, .mia-memories) {
   margin: 0;
   list-style: none;
@@ -5324,10 +5113,6 @@ p.mia-swipe-note {
   p.mia-swipe-note {
     display: none;
   }
-}
-/* The switch stays beside its words, however long the line under them. */
-.mia-pages .setting {
-  flex-wrap: nowrap;
 }
 .mia-memory {
   display: flex;
@@ -5956,24 +5741,6 @@ a.mia-source > svg {
 .panel-head > h2.with-mark > span.avatar.brand > svg {
   width: 18px;
   height: 18px;
-}
-
-/* Keyboard shortcuts, named only where a keyboard is likely */
-.learn-text.keys kbd,
-.mia-keys > kbd {
-  display: inline-block;
-  min-width: 1.5em;
-  padding: 0 4px;
-  border: 1px solid var(--border-input);
-  border-radius: 4px;
-  font: inherit;
-  font-size: 0.8125rem;
-  text-align: center;
-}
-@media (pointer: coarse) {
-  .learn-text.keys {
-    display: none;
-  }
 }
 
 /* A save that did not go through, said where it was tried */
@@ -7041,12 +6808,6 @@ form.entry {
   font-size: 0.875rem;
   color: var(--warn);
   font-variant-numeric: tabular-nums;
-}
-/* Ajustes › Planilha: the value form opens inside the list, under its switch */
-.panel.list > .previsto {
-  display: grid;
-  gap: 10px;
-  padding: 12px 16px 16px;
 }
 /* A second line under a row's meta (Faturas no banco: what of the bank's amount are parcels). */
 .meta-line {
@@ -9074,18 +8835,18 @@ fieldset.segments {
   justify-self: start;
   color: #ffffff;
 }
-.person-card > button.send {
+.person-card > :is(button, a).send {
   width: 100%;
   background: #ffffff;
   color: #0d2b28;
 }
-.person-card > button.send > svg {
+.person-card > .send > svg {
   flex: none;
   width: 18px;
   height: 18px;
 }
 @media (hover: hover) {
-  .person-card > button.send:hover {
+  .person-card > .send:hover {
     background: #e3efed;
   }
 }
@@ -9901,6 +9662,734 @@ button.sub-split > svg {
    they come back in system colours, and what is past a mark (amber or coral elsewhere) is striped,
    since a hue means nothing here. Buttons get the edge their fill used to be. Last in the file,
    so it wins over the rules it changes. */
+/* Ajustes: a list of its parts, each with how it stands now, and a page for each. */
+.avatar.person > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.avatar.own {
+  background: linear-gradient(135deg, var(--own-top), var(--own-bottom));
+}
+.tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  color: var(--tile);
+  background: color-mix(in srgb, var(--tile) 18%, transparent);
+}
+.tile > svg {
+  width: 20px;
+  height: 20px;
+}
+.tile.jade {
+  --tile: var(--accent);
+}
+.tile.amber {
+  --tile: var(--warn);
+}
+.tile.purple {
+  --tile: var(--tint-purple);
+}
+.tile.blue {
+  --tile: var(--tint-blue);
+}
+.tile.neutral {
+  --tile: var(--muted);
+}
+.tile.plain {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--surface-2);
+}
+.tile.plain > svg {
+  width: 17px;
+  height: 17px;
+}
+.nav-rows.tiled > li + li::before {
+  left: 50px;
+}
+/* What a row says and asks, together before its arrow: with no room for both, the ask goes under. */
+.nav-row-body {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+}
+.nav-row-body > .nav-row-text {
+  flex: 1 1 7rem;
+}
+a.you-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--text);
+  text-decoration: none;
+}
+a.you-card > .avatar.person {
+  width: 56px;
+  height: 56px;
+  font-size: min(1.5rem, 28px);
+}
+a.you-card > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--faint);
+}
+a.you-card b {
+  font-size: 1.125rem;
+}
+@media (hover: hover) {
+  a.you-card:hover,
+  button.add-row:hover {
+    background: var(--surface-2);
+  }
+  a.you-card:hover > svg {
+    color: var(--text);
+  }
+}
+/* What waits for an answer: a word with its amber dot, beside the way in. */
+.chip.ask {
+  flex: none;
+  color: var(--text);
+}
+.nav-row > .chip.ask + svg {
+  margin-left: -4px;
+}
+.set-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.set-group > h2,
+.choice-cards > legend,
+.swatches > legend {
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+/* One page of Ajustes: a column where a line still reads in one glance, on any window. */
+.set-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  max-width: 34rem;
+}
+.set-rows {
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.panel.set-rows {
+  padding: 4px 18px;
+}
+.set-rows > li + li {
+  border-top: 1px solid var(--border);
+}
+.set-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 64px;
+  padding: 12px 0;
+}
+/* The words keep half the row; where the control has no room beside them, it goes under, still at
+   the end. */
+.set-line > .nav-row-text {
+  flex: 1 1 8rem;
+}
+.set-line > .nav-row-text + * {
+  margin-left: auto;
+}
+.set-line:has(> input.switch) > .nav-row-text {
+  flex-basis: 5rem;
+}
+.set-line .error {
+  color: var(--neg);
+}
+.set-label {
+  display: block;
+  cursor: pointer;
+}
+.set-line > input.switch {
+  flex: none;
+}
+.set-line > .avatar {
+  flex: none;
+}
+.set-value {
+  font-size: 0.8125rem;
+}
+/* A choice at the end of its row: its value and a small arrow, the platform's own list behind. */
+select.set-select {
+  appearance: none;
+  width: auto;
+  max-width: min(12rem, 100%);
+  min-height: 44px;
+  padding: 0 20px 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f7f5f0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right center / 16px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: right;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+select.set-select > option {
+  background: var(--surface);
+}
+@media (prefers-color-scheme: light) {
+  select.set-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23191714' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+}
+.set-note {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.set-note > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
+.set-note a.text-link,
+.hint a.text-link {
+  display: inline;
+}
+/* Takes something away: coral, and it asks once more in its place. */
+button.danger-action {
+  justify-self: start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px;
+  background: transparent;
+  color: var(--neg);
+  font-size: 0.9375rem;
+  text-align: left;
+}
+button.danger-action > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+@media (hover: hover) {
+  button.danger-action:hover {
+    background: transparent;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.leave {
+  display: grid;
+  justify-items: center;
+  padding-top: 4px;
+}
+.leave > button.danger-action {
+  justify-self: center;
+}
+.danger-ask {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: var(--radius-inner);
+  background: var(--surface-2);
+}
+.danger-ask > p {
+  display: grid;
+  gap: 2px;
+}
+.danger-ask > p > span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.amount-form > .confirm,
+.danger-ask > .confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Cálculo de Hoje: Hoje's top in small, then the two ways to follow the month. */
+.state-top.today-preview {
+  gap: 4px;
+  margin: 0;
+  padding: 14px 16px 18px;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 1px var(--top-edge);
+  font-size: 0.8125rem;
+}
+.today-preview-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  font-size: 0.875rem;
+}
+.today-preview-line > b {
+  font-size: 1.375rem;
+  letter-spacing: -0.02em;
+}
+.today-preview > .bar-line {
+  height: 8px;
+  margin-top: 8px;
+}
+fieldset.choice-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choice-cards > legend {
+  margin-bottom: 8px;
+  font-weight: 400;
+}
+.choice-card {
+  padding: 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+}
+.choice-card:has(> label > input:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+.choice-card > label {
+  display: flex;
+  gap: 12px;
+  cursor: pointer;
+}
+.choice-card > label > input {
+  appearance: none;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 1px 0 0;
+  padding: 0;
+  border: 2px solid var(--faint);
+  border-radius: 50%;
+  background: none;
+}
+.choice-card > label > input:checked {
+  border-color: var(--accent);
+  background: radial-gradient(circle, var(--accent) 0 5.5px, transparent 6px);
+}
+/* The Diário previsto goes first: picked, but not what Hoje shows. */
+.choice-cards[data-waiting] > .choice-card:has(> label > input:checked) {
+  border-color: var(--border-input);
+  background: var(--surface);
+}
+.choice-cards[data-waiting] > .choice-card > label > input:checked {
+  border-color: var(--text);
+  background: radial-gradient(circle, var(--text) 0 5.5px, transparent 6px);
+}
+.choice-card > label > span {
+  display: grid;
+  gap: 2px;
+}
+.choice-card > label > span > span {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.choice-extra {
+  padding: 4px 0 0 34px;
+}
+.choice-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  font-size: 0.875rem;
+}
+/* It has the whole line: "Automático (Cartão Azul)" is read to its end. */
+.choice-value > select.set-select {
+  max-width: 100%;
+}
+/* An amount asked for in a sheet: the figure large, what it is per beside it. */
+.amount-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.amount-form > .hint:empty,
+.person-form .hint:empty {
+  display: none;
+}
+.amount-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border-input);
+  border-radius: var(--radius-inner);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 1.125rem;
+}
+/* Always as wide as R$ 100.000,00: with large text the unit goes under it, never over it. */
+.amount-box > input {
+  flex: 1 1 0;
+  width: 0;
+  min-width: min(5.5em, 100%);
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+  /* money-medium: an amount being typed */
+  font-size: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.amount-box > input:focus-visible {
+  outline: none;
+}
+.amount-box:has(> input:focus-visible) {
+  border-color: var(--text);
+  outline: 1px solid var(--text);
+}
+.amount-box:has(> input[aria-invalid="true"]) {
+  border-color: var(--neg);
+}
+.amount-box > span:last-child {
+  padding-block: 4px;
+  font-size: 0.875rem;
+}
+/* What a write will do, before it is chosen: a line each. */
+.what-happens {
+  display: grid;
+  margin: 0;
+  padding: 4px 14px;
+  border-radius: var(--radius-inner);
+  background: var(--surface-2);
+  list-style: none;
+}
+.what-happens > li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+}
+.what-happens > li + li {
+  border-top: 1px solid var(--border);
+}
+.what-happens > li > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.what-happens > li > span {
+  display: grid;
+  gap: 2px;
+}
+.what-happens > li > span > span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+/* A field with its name inside the box, over what is typed. */
+.box-field {
+  display: grid;
+  gap: 2px;
+  padding: 9px 15px;
+  border: 1px solid var(--border-input);
+  border-radius: 18px;
+  background: var(--surface-2);
+  cursor: text;
+}
+.box-field > span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.box-field > input {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.box-field > input:focus-visible {
+  outline: none;
+}
+.box-field:has(> input:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: -1px;
+}
+.box-field:has(> input[aria-invalid="true"]) {
+  border-color: var(--neg);
+}
+.box-field:has(> input:read-only) {
+  border-color: transparent;
+}
+.box-field + .hint {
+  margin: 6px 4px 0;
+}
+/* Its line is kept when empty: words that came on leaving the field would move Salvar from under
+   the pointer, and the press would be lost. */
+.person-form .hint.kept:empty {
+  display: block;
+  min-height: 1lh;
+}
+/* Cartões: each card with when it closes and whose it is. */
+.panel.card-set,
+.panel.bank-set {
+  gap: 0;
+  padding: 4px 18px;
+}
+.confirmed {
+  flex: none;
+  color: var(--pos);
+}
+.confirmed.off {
+  color: var(--warn);
+}
+.confirmed > svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.closing-box {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 4px;
+  padding: 14px;
+  border-radius: var(--radius-inner);
+  background: var(--surface-2);
+}
+.closing-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.closing-ask > .box-field {
+  flex: 1 1 6rem;
+  background: var(--surface-3);
+}
+.closing-ask > button {
+  min-height: 56px;
+}
+/* Bancos e contas: a bank, then what each of its accounts is on the sheet. */
+.bank-head > .avatar {
+  width: 44px;
+  height: 44px;
+}
+.bank-head > .avatar > svg {
+  width: 24px;
+  height: 24px;
+}
+.bank-ask {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.bank-off {
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+  padding: 10px 0 14px;
+  border-top: 1px solid var(--border);
+}
+.bank-off > button.danger-action {
+  padding: 0;
+}
+button.panel.add-row {
+  padding: 12px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+/* A person: the photo on top, round, with what changes it. */
+.photo-picker {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+button.photo-frame {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  background: none;
+}
+.avatar.person.large {
+  width: 88px;
+  height: 88px;
+  font-size: min(2.3125rem, 44px);
+}
+.photo-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: 0 0 0 3px var(--bg);
+}
+.photo-badge > svg {
+  width: 16px;
+  height: 16px;
+}
+.photo-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 20px;
+}
+fieldset.swatches {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.swatches > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  max-width: 24rem;
+  margin-top: 4px;
+}
+.swatches label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+.swatches input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.swatches label > span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--person-top);
+  /* The darkest ones nearly meet the dark page: this edge holds 3:1. */
+  box-shadow: 0 0 0 1px var(--border-input);
+  color: #ffffff;
+}
+.swatches label > span > svg {
+  width: 16px;
+  height: 16px;
+  visibility: hidden;
+}
+.swatches input:checked + span {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--text);
+}
+.swatches input:checked + span > svg {
+  visibility: visible;
+}
+.swatches input:focus-visible + span {
+  outline: 2px solid var(--text);
+  outline-offset: 6px;
+}
+/* Ajuda: the ideas, one press each, and the keys. */
+.panel.learn {
+  gap: 0;
+  padding-block: 4px 8px;
+}
+.panel.learn > details.formula {
+  padding: 12px 0;
+}
+.panel.learn > details.formula summary {
+  color: var(--text);
+  font-size: 0.9375rem;
+}
+.panel.learn > details.formula p {
+  margin: 4px 0 0;
+}
+dl.panel.ledger {
+  gap: 0;
+  padding-block: 8px;
+}
+dl.panel.ledger dt,
+dl.panel.ledger dd {
+  padding-block: 7px;
+  border-bottom: 0;
+}
+dl.panel.ledger.keys {
+  grid-template-columns: minmax(0, 1fr);
+}
+dl.ledger.keys > div {
+  display: flex;
+  justify-content: space-between;
+}
+dl.ledger.keys dd {
+  display: flex;
+  gap: 6px;
+}
+dl.ledger.keys kbd,
+.mia-keys > kbd {
+  display: inline-block;
+  min-width: 1.75em;
+  padding: 0 4px;
+  border: 1px solid var(--border-input);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: center;
+}
+/* Two words more than a tab's name: one line on a phone, as on the approved canvas. */
+.page.settings > .masthead.of-page h1 {
+  font-size: min(1.375rem, 9.5vw);
+  hyphens: auto;
+}
+/* The way back stays at hand on a page longer than the screen. */
+@media (max-width: 47.99rem) and (min-height: 30rem) {
+  .page.settings > .masthead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: calc(-1 * (env(safe-area-inset-top) + 24px)) calc(-1 * var(--gutter)) 0;
+    padding: calc(env(safe-area-inset-top) + 14px) var(--gutter) 8px;
+    background: var(--bg);
+  }
+  html:has(.page.settings) {
+    scroll-padding-top: calc(env(safe-area-inset-top) + 80px);
+  }
+}
+
 @media (forced-colors: active) {
   .top-strip {
     border-bottom: 1px solid CanvasText;
@@ -10147,6 +10636,10 @@ button.sub-split > svg {
   .facts > div,
   .person-card,
   .bank-card,
+  .choice-card,
+  .box-field,
+  .amount-box,
+  .swatches label > span,
   dialog.sheet,
   .toast {
     outline: 1px solid CanvasText;

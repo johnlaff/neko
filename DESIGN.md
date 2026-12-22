@@ -26,6 +26,10 @@ colors:
     person: "#7fd6cb"
     person-top: "#1d6a63"
     person-bottom: "#11433f"
+    own-top: "#4a4237"
+    own-bottom: "#2a251f"
+    tint-purple: "#b98cf5"
+    tint-blue: "#7fb2f0"
     series-1: "#3f9e6a"
     series-2: "#7b8ae6"
     series-3: "#d26a2e"
@@ -64,6 +68,10 @@ colors:
     person: "#1d6a63"
     person-top: "#1d6a63"
     person-bottom: "#11433f"
+    own-top: "#6b5f50"
+    own-bottom: "#4a4237"
+    tint-purple: "#6a32b8"
+    tint-blue: "#2a5fa8"
     series-1: "#2e8b57"
     series-2: "#4a63c9"
     series-3: "#c4571c"
@@ -232,6 +240,18 @@ components:
   person-card-bottom-dark:
     backgroundColor: "{colors.dark.person-bottom}"
     textColor: "#ffffff"
+  own-initial-top-dark:
+    backgroundColor: "{colors.dark.own-top}"
+    textColor: "#ffffff"
+  own-initial-bottom-dark:
+    backgroundColor: "{colors.dark.own-bottom}"
+    textColor: "#ffffff"
+  set-tile-cards-dark:
+    backgroundColor: "{colors.dark.surface}"
+    textColor: "{colors.dark.tint-purple}"
+  set-tile-banks-dark:
+    backgroundColor: "{colors.dark.surface}"
+    textColor: "{colors.dark.tint-blue}"
   chart-series-1-dark:
     backgroundColor: "{colors.dark.series-1}"
   chart-series-2-dark:
@@ -284,6 +304,18 @@ components:
   person-card-bottom-light:
     backgroundColor: "{colors.light.person-bottom}"
     textColor: "#ffffff"
+  own-initial-top-light:
+    backgroundColor: "{colors.light.own-top}"
+    textColor: "#ffffff"
+  own-initial-bottom-light:
+    backgroundColor: "{colors.light.own-bottom}"
+    textColor: "#ffffff"
+  set-tile-cards-light:
+    backgroundColor: "{colors.light.surface}"
+    textColor: "{colors.light.tint-purple}"
+  set-tile-banks-light:
+    backgroundColor: "{colors.light.surface}"
+    textColor: "{colors.light.tint-blue}"
   chart-series-1-light:
     backgroundColor: "{colors.light.series-1}"
   chart-series-2-light:
@@ -447,17 +479,21 @@ always appears with her name (on her round button, as its label).
 
 ## Colors
 
-Ink on paper. Text, links, selection, the text cursor, the current tab, focus rings, a switch that
-is on and the filled button are **ink** (`primary`): "where you are" and "what you can press" never
-borrow a status colour.
+Ink on paper. Text, links, selection, the text cursor, the current tab, focus rings and the filled
+button are **ink** (`primary`): "where you are" and "what you can press" never borrow a status
+colour. The one exception is Ajustes, on the board the owner approved: a switch that is on and the
+way Hoje is counted are jade, as every phone's settings show "on".
 
 - **Good (jade):** only means "good": money left, the answer is fine, a step already done (an
   installment paid, a subscription reviewed). A track of steps fills up to the one in front: this
-  month's parcel, the subscription on screen. Never a link, a selection, a focus ring, a switch or a
+  month's parcel, the subscription on screen. And "on": a switch, and the way of counting picked in
+  Ajustes (its outline, its dot and a 7% wash). Never a link, another selection, a focus ring or a
   "new" chip.
-- **Person (teal):** someone else's part of a purchase, and who they are: their stretch of a bill's
-  bar, their round initial and their card. Teal apart from jade, so "Bia's part" never reads as
-  "good". White holds 4.5:1 over both stops of their ground.
+- **Person:** someone else's part of a purchase is teal in every bar, apart from jade, so "Bia's
+  part" never reads as "good". Their round initial and their card take the colour the owner picked
+  for them in Ajustes (six of them, `shared/people.ts` and `PersonColor`: teal, indigo, rose, olive,
+  brown, slate; teal until picked), or their photo, which stays on the device. White holds 4.5:1 over
+  both stops of each. The owner's own initial sits on a warm neutral (`own-*`).
 - **A bank's own colours** live only on that bank's things: its bill card, its logo tile and its
   stretch in a bar or column (`institutions.ts`, the same list on Android). On a bill card the logo
   and the words are always white, in both themes: each brand ground is deepened until white holds
@@ -470,8 +506,8 @@ borrow a status colour.
   marked to cancel (the amber only on its icon). Mia's amber lives only in her eyes,
   never in a title, so it is never read as a warning.
 - **Negative (coral):** below zero, past the ceiling. Outside money, only
-  the second tap of something hard to get back (Sair, Desligar, Sair e apagar) is coral; the action
-  that asks for it ("Sair deste aparelho") stays ink.
+  what takes something away is coral: the action that asks ("Sair deste aparelho", "Desconectar o
+  Banco Azul", "Remover Bia") and the answer that does it, with Cancelar in ink before it.
 - **Series 1-3:** Mia's charts, at most three series, always in this order; any two stay at least
   CIE ΔE 19 apart under protan, deutan and tritan simulation, and each is named (at the end of its
   line, or in the legend).
@@ -518,7 +554,10 @@ borrow a status colour.
   the pace or the ceiling, and the icon of the box that says what to do about it. It holds 3:1 on
   the track, a gap of 3 parts it from the white one, and the title says it in words.
 - **No tinted boxes or badges.** A notice is a neutral surface (`surface-2`) or a hairline, with the
-  colour only on its icon or a small dot; a chip is a neutral pill with a dot. A check that needs an
+  colour only on its icon or a small dot; a chip is a neutral pill with a dot. The one tinted ground
+  outside a chart is the icon tile of a row in Ajustes (38, round 12, the icon on 18% of its own
+  colour), as phones mark each part of their settings: jade what counts for Hoje, amber the sheet and
+  the reminders, purple cards, blue banks and the lock, neutral the rest. A check that needs an
   answer becomes a question whose answers are the buttons. Tinted grounds stay only inside charts
   (Simular's area below zero).
 - Muted and faint are for secondary text; both pass 4.5:1 on the page and on panels in both themes
@@ -580,7 +619,7 @@ over a dimmed backdrop. Never a card inside a card.
 ## Shapes
 
 Cards (panels) round 24, inner boxes inside a card 16, logo and avatar tiles 14 (a person's alone
-is round), sheets 28 at their free edge, the top 32 at its free edge. Buttons, chips, chip rows used as segmented choices, the
+is round; Ajustes' icon tiles 12), sheets 28 at their free edge, the top 32 at its free edge. Buttons, chips, chip rows used as segmented choices, the
 tab bar and the round head buttons (values, Ajustes, the way back, a 44 tile on a glass or
 `surface-2`; Android's touch is 48 around it) are pills or circles. Material's own parts on Android
 (fields, menus, dialogs) take the same corners: 16, and 28 for dialogs and sheets. Bars, ticks, swatches and keycaps round 1 to 4. A part set flush inside a
@@ -727,6 +766,15 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
   pages with the way back before their title, and each way back returns to where it was opened from,
   with the keyboard on what opened it and the filter that was picked. On a phone the values button is
   the only one that stays beside the title.
+- **Settings (Ajustes):** a list of rows, each with its tile, its name and how it stands now ("Teto
+  de R$ 3.000,00 · cartões e Pix"), and a page behind each. A switch and a choice save as they are
+  made and show what was asked at once; when it does not save, the control goes back and "Não salvou.
+  Tente de novo" takes the place of the line under its name. A name, a day and an amount have a filled Salvar or
+  Confirmar. An amount is asked in a sheet, large, with what it is per beside it. What is hard to get
+  back asks in its own place, saying what it takes. A page is one column (34rem) on any window; the
+  list, Cartões and Bancos take two.
+- **Fields (Ajustes):** the name inside the box over what is typed, round 18, on `surface-2`; what is
+  wrong is said under it once the field is left.
 - **Entrar:** Hoje's top over the whole window, always jade: the mark, the name (44, 600), one line,
   three things Neko does, each with an icon, and one white pill, "Entrar com digital ou rosto". An
   error is a dark glass box right over the button, with what to do, and moves nothing. A device that
@@ -797,8 +845,9 @@ The 14 rules (December 2026). A change that breaks one updates this file in the 
    (12 px at the smallest); tabular figures.
 4. **Money.** Small `R$` and cents. Cents on values that decide something; axes and summaries may
    round but never lose the sign (a minus, or a word beside it such as "desceu").
-5. **Colour informs.** Jade is good, amber is attention, coral is negative; links, selection, focus
-   and the current place are ink. No tinted boxes or badges: colour on an icon or a dot. Nothing
+5. **Colour informs.** Jade is good (and "on" in a switch), amber is attention, coral is negative;
+   links, selection, focus and the current place are ink. No tinted boxes or badges: colour on an icon
+   or a dot, and on the icon tiles of Ajustes. Nothing
    essential depends on colour or motion alone.
 6. **One question per screen.** The answer and the start of the most used action fit in the first
    screen, in the order of real use. First-time hints close with "Entendi"; never a card in a card.

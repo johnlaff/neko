@@ -492,7 +492,6 @@ const listed = (lines: readonly BankCardLine[], p: InstallmentPlan) => {
 const parcelStories = (r: ProjectionResponse): Story[] => {
   const p = r.projection;
   const today = p.today;
-  const people = [...new Set((r.bank?.owners ?? []).map((m) => m.person))];
   const bills = (r.bank?.checks ?? []).filter(
     (c) =>
       c.closed &&
@@ -502,7 +501,7 @@ const parcelStories = (r: ProjectionResponse): Story[] => {
   );
   if (bills.length === 0) return [];
   const from = bills.map((c) => c.due.slice(0, 7)).sort()[0] ?? today.slice(0, 7);
-  const plans = plansOf(r, people, from);
+  const plans = plansOf(r, from);
   return bills.flatMap((c): Story[] => {
     const month = c.due.slice(0, 7);
     const ended = plans.filter(

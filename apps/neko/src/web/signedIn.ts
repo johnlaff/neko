@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { api } from "./api.ts";
+import { clearPhotos } from "./photos.ts";
 
 /**
  * Whether this device was signed in the last time the Worker said so. With it the app opens on its
@@ -17,7 +18,22 @@ export const wasSignedIn = () => {
   }
 };
 
+let ended = 0;
+
+/** Asked when a save leaves: whether, once answered, the session that sent it is still this one. */
+export const sameSession = () => {
+  const at = ended;
+  // The mark on the device too: another tab may have signed out.
+  const was = wasSignedIn();
+  return () => at === ended && was === wasSignedIn();
+};
+
 export const keepSignedIn = (on: boolean) => {
+  // The people's photos live on this device only as long as the session does.
+  if (!on) {
+    ended++;
+    clearPhotos();
+  }
   try {
     if (on) localStorage.setItem(KEY, "1");
     else localStorage.removeItem(KEY);

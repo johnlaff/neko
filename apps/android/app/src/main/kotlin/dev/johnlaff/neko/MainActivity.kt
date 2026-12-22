@@ -67,6 +67,12 @@ import dev.johnlaff.neko.ui.rememberLaunches
 import androidx.lifecycle.viewModelScope
 import dev.johnlaff.neko.ui.NekoTheme
 import dev.johnlaff.neko.ui.BanksList
+import dev.johnlaff.neko.ui.rememberPhotos
+import dev.johnlaff.neko.ui.rememberAjustesPlaces
+import dev.johnlaff.neko.ui.People
+import dev.johnlaff.neko.ui.LocalPeople
+import dev.johnlaff.neko.ui.UsageList
+import dev.johnlaff.neko.ui.AjustesActions
 import dev.johnlaff.neko.ui.DevicesList
 import dev.johnlaff.neko.ui.RemindersSwitch
 import dev.johnlaff.neko.ui.PurchasesSwitch
@@ -158,9 +164,11 @@ class MainActivity : ComponentActivity() {
                     if (t == Tab.Faturas) fromFaturas = false
                     model.show(t)
                 }
-                val openAjustes = { from: String ->
+                val ajustesPlaces = rememberAjustesPlaces()
+                val openAjustes = { from: String, page: String ->
                     fromMia = false
                     ajustesFrom = from
+                    ajustesPlaces.start(page)
                     ajustesTab = if (tab == Tab.Ajustes) Tab.Hoje else tab
                     go(Tab.Ajustes)
                 }
@@ -236,6 +244,10 @@ class MainActivity : ComponentActivity() {
                 BackHandler(enabled = session == Session.SignedIn && simOpen) { simOpen = false }
                 // Over both: back returns to her, or to Ajustes when it was opened from there.
                 BackHandler(enabled = session == Session.SignedIn && miaPlace != null) { miaPlace = null }
+                val photos by model.photos.collectAsStateWithLifecycle()
+                val faces = rememberPhotos(photos)
+                val profiles = model.invoices.collectAsStateWithLifecycle().value.view?.profiles.orEmpty()
+                val people = remember(faces, profiles) { People(profiles, faces) }
                 BoxWithConstraints(Modifier.fillMaxSize().background(LocalLedger.current.bg)) {
                     val rail = maxWidth >= RAIL_FROM
                     when (session) {
@@ -246,7 +258,7 @@ class MainActivity : ComponentActivity() {
                             LaunchedEffect(Unit) { unlock() }
                             LockScreen(::unlock)
                         }
-                        Session.SignedIn -> CompositionLocalProvider(LocalRail provides rail) {
+                        Session.SignedIn -> CompositionLocalProvider(LocalRail provides rail, LocalPeople provides people) {
                             // The screen slides a little toward the tab's side of the dock, as on the
                             // site; the dock stays put.
                             val shift = with(LocalDensity.current) { 24.dp.roundToPx() }
@@ -290,7 +302,7 @@ class MainActivity : ComponentActivity() {
                                 label = "over",
                             ) { place ->
                             if (place == "simular") {
-                                SimularScreen(model::scenarios, onBack = { simOpen = false }, onAjustes = { simOpen = false; openAjustes("simular") })
+                                SimularScreen(model::scenarios, onBack = { simOpen = false }, onAjustes = { simOpen = false; openAjustes("simular", "hoje") })
                             } else if (place == MiaPlace.Talks.name) {
                                 MiaTalks(model.mia2Chat, model.mia2Talk, onBack = { miaPlace = null }, onOpen = { kept ->
                                     if (kept == null) model.mia2Chat.restart(model.viewModelScope, model.mia2Talk)
@@ -338,7 +350,7 @@ class MainActivity : ComponentActivity() {
                                     Tab.Hoje -> {
                                         val today by model.today.collectAsStateWithLifecycle()
                                         HojeScreen(
-                                            today, model::refresh, { openAjustes("hoje") },
+                                            today, model::refresh, { page -> openAjustes("hoje", page) },
                                             bringQueue = queuePending,
                                             onQueueShown = { queuePending = false },
                                             review = model::review,
@@ -371,7 +383,7 @@ class MainActivity : ComponentActivity() {
                                                 person = model::markPerson,
                                             )
                                         }
-                                        FaturasScreen(invoices, { model.refresh(Tab.Faturas) }, onAjustes = { openAjustes("faturas") }, onHoje = {
+                                        FaturasScreen(invoices, { model.refresh(Tab.Faturas) }, onAjustes = { page -> openAjustes("faturas", page) }, onHoje = {
                                             // Where the change is: Para lançar comes into view, as the site's /#h-queue.
                                             queuePending = true
                                             fromFaturas = true
@@ -392,20 +404,22 @@ class MainActivity : ComponentActivity() {
                                     }
                                     Tab.Ajustes -> {
                                         val ajustes by model.ajustes.collectAsStateWithLifecycle()
-                                        val save by model.save.collectAsStateWithLifecycle()
                                         val devices by model.devices.collectAsStateWithLifecycle()
                                         val banks by model.banks.collectAsStateWithLifecycle()
-                                        val failed by model.changeFailed.collectAsStateWithLifecycle()
+                                        val closed by model.closed.collectAsStateWithLifecycle()
                                         val usage by model.usage.collectAsStateWithLifecycle()
                                         AjustesScreen(
-                                            ajustes, save, { model.refresh(Tab.Ajustes) }, model::saveSettings, model::logout,
-                                            remindersSwitch(),
-                                            DevicesList(devices, model::endSession, model::endOtherSessions, failed == "devices"),
-                                            lockSwitch(),
-                                            BanksList(banks, model::saveBanks, model::saveBankCards, model::saveAccountUse, failed == "banks"),
-                                            model::restoreReviewed,
+                                            ajustes, { model.refresh(Tab.Ajustes) },
+                                            AjustesActions(model::patchSettings, model::savePerson, model::removePerson, model::saveOwner, photos, model::logout),
+                                            ajustesPlaces,
+                                            reminders = remindersSwitch(),
+                                            devices = DevicesList(devices, "devices" in closed, model::readDevices, model::endSession, model::endOtherSessions),
+                                            lock = lockSwitch(),
+                                            banks = BanksList(banks, "banks" in closed, model::readBanks, model::saveBanks, model::saveBankCards, model::saveAccountUse),
                                             launcher = model.launcher,
-                                            usage = usage,
+                                            launches = launches,
+                                            scope = model.viewModelScope,
+                                            usage = UsageList(usage, "usage" in closed),
                                             purchases = purchasesSwitch(),
                                             onBack = { leaveAjustes() },
                                             onMia = { p: MiaPlace -> miaPlace = p }.takeIf { mia?.ligada == true && mia?.versao == 2 },
@@ -545,19 +559,38 @@ class MainActivity : ComponentActivity() {
         var on by remember { mutableStateOf(Reminders.enabled(this) && Reminders.permitted(this)) }
         var blocked by remember { mutableStateOf(false) }
         var hour by remember { mutableIntStateOf(Reminders.eveningHour(this)) }
-        val pickHour = { h: Int ->
-            hour = h
-            Reminders.setEveningHour(this, h)
-            model.saveEveningHour(h)
+        val pickHour = { h: Int, after: (Throwable?) -> Unit ->
+            model.saveEveningHour(h) { failed ->
+                // Only once it is saved: the phone and the account never keep two hours.
+                if (failed == null) {
+                    hour = h
+                    Reminders.setEveningHour(this, h)
+                }
+                after(failed)
+            }
         }
         val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             blocked = !granted
             on = granted
             Reminders.setEnabled(this, granted)
         }
+        // Back from that page: allowed there, what was asked for here goes on.
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            if (blocked && Reminders.permitted(this@MainActivity)) {
+                blocked = false
+                on = true
+                Reminders.setEnabled(this@MainActivity, true)
+            }
+        }
         return RemindersSwitch(on, blocked, hour = hour, onHour = pickHour) { want ->
             // Below Android 13 there is nothing to ask: permitted() is already true.
-            if (want && !Reminders.permitted(this)) {
+            if (want && blocked) {
+                // Refused, Android does not ask again: its page for the app is where to undo that.
+                startActivity(
+                    Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName),
+                )
+            } else if (want && !Reminders.permitted(this)) {
                 ask.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {
                 blocked = false

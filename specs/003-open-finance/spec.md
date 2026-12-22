@@ -37,7 +37,7 @@ de saldo, fatura e projeção continuam vindo só da planilha.
   Fontes: docs.pluggy.ai (guia "Meu Pluggy personal use"), pluggy.ai/precos, github.com/pluggyai/meu-pluggy.
 - **Credenciais:** `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET` como secrets do Worker. A chave de API
   da Pluggy dura 2 horas e o Worker a pede de novo quando expira. Os `itemId` de cada banco ficam no
-  D1 (Ajustes › Bancos), porque o Meu Pluggy não lista itens pela API.
+  D1 (Ajustes › Bancos e contas), porque o Meu Pluggy não lista itens pela API.
 - **Sincronização:** dupla, como recomenda a Pluggy. O webhook `item/updated` e `transactions/*`
   chega em `POST /api/pluggy/webhook`, que responde 2XX na hora e processa depois (`waitUntil`).
   Um cron diário às 06:00 de São Paulo refaz a leitura dos últimos 40 dias, porque a Pluggy só tenta
@@ -114,7 +114,7 @@ de saldo, fatura e projeção continuam vindo só da planilha.
 - **Fatura fechada de titular e adicionais (engine, `billChecks`, 2026-11):** o total do banco vale.
   Se a divisão da planilha soma o total, ela fica; se as linhas do banco somam, elas valem; senão
   cada cartão fica com as linhas dele e o cartão do titular (o que está ligado à conta inteira em
-  Ajustes › Bancos) fica com a diferença, como o ajuste de conciliação do YNAB. Sem titular conhecido,
+  Ajustes › Bancos e contas) fica com a diferença, como o ajuste de conciliação do YNAB. Sem titular conhecido,
   a fatura não diz nada. Nem quando o feed começou no meio do ciclo (nenhuma compra dos cartões
   datada até o fechamento anterior): as poucas linhas não dizem a divisão, e o titular ficaria com
   quase a fatura inteira.
@@ -169,7 +169,8 @@ de saldo, fatura e projeção continuam vindo só da planilha.
     colunas, e uma linha para cada pessoa, para Parcelas (008) e para Assinaturas (006). A
     diferença para o banco, quando houver, vira um aviso com o caminho para Para lançar.
   - Hoje: Para lançar (005), que tomou o lugar da lista em texto para copiar.
-  - Ajustes › Bancos: os bancos ligados, o último sync e o campo de `itemId`.
+  - Ajustes › Bancos e contas: cada banco com a hora da leitura e os cartões dele, ligar por
+    `itemId`, para que serve cada conta e desconectar, que pergunta antes (010).
 - **Mia:** lê as mesmas visões pelas ferramentas do Neko (004) e não faz conta de cabeça.
 
 ## Fora do escopo
@@ -181,7 +182,7 @@ de saldo, fatura e projeção continuam vindo só da planilha.
 
 ## Fatias
 
-1. Ingestão: secrets, migração, cliente da Pluggy, webhook e cron, Ajustes › Bancos. Testes do
+1. Ingestão: secrets, migração, cliente da Pluggy, webhook e cron, Ajustes › Bancos e contas. Testes do
    cliente com respostas inventadas.
 2. Engine: `unmatchedMovements` e `billChecks` (`bank.ts`), com TDD.
 3. Telas: Faturas e Hoje na web e no Android, capturas regravadas e `PIPELINE_VERSION` incrementada.

@@ -164,7 +164,7 @@ export const Talks = () => {
           )}
           {none && <p className="muted mia-lead">{TALKS.empty}</p>}
           {talkGroups(talks, dayOf, today).map((g) => (
-            <section key={g.title} className="group" aria-label={g.title}>
+            <section key={g.title} className="set-group" aria-label={g.title}>
               <h2>{g.title}</h2>
               <ul className="panel list mia-talks">
                 {g.talks.map((t) => (

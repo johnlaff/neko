@@ -402,11 +402,11 @@ private fun ShareSheet(page: StoryPage, label: String, onClose: () -> Unit) = Sh
         Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         color = LocalLedger.current.neg, style = MaterialTheme.typography.bodyMedium,
     )
-    Setting(
+    SwitchLine(
         "Mostrar valores",
         if (amounts) "A imagem leva os valores em reais" else "A imagem não leva valores em reais",
-        modifier = Modifier.toggleable(amounts, role = Role.Switch, onValueChange = toggled { amounts = it }),
-    ) { Switch(checked = amounts, onCheckedChange = null, colors = switchColors()) }
+        amounts, { amounts = it },
+    )
     val l = LocalLedger.current
     Button(
         onClick = {

@@ -276,6 +276,45 @@ describe("parcels view", () => {
     expect(owed?.until).toBe(side?.last);
   });
 
+  it("a person with two cards owes both bills, and a purchase marked on them only once", () => {
+    const mine = parcel("SMARTPHONE 06/10", 150_00, "2026-10", 6, 10, "Cartão da Lia");
+    const p = withBills([
+      check("Cartão da Lia", "2026-10-12", [mine]),
+      check("Cartão Roxo", "2026-10-20", []),
+    ]);
+    if (!p.bank) throw new Error("withBills has a bank");
+    const roxo = card("Cartão Roxo", { others: true });
+    const month = p.projection.invoices.find((m) => m.month === "2026-10");
+    const bill = month?.cards[0];
+    if (!month || !bill) throw new Error("the fixture has bills in October");
+    const row = (name: string, amount: number) => ({
+      ...bill,
+      card: name,
+      amount: cents(amount),
+      others: true,
+    });
+    const v = invoicesView({
+      ...p,
+      people: [{ name: "Lia", color: "teal", phone: null, cards: ["Cartão Roxo"] }],
+      projection: {
+        ...p.projection,
+        cards: [...p.projection.cards, roxo],
+        invoices: [{ ...month, cards: [row("Cartão da Lia", 100_00), row("Cartão Roxo", 200_00)] }],
+      },
+      bank: {
+        ...p.bank,
+        owners: [{ key: ownerKey(mine as never) ?? "", person: "Lia", share: cents(20_00) }],
+      },
+    });
+    const owed = v.months[0]?.owed ?? [];
+    expect(owed).toHaveLength(1);
+    expect(owed[0]).toMatchObject({ person: "Lia", total: 300_00, items: [] });
+    expect(owed[0]?.cards.map((c) => [c.card, c.amount])).toEqual([
+      ["Cartão da Lia", 100_00],
+      ["Cartão Roxo", 200_00],
+    ]);
+  });
+
   it("adds up the owner's parcels on the month's bills, with their weight and what changed", () => {
     const v = invoicesView(withBills(bills()));
     expect(v.parcels?.month).toBe(fixture.projection.invoiceMonth);
@@ -543,6 +582,39 @@ describe("ajustes view", () => {
     expect(v.settings).toBe(settings);
     expect(v.cards.map((c) => c.name)).toEqual(["Cartão Azul", "Cartão Verde"]);
     expect(v.dailyAuto).toBe(fixture.projection.dailyForecast);
+    expect(v.canSpend).toEqual({ ...fixture.projection.canSpend, pace: "ahead" });
+  });
+
+  it("says which card Automático is, until the owner picks one", () => {
+    const { cards } = fixture.projection;
+    expect(ajustesView(fixture, UserSettings.parse({})).autoCard).toBe(
+      cards.find((c) => c.usual)?.card.name,
+    );
+    const picked = UserSettings.parse({ usualCard: "Cartão Verde" });
+    expect(ajustesView(fixture, picked).autoCard).toBeNull();
+  });
+
+  it("lists the people in Ajustes, then the ones known only from a purchase", () => {
+    const settings = UserSettings.parse({
+      othersCards: ["Cartão Verde"],
+      people: [{ name: "Bia", color: "rose", cards: ["Cartão Verde", "Cartão Azul"] }],
+      owners: [
+        { key: "a", person: "Bia", share: 10_00 },
+        { key: "b", person: "Rafa" },
+      ],
+    });
+    // The blue card is the owner's again: an old answer on the person does not take it back.
+    expect(ajustesView(fixture, settings).people).toMatchObject([
+      { name: "Bia", color: "rose", cards: ["Cartão Verde"], splits: 1, named: true },
+      { name: "Rafa", color: "teal", cards: [], splits: 1, named: true },
+    ]);
+  });
+
+  it("a card's owner in Faturas is the one Ajustes says", () => {
+    const people = [{ name: "Bia", color: "teal" as const, phone: null, cards: ["Cartão Verde"] }];
+    const rows = invoicesView({ ...fixture, people }).months.flatMap((m) => m.cards);
+    expect(rows.find((c) => c.card === "Cartão Verde" && c.others)?.owner).toBe("Bia");
+    expect(invoicesView({ ...fixture, people }).people).toContain("Bia");
   });
 });
 
@@ -570,7 +642,12 @@ describe("screen routes", () => {
  * UPDATE_CONTRACT=1 rewrites them after an intended change to a view.
  */
 describe("android screen contracts", () => {
-  const settings = UserSettings.parse({ othersCards: ["Cartão Verde"], dailyForecast: 150_00 });
+  const settings = UserSettings.parse({
+    othersCards: ["Cartão Verde"],
+    dailyForecast: 150_00,
+    ownName: "Rafa",
+    people: [{ name: "Bia", color: "rose", phone: "5511987654321", cards: ["Cartão Verde"] }],
+  });
   it.each([
     ["invoices.json", invoicesView(fixture)],
     ["months.json", monthsView(fixture)],

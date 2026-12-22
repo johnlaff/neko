@@ -12,6 +12,7 @@ import type { TurnDeps } from "./mia2.ts";
 import { raiseNotice } from "./notices.ts";
 import { getProjection } from "./pipeline.ts";
 import { loadPrefs, MiaPrefsBody, savePrefs } from "./prefs.ts";
+import { loadSettings } from "./settings.ts";
 import type { Readings } from "./sources.ts";
 
 /**
@@ -52,7 +53,10 @@ const turnDeps = async (
   today: LocalDate,
   data: () => Promise<ProjectionResponse>,
 ): Promise<Omit<TurnDeps, "write">> => {
-  const { memoria } = await loadPrefs(env.DB);
+  const [{ memoria }, { ownName: dono }] = await Promise.all([
+    loadPrefs(env.DB),
+    loadSettings(env.DB),
+  ]);
   // Read once, when first asked for; without it the answer only says less about itself.
   let read: Promise<ProjectionResponse | null> | null = null;
   const once = () => {
@@ -68,6 +72,7 @@ const turnDeps = async (
     today,
     now: () => new Date(),
     memoria,
+    dono,
     voz: Boolean(env.ELEVENLABS_API_KEY),
     readings: async () => {
       const d = await once();

@@ -55,6 +55,31 @@ object Fakes {
         ),
     )
 
+    /** Ajustes with everything a phone brings to it; [page] is the one open, "" the list. */
+    @androidx.compose.runtime.Composable
+    fun Ajustes(
+        v: dev.johnlaff.neko.data.AjustesView,
+        page: String = "",
+        actions: dev.johnlaff.neko.ui.AjustesActions = dev.johnlaff.neko.ui.AjustesActions(),
+        places: dev.johnlaff.neko.ui.AjustesPlaces = dev.johnlaff.neko.ui.rememberAjustesPlaces(page),
+        banks: BanksList = Fakes.banks,
+        devices: DevicesList = Fakes.devices,
+        reminders: dev.johnlaff.neko.ui.RemindersSwitch = dev.johnlaff.neko.ui.RemindersSwitch(on = true),
+        launcher: dev.johnlaff.neko.ui.Launcher = Fakes.launcher,
+        onBack: () -> Unit = {},
+    ) = dev.johnlaff.neko.ui.AjustesScreen(
+        dev.johnlaff.neko.ui.ScreenState(v), {}, actions, places,
+        reminders = reminders,
+        devices = devices,
+        lock = dev.johnlaff.neko.ui.LockSwitch(on = true),
+        banks = banks,
+        launcher = launcher,
+        usage = dev.johnlaff.neko.ui.UsageList(usage),
+        purchases = dev.johnlaff.neko.ui.PurchasesSwitch(on = true, last = "R$ 45,90 em Livraria Central"),
+        onBack = onBack,
+        onMia = {},
+    )
+
     /** Mia on, nothing said yet: her mark shows in the head. */
     val miaEntry = dev.johnlaff.neko.ui.MiaEntry(onOpen = { _, _ -> }, talking = { false })
 

@@ -76,6 +76,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -215,18 +216,6 @@ internal fun diagonal(colors: List<Color>, stops: List<Float>? = null) = object 
     }
 }
 
-/** A person, not a card: one initial on their teal, white on both stops (the site's `.avatar.person`). */
-@Composable
-internal fun PersonAvatar(name: String, size: Int = 36) {
-    val l = LocalLedger.current
-    val ground = remember(l) { diagonal(listOf(l.personTop, l.personBottom)) }
-    // The letter grows with the text only as far as its circle holds it.
-    val letter = with(LocalDensity.current) { minOf(13.sp.toDp(), (size * 0.55f).dp).toSp() }
-    Box(Modifier.size(size.dp).background(ground, CircleShape).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-        Text(personInitial(name), color = Color.White, style = MaterialTheme.typography.labelSmall.copy(fontSize = letter, lineHeight = letter, fontWeight = FontWeight.SemiBold))
-    }
-}
-
 /** What a purchase is about, on its tile: the kind's icon, else [fallback], else the store's first letter. */
 @Composable
 internal fun Tile(description: String, name: String, fallback: Int? = null, size: Int = 36) {
@@ -255,7 +244,7 @@ internal fun RoundIcon(icon: Int, warn: Boolean = false) {
 }
 
 @Composable
-private fun Onward() {
+internal fun Onward() {
     Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = LocalLedger.current.faint, modifier = Modifier.size(18.dp))
 }
 
@@ -269,6 +258,8 @@ internal fun NavRow(
     /** The room of a card of its own around it ([NavNotice]), so the press fills the card. */
     padding: PaddingValues = PaddingValues(vertical = 12.dp),
     modifier: Modifier = Modifier,
+    /** Something waits for an answer in there: one word, with the amber dot; with no room it goes under. */
+    ask: String? = null,
     icon: @Composable () -> Unit,
 ) {
     val l = LocalLedger.current
@@ -278,7 +269,7 @@ internal fun NavRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         icon()
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        WordsAndEnd(Modifier.weight(1f), ask?.let { { AskChip(it) } }) {
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             Text(sub, color = l.muted, style = MaterialTheme.typography.labelMedium)
         }
@@ -298,22 +289,29 @@ internal fun NavNotice(title: String, sub: String, icon: Int = R.drawable.ic_ale
 
 /** Rows on one card, a hairline between two from the text's column on (the site's `.rows.lead`, `.nav-rows`). */
 @Composable
-internal fun <T> RowsPanel(items: List<T>, id: (Int, T) -> Any, modifier: Modifier = Modifier, row: @Composable (T) -> Unit) {
+internal fun <T> RowsPanel(
+    items: List<T>,
+    id: (Int, T) -> Any,
+    modifier: Modifier = Modifier,
+    /** Where the hairline starts: after the row's icon. */
+    lead: Dp = 48.dp,
+    row: @Composable (T) -> Unit,
+) {
     val l = LocalLedger.current
     val shape = RoundedCornerShape(Radii.panel)
     Column(modifier.fillMaxWidth().background(l.surface, shape).border(1.dp, l.border, shape).padding(horizontal = 18.dp, vertical = 4.dp)) {
-        Rows(items, id, row)
+        Rows(items, id, lead, row)
     }
 }
 
 /** The rows alone, for a sheet, whose own ground they sit on. */
 @Composable
-internal fun <T> Rows(items: List<T>, id: (Int, T) -> Any, row: @Composable (T) -> Unit) {
+internal fun <T> Rows(items: List<T>, id: (Int, T) -> Any, lead: Dp = 48.dp, row: @Composable (T) -> Unit) {
     val l = LocalLedger.current
     Column {
         items.forEachIndexed { i, x ->
             key(id(i, x)) {
-                if (i > 0) HorizontalDivider(Modifier.padding(start = 48.dp), color = l.border)
+                if (i > 0) HorizontalDivider(Modifier.padding(start = lead), color = l.border)
                 row(x)
             }
         }

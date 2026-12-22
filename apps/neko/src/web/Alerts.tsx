@@ -72,6 +72,7 @@ export const insightView = (i: Insight) => {
         // A setup question, not a warning: color stays for real deviations.
         tone: "ask",
         to: "/ajustes",
+        page: "cartoes",
         title: `Qual dia fecha o ${i.card}?`,
         detail: `Estimado: fecha perto de ${shortDate(i.closing)}. Confirme em Ajustes`,
       } as const;
@@ -152,7 +153,11 @@ export const AlertList = ({
       );
       return (
         <li key={i.kind}>
-          <Link to={v.to} search={"month" in v ? { m: v.month } : {}} className={`alert ${v.tone}`}>
+          <Link
+            to={v.to}
+            search={"month" in v ? { m: v.month } : "page" in v ? { p: v.page } : {}}
+            className={`alert ${v.tone}`}
+          >
             {text}
             <IconChevron />
           </Link>

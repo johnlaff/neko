@@ -1,6 +1,7 @@
 package dev.johnlaff.neko
 
 import dev.johnlaff.neko.data.AjustesView
+import dev.johnlaff.neko.data.PersonSetting
 import dev.johnlaff.neko.data.InstallmentSimulation
 import dev.johnlaff.neko.data.ScenarioView
 import dev.johnlaff.neko.data.InvoicesView
@@ -232,6 +233,9 @@ class ScreensContractTest {
         assertEquals(15_000L, v.settings.dailyForecast)
         assertEquals(listOf("Cartão Verde"), v.settings.othersCards)
         assertEquals(2, v.cards.size)
+        assertEquals("Rafa", v.settings.ownName)
+        assertEquals(PersonSetting("Bia", "rose", "5511987654321", listOf("Cartão Verde")), v.people.single())
+        assertEquals(true, v.canSpend != null)
     }
 
     @Test fun usage() {
@@ -255,5 +259,16 @@ class ScreensContractTest {
         assertEquals(listOf("meu-pluggy:2026-11-10", "teto-75:2026-11-10"), v.notices.map { it.id })
         // The ceiling's goes with the bills; the rest are alerts.
         assertEquals(listOf("alert", "ceiling"), v.notices.map { it.tag })
+    }
+
+    /** Someone with two cards is sent both bills; a copy kept by an older app has only the first one. */
+    @Test fun theMessageListsEveryCardOfAPerson() {
+        val o = json.decodeFromString<dev.johnlaff.neko.data.Owed>(
+            """{"person":"Lia","total":30000,"cards":[{"card":"Cartão Verde","amount":10000,"due":"2026-11-12"},{"card":"Cartão Roxo","amount":20000,"due":"2026-11-20"}]}""",
+        )
+        val text = dev.johnlaff.neko.ui.messageOf(o, "2026-11").lines()
+        assertEquals(listOf("• Cartão Verde:", "• Cartão Roxo:"), text.filter { it.startsWith("•") }.map { it.substringBefore(": ") + ":" })
+        val old = json.decodeFromString<dev.johnlaff.neko.data.Owed>("""{"person":"Lia","total":10000,"card":{"card":"Cartão Verde","amount":10000,"due":"2026-11-12"}}""")
+        assertEquals("Cartão Verde", old.bills.single().card)
     }
 }

@@ -1,5 +1,6 @@
 import type { Habit } from "@neko/engine";
 import { useIsFetching, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { allLaunched, type QueueItemView, type SaldoView, saldoView } from "../../shared/queue.ts";
@@ -354,7 +355,14 @@ export const ParaLancar = ({
                 />
               )}
             </div>
-            {!writing && <p className="hint">{LAUNCH.off}</p>}
+            {!writing && (
+              <p className="hint">
+                {LAUNCH.off}{" "}
+                <Link to="/ajustes" search={{ p: "planilha" }}>
+                  {LAUNCH.offLink}
+                </Link>
+              </p>
+            )}
           </>
         ) : (
           <Closed

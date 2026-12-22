@@ -380,15 +380,16 @@ fun MiaMemories(chat: Mia2Chat, talk: Mia2Talk, onBack: () -> Unit, today: Strin
         }
         Panel {
             val on = if (turning.busy) !d.ligada else d.ligada
-            Setting(
-                MiaWords.Memory.SWITCH, turning.error?.let { "Não salvou. Tente de novo" } ?: MiaWords.Memory.SWITCH_LINE, error = turning.error != null,
-                modifier = Modifier.toggleable(on, enabled = !turning.busy, role = Role.Switch, onValueChange = toggled { want ->
+            SwitchLine(
+                MiaWords.Memory.SWITCH, MiaWords.Memory.SWITCH_LINE, on,
+                { want ->
                     turning.run {
                         val p = talk.savePrefs(memoria = want)
                         chat.memories = chat.memories?.copy(ligada = p.memoria)
                     }
-                }),
-            ) { Switch(on, onCheckedChange = null, enabled = !turning.busy, colors = switchColors()) }
+                },
+                enabled = !turning.busy, error = NOT_SAVED.takeIf { turning.error != null },
+            )
         }
         if (d.lembrancas.isNotEmpty()) DeleteAll(
             MiaWords.Memory.DELETE_ALL, MiaWords.Memory.ASK_ALL, MiaWords.Memory.ASK_ALL_LINE, MiaWords.Memory.FORGET, removing,

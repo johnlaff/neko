@@ -61,6 +61,9 @@ class AppModelTest {
     /** What each launch sent. */
     private val launched: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
+    /** What each change of Ajustes sent, with its method. */
+    private val changed: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
     /** Path → answer; anything missing is a 404. */
     private val answers = mutableMapOf<String, MockResponse>()
 
@@ -87,6 +90,7 @@ class AppModelTest {
                 asked += path
                 if (path == "/usage" && request.method == "POST") counted += request.body?.utf8() ?: ""
                 if (path == "/entries") launched += request.body?.utf8() ?: ""
+                if (path.startsWith("/settings") && request.method != "GET") changed += "${request.method} ${request.body?.utf8() ?: ""}"
                 gates[path]?.await(5, TimeUnit.SECONDS)
                 return answers[path] ?: MockResponse(code = 404, body = """{"error":"not-found"}""")
             }
@@ -472,5 +476,84 @@ class AppModelTest {
         settle()
         assertEquals("mes:2026-09", m.today.value.view?.moment?.id)
         assertFalse("/moments/seen" in asked)
+    }
+
+    private fun settings() = File("src/test/resources/ajustes.json").readText().let { kotlinx.serialization.json.Json.parseToJsonElement(it) }
+        .let { (it as kotlinx.serialization.json.JsonObject).getValue("settings").toString() }
+
+    /** Ajustes read, with what its changes answer. */
+    private fun atAjustes(): AppModel {
+        answers["/ajustes"] = ok("ajustes.json")
+        answers["/settings"] = json(200, settings())
+        answers["/settings/person"] = json(200, settings())
+        return model().also { m ->
+            m.show(Tab.Ajustes)
+            until("Ajustes read") { m.ajustes.value.view != null && !m.todayReading.value }
+        }
+    }
+
+    @Test fun aChangeOfAjustesSendsOnlyItsFieldAndReadsHojeAgain() {
+        val m = atAjustes()
+        val before = reads("/today")
+        var failed: Result<Throwable?>? = null
+        m.patchSettings(dev.johnlaff.neko.ui.patch("moments", false)) { failed = Result.success(it) }
+        until("saved") { failed != null }
+        assertNull(failed!!.getOrNull())
+        assertEquals(listOf("""PATCH {"moments":false}"""), changed.toList())
+        until("Hoje read again") { reads("/today") > before }
+    }
+
+    @Test fun aChangeThatFailsSaysSoAndKeepsWhatWasThere() {
+        val m = atAjustes()
+        val view = m.ajustes.value.view
+        answers["/settings"] = json(503, "{}")
+        var failed: Throwable? = null
+        m.patchSettings(dev.johnlaff.neko.ui.patch("writing", false)) { failed = it }
+        until("said") { failed != null }
+        assertEquals(view, m.ajustes.value.view)
+        assertEquals(Session.SignedIn, m.session.value)
+    }
+
+    /** The photo is kept on the phone with the person it is of, never sent, and gone on sign-out. */
+    @Test fun aPersonsPhotoStaysOnThePhoneUntilSigningOut() {
+        val m = atAjustes()
+        var done = false
+        m.savePerson(dev.johnlaff.neko.data.PersonSetting("Bia", cards = listOf("Cartão Verde")), dev.johnlaff.neko.data.Person("Bianca", "rose"), "Zm90bw==") { done = it == null }
+        until("saved") { done }
+        assertEquals(mapOf("bianca" to "Zm90bw=="), m.photos.value)
+        assertFalse(changed.single(), "Zm90bw" in changed.single())
+        assertTrue(changed.single(), changed.single().startsWith("""PUT {"was":{"name":"Bia","cards":["Cartão Verde"]}"""))
+        answers["/logout"] = json(200, "{}")
+        m.logout()
+        until("signed out") { m.session.value == Session.SignedOut }
+        assertEquals(emptyMap<String, String>(), m.photos.value)
+        // Nothing of it for the next one to open the app either.
+        until("cleared") { runBlocking { neko().photos.run { read(); all.value.isEmpty() } } }
+    }
+
+    /** A save that was on its way when the phone signed out brings no photo back, even signed in again. */
+    @Test fun aPhotoSavedAfterSigningOutIsNotKept() {
+        val m = atAjustes()
+        val gate = CountDownLatch(1)
+        gates["/settings/person"] = gate
+        var done = false
+        m.savePerson(null, dev.johnlaff.neko.data.Person("Bianca", "rose"), "Zm90bw==") { done = true }
+        until("sent") { changed.isNotEmpty() }
+        answers["/logout"] = json(200, "{}")
+        m.logout()
+        until("signed out") { m.session.value == Session.SignedOut }
+        m.signedIn()
+        gate.countDown()
+        until("answered") { done }
+        assertEquals(emptyMap<String, String>(), m.photos.value)
+    }
+
+    @Test fun aListOfAjustesThatDoesNotOpenSaysSoUntilItDoes() {
+        val m = atAjustes()
+        until("said") { "devices" in m.closed.value }
+        answers["/sessions"] = json(200, "[]")
+        m.readDevices()
+        until("read") { m.devices.value != null }
+        until("no longer closed") { "devices" !in m.closed.value }
     }
 }

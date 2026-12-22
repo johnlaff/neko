@@ -1,4 +1,93 @@
 {
+  "people": {
+    "colors": {
+      "teal": {
+        "name": "Verde-azulado",
+        "top": "#1d6a63",
+        "bottom": "#11433f"
+      },
+      "indigo": {
+        "name": "Azul",
+        "top": "#3b4a9e",
+        "bottom": "#262f66"
+      },
+      "rose": {
+        "name": "Rosa",
+        "top": "#9e3b6a",
+        "bottom": "#662544"
+      },
+      "olive": {
+        "name": "Oliva",
+        "top": "#5e6b2a",
+        "bottom": "#3c451a"
+      },
+      "brown": {
+        "name": "Marrom",
+        "top": "#7a4f2a",
+        "bottom": "#4e321a"
+      },
+      "slate": {
+        "name": "Cinza",
+        "top": "#4a5568",
+        "bottom": "#2f3643"
+      }
+    },
+    "phones": [
+      [
+        "(11) 98765-4321",
+        "5511987654321",
+        "(11) 98765-4321"
+      ],
+      [
+        "011 98765 4321",
+        "5511987654321",
+        "(11) 98765-4321"
+      ],
+      [
+        "1133334444",
+        "551133334444",
+        "(11) 3333-4444"
+      ],
+      [
+        "+351 912 345 678",
+        "351912345678",
+        "+351912345678"
+      ],
+      [
+        "5511987654321",
+        "5511987654321",
+        "(11) 98765-4321"
+      ],
+      [
+        "98765-4321",
+        null,
+        null
+      ],
+      [
+        "",
+        null,
+        null
+      ]
+    ],
+    "cards": [
+      [
+        "Nubank",
+        "Cartão Nubank"
+      ],
+      [
+        "Cartão Azul",
+        "Cartão Azul"
+      ],
+      [
+        "cartao verde",
+        "cartao verde"
+      ],
+      [
+        "Cartões",
+        "Cartão Cartões"
+      ]
+    ]
+  },
   "learn": {
     "hints": {
       "mes": "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista."
@@ -95,7 +184,8 @@
       "costNote": "Custo de vida é o que saiu sem contar o que foi guardado. A reserva de emergência do método cobre de 6 a 12 meses desse custo."
     },
     "launch": {
-      "off": "Para lançar daqui, ligue Lançar pelo Neko em Ajustes.",
+      "off": "Para lançar daqui, ligue Lançar pelo Neko.",
+      "offLink": "Abrir Ajustes",
       "bankMore": [
         "O banco tem a mais",
         "Entrou algo que não está na planilha?"
@@ -3241,6 +3331,7 @@
     },
     "settings": {
       "title": "Mia",
+      "line": "O que ela lembra, as conversas e seus dados",
       "memory": "O que a Mia lembra",
       "talks": "Conversas",
       "about": "Como a Mia usa seus dados"

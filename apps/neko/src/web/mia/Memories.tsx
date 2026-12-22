@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import type { Mia2Lembrancas } from "../../shared/types.ts";
+import { NOT_SAVED, SwitchLine } from "../ajustes/parts.tsx";
 import { api, type MiaStatus } from "../api.ts";
 import { civilToday, dayLabel, maskMoney, momentOf } from "../format.ts";
 import { IconTrash } from "../icons.tsx";
@@ -119,24 +120,15 @@ export const Memories = () => {
           ) : (
             <p className="panel mia-none">{MEMORY.empty}</p>
           )}
-          <div className="panel list">
-            <label className="setting">
-              <span className="label">
-                {MEMORY.switch}
-                <span className={turn.isError ? "sub error" : "sub"}>
-                  {turn.isError ? "Não salvou. Tente de novo" : MEMORY.switchLine}
-                </span>
-              </span>
-              <input
-                type="checkbox"
-                role="switch"
-                className="switch"
-                aria-checked={on}
-                checked={on}
-                disabled={turn.isPending}
-                onChange={(e) => turn.mutate(e.target.checked)}
-              />
-            </label>
+          <div className="panel set-rows">
+            <SwitchLine
+              title={MEMORY.switch}
+              sub={MEMORY.switchLine}
+              error={turn.isError && NOT_SAVED}
+              on={on}
+              disabled={turn.isPending}
+              onChange={(next) => turn.mutate(next)}
+            />
           </div>
           {d.lembrancas.length > 0 && (
             <DeleteAll

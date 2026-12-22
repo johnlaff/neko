@@ -26,13 +26,18 @@ import dev.johnlaff.neko.ui.Learn
 import dev.johnlaff.neko.ui.MesText
 import dev.johnlaff.neko.ui.Mia2Veredicto
 import dev.johnlaff.neko.ui.MiaWords
+import dev.johnlaff.neko.ui.PersonColor
 import dev.johnlaff.neko.ui.SimText
 import dev.johnlaff.neko.ui.answerOf
 import dev.johnlaff.neko.ui.billOwner
 import dev.johnlaff.neko.ui.boxOf
+import dev.johnlaff.neko.ui.cardText
 import dev.johnlaff.neko.ui.howOf
+import dev.johnlaff.neko.ui.phoneOf
+import dev.johnlaff.neko.ui.phoneText
 import dev.johnlaff.neko.ui.readAtText
 import dev.johnlaff.neko.ui.readDayText
+import androidx.compose.ui.graphics.toArgb
 import java.io.File
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
@@ -63,6 +68,20 @@ class CopyContractTest {
     private fun JsonObject.str(key: String) = getValue(key).jsonPrimitive.content
     private fun JsonObject.cases(key: String): List<JsonArray> = getValue(key).jsonArray.map { it.jsonArray }
     private val JsonElement.s get() = jsonPrimitive.content
+
+    @Test fun people() {
+        val p = c.obj("people")
+        fun hex(c: androidx.compose.ui.graphics.Color) = "#%06x".format(c.toArgb() and 0xFFFFFF)
+        assertEquals(
+            p.obj("colors").map { (k, v) -> v.jsonObject.let { listOf(k, it.str("name"), it.str("top"), it.str("bottom")) } },
+            PersonColor.entries.map { listOf(it.key, it.label, hex(it.top), hex(it.bottom)) },
+        )
+        p.cases("phones").forEach { (typed, digits, shown) ->
+            assertEquals(typed.s, digits.jsonPrimitive.contentOrNull, phoneOf(typed.s))
+            shown.jsonPrimitive.contentOrNull?.let { assertEquals(it, phoneText(phoneOf(typed.s)!!)) }
+        }
+        p.cases("cards").forEach { (name, text) -> assertEquals(text.s, cardText(name.s)) }
+    }
 
     @Test fun learn() {
         val l = c.obj("learn")
@@ -112,6 +131,7 @@ class CopyContractTest {
         val launch = l.obj("launch")
         fun pair(k: String) = launch.getValue(k).jsonArray.let { (over, under) -> over.s to under.s }
         assertEquals(launch.str("off"), Learn.Launch.OFF)
+        assertEquals(launch.str("offLink"), Learn.Launch.OFF_LINK)
         assertEquals(pair("bankMore"), Learn.Launch.BANK_MORE)
         assertEquals(pair("bankLess"), Learn.Launch.BANK_LESS)
         assertEquals(launch.str("even"), Learn.Launch.EVEN)
@@ -383,7 +403,7 @@ class CopyContractTest {
             ),
         )
         val s = MiaWords.Settings
-        assertEquals(m.obj("settings").texts(), mapOf("title" to s.TITLE, "memory" to s.MEMORY, "talks" to s.TALKS, "about" to s.ABOUT))
+        assertEquals(m.obj("settings").texts(), mapOf("title" to s.TITLE, "line" to s.LINE, "memory" to s.MEMORY, "talks" to s.TALKS, "about" to s.ABOUT))
         val about = m.obj("about")
         assertEquals(about.texts(), mapOf("title" to MiaWords.About.TITLE, "start" to MiaWords.About.START, "policy" to MiaWords.About.POLICY))
         assertEquals(

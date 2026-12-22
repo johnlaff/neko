@@ -74,7 +74,7 @@ import dev.johnlaff.neko.ui.Format.signed
 fun HojeScreen(
     state: TodayState,
     onRefresh: () -> Unit,
-    onAjustes: () -> Unit,
+    onAjustes: (String) -> Unit,
     /** The widget's "N para lançar" was tapped: bring Para lançar into view, then `onQueueShown`. */
     bringQueue: Boolean = false,
     onQueueShown: () -> Unit = {},
@@ -131,7 +131,7 @@ fun HojeScreen(
     val context = LocalContext.current
     // The payday whose tip this phone set aside.
     var tipGone by remember { mutableStateOf(SaveTipGone.read(context)) }
-    ScreenFrame("Hoje", state, { it.readAt }, onRefresh, onAjustes = onAjustes, loadingTop = true, openingDay = Format.longDay(now), day = { Format.longDay(it.today) }) { v ->
+    ScreenFrame("Hoje", state, { it.readAt }, onRefresh, onAjustes = { onAjustes("") }, loadingTop = true, openingDay = Format.longDay(now), day = { Format.longDay(it.today) }) { v ->
         val cs = v.canSpend
         val answer = cs?.let(::answerOf)
         // A visit that opens with items to launch keeps its first screen for them (latched).
@@ -173,7 +173,7 @@ fun HojeScreen(
             }
         }
         if (deck) item("queue") {
-            ParaLancar(v, launcher, launches, readFailed = state.error != null, bringQueue, onQueueShown) { openByHand() }
+            ParaLancar(v, launcher, launches, readFailed = state.error != null, bringQueue, onQueueShown, { onAjustes("planilha") }) { openByHand() }
         }
         if (busy) line?.invoke()
         // One filled button per screen: with Para lançar on screen, launching by hand is the quiet way
@@ -202,7 +202,7 @@ fun HojeScreen(
             AlertList(insights, SHOWN_ALERTS) { i ->
                 // Each warning opens where to look next; a guessed closing day is fixed in Ajustes.
                 when (i.kind) {
-                    "closing-estimated" -> onAjustes
+                    "closing-estimated" -> ({ onAjustes("cartoes") })
                     "bill-above-average" -> ({ onScreen("faturas") })
                     "goes-negative" -> ({ onMonth(i.start?.take(7)) })
                     else -> ({ onMonth(if (i.year != null && i.month != null) "${i.year}-${i.month.toString().padStart(2, '0')}" else null) })
@@ -214,7 +214,7 @@ fun HojeScreen(
         item("next") { Upcoming(v) }
         // Every three months: after what is due this week, the order of real use (as on the site).
         if (v.previsto?.review != null && v.previsto.on) item("previsto") { 
-            PrevistoReview(v.previsto, v.writing, launcher, { launches.say(Toast(KEPT_TEXT)) }, onAjustes) {
+            PrevistoReview(v.previsto, v.writing, launcher, { launches.say(Toast(KEPT_TEXT)) }, { onAjustes("planilha") }) {
                 launches.say(Toast("Diário previsto: ${plainMoney(v.previsto.review.real)} por dia", it))
             }
         }
@@ -459,7 +459,7 @@ private fun Conference(v: TodayView, review: Review?, justHid: List<String>?, se
     // Which save is on its way (hide or undo), so the button says so; and whether the last one failed.
     var busy by remember { mutableStateOf<Boolean?>(null) }
     var failed by remember { mutableStateOf(false) }
-    // Points brought back (Ajustes › Como funciona) come in a newer Hoje: the last hide is then over.
+    // Points brought back (Ajustes › Ajuda) come in a newer Hoje: the last hide is then over.
     var seen by remember { mutableStateOf(v.issues) }
     LaunchedEffect(v.issues) {
         if (v.issues != seen) {

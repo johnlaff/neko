@@ -158,6 +158,29 @@ describe("mia2 turn", () => {
     expect(await spentThisMonth(db as unknown as D1Database, TODAY)).toBe(70_000);
   });
 
+  it("tells her the owner's name once, as the conversation opens", async () => {
+    const db = sqliteD1();
+    const api = fakeApi({
+      streams: [
+        [message("m1", "Oi, Ana."), idle("end_turn")],
+        [message("m2", "De novo."), idle("end_turn")],
+      ],
+    });
+    const first = await turn(api, db, { pergunta: "Oi" }, 0, { dono: "Ana" });
+    const sessao = (first.find((l) => l.t === "sessao") as { id: string }).id;
+    await turn(api, db, { pergunta: "E hoje?", sessao }, 0, { dono: "Ana" });
+    const said = api
+      .posted("/events")
+      .map((p) => (p.body as { events: { content: { text: string }[] }[] }).events[0]?.content);
+    expect(said).toEqual([
+      [
+        { type: "text", text: "(Do Neko: o dono se chama Ana.)" },
+        { type: "text", text: "Oi" },
+      ],
+      [{ type: "text", text: "E hoje?" }],
+    ]);
+  });
+
   it("goes on in the same conversation and books only what the new question cost", async () => {
     const db = sqliteD1();
     const api = fakeApi({

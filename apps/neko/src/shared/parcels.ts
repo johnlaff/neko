@@ -1,4 +1,5 @@
-import { cardOwner, installmentPlans, normalizeName } from "@neko/engine";
+import { installmentPlans, normalizeName } from "@neko/engine";
+import { ownerOfCard, peopleOf } from "./people.ts";
 import type { ProjectionResponse } from "./types.ts";
 
 /** `2026-11` plus `n` months. */
@@ -9,14 +10,16 @@ export const monthPlus = (month: string, n: number) => {
 };
 
 /** Every plan on the bills the bank listed, from `from` on; a card someone else pays is all theirs. */
-export const plansOf = (r: ProjectionResponse, people: readonly string[], from: string) =>
-  installmentPlans(
+export const plansOf = (r: ProjectionResponse, from: string) => {
+  const people = peopleOf(r);
+  return installmentPlans(
     (r.bank?.checks ?? []).flatMap((c) => c.lines),
     from,
     r.bank?.owners ?? [],
     new Map(
       r.projection.cards
         .filter((c) => c.others)
-        .map((c) => [normalizeName(c.card.name), cardOwner(c.card.name, people) ?? c.card.name]),
+        .map((c) => [normalizeName(c.card.name), ownerOfCard(c.card.name, people) ?? c.card.name]),
     ),
   );
+};

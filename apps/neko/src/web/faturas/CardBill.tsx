@@ -5,6 +5,7 @@ import { Board } from "../Board.tsx";
 import { CategoryIcon } from "../CategoryIcon.tsx";
 import { bankLineName, capitalize, money, readAtLabel, shortDate } from "../format.ts";
 import { IconAlert, IconChevron, IconMonth } from "../icons.tsx";
+import { PersonAvatar } from "../PersonAvatar.tsx";
 import { Sheet } from "../Sheet.tsx";
 import { useKept } from "../useKept.ts";
 import { BankCard } from "./BankCard.tsx";
@@ -12,16 +13,7 @@ import { ItemHead, OwnerForm } from "./Owner.tsx";
 import { RowBody } from "./Row.tsx";
 import { SplitBar } from "./SplitBar.tsx";
 import { StatementUpload } from "./Statement.tsx";
-import {
-  billTitle,
-  buyDay,
-  closeText,
-  initialOf,
-  isParcel,
-  monthOf,
-  monthYear,
-  personInitial,
-} from "./text.ts";
+import { billTitle, buyDay, closeText, initialOf, isParcel, monthOf, monthYear } from "./text.ts";
 
 type Filter = "all" | "buys" | "parcels" | `p:${string}`;
 
@@ -201,11 +193,7 @@ export const CardBill = ({
                     checked={on === f.key}
                     onChange={() => setFilter(f.key)}
                   />
-                  {f.key.startsWith("p:") && (
-                    <span className="avatar person" aria-hidden="true">
-                      {personInitial(f.label)}
-                    </span>
-                  )}
+                  {f.key.startsWith("p:") && <PersonAvatar name={f.label} />}
                   {f.label}
                 </label>
               ))}

@@ -17,6 +17,7 @@ import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
 import { z } from "zod";
+import { allPeople, PersonName } from "../shared/people.ts";
 import { allLaunched } from "../shared/queue.ts";
 import {
   ajustesView,
@@ -26,6 +27,7 @@ import {
   scenarioViews,
   simulateView,
 } from "../shared/screens.ts";
+import { sheetUrl } from "../shared/sheet.ts";
 import { todayView } from "../shared/today.ts";
 import type { BanksResponse, MiaStatus, ProjectionResponse } from "../shared/types.ts";
 import { assetLinks } from "./android.ts";
@@ -115,9 +117,15 @@ import { ScenarioBody } from "./scenario.ts";
 import {
   keepBankCards,
   loadSettings,
-  saveSettings,
+  PersonBody,
+  PersonRefused,
+  patched,
+  personRemoved,
+  personSaved,
+  SettingsPatch,
   subscriptionMarked,
   UserSettings,
+  updateSettings,
 } from "./settings.ts";
 import { takeStatement } from "./statement.ts";
 import { recordUse, UsagePost, usageSummary } from "./usage.ts";
@@ -136,7 +144,11 @@ app.onError((err, c) => {
   if (err instanceof HTTPException) return err.getResponse();
   console.error(err);
   if (err instanceof SheetStructureError)
-    return c.json({ error: "sheet-structure", message: err.message }, 422);
+    return c.json(
+      { error: "sheet-structure", message: err.message, url: sheetUrl(c.env.SHEET_ID) },
+      422,
+    );
+  if (err instanceof PersonRefused) return c.json({ error: `person-${err.reason}` }, 409);
   if (err instanceof z.ZodError) return c.json({ error: "invalid", issues: err.issues }, 400);
   Sentry.captureException(err);
   // The details stay in the logs; the client only learns that something failed.
@@ -217,6 +229,7 @@ app.use("/simulate", requireSession);
 app.use("/scenario", requireSession);
 app.use("/scenarios", requireSession);
 app.use("/settings", requireSession);
+app.use("/settings/*", requireSession);
 app.use("/push/*", requireSession);
 app.use("/sessions", requireSession);
 app.use("/sessions/*", requireSession);
@@ -406,8 +419,7 @@ app.put("/banks/cards", async (c) => {
   const { cards } = z
     .object({ cards: UserSettings.shape.bankCards.unwrap() })
     .parse(await c.req.json());
-  const settings = await loadSettings(c.env.DB);
-  await saveSettings(c.env.DB, { ...settings, bankCards: cards });
+  await updateSettings(c.env.DB, (s) => ({ ...s, bankCards: cards }));
   return c.json({ ok: true });
 });
 
@@ -424,11 +436,8 @@ app.put("/banks/subscription", async (c) => {
       hidden: z.boolean().optional(),
     })
     .parse(await c.req.json());
-  const settings = await loadSettings(c.env.DB);
-  await saveSettings(
-    c.env.DB,
-    subscriptionMarked(settings, key, mark, hidden, todayIn(new Date())),
-  );
+  const today = todayIn(new Date());
+  await updateSettings(c.env.DB, (s) => subscriptionMarked(s, key, mark, hidden, today));
   return c.json({ ok: true });
 });
 
@@ -437,10 +446,9 @@ app.put("/banks/cancel", async (c) => {
   const { key, on } = z
     .object({ key: z.string().min(1).max(120), on: z.boolean() })
     .parse(await c.req.json());
-  const settings = await loadSettings(c.env.DB);
-  await saveSettings(
-    c.env.DB,
-    subscriptionMarked(settings, key, on ? "cancel" : null, undefined, todayIn(new Date())),
+  const today = todayIn(new Date());
+  await updateSettings(c.env.DB, (s) =>
+    subscriptionMarked(s, key, on ? "cancel" : null, undefined, today),
   );
   return c.json({ ok: true });
 });
@@ -453,11 +461,9 @@ app.put("/banks/person", async (c) => {
   const { person, onArrival } = z
     .object({ person: z.string().trim().min(1).max(40), onArrival: z.boolean() })
     .parse(await c.req.json());
-  const settings = await loadSettings(c.env.DB);
-  const rest = settings.onArrival.filter((p) => normalizeName(p) !== normalizeName(person));
-  await saveSettings(c.env.DB, {
-    ...settings,
-    onArrival: onArrival ? [...rest, person].slice(-20) : rest,
+  await updateSettings(c.env.DB, (s) => {
+    const rest = s.onArrival.filter((p) => normalizeName(p) !== normalizeName(person));
+    return { ...s, onArrival: onArrival ? [...rest, person].slice(-20) : rest };
   });
   return c.json({ ok: true });
 });
@@ -474,17 +480,19 @@ app.put("/banks/owner", async (c) => {
       share: z.number().int().positive().nullable().optional(),
     })
     .parse(await c.req.json());
-  const settings = await loadSettings(c.env.DB);
-  const rest = settings.owners.filter((m) => m.key !== key);
-  // "bia" typed again is the Bia already named, not a second person.
-  const known =
-    person && settings.owners.find((m) => normalizeName(m.person) === normalizeName(person));
-  const who = known ? known.person : person;
-  await saveSettings(c.env.DB, {
-    ...settings,
-    owners: who
-      ? [...rest, { key, person: who, ...(share ? { share: cents(share) } : {}) }].slice(-200)
-      : rest,
+  await updateSettings(c.env.DB, (s) => {
+    const rest = s.owners.filter((m) => m.key !== key);
+    // "bia" typed again is the Bia already named, not a second person.
+    const known =
+      person &&
+      allPeople(s.people, s.owners).find((p) => normalizeName(p.name) === normalizeName(person));
+    const who = known ? known.name : person;
+    return {
+      ...s,
+      owners: who
+        ? [...rest, { key, person: who, ...(share ? { share: cents(share) } : {}) }].slice(-200)
+        : rest,
+    };
   });
   return c.json({ ok: true });
 });
@@ -937,10 +945,28 @@ app.post("/usage", async (c) => {
 
 app.get("/usage", async (c) => c.json(await usageSummary(c.env.DB, todayIn(new Date()))));
 
+/** The whole form, as the apps from before the pages of Ajustes send it. */
 app.put("/settings", async (c) => {
-  const settings = keepBankCards(await c.req.json(), await loadSettings(c.env.DB));
-  await saveSettings(c.env.DB, settings);
-  return c.json(settings);
+  const body = await c.req.json();
+  return c.json(await updateSettings(c.env.DB, (s) => keepBankCards(body, s)));
+});
+
+/** One change made in a page of Ajustes, over the settings as they are now. */
+app.patch("/settings", async (c) => {
+  const patch = SettingsPatch.parse(await c.req.json());
+  return c.json(await updateSettings(c.env.DB, (s) => patched(s, patch)));
+});
+
+/** Ajustes › Pessoas: saves one, or takes one off the list. Each answers with the settings saved. */
+app.put("/settings/person", async (c) => {
+  const body = PersonBody.parse(await c.req.json());
+  return c.json(await updateSettings(c.env.DB, (s) => personSaved(s, body)));
+});
+
+app.delete("/settings/person", async (c) => {
+  // In the query: a path loses a name like "..".
+  const name = PersonName.parse(c.req.query("name"));
+  return c.json(await updateSettings(c.env.DB, (s) => personRemoved(s, name)));
 });
 
 app.get("/push/key", (c) => c.json({ publicKey: c.env.VAPID_PUBLIC_KEY || null }));

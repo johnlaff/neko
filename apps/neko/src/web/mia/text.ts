@@ -373,6 +373,7 @@ export const ABOUT = {
 /** Mia's group in Ajustes. */
 export const SETTINGS = {
   title: "Mia",
+  line: "O que ela lembra, as conversas e seus dados",
   memory: MEMORY.title,
   talks: TALKS.title,
   about: "Como a Mia usa seus dados",

@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.luminance
 import dev.johnlaff.neko.ui.DarkLedger
 import dev.johnlaff.neko.ui.Ledger
 import dev.johnlaff.neko.ui.LightLedger
+import dev.johnlaff.neko.ui.PersonColor
 import dev.johnlaff.neko.ui.PIX_PART
 import dev.johnlaff.neko.ui.TRACK
 import dev.johnlaff.neko.ui.onHero
@@ -77,9 +78,16 @@ class ContrastTest {
             val r = ratio(l.person, ground)
             if (r < 3.0) failures += "$name person on $g: %.2f".format(r)
         }
-        listOf("top" to l.personTop, "bottom" to l.personBottom).forEach { (g, ground) ->
-            val r = ratio(Color.White, ground)
-            if (r < 4.5) failures += "$name white on person $g: %.2f".format(r)
+        // White on every person's colour, and on the owner's neutral.
+        (PersonColor.entries.flatMap { listOf("${it.key} top" to it.top, "${it.key} bottom" to it.bottom) } + listOf("own top" to l.ownTop, "own bottom" to l.ownBottom))
+            .forEach { (g, ground) ->
+                val r = ratio(Color.White, ground)
+                if (r < 4.5) failures += "$name white on $g: %.2f".format(r)
+            }
+        // Ajustes' tinted tiles: each icon on its own 18% over the panel.
+        listOf("jade" to l.accent, "amber" to l.warn, "purple" to l.tintPurple, "blue" to l.tintBlue, "neutral" to l.muted).forEach { (n, ink) ->
+            val r = ratio(ink, ink.copy(alpha = 0.18f).compositeOver(l.surface))
+            if (r < 3.0) failures += "$name $n tile: %.2f".format(r)
         }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }

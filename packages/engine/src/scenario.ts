@@ -15,7 +15,7 @@ import { ceilingHeld, ownCardBills, type Saving, saveable } from "./savings.ts";
 
 /**
  * How the months ahead take the day-to-day spending the sheet does not hold yet: not at all (the
- * sheet as it is), at the ceiling (Ajustes › Teto do mês, cards and Pix), or as in the last three
+ * sheet as it is), at the ceiling (Ajustes › Cálculo de Hoje, cards and Pix), or as in the last three
  * full months.
  */
 export type Pace = "planilha" | "teto" | "media";
@@ -64,7 +64,7 @@ export interface ScenarioInput {
   readonly due: LocalDate | null;
   /** The owner's own cards and each one's next due date, for a purchase that names its card. */
   readonly cards?: readonly ScenarioCard[] | undefined;
-  /** Ajustes › Teto do mês; null when it is not set. */
+  /** Ajustes › Cálculo de Hoje; null when it is not set. */
   readonly ceiling: Cents | null;
   /** Hoje's "Ainda cabem", to tell what a purchase leaves of it; null without one. */
   readonly canSpend?: CanSpend | null;

@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -43,11 +44,11 @@ internal val BANK_CARD = 22.dp
 
 /** A card's mark on a row: its bank's when the name points to a known one, else two letters. */
 @Composable
-internal fun CardMark(card: String) {
+internal fun CardMark(card: String, size: Dp = 36.dp) {
     val l = LocalLedger.current
     val bank = institutionOf(card)
     Box(
-        Modifier.size(36.dp).background(if (bank != null) Color(bank.bg) else l.surface2, RoundedCornerShape(Radii.icon)),
+        Modifier.size(size).background(if (bank != null) Color(bank.bg) else l.surface2, RoundedCornerShape(Radii.icon)),
         contentAlignment = Alignment.Center,
     ) {
         if (bank != null) Icon(painterResource(bank.mark), contentDescription = null, tint = Color(bank.fg), modifier = Modifier.size(22.dp))

@@ -349,6 +349,7 @@ test("O que a Mia lembra: one goes after asking, and the switch turns it all off
     ...MIA_API,
     "/api/mia2/preferencias": { sobre: true, memoria: false },
   });
+  await page.getByRole("link", { name: /^Mia/ }).click();
   await page.getByRole("link", { name: "O que a Mia lembra" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("O que a Mia lembra");
   // Read once with the note there; from here on the list comes without it.
@@ -365,7 +366,7 @@ test("O que a Mia lembra: one goes after asking, and the switch turns it all off
   await expect(page.getByRole("switch", { name: /Lembrar entre conversas/ })).not.toBeChecked();
   expect(prefs.map((p) => p.body)).toEqual([{ memoria: false }]);
   await page.getByRole("button", { name: "Voltar" }).click();
-  await expect(page).toHaveURL(/\/ajustes$/);
+  await expect(page).toHaveURL(/\/ajustes\?p=mia$/);
   expect(errors).toEqual([]);
 });
 

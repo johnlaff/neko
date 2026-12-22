@@ -136,6 +136,9 @@ class Panels {
     internal class Panel(val key: String?, val content: @Composable () -> Unit)
 
     internal val columns = mutableListOf(mutableListOf<Panel>())
+    internal var leadPanel: Panel? = null
+    /** Every panel in order, as one column reads them. */
+    internal val all get() = listOfNotNull(leadPanel) + columns.flatten()
     internal var heroState: HeroState? = null
     internal var heroStrip: (@Composable () -> Unit)? = null
     internal var heroContent: (@Composable () -> Unit)? = null
@@ -151,6 +154,11 @@ class Panels {
         heroState = state
         heroStrip = strip
         heroContent = content
+    }
+
+    /** What names all the columns (Cartões' "Seus cartões"): above them on a wide window. */
+    fun lead(content: @Composable () -> Unit) {
+        leadPanel = Panel(null, content)
     }
 
     /** `key` names a panel that holds state (what is being typed): it keeps it when others come or go. */
@@ -185,6 +193,8 @@ class Page(
     val right: String? = null,
     /** The tabs stay under it; not in a review, whose answers sit there. */
     val dock: Boolean = true,
+    /** Two words more than a screen's name (Ajustes' pages): one line on a phone. */
+    val long: Boolean = false,
     val onBack: () -> Unit,
 )
 
@@ -337,7 +347,10 @@ fun <T> ScreenFrame(
                         }
                     } else Modifier
                     Column(Modifier.weight(1f).then(named)) {
-                        if (page != null) PageTitle(page.title, style = MaterialTheme.typography.displayLarge)
+                        if (page != null) PageTitle(
+                            page.title,
+                            style = MaterialTheme.typography.displayLarge.let { if (page.long) it.copy(fontSize = 22.sp, lineHeight = 26.sp) else it },
+                        )
                         else if (!inTop) Text(title, style = MaterialTheme.typography.displayLarge, modifier = Modifier.semantics { heading() })
                         val ledger = LocalLedger.current
                         (lead ?: read)?.let {
@@ -449,6 +462,7 @@ fun <T> ScreenFrame(
                     val scope = rememberCoroutineScope()
                     val places = remember { mutableMapOf<String, androidx.compose.foundation.relocation.BringIntoViewRequester>() }
                     CompositionLocalProvider(LocalShowPanel provides { key -> places[key]?.let { scope.launch { it.bringIntoView() } } }) {
+                        panels.leadPanel?.content()
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
                             panels.columns.forEach { col ->
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -481,7 +495,7 @@ fun <T> ScreenFrame(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         head(false)
-                        panels.columns.flatten().forEach { it.content() }
+                        panels.all.forEach { it.content() }
                     }
                     Box(Modifier.padding(top = 16.dp)) { foot() }
                 }
@@ -531,7 +545,7 @@ fun <T> ScreenFrame(
         val scope = rememberCoroutineScope()
         val show = { key: String ->
             // The head (or the top) is the list's first item; the panel lands clear of the strip.
-            val at = panels?.columns?.flatten()?.indexOfFirst { it.key == key } ?: -1
+            val at = panels?.all?.indexOfFirst { it.key == key } ?: -1
             if (at >= 0) scope.launch { list.animateScrollToItem(at + 1, -(clear + topGap).toInt()) }
             Unit
         }
@@ -563,7 +577,7 @@ fun <T> ScreenFrame(
             when {
                 v == null && state.error != null -> item { Box(side) { ErrorPanel(state, onRefresh) } }
                 v == null -> item { Box(side) { if (opening != null) DeckSkeleton() else Skeleton(figure = !firstRead) } }
-                else -> panels?.columns?.flatten()?.forEach { panel ->
+                else -> panels?.all?.forEach { panel ->
                     item(key = panel.key) { CompositionLocalProvider(LocalShowPanel provides show) { Box(side) { panel.content() } } }
                 }
             }
@@ -1018,6 +1032,9 @@ private fun ErrorPanel(state: ScreenState<*>, onRetry: () -> Unit) {
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             modifier = centre,
         )
+        // The Worker says where the sheet is when something in it is what to fix.
+        val context = androidx.compose.ui.platform.LocalContext.current
+        state.url?.let { url -> Answer("Abrir a planilha", centre, filled = true) { context.open(url) } }
         // Still focusable while it runs (said as off), so the keys stay on it if it fails again, as the site's.
         androidx.compose.material3.OutlinedButton(
             onClick = { if (!state.loading) onRetry() },

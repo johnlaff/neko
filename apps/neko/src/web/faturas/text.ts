@@ -103,9 +103,6 @@ export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 
 export const listed = (names: readonly string[]) =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} e ${names.at(-1)}`;
 
-/** A person's initial, for their avatar. */
-export const personInitial = (name: string) => name.slice(0, 1).toUpperCase();
-
 /** `junho`, or `junho de 2027` outside today's year. */
 export const monthLong = (key: string, today: string) =>
   key.slice(0, 4) === today.slice(0, 4) ? monthOf(key) : `${monthOf(key)} de ${key.slice(0, 4)}`;

@@ -18,11 +18,12 @@ import { Parcels } from "../faturas/Parcels.tsx";
 import { Person } from "../faturas/Person.tsx";
 import { nameOf, Review, Subscriptions } from "../faturas/Subscriptions.tsx";
 import { type FaturasSearch, faturasPage } from "../faturas/search.ts";
-import { cardLine, monthOf, personInitial, plural, shortMonth } from "../faturas/text.ts";
+import { cardLine, monthOf, plural, shortMonth } from "../faturas/text.ts";
 import { capitalize, days, money, shortDate } from "../format.ts";
 import { IconAlert, IconCard, IconChevron, IconMonth, IconRepeat } from "../icons.tsx";
 import { CARDS_COME_FROM } from "../learn.ts";
 import { Masthead } from "../Masthead.tsx";
+import { PersonAvatar } from "../PersonAvatar.tsx";
 import { Sheet } from "../Sheet.tsx";
 import { Skeleton, WithProjection } from "../useProjection.tsx";
 
@@ -108,7 +109,7 @@ const BuyToday = ({ groups }: { groups: readonly BuyGroup[] }) => {
         {groups.some((g) => g.estimated) && (
           <p className="hint">
             Dias com ≈ são estimados.{" "}
-            <Link className="text-link" to="/ajustes">
+            <Link className="text-link" to="/ajustes" search={{ p: "cartoes" }}>
               Corrigir em Ajustes
             </Link>
           </p>
@@ -232,11 +233,7 @@ const Bills = ({
         <NavRow
           key={o.person}
           id={`f-p-${o.person}`}
-          icon={
-            <span className="avatar person" aria-hidden="true">
-              {personInitial(o.person)}
-            </span>
-          }
+          icon={<PersonAvatar name={o.person} />}
           title={o.person}
           sub={`${money(o.total)} nas faturas de ${monthOf(m.key)}`}
           search={{ m: m.key, pessoa: o.person }}

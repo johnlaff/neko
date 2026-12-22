@@ -97,6 +97,7 @@ export const SETUP: Mia2Setup = {
 export const KNOWN = {
   memoria: true,
   voz: false,
+  dono: "",
   readings: async () => ({
     planilha: "2026-11-12T09:00:00Z",
     bancos: "2026-11-12T09:01:00Z",

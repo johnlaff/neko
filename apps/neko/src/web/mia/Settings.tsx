@@ -10,15 +10,18 @@ const ROWS = [
 
 /** Mia in Ajustes: what she keeps and how the owner's data is used. */
 export const MiaSettings = () => (
-  <section className="group" aria-labelledby="g-mia">
-    <h2 id="g-mia">{SETTINGS.title}</h2>
-    <div className="panel list">
+  <div className="set-page">
+    <ul className="panel nav-rows">
       {ROWS.map((r) => (
-        <Link key={r.to} to={r.to} className="setting link">
-          {r.label}
-          <IconChevron />
-        </Link>
+        <li key={r.to}>
+          <Link to={r.to} className="nav-row">
+            <span className="nav-row-text">
+              <b>{r.label}</b>
+            </span>
+            <IconChevron />
+          </Link>
+        </li>
       ))}
-    </div>
-  </section>
+    </ul>
+  </div>
 );

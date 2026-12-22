@@ -79,7 +79,7 @@ export const getProjection = async (env: Env, today: LocalDate): Promise<Project
   ]);
   // Fresh on every read, like the streak: switching writing off must hide the buttons at once.
   const writing = settings.writing && Boolean(env.NEKO_WRITER_SERVICE_ACCOUNT_JSON);
-  return { ...response, habit, days, writing };
+  return { ...response, habit, days, writing, people: settings.people };
 };
 
 const readProjection = async (

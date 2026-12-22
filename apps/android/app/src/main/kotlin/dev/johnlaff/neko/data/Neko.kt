@@ -14,6 +14,8 @@ class Neko(
     val cookies: CookieStore,
     val today: TodayRepository,
     val caches: Caches,
+    /** The owner's photo and the people's, on this phone only. */
+    val photos: Photos,
 ) {
     companion object {
         /** The app's wiring: every file sealed under [key] in [dir], every call to [baseUrl]. */
@@ -36,9 +38,11 @@ class Neko(
                     ViewCache(sealed("invoices.json"), InvoicesView.serializer()),
                     // Before 0.87.0 a month had no `state`: every one would open neutral, below zero or not.
                     ViewCache(sealed("months-2.json"), MonthsView.serializer(), old = sealed("months.json")),
-                    ViewCache(sealed("ajustes.json"), AjustesView.serializer()),
+                    // Before 0.91.0 it had no people: the list would open empty, not as it is.
+                    ViewCache(sealed("ajustes-2.json"), AjustesView.serializer(), old = sealed("ajustes.json")),
                     ViewCache(sealed("history.json"), HistoryView.serializer()),
                 ),
+                Photos(sealed("photos")),
             )
         }
     }

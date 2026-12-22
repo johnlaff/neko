@@ -126,7 +126,7 @@ private fun rememberPlaces(month: String?, page: String?): SnapshotStateList<Pla
 private class Faturas(
     val state: ScreenState<InvoicesView>,
     val onRefresh: () -> Unit,
-    val onAjustes: () -> Unit,
+    val onAjustes: (String) -> Unit,
     val onHoje: () -> Unit,
     val actions: FaturasActions,
     val statement: StatementRead?,
@@ -154,7 +154,7 @@ private class Faturas(
 fun FaturasScreen(
     state: ScreenState<InvoicesView>,
     onRefresh: () -> Unit,
-    onAjustes: () -> Unit,
+    onAjustes: (String) -> Unit,
     /** Para lançar lives on Hoje: where a bill the bank disagrees with gets fixed. */
     onHoje: () -> Unit = {},
     actions: FaturasActions = FaturasActions(),
@@ -246,7 +246,7 @@ private fun Over(
     /** Set when there is nothing to show (the month moved on, the mark was taken off). */
     gone: String? = null,
     content: Panels.(InvoicesView) -> Unit,
-) = ScreenFrame("Faturas", f.state, { it.readAt }, f.onRefresh, page = Page(title, sub, right, dock, f.back)) { v ->
+) = ScreenFrame("Faturas", f.state, { it.readAt }, f.onRefresh, page = Page(title, sub, right, dock, onBack = f.back)) { v ->
     if (gone == null) content(v)
     else item { Panel { Text(gone, color = LocalLedger.current.muted) } }
 }
@@ -350,7 +350,7 @@ private fun PersonPage(f: Faturas, at: Place, name: String) {
         if (o == null) return@Over
         item { key(o.person, m.key) { PersonHead(o, m.key) } }
         column()
-        if (o.card != null || o.items.isNotEmpty()) {
+        if (o.bills.isNotEmpty() || o.items.isNotEmpty()) {
             item { PersonLines(o, onCard = { f.open(m.key, CARTAO + it) }) { owner = personTarget(o, it) } }
         }
         item { PersonEnters(o, f.actions) }
@@ -468,7 +468,7 @@ private fun Bills(f: Faturas, at: Place) {
             Text("Dias com ≈ são estimados.", color = LocalLedger.current.muted, style = MaterialTheme.typography.bodySmall)
             TextAction("Corrigir em Ajustes", {
                 buying = false
-                f.onAjustes()
+                f.onAjustes("cartoes")
             }, color = LocalLedger.current.text)
         }
     }

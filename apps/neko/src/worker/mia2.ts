@@ -446,6 +446,8 @@ export interface TurnDeps {
   readonly voz: boolean;
   /** When the sheet and the banks were last read, for what the answer read; null if unknown. */
   readonly readings: () => Promise<Readings | null>;
+  /** What the owner asked to be called, told once as a conversation opens; empty when not said. */
+  readonly dono: string;
   /** The main card, for the ways to pay the app offers; null without one. */
   readonly mainCard: () => Promise<string | null>;
   /** Books a call of hers outside the conversation (the title). */
@@ -626,7 +628,12 @@ const answer = async (
     write(l);
   });
   try {
-    const ended = await relay({ ...deps, write: out }, id, ask, reads).catch((e) => {
+    const ended = await relay(
+      { ...deps, write: out, dono: going ? "" : deps.dono },
+      id,
+      ask,
+      reads,
+    ).catch((e) => {
       console.error("mia2", e);
       return "falhou" as const;
     });
@@ -811,6 +818,9 @@ const relay = async (deps: TurnDeps, id: string, ask: Ask, reads: Read[]): Promi
                   },
                 },
               ]
+            : []),
+          ...(deps.dono
+            ? [{ type: "text" as const, text: `(Do Neko: o dono se chama ${deps.dono}.)` }]
             : []),
           { type: "text", text: pergunta },
         ],

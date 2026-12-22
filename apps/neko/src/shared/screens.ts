@@ -8,7 +8,6 @@ import {
   type CardConfig,
   type Cents,
   type Change,
-  cardOwner,
   cents,
   cycleForDueMonth,
   daysInMonth,
@@ -23,6 +22,7 @@ import {
   type MonthFall,
   type MonthState,
   markOf,
+  mergeCards,
   monthFalls,
   monthState,
   monthWins,
@@ -58,8 +58,9 @@ import {
   ZERO,
 } from "@neko/engine";
 import { monthPlus, plansOf } from "./parcels.ts";
+import { allPeople, ownerOfCard, type Person, peopleOf } from "./people.ts";
 import { monthStory } from "./stories.ts";
-import { inMes, legacyPerDay } from "./today.ts";
+import { inMes, legacyPerDay, paceOf, type Pace as Standing } from "./today.ts";
 import type {
   PrevistoView,
   ProjectionResponse,
@@ -146,13 +147,22 @@ export interface InvoiceRow {
   readonly history: readonly { readonly month: string; readonly amount: number }[];
 }
 
+/** A whole bill of a card that is someone else's. */
+export interface OwedCard {
+  readonly card: string;
+  readonly amount: number;
+  readonly due: string;
+}
+
 /**
- * One person's part of a month's bills: their own card's bill, when they have one (`card`), and
- * their purchases on the owner's cards, each with the bill it is on. `total` is both.
+ * One person's part of a month's bills: the bills of their own cards (`cards`) and their purchases
+ * on the owner's cards, each with the bill it is on. `total` is both.
  */
 export interface OwedView extends Omit<Owed, "items"> {
-  /** Their card's bill due that month, as the sheet holds it; null without one. */
-  readonly card: { readonly card: string; readonly amount: number; readonly due: string } | null;
+  /** The bills of their cards due that month, as the sheet holds them. */
+  readonly cards: readonly OwedCard[];
+  /** The first of `cards`, for the Android app from before a person could have more than one. */
+  readonly card: OwedCard | null;
   readonly items: readonly (Omit<Owed["items"][number], "date"> & {
     readonly date: string | null;
     /** Its mark (see engine `ownerKey`), to change whose it is from here. */
@@ -220,6 +230,8 @@ export interface InvoicesView {
   readonly subscriptions: SubscriptionsView | null;
   /** Names already used for someone else's purchases, most recent first, to pick again. */
   readonly people: readonly string[];
+  /** The same people as Ajustes has them: colour, phone and cards. */
+  readonly profiles: readonly Person[];
   /** People whose part goes into the sheet when their Pix lands, not on the due day. */
   readonly onArrival: readonly string[];
   /** Every purchase in parcels (specs/008-parcelas); null with none. */
@@ -387,14 +399,13 @@ const percent = (value: number, base: number | null) =>
  */
 const parcelsView = (
   r: ProjectionResponse,
-  people: readonly string[],
   months: readonly InvoiceMonthView[],
 ): ParcelsView | null => {
   const p = r.projection;
   const checks = r.bank?.checks ?? [];
   const month = p.invoiceMonth ?? p.today.slice(0, 7);
   const prev = monthPlus(month, -1);
-  const plans = plansOf(r, people, prev);
+  const plans = plansOf(r, prev);
   const income = (m: string) => {
     const [y, mo] = m.split("-").map(Number);
     const own = p.months.find((x) => x.year === y && x.month === mo)?.ownIncome ?? 0;
@@ -584,28 +595,38 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
     }
     return { ...m, cards: sheetRows.toSorted((a, b) => a.cycle.due.localeCompare(b.cycle.due)) };
   });
-  const people = [...new Set(owners.map((o) => o.person).reverse())];
+  const profiles = peopleOf(r);
+  // The one named last leads "De quem é?"; then the others Ajustes knows.
+  const people = [
+    ...new Set([...owners.map((o) => o.person).reverse(), ...profiles.map((p) => p.name)]),
+  ];
   const waits = new Set((r.bank?.onArrival ?? []).map(normalizeName));
   // Each person's parcels still to come, the same as Parcelas counts them (spec 008).
-  const plans = plansOf(r, people, months[0]?.month ?? nowKey);
-  // Each person's part of a month's bills: their own card's bill, and their purchases on the
-  // owner's cards with the bill each is on. Biggest first.
+  const plans = plansOf(r, months[0]?.month ?? nowKey);
+  // Each person's part of a month's bills: the bills of their own cards, and their purchases on the
+  // owner's cards with the bill each is on. Biggest first. A purchase marked on a card someone else
+  // pays is already in that whole bill.
+  const paidByOthers = new Set(
+    p.cards.filter((c) => c.others).map((c) => normalizeName(c.card.name)),
+  );
   const owedView = (
     rows: readonly InvoiceRow[],
     checks: readonly BillCheck[],
     month: string,
   ): OwedView[] => {
     const owed = owedOnBills(
-      checks.flatMap((c) => c.lines ?? []),
+      checks.flatMap((c) => c.lines ?? []).filter((l) => !paidByOthers.has(normalizeName(l.card))),
       month,
       owners,
     );
-    const cards = rows.filter((r) => r.owner !== null && r.amount > 0);
-    const names = [...new Set([...owed.map((o) => o.person), ...cards.map((r) => r.owner ?? "")])];
+    const bills = rows.filter((r) => r.owner !== null && r.amount > 0);
+    const names = [...new Set([...owed.map((o) => o.person), ...bills.map((r) => r.owner ?? "")])];
     return names
       .map((person): OwedView => {
         const o = owed.find((x) => x.person === person);
-        const card = cards.find((r) => r.owner === person);
+        const cards = bills
+          .filter((r) => r.owner === person)
+          .map(({ card, amount, due }) => ({ card, amount, due }));
         const items = (o?.items ?? []).map((i) => ({
           ...i,
           date: i.date ?? null,
@@ -618,8 +639,9 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
         const after = theirsAfter(plans, person, month);
         return {
           person,
-          card: card ? { card: card.card, amount: card.amount, due: card.due } : null,
-          total: cents((o?.total ?? 0) + (card?.amount ?? 0)),
+          cards,
+          card: cards[0] ?? null,
+          total: cents((o?.total ?? 0) + cards.reduce((t, c) => t + c.amount, 0)),
           later: after.amount,
           lines: o?.lines ?? 0,
           items,
@@ -652,7 +674,7 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
         closesInDays: c.closesInDays,
         closingEstimated: c.closingEstimated,
         others: c.others,
-        owner: c.others ? cardOwner(c.card, people) : null,
+        owner: c.others ? ownerOfCard(c.card, profiles) : null,
         reimbursed: c.reimbursed,
         // A copy of the projection kept on the device from before this field does not have it.
         payback: c.payback ?? null,
@@ -709,8 +731,9 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
     bank: r.bank ? { syncedAt: r.bank.syncedAt } : null,
     subscriptions: subs && subs.items.length + subs.hidden.length > 0 ? subs : null,
     people,
+    profiles,
     onArrival: r.bank?.onArrival ?? [],
-    parcels: parcelsView(r, people, monthViews),
+    parcels: parcelsView(r, monthViews),
   };
 };
 
@@ -884,7 +907,7 @@ export interface ScenarioView extends ScenarioResult {
   readonly canSpend: Pick<CanSpend, "mode" | "left" | "overBy" | "due"> | null;
 }
 
-/** The ceiling needs Ajustes › Teto do mês; the average needs a full month before today. */
+/** The ceiling needs Ajustes › Cálculo de Hoje; the average needs a full month before today. */
 const paceSpends = (r: ProjectionResponse, ceiling: Cents | null) => {
   const p = r.projection;
   let media: Cents | null = null;
@@ -1007,12 +1030,57 @@ export interface AjustesView {
   readonly previsto: PrevistoView | null;
   /** Avisos de compra: how each bank app's reads fared against the bank (Android only). */
   readonly phone: readonly PhoneTrust[];
+  /** Everyone the owner splits with, the ones named only on a purchase included. */
+  readonly people: readonly PersonSetting[];
+  /** Hoje's figure, for the picture of its top; null when Hoje has none. */
+  readonly canSpend: (CanSpend & { readonly pace: Standing }) | null;
+  /** The card Neko follows while the owner picked none; null when they did, or with no card. */
+  readonly autoCard: string | null;
 }
+
+export interface PersonSetting extends Person {
+  /** Purchases marked as theirs, or split with them. */
+  readonly splits: number;
+  /** Their name is on purchases, so on lines of the sheet too: it no longer changes. */
+  readonly named: boolean;
+}
+
+/** Ajustes › Pessoas: each one with the cards that are theirs now and how much is split. */
+export const peopleSettings = (
+  settings: UserSettings,
+  cards: readonly { readonly name: string }[],
+): PersonSetting[] => {
+  const all = allPeople(settings.people, settings.owners);
+  const others = new Set(settings.othersCards.map(normalizeName));
+  return all.map((p) => {
+    const splits = settings.owners.filter(
+      (m) => normalizeName(m.person) === normalizeName(p.name),
+    ).length;
+    return {
+      ...p,
+      cards: cards
+        .filter((c) => others.has(normalizeName(c.name)) && ownerOfCard(c.name, all) === p.name)
+        .map((c) => c.name),
+      splits,
+      named: splits > 0,
+    };
+  });
+};
 
 export const ajustesView = (r: ProjectionResponse, settings: UserSettings): AjustesView => ({
   settings,
-  cards: r.cardsKnown,
+  // A closing day just confirmed shows before the sheet is read again.
+  cards: mergeCards(r.cardsKnown, settings.cards),
   dailyAuto: r.projection.dailyForecast,
   previsto: r.previsto ?? null,
   phone: r.bank?.phone ?? [],
+  people: peopleSettings(settings, r.cardsKnown),
+  canSpend: r.projection.canSpend && {
+    ...r.projection.canSpend,
+    pace: paceOf(r.projection.canSpend),
+  },
+  autoCard:
+    settings.usualCard === null
+      ? (r.projection.cards.find((c) => c.usual)?.card.name ?? null)
+      : null,
 });

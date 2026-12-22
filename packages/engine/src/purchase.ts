@@ -13,7 +13,7 @@ import {
 
 /**
  * "Posso comprar?": one purchase checked against the owner's own rules, the month's ceiling
- * (Ajustes › Teto do mês, cards and Pix) and a balance that never goes below zero, the method's
+ * (Ajustes › Cálculo de Hoje, cards and Pix) and a balance that never goes below zero, the method's
  * "não comprometer o fluxo de caixa" (faq/credito-para-debito). It reads Simular with and without
  * the purchase, at the ceiling when there is one; nothing is saved.
  */

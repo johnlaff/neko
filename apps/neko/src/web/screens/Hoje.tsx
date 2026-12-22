@@ -90,7 +90,7 @@ const Conference = ({
   const queryClient = useQueryClient();
   const settings = useQuery({ queryKey: ["settings"], queryFn: api.settings });
   const review = useMutation({
-    mutationFn: api.saveSettings,
+    mutationFn: (reviewed: readonly string[]) => api.patchSettings({ reviewed: [...reviewed] }),
     onSuccess: (saved) => queryClient.setQueryData(["settings"], saved),
   });
   // What the last tap hid, so it can come back with one more tap.
@@ -124,7 +124,7 @@ const Conference = ({
                 const s = settings.data;
                 const keys = open.map(issueKey);
                 const reviewed = [...s.reviewed, ...keys].slice(-300);
-                review.mutate({ ...s, reviewed }, { onSuccess: () => setJustHid(keys) });
+                review.mutate(reviewed, { onSuccess: () => setJustHid(keys) });
               }}
             >
               {review.isPending
@@ -147,7 +147,7 @@ const Conference = ({
               const s = settings.data;
               const back = new Set(justHid);
               review.mutate(
-                { ...s, reviewed: s.reviewed.filter((k) => !back.has(k)) },
+                s.reviewed.filter((k) => !back.has(k)),
                 { onSuccess: () => setJustHid(null) },
               );
             }}

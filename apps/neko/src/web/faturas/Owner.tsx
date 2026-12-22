@@ -4,9 +4,10 @@ import { AmountInput } from "../AmountInput.tsx";
 import { api } from "../api.ts";
 import { CategoryIcon } from "../CategoryIcon.tsx";
 import { money, toCents } from "../format.ts";
+import { PersonAvatar } from "../PersonAvatar.tsx";
 import { Segments } from "./Segments.tsx";
 import { SplitBar } from "./SplitBar.tsx";
-import { initialOf, personInitial } from "./text.ts";
+import { initialOf } from "./text.ts";
 
 type Whose = "mine" | "split" | "theirs";
 
@@ -174,9 +175,7 @@ export const OwnerForm = ({
           </div>
         ) : (
           <div className="owner-person">
-            <span className="avatar person" aria-hidden="true">
-              {personInitial(person)}
-            </span>
+            <PersonAvatar name={person} />
             <b>{person}</b>
             <button
               type="button"
