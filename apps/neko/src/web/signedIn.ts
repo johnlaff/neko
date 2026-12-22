@@ -23,7 +23,9 @@ let ended = 0;
 /** Asked when a save leaves: whether, once answered, the session that sent it is still this one. */
 export const sameSession = () => {
   const at = ended;
-  return () => at === ended;
+  // The mark on the device too: another tab may have signed out.
+  const was = wasSignedIn();
+  return () => at === ended && was === wasSignedIn();
 };
 
 export const keepSignedIn = (on: boolean) => {

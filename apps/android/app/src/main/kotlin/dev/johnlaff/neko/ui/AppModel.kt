@@ -649,22 +649,31 @@ class AppModel(
      * Ajustes › Pessoas: [was] is who the page opened with, null when new. The photo stays on
      * this phone, and goes with the person when the name changes.
      */
-    fun savePerson(was: PersonSetting?, person: Person, photo: String?, after: (Throwable?) -> Unit) = settle(after) {
-        neko.api.savePerson(was, person).also { keepPhoto(normalizeName(person.name), photo, was?.let { normalizeName(it.name) }) }
+    fun savePerson(was: PersonSetting?, person: Person, photo: String?, after: (Throwable?) -> Unit) {
+        val keep = photoKeeper()
+        settle(after) {
+            neko.api.savePerson(was, person).also { keep(normalizeName(person.name), photo, was?.let { normalizeName(it.name) }) }
+        }
     }
 
-    fun removePerson(name: String, after: (Throwable?) -> Unit) = settle(after) {
-        neko.api.removePerson(name).also { keepPhoto(normalizeName(name), null) }
+    fun removePerson(name: String, after: (Throwable?) -> Unit) {
+        val keep = photoKeeper()
+        settle(after) { neko.api.removePerson(name).also { keep(normalizeName(name), null, null) } }
     }
 
     /** Ajustes › Você: what Neko calls the owner, and their photo. */
-    fun saveOwner(name: String, photo: String?, after: (Throwable?) -> Unit) = settle(after) {
-        neko.api.patchSettings(buildJsonObject { put("ownName", name) }).also { keepPhoto(Photos.OWN, photo) }
+    fun saveOwner(name: String, photo: String?, after: (Throwable?) -> Unit) {
+        val keep = photoKeeper()
+        settle(after) { neko.api.patchSettings(buildJsonObject { put("ownName", name) }).also { keep(Photos.OWN, photo, null) } }
     }
 
-    /** A save answered after the sign-out leaves no photo on the phone. */
-    private suspend fun keepPhoto(key: String, photo: String?, was: String? = null) {
-        if (_session.value == Session.SignedIn) neko.photos.set(key, photo, was)
+    /** How many sessions ended on this phone while the app was open. */
+    private var ended = 0
+
+    /** Keeps the photo of a save that is on its way, unless the session that sent it ended meanwhile. */
+    private fun photoKeeper(): suspend (String, String?, String?) -> Unit {
+        val at = ended
+        return { key, photo, was -> if (at == ended) neko.photos.set(key, photo, was) }
     }
 
     /**
@@ -695,6 +704,7 @@ class AppModel(
     }
 
     private fun signedOut() {
+        ended++
         reads.cancelChildren()
         reading.clear()
         _todayReading.value = false
