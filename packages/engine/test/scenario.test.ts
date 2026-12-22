@@ -307,7 +307,8 @@ describe("simulate", () => {
     expect(r.effects).toEqual([
       {
         lowest: -400_00,
-        lowestBalance: 0,
+        // 2.000 before it, on the ceiling's own pace.
+        lowestBalance: 1_600_00,
         end: -400_00,
         inPace: { count: 2, amount: 800_00, perMonth: 400_00, until: "2026-12" },
         onPlan: false,
