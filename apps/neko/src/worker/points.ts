@@ -19,6 +19,8 @@ const Points = z.number().int().positive().max(1_000_000_000);
  */
 export const PointsReading = z
   .object({
+    /** When the phone read it: what orders it among the e-mails, and tells the same one sent again. */
+    at: z.iso.datetime().transform((s) => new Date(s)),
     balance: Points,
     /** Null when the page says there is nothing to expire. */
     expiring: z
@@ -32,22 +34,28 @@ export const PointsReading = z
   .refine((r) => (r.expiring?.points ?? 0) <= r.balance);
 export type PointsReading = z.infer<typeof PointsReading>;
 
-/** Keeps a reading as two events of this instant; false when what expires is already over. */
+/**
+ * Keeps a reading as two events of the instant it was made; false when what expires was already over
+ * then. Sent again, as after an answer that got lost, it changes nothing.
+ */
 export const saveReading = async (
   db: D1Database,
-  { balance, expiring }: PointsReading,
+  { at: read, balance, expiring }: PointsReading,
   now: Date,
 ): Promise<boolean> => {
-  const today = todayIn(now);
+  // A phone's clock may run ahead, and nothing is read in the future.
+  const made = read < now ? read : now;
+  const today = todayIn(made);
   if (expiring && expiring.date < today) return false;
-  const at = now.toISOString();
+  const at = made.toISOString();
+  const id = `leitura:${read.toISOString()}`;
   const insert = db.prepare(
     "INSERT INTO livelo_event (id, kind, at, date, who, points, balance) VALUES (?, ?, ?, ?, NULL, ?, ?) ON CONFLICT (id) DO NOTHING",
   );
   await db.batch([
-    insert.bind(`leitura:${at}:saldo`, "saldo", at, today, 0, balance),
+    insert.bind(`${id}:saldo`, "saldo", at, today, 0, balance),
     insert.bind(
-      `leitura:${at}:vencimento`,
+      `${id}:vencimento`,
       "vencimento",
       at,
       expiring?.date ?? today,

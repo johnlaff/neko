@@ -49,18 +49,21 @@ Livelo mostra no dia, e um resgate ou uma corrida entram sozinhos quando o e-mai
   o Neko não tenta passar por isso: quem entra é o dono. O login começa como o botão do site
   (`/api/login/token`, depois `/api/login/loginPage`), porque o endereço do extrato aberto sem sessão
   não termina nunca. De volta, o app lê do topo do extrato só o total e "Pontos a expirar", espera
-  os números repetirem, apaga cookies e dados do site e sai. Se a Livelo recusar, der voltas ou não
-  mostrar os números em um minuto, o app diz e oferece tentar de novo; o saldo segue pelos e-mails.
+  os números repetirem, apaga cookies e dados do site e sai. Se a página não abrir, ou se a Livelo
+  recusar, der voltas ou não mostrar os números em um minuto, o app diz qual dos dois foi e oferece
+  tentar de novo; o saldo segue pelos e-mails. Uma página fora de `livelo.com.br` encerra a visita.
 - **A leitura vira duas linhas** em `livelo_event` (`POST /api/points/reading`): um `saldo`, que
   recomeça a conta como o de um e-mail e diz "Conferido na Livelo" como origem, e um `vencimento`.
-  Só pontos e uma data saem do aparelho, e o Worker põe a hora.
-- **"Vencem a partir de 31 jan."** A Livelo soma o que vence nos próximos doze meses e diz só o
-  primeiro dia, então o Neko não diz que todos vencem nele. Com zero, "Nenhum ponto a vencer". A
-  trinta dias ou menos do dia, o relógio fica âmbar, a frase diz quantos faltam e a linha em Faturas
-  troca o saldo pelo que vence.
-- **O que o Neko não sabe mais, ele não mostra.** O dia que passou e uma troca feita depois da
-  leitura (que pode ter gastado esses pontos) apagam o vencimento, e o cartão volta a pedir a
-  leitura. No site, sem leitura, ele diz para entrar pelo app do celular.
+  Só pontos, a data deles e a hora da leitura saem do aparelho. A hora põe a leitura no lugar certo
+  entre os e-mails e é a chave das linhas: a mesma leitura mandada de novo não muda nada.
+- **"Vencem a partir de 31 jan", "Soma de 12 meses".** A Livelo soma o que vence nos próximos doze
+  meses e diz só o primeiro dia, então o Neko não diz que todos vencem nele. Com zero, "Nenhum ponto
+  a vencer". A trinta dias ou menos do dia, o relógio fica âmbar, a frase diz quantos faltam e a
+  linha em Faturas troca o saldo pelo que vence.
+- **O que o Neko não sabe mais, ele não mostra.** O vencimento lido some quando o dia dele passa e
+  quando saem pontos depois da leitura, por uma troca ou por um saldo menor sem explicação: podem ser
+  os que iam vencer. "Nenhum ponto a vencer" vale onze meses, porque a Livelo só olha doze à frente.
+  O cartão então volta a pedir a leitura; no site, ele diz para usar "Ver na Livelo" no app do Neko.
 
 - **Uma linha em Faturas e uma página (dezembro de 2026, desenho aprovado).** "Pontos Livelo" fica
   com Parcelas e Assinaturas, com o saldo na própria linha; sem nenhum e-mail lido, a linha não

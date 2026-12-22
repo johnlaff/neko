@@ -170,7 +170,7 @@ describe("what expires, as read on Livelo", () => {
     expect(expiry(read(1_200, "2027-01-31"))).toEqual({
       points: 1_200,
       title: "Vencem a partir de 31 jan",
-      note: "Lido na Livelo em 5 out, 08:20",
+      note: "Soma de 12 meses · lido na Livelo hoje",
       soon: false,
       when: "a partir de 31 jan",
     });
@@ -184,28 +184,33 @@ describe("what expires, as read on Livelo", () => {
     expect(said("2026-11-05")).toEqual([
       false,
       "Vencem a partir de 5 nov",
-      "Lido na Livelo em 4 out, 08:20",
+      "Soma de 12 meses · lido na Livelo em 4 out",
     ]);
     expect(said("2026-11-04")).toEqual([
       true,
       "Vencem a partir de 4 nov",
-      "Faltam 30 dias · lido na Livelo em 4 out, 08:20",
+      "Faltam 30 dias · soma de 12 meses · lido na Livelo em 4 out",
     ]);
     expect(said("2026-10-06")).toEqual([
       true,
       "Vencem a partir de amanhã",
-      "Lido na Livelo em 4 out, 08:20",
+      "Soma de 12 meses · lido na Livelo em 4 out",
     ]);
     expect(said("2026-10-05")).toEqual([
       true,
       "Vencem a partir de hoje",
-      "Lido na Livelo em 4 out, 08:20",
+      "Soma de 12 meses · lido na Livelo em 4 out",
     ]);
   });
 
   it("says the year when the next day of that name is another one", () => {
     expect(expiry(read(1_200, "2027-10-20"))?.title).toBe("Vencem a partir de 20 out de 2027");
     expect(expiry(read(1_200, "2027-09-20"))?.title).toBe("Vencem a partir de 20 set");
+    // And of the day it was read.
+    expect(expiry(read(1, "2026-12-20", "2025-12-30"))).toMatchObject({
+      title: "Vence a partir de 20 dez",
+      note: "Soma de 12 meses · lido na Livelo em 30 dez de 2025",
+    });
   });
 
   it("tells a reading with nothing to expire from none at all", () => {
@@ -213,7 +218,7 @@ describe("what expires, as read on Livelo", () => {
     expect(expiry(read(0, "2026-10-05"))).toEqual({
       points: 0,
       title: "Nenhum ponto a vencer",
-      note: "Lido na Livelo em 5 out, 08:20",
+      note: "Em 12 meses · lido na Livelo hoje",
       soon: false,
       when: "",
     });
@@ -224,7 +229,7 @@ describe("what expires, as read on Livelo", () => {
       at: "2026-10-05T11:20:00.000Z",
       balance: 10_000,
     });
-    expect(view(base, checked).source).toBe("Conferido na Livelo em 5 out, 08:20");
+    expect(view(base, checked).source).toBe("Conferido na Livelo hoje, 08:20");
     const late = ride("2026-10-05", 6, { at: "2026-10-05T12:00:00.000Z" });
     expect(view(base, checked, late).source).toBe("Pelos e-mails da Livelo · último hoje, 09:00");
   });

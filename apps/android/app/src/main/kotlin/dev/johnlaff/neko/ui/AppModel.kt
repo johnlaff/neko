@@ -37,6 +37,7 @@ import dev.johnlaff.neko.data.PointsReading
 import dev.johnlaff.neko.data.normalizeName
 import dev.johnlaff.neko.shortcuts.Shortcuts
 import dev.johnlaff.neko.widget.WidgetRefresh
+import java.time.Instant
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -381,8 +382,8 @@ class AppModel(
     }
 
     /** Pontos Livelo › Ver na Livelo: what was read there, on the page at once, then the screen read again. */
-    fun savePoints(seen: PointsReading, after: (Boolean) -> Unit) = change(after) {
-        val points = neko.api.pointsReading(seen)
+    fun savePoints(seen: PointsReading, at: Instant, after: (Boolean) -> Unit) = change(after) {
+        val points = neko.api.pointsReading(seen, at)
         _invoices.update { it.copy(view = it.view?.copy(points = points)) }
         read(Tab.Faturas, shown = false, after = true)
     }

@@ -725,7 +725,7 @@ test("Pontos Livelo says the balance and opens each ride of a month; the eye hid
   await expect(page.getByRole("heading", { name: "Pontos Livelo", exact: true })).toBeFocused();
   await expect(page.locator(".points-card")).toContainText("48.250 pontos");
   await expect(
-    page.getByText("Vencem a partir de 31 jan1.200Lido na Livelo em 2 out, 08:12"),
+    page.getByText("Vencem a partir de 31 jan1.200Soma de 12 meses · lido na Livelo em 2 out"),
   ).toBeVisible();
   await expect(page.getByText("Entraram 1.711 · saíram 2.000")).toBeVisible();
   // One credit is only a line; a partner's month opens each of them.
@@ -788,7 +788,7 @@ test("points about to expire take the balance's place in Faturas, and hide like 
   const d = JSON.parse(projection);
   Object.assign(d.points.expiry, {
     title: "Vencem a partir de 31 out",
-    note: "Faltam 26 dias · lido na Livelo em 2 out, 08:12",
+    note: "Faltam 26 dias · soma de 12 meses · lido na Livelo em 2 out",
     when: "a partir de 31 out",
     soon: true,
   });
@@ -807,7 +807,7 @@ test("before any reading on Livelo, and in a copy kept from before it, the page 
   delete d.points.expiry;
   const errors = await open(page, "/faturas?pontos=true", JSON.stringify(d));
   await expect(page.getByText("Quando os pontos vencem")).toBeVisible();
-  await expect(page.getByText("Para ver aqui, entre na Livelo pelo app do celular.")).toBeVisible();
+  await expect(page.getByText("Para ver aqui, use Ver na Livelo no app do Neko.")).toBeVisible();
   expect(errors).toEqual([]);
 });
 

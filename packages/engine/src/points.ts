@@ -1,4 +1,4 @@
-import type { LocalDate } from "./date.ts";
+import { diffDays, type LocalDate } from "./date.ts";
 
 /**
  * The balance of a points programme (Livelo), kept from what the programme itself says: its last
@@ -9,7 +9,7 @@ export interface PointsEvent {
   /**
    * `saldo` is the programme's own balance, which already counts the `points` a card's bill gave
    * with it (none when read on its own site); `vencimento` is how many points expire next, from
-   * `date` on.
+   * `date` on, or 0 when read on `date` that none do.
    */
   readonly kind: "saldo" | "credito" | "troca" | "devolucao" | "vencimento";
   /**
@@ -47,7 +47,8 @@ export interface PointsLedger {
   readonly read: boolean;
   /**
    * The next points to expire, as last read: 0 when the programme said there are none. Null when
-   * never read, when their day has passed, and after an exchange, which may have spent them.
+   * never read, when that is too old to hold, and once points left, by an exchange or with no word
+   * of why: they may be the ones that went.
    */
   readonly expiring: {
     readonly points: number;
@@ -57,11 +58,23 @@ export interface PointsLedger {
 }
 
 /**
- * In the order they were said. At the same instant the official balance comes last, so it already
- * counts the rest, and of two balances the higher one does.
+ * Days a reading of none holds. The programme looks 365 days ahead; in the last 30 of them there may
+ * already be points about to expire that it could not see.
+ */
+const NONE_HOLDS = 335;
+
+/**
+ * In the order they were said. At the same instant the official balance comes after what moves it,
+ * so it already counts the rest, and of two balances the higher one does; what expires, read with
+ * a balance, comes after it.
  */
 const inOrder = (a: PointsEvent, b: PointsEvent): number =>
-  a.at === b.at ? (a.balance ?? -1) - (b.balance ?? -1) : a.at < b.at ? -1 : 1;
+  a.at === b.at ? rank(a) - rank(b) : a.at < b.at ? -1 : 1;
+const rank = (e: PointsEvent) =>
+  e.kind === "vencimento" ? Number.MAX_SAFE_INTEGER : (e.balance ?? -1);
+
+const holds = ({ points, date }: { points: number; date: LocalDate }, today: LocalDate) =>
+  points === 0 ? diffDays(date, today) < NONE_HOLDS : date >= today;
 
 /** Null until the programme says a balance: credits alone do not tell how many points there are. */
 export const pointsLedger = (
@@ -84,6 +97,7 @@ export const pointsLedger = (
     if (e.kind === "saldo") {
       const official = e.balance ?? 0;
       const gap: number = balance === null ? 0 : official - (balance + e.points);
+      if (gap < 0) expiring = null;
       if (gap !== 0) moves.push({ kind: "ajuste", date: e.date, who: null, points: gap });
       if (e.points > 0) moves.push({ kind: "cartao", date: e.date, who: e.who, points: e.points });
       balance = official;
@@ -102,6 +116,6 @@ export const pointsLedger = (
     at: last,
     moves: moves.reverse(),
     read,
-    expiring: expiring && (expiring.points === 0 || expiring.date >= today) ? expiring : null,
+    expiring: expiring && holds(expiring, today) ? expiring : null,
   };
 };

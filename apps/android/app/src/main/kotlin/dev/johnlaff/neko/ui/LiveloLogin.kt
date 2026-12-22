@@ -2,6 +2,7 @@ package dev.johnlaff.neko.ui
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
+import android.net.Uri
 import android.view.View
 import android.view.WindowManager
 import android.webkit.CookieManager
@@ -11,6 +12,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -41,6 +44,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -54,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -73,6 +78,7 @@ import androidx.core.view.WindowCompat
 import dev.johnlaff.neko.R
 import dev.johnlaff.neko.data.PointsReading
 import dev.johnlaff.neko.data.liveloReading
+import java.time.Instant
 import kotlin.coroutines.resume
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -83,6 +89,9 @@ import kotlinx.serialization.json.jsonPrimitive
 
 private const val SITE = "www.livelo.com.br"
 private const val SIGN_IN = "acesso.livelo.com.br"
+
+/** A page of Livelo's own, the only ones the visit goes to. */
+private fun Uri.isLivelo() = scheme == "https" && (host == "livelo.com.br" || host.orEmpty().endsWith(".livelo.com.br"))
 
 /** Where Livelo's sign-in comes back to, before its site goes on to the statement. */
 private const val RETURN = "/redirect-login-page"
@@ -124,6 +133,8 @@ internal enum class LiveloStep {
     Reading,
     /** Read and on its way to Neko; Livelo's page is already gone. */
     Saving,
+    /** Livelo's site did not open, or the connection dropped on the way. */
+    Unopened,
     /** The site refused, went round, or never said the numbers. */
     Unread,
     /** Neko did not get the reading. */
@@ -146,10 +157,17 @@ internal class LiveloVisit {
     fun opened(url: String) {
         val at = url.toUri()
         host = at.host ?: return
-        if (host == SIGN_IN && step == LiveloStep.Opening) step = LiveloStep.SignIn
-        if (host != SITE || at.path != RETURN || !step.onSite) return
+        if (!step.onSite) return
+        // Links are stopped before they open (LiveloClient); a form sent elsewhere is only seen here.
+        if (!at.isLivelo()) step = LiveloStep.Unread
+        if (host != SITE || at.path != RETURN) return
         rounds++
         step = if (at.getQueryParameter("code") == null || rounds > ROUNDS) LiveloStep.Unread else LiveloStep.Reading
+    }
+
+    /** A page is painted: the sign-in is uncovered only then, so a slow one is not a blank sheet. */
+    fun shown(url: String) {
+        if (step == LiveloStep.Opening && url.toUri().host == SIGN_IN) step = LiveloStep.SignIn
     }
 
     /** Whether the page that just loaded is the one to start the sign-in from: the site's first. */
@@ -159,9 +177,15 @@ internal class LiveloVisit {
         return true
     }
 
-    /** A page that did not open. On the sign-in page itself, Livelo's own words say what is wrong. */
+    /** Livelo answered with an error, or took too long. On the sign-in page, its own words say what is wrong. */
     fun refused() {
-        if (step == LiveloStep.Opening || step == LiveloStep.Reading) step = LiveloStep.Unread
+        if (step == LiveloStep.Opening) step = LiveloStep.Unopened
+        if (step == LiveloStep.Reading) step = LiveloStep.Unread
+    }
+
+    /** A page that did not come at all: there are no words of Livelo's to read. */
+    fun dropped() {
+        if (step.onSite) step = LiveloStep.Unopened
     }
 
     fun saving() {
@@ -194,14 +218,23 @@ internal suspend fun settledReading(statement: suspend () -> String): PointsRead
  * Livelo: nothing typed there is read, and no cookie is.
  */
 @Composable
-internal fun LiveloLogin(save: (PointsReading, after: (Boolean) -> Unit) -> Unit, onClose: () -> Unit) {
+internal fun LiveloLogin(save: (PointsReading, at: Instant, after: (Boolean) -> Unit) -> Unit, onClose: () -> Unit) {
     var visit by remember { mutableStateOf(LiveloVisit()) }
-    var read by remember { mutableStateOf<PointsReading?>(null) }
+    var read by remember { mutableStateOf<Pair<PointsReading, Instant>?>(null) }
     val close by rememberUpdatedState(onClose)
-    fun send(reading: PointsReading) {
+    // An answer that comes after the owner left has nothing to close: another visit may be open.
+    var here by remember { mutableStateOf(true) }
+    DisposableEffect(Unit) { onDispose { here = false } }
+    fun send(reading: Pair<PointsReading, Instant>) {
         read = reading
         visit.saving()
-        save(reading) { saved -> if (saved) close() else visit.unsaved() }
+        save(reading.first, reading.second) { saved ->
+            when {
+                !here -> Unit
+                saved -> close()
+                else -> visit.unsaved()
+            }
+        }
     }
     // To the edges, so what the keyboard covers is known (safeDrawing) and Livelo's fields stay over it.
     Dialog({ close() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
@@ -219,7 +252,7 @@ internal fun LiveloLogin(save: (PointsReading, after: (Boolean) -> Unit) -> Unit
             visit.step, visit.host, onClose = { close() },
             // What was read is not lost with the connection: only what is missing is done again.
             onRetry = { read?.let(::send) ?: run { visit = LiveloVisit() } },
-        ) { key(visit) { LiveloSite(visit, ::send) } }
+        ) { key(visit) { LiveloSite(visit, onRead = { send(it to Instant.now()) }, onLeave = { close() }) } }
     }
 }
 
@@ -238,7 +271,8 @@ internal fun LiveloPage(step: LiveloStep, host: String, onClose: () -> Unit, onR
         }
         Box(Modifier.fillMaxSize()) {
             if (step.onSite) Column(Modifier.fillMaxSize()) {
-                Text(
+                // Read before typing; with the keyboard up, large text would leave the page no room.
+                if (WindowInsets.ime.getBottom(LocalDensity.current) == 0) Text(
                     "A senha vai direto para a Livelo. O Neko lê só o saldo e o vencimento, e não guarda a sessão.",
                     Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
                     color = l.muted,
@@ -256,8 +290,12 @@ internal fun LiveloPage(step: LiveloStep, host: String, onClose: () -> Unit, onR
                         LinearProgressIndicator(Modifier.padding(top = 22.dp).width(160.dp), color = l.text, trackColor = l.surface3)
                     },
                 )
-                LiveloStep.Unread, LiveloStep.Unsaved -> Said(
-                    if (step == LiveloStep.Unread) "A Livelo não mostrou o vencimento" else "O Neko não guardou a leitura",
+                LiveloStep.Unopened, LiveloStep.Unread, LiveloStep.Unsaved -> Said(
+                    when (step) {
+                        LiveloStep.Unopened -> "A Livelo não abriu"
+                        LiveloStep.Unread -> "A Livelo não mostrou o vencimento"
+                        else -> "O Neko não guardou a leitura"
+                    },
                     if (step == LiveloStep.Unread) "O saldo continua vindo dos e-mails." else "Confira a conexão e tente de novo.",
                     mark = {
                         Box(Modifier.size(56.dp).background(l.surface2, CircleShape), contentAlignment = Alignment.Center) {
@@ -266,7 +304,7 @@ internal fun LiveloPage(step: LiveloStep, host: String, onClose: () -> Unit, onR
                     },
                 ) {
                     Answer("Tentar de novo", Modifier.fillMaxWidth(), filled = true, onClick = onRetry)
-                    Answer("Agora não", Modifier.fillMaxWidth(), onClick = onClose)
+                    Answer("Agora não", Modifier.fillMaxWidth(), raised = true, onClick = onClose)
                 }
             }
         }
@@ -339,7 +377,7 @@ private fun Said(title: String, sub: String, mark: @Composable () -> Unit, answe
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun LiveloSite(visit: LiveloVisit, onRead: (PointsReading) -> Unit) {
+private fun LiveloSite(visit: LiveloVisit, onRead: (PointsReading) -> Unit, onLeave: () -> Unit) {
     var web by remember { mutableStateOf<WebView?>(null) }
     val read by rememberUpdatedState(onRead)
     val step = visit.step
@@ -354,6 +392,8 @@ private fun LiveloSite(visit: LiveloVisit, onRead: (PointsReading) -> Unit) {
             else -> Unit
         }
     }
+    // From another page of the sign-in, such as a forgotten password, back is to the one before.
+    BackHandler(step == LiveloStep.SignIn) { web?.takeIf { it.cameFromSignIn() }?.goBack() ?: onLeave() }
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { context ->
@@ -379,8 +419,12 @@ private fun LiveloSite(visit: LiveloVisit, onRead: (PointsReading) -> Unit) {
     )
 }
 
-private suspend fun WebView.statement(): String = suspendCancellableCoroutine { asked ->
+private suspend fun WebView.statement(): String = if (url?.toUri()?.host != SITE) "" else suspendCancellableCoroutine { asked ->
     evaluateJavascript(STATEMENT) { said -> if (asked.isActive) asked.resume(Json.parseToJsonElement(said).jsonPrimitive.contentOrNull.orEmpty()) }
+}
+
+private fun WebView.cameFromSignIn() = copyBackForwardList().run {
+    currentIndex > 0 && getItemAtIndex(currentIndex - 1).url.toUri().host == SIGN_IN
 }
 
 /** The end of a visit, whichever way it ended: nothing of the owner's session stays on the phone. */
@@ -398,16 +442,19 @@ private fun WebView.leaveLivelo() {
 /** Keeps the visit on Livelo's own site, and tells [visit] each page it opens. */
 private class LiveloClient(private val visit: LiveloVisit) : WebViewClient() {
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
-        request.isForMainFrame && !(request.url.scheme == "https" && request.url.host.orEmpty().endsWith(".livelo.com.br"))
+        request.isForMainFrame && !request.url.isLivelo()
 
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) = visit.opened(url)
 
+    override fun onPageCommitVisible(view: WebView, url: String) = visit.shown(url)
+
     override fun onPageFinished(view: WebView, url: String) {
+        visit.shown(url)
         if (visit.startsAt(url)) view.evaluateJavascript(START, null)
     }
 
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-        if (request.isForMainFrame) visit.refused()
+        if (request.isForMainFrame) visit.dropped()
     }
 
     override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {

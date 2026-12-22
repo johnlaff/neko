@@ -55,7 +55,7 @@ data class PointsExpiry(
     val points: Long,
     /** `Vencem a partir de 31 jan`, `Nenhum ponto a vencer`. */
     val title: String,
-    /** `Lido na Livelo em 5 out, 08:20`, with the days left when they are few. */
+    /** `Soma de 12 meses · lido na Livelo em 5 out`, with the days left when they are few. */
     val note: String,
     /** Close enough to say so in Faturas too. */
     val soon: Boolean = false,

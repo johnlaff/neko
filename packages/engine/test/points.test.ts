@@ -144,6 +144,31 @@ describe("the balance of a points programme", () => {
     expect(pointsLedger([base, before, exchange, after], today)?.expiring?.points).toBe(300);
   });
 
+  it("forgets it too when the balance came back lower and nothing says why", () => {
+    const base = official("2026-10-01T04:00:00.000Z", 1_000);
+    const before = read("2026-10-02T10:00:00.000Z", 900, "2026-10-31");
+    const lower = official("2026-10-15T04:00:00.000Z", 500, 20);
+    expect(pointsLedger([base, before, lower], today)).toMatchObject({
+      balance: 500,
+      expiring: null,
+    });
+    // A balance as expected, or higher, took nothing away.
+    const higher = official("2026-10-15T04:00:00.000Z", 1_030, 20);
+    expect(pointsLedger([base, before, higher], today)?.expiring?.points).toBe(900);
+    // Read together with the lower balance, it is about that one, in whatever order they are kept.
+    const site = official("2026-10-16T10:00:00.000Z", 400, 0, { who: null });
+    const now = read(site.at, 300, "2026-10-31");
+    expect(pointsLedger([base, now, site], today)?.expiring?.points).toBe(300);
+    expect(pointsLedger([base, site, now], today)?.expiring?.points).toBe(300);
+  });
+
+  it("does not hold a reading of none for ever: the programme only looks a year ahead", () => {
+    const base = official("2026-10-01T04:00:00.000Z", 10_000);
+    const none = read("2026-10-03T10:00:00.000Z", 0, "2026-10-03");
+    expect(pointsLedger([base, none], localDate("2027-09-02"))?.expiring?.points).toBe(0);
+    expect(pointsLedger([base, none], localDate("2027-09-03"))?.expiring).toBeNull();
+  });
+
   it("knows when the balance was last read on the programme's own site, not from an e-mail", () => {
     const base = official("2026-10-01T04:00:00.000Z", 10_000);
     const onSite = official("2026-10-05T11:20:00.000Z", 10_000, 0, { who: null });

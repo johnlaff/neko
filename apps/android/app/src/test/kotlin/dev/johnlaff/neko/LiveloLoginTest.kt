@@ -1,5 +1,9 @@
 package dev.johnlaff.neko
 
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
+import androidx.activity.ComponentDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -7,15 +11,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.core.view.children
 import dev.johnlaff.neko.data.PointsReading
+import dev.johnlaff.neko.ui.LiveloLogin
 import dev.johnlaff.neko.ui.LiveloPage
 import dev.johnlaff.neko.ui.LiveloStep
 import dev.johnlaff.neko.ui.LiveloVisit
 import dev.johnlaff.neko.ui.NekoTheme
 import dev.johnlaff.neko.ui.settledReading
+import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -24,8 +32,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 /** Pontos Livelo › Ver na Livelo: the way in and out of Livelo's site, without its site. */
 @RunWith(RobolectricTestRunner::class)
@@ -49,6 +59,9 @@ class LiveloLoginTest {
         assertTrue(v.startsAt(home))
         v.opened(signIn)
         assertFalse(v.startsAt(signIn))
+        // Uncovered once painted, not before.
+        assertEquals(LiveloStep.Opening, v.step)
+        v.shown(signIn)
         assertEquals(LiveloStep.SignIn to "acesso.livelo.com.br", v.step to v.host)
         // A wrong password answers on the same page.
         v.refused()
@@ -60,6 +73,32 @@ class LiveloLoginTest {
         assertEquals(LiveloStep.Reading, v.step)
         v.refused()
         assertEquals(LiveloStep.Unread, v.step)
+    }
+
+    @Test fun aSiteThatDoesNotOpenIsNotTheOneThatDoesNotSay() {
+        val slow = LiveloVisit()
+        slow.opened(home)
+        slow.refused()
+        assertEquals(LiveloStep.Unopened, slow.step)
+        // Without a connection the sign-in page has no words of its own.
+        val dropped = LiveloVisit()
+        dropped.opened(signIn)
+        dropped.shown(signIn)
+        dropped.dropped()
+        assertEquals(LiveloStep.Unopened, dropped.step)
+    }
+
+    @Test fun aPageThatIsNotLivelosEndsTheVisit() {
+        listOf("https://example.com/", "http://www.livelo.com.br/", "https://livelo.com.br.example.com/", "https://naolivelo.com.br/").forEach {
+            val v = LiveloVisit()
+            v.opened(signIn)
+            v.shown(signIn)
+            v.opened(it)
+            assertEquals(it, LiveloStep.Unread, v.step)
+        }
+        val v = LiveloVisit()
+        v.opened("https://livelo.com.br/")
+        assertEquals(LiveloStep.Opening, v.step)
     }
 
     @Test fun aSignInThatLiveloRefusesOrThatGoesRoundEnds() {
@@ -107,9 +146,85 @@ class LiveloLoginTest {
         compose.onNodeWithText("O Neko não guardou a leitura").assertExists()
         step = LiveloStep.Unread
         compose.onNodeWithText("A Livelo não mostrou o vencimento").assertExists()
+        step = LiveloStep.Unopened
+        compose.onNodeWithText("A Livelo não abriu").assertExists()
         compose.onNodeWithText("Tentar de novo").performClick()
         compose.onNodeWithText("Agora não").performClick()
         compose.onNodeWithText("Fechar").performClick()
         assertEquals(1 to 2, retried to closed)
+    }
+
+    private fun View.webView(): WebView? =
+        this as? WebView ?: (this as? ViewGroup)?.children?.firstNotNullOfOrNull { it.webView() }
+
+    /** The page the app put on screen, whose site the test plays. */
+    private fun site(): WebView {
+        compose.waitForIdle()
+        return checkNotNull(ShadowDialog.getLatestDialog().window?.decorView?.webView())
+    }
+
+    private fun WebView.opens(url: String) = compose.runOnUiThread {
+        loadUrl(url)
+        shadowOf(this).pushEntryToHistory(url)
+        webViewClient.onPageStarted(this, url, null)
+        webViewClient.onPageFinished(this, url)
+    }
+
+    /** What the statement says each time the app looks. */
+    private fun WebView.says(text: String) = repeat(2) {
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1_600)
+        compose.waitForIdle()
+        compose.runOnUiThread { shadowOf(this).lastEvaluatedJavascriptCallback.onReceiveValue(JsonPrimitive(text).toString()) }
+    }
+
+    @Test fun aReadingIsSentOnceAndAgainAsTheSameOne() {
+        val sent = mutableListOf<Pair<PointsReading, Instant>>()
+        val answers = mutableListOf<(Boolean) -> Unit>()
+        var open by mutableStateOf(true)
+        compose.setContent {
+            NekoTheme { if (open) LiveloLogin({ read, at, after -> sent += read to at; answers += after }) { open = false } }
+        }
+        val site = site()
+        site.opens(signIn)
+        compose.onNodeWithText("acesso.livelo.com.br").assertExists()
+        site.opens(back)
+        site.opens("https://www.livelo.com.br/extrato")
+        site.says(page("1.200"))
+        compose.waitForIdle()
+        assertEquals(listOf(PointsReading(48_250, PointsReading.Expiring(1_200, "2027-01-31"))), sent.map { it.first })
+        assertTrue(shadowOf(site).wasDestroyCalled())
+        compose.runOnUiThread { answers.last()(false) }
+        compose.onNodeWithText("Tentar de novo").performClick()
+        compose.waitForIdle()
+        assertEquals(sent[0], sent[1])
+        // The owner leaves and comes back before the answer: it does not close the new visit.
+        compose.onNodeWithText("Fechar").performClick()
+        compose.waitForIdle()
+        assertFalse(open)
+        open = true
+        compose.waitForIdle()
+        compose.runOnUiThread { answers.last()(true) }
+        compose.waitForIdle()
+        assertTrue(open)
+    }
+
+    @Test fun backGoesToTheSignInBeforeItLeaves() {
+        var open by mutableStateOf(true)
+        compose.setContent { NekoTheme { if (open) LiveloLogin({ _, _, _ -> }) { open = false } } }
+        val site = site()
+        site.opens(home)
+        site.opens(signIn)
+        site.opens("https://acesso.livelo.com.br/auth/realms/LIV_PF/login-actions/reset-credentials")
+        fun back() {
+            compose.waitForIdle()
+            compose.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+            compose.waitForIdle()
+        }
+        back()
+        assertTrue(open)
+        assertEquals(1, shadowOf(site).goBackInvocations)
+        back()
+        assertFalse(open)
     }
 }

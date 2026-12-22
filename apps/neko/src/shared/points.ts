@@ -44,7 +44,7 @@ export interface PointsExpiryView {
   readonly points: number;
   /** `Vencem a partir de 31 jan`, `Nenhum ponto a vencer`. */
   readonly title: string;
-  /** `Lido na Livelo em 5 out, 08:20`, with the days left when they are few. */
+  /** `Soma de 12 meses · lido na Livelo em 5 out`, with the days left when they are few. */
   readonly note: string;
   /** Close enough to say so in Faturas too. */
   readonly soon: boolean;
@@ -163,19 +163,28 @@ const clock = (at: Date) => {
   return `${two(hour)}:${two(minute)}`;
 };
 
-/** `na Livelo em 5 out, 08:20`: when the owner opened its page. */
-const onLivelo = (at: string) => {
-  const read = new Date(at);
-  return `na Livelo em ${shortDay(todayIn(read))}, ${clock(read)}`;
+/** `na Livelo em 5 out`, `na Livelo hoje`: the day the owner opened its page. */
+const onLivelo = (at: string, today: LocalDate) => {
+  const day = todayIn(new Date(at));
+  if (day === today) return "na Livelo hoje";
+  const year = day.slice(0, 4);
+  return `na Livelo em ${shortDay(day)}${year === today.slice(0, 4) ? "" : ` de ${year}`}`;
 };
 
 const expiryView = (
   { points, date, at }: NonNullable<PointsLedger["expiring"]>,
   today: LocalDate,
 ): PointsExpiryView => {
-  const read = onLivelo(at);
+  const read = `lido ${onLivelo(at, today)}`;
+  // Livelo looks twelve months ahead, and of what expires in them says only the sum and the first day.
   if (points === 0)
-    return { points, title: "Nenhum ponto a vencer", note: `Lido ${read}`, soon: false, when: "" };
+    return {
+      points,
+      title: "Nenhum ponto a vencer",
+      note: `Em 12 meses · ${read}`,
+      soon: false,
+      when: "",
+    };
   const left = diffDays(today, date);
   const day =
     left === 0
@@ -187,8 +196,8 @@ const expiryView = (
   const soon = left <= SOON;
   return {
     points,
-    title: `Vencem a partir de ${day}`,
-    note: soon && left > 1 ? `Faltam ${left} dias · lido ${read}` : `Lido ${read}`,
+    title: `${points === 1 ? "Vence" : "Vencem"} a partir de ${day}`,
+    note: `${soon && left > 1 ? `Faltam ${left} dias · soma` : "Soma"} de 12 meses · ${read}`,
     soon,
     when: `a partir de ${day}`,
   };
@@ -201,7 +210,7 @@ export const pointsView = (ledger: PointsLedger, today: LocalDate): PointsView =
   return {
     balance: ledger.balance,
     source: ledger.read
-      ? `Conferido ${onLivelo(ledger.at)}`
+      ? `Conferido ${onLivelo(ledger.at, today)}, ${clock(last)}`
       : `Pelos e-mails da Livelo · último ${day === today ? "hoje" : shortDay(day)}, ${clock(last)}`,
     expiry: ledger.expiring && expiryView(ledger.expiring, today),
     months: keys.slice(0, MONTHS_SHOWN).map((key) =>

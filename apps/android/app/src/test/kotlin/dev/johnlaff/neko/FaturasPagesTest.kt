@@ -174,11 +174,11 @@ class FaturasPagesTest {
                 NekoTheme { FaturasScreen(ScreenState(invoices.copy(points = invoices.points!!.copy(expiry = expiry))), {}, {}, startPage = page) }
             }
         }
-        compose.onNode(hasText("Vencem a partir de 31 jan") and hasText("1.200") and hasText("Lido na Livelo em 2 out, 08:12")).assertExists()
+        compose.onNode(hasText("Vencem a partir de 31 jan") and hasText("1.200") and hasText("Soma de 12 meses · lido na Livelo em 2 out")).assertExists()
         expiry = null
         compose.onNodeWithText("Quando os pontos vencem").assertExists()
         compose.onNodeWithText("Ver na Livelo").assertExists()
-        expiry = PointsExpiry(1_200, "Vencem a partir de 31 out", "Faltam 26 dias · lido na Livelo em 2 out, 08:12", soon = true, from = "a partir de 31 out")
+        expiry = PointsExpiry(1_200, "Vencem a partir de 31 out", "Faltam 26 dias · soma de 12 meses · lido na Livelo em 2 out", soon = true, from = "a partir de 31 out")
         page = null
         scrollTo("Pontos Livelo")
         compose.onNodeWithText("1.200 pontos vencem a partir de 31 out").assertExists()

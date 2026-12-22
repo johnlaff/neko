@@ -90,17 +90,23 @@ describe("what the phone read on Livelo's page", () => {
   const now = () =>
     vi.useFakeTimers({ now: new Date("2026-10-05T11:20:00.000Z"), toFake: ["Date"] });
 
-  it("keeps the balance and what expires, at the server's own time, and answers with the page", async () => {
+  /** Read two seconds before it gets to the Worker. */
+  const at = "2026-10-05T11:19:58.000Z";
+
+  it("keeps the balance and what expires, at the time it was read, and answers with the page", async () => {
     now();
     const { post, kept } = await signedIn();
-    const res = await post({ balance: 1_010, expiring: { points: 300, date: "2027-01-31" } });
+    const res = await post({
+      at,
+      balance: 1_010,
+      expiring: { points: 300, date: "2027-01-31" },
+    });
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
       balance: 1_010,
-      source: "Conferido na Livelo em 5 out, 08:20",
+      source: "Conferido na Livelo hoje, 08:19",
       expiry: { points: 300, title: "Vencem a partir de 31 jan" },
     });
-    const at = "2026-10-05T11:20:00.000Z";
     expect(await kept()).toEqual([
       { kind: "saldo", at, date: "2026-10-05", who: null, points: 0, balance: 1_010 },
       { kind: "vencimento", at, date: "2027-01-31", who: null, points: 300, balance: null },
@@ -116,9 +122,40 @@ describe("what the phone read on Livelo's page", () => {
          VALUES ('a', 'saldo', '2026-09-15T11:12:00.000Z', '2026-09-15', 'Banco Azul', 200, 1000)`,
       )
       .run();
-    const view = (await (await post({ balance: 1_010, expiring: null })).json()) as PointsView;
+    const view = (await (await post({ at, balance: 1_010, expiring: null })).json()) as PointsView;
     expect(view.months[0]?.rows[0]).toMatchObject({ title: "Ajuste da Livelo", points: 10 });
     expect(view.expiry).toMatchObject({ points: 0, title: "Nenhum ponto a vencer" });
+  });
+
+  it("is the same reading when it is sent again: an exchange in between still counts", async () => {
+    now();
+    const { db, post, kept } = await signedIn();
+    const reading = { at, balance: 1_000, expiring: { points: 300, date: "2026-10-31" } };
+    expect((await post(reading)).status).toBe(200);
+    await db
+      .prepare(
+        `INSERT INTO livelo_event (id, kind, at, date, who, points, balance)
+         VALUES ('t', 'troca', '2026-10-05T12:00:00.000Z', '2026-10-05', 'PagStix', 300, NULL)`,
+      )
+      .run();
+    vi.setSystemTime(new Date("2026-10-05T13:00:00.000Z"));
+    const again = await post(reading);
+    expect(again.status).toBe(200);
+    expect(await again.json()).toMatchObject({ balance: 700, expiry: null });
+    expect(await kept()).toHaveLength(3);
+    // The same when only the second one gets here.
+    await db.prepare("DELETE FROM livelo_event WHERE id LIKE 'leitura:%'").run();
+    expect(await (await post(reading)).json()).toMatchObject({ balance: 700, expiry: null });
+  });
+
+  it("is not from the future, whatever the phone's clock says", async () => {
+    now();
+    const { post, kept } = await signedIn();
+    await post({ at: "2026-10-07T11:20:00.000Z", balance: 1_000, expiring: null });
+    expect(await kept()).toMatchObject([
+      { at: "2026-10-05T11:20:00.000Z", date: "2026-10-05" },
+      { at: "2026-10-05T11:20:00.000Z", date: "2026-10-05" },
+    ]);
   });
 
   it.each([
@@ -132,10 +169,11 @@ describe("what the phone read on Livelo's page", () => {
     ["a day that is over", { balance: 100, expiring: { points: 10, date: "2026-10-04" } }],
     ["a day that does not exist", { balance: 100, expiring: { points: 10, date: "2027-02-30" } }],
     ["no word on what expires", { balance: 100 }],
+    ["no word on when", { at: null, balance: 100, expiring: null }],
   ])("refuses %s and keeps nothing", async (_, body) => {
     now();
     const { post, kept } = await signedIn();
-    expect((await post(body)).status).toBe(400);
+    expect((await post({ at, ...body })).status).toBe(400);
     expect(await kept()).toEqual([]);
   });
 

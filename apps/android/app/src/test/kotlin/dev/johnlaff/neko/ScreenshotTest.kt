@@ -894,7 +894,7 @@ class ScreenshotTest {
 
     private val expiring = invoices.copy(
         points = invoices.points!!.copy(
-            expiry = PointsExpiry(1_200, "Vencem a partir de 31 out", "Faltam 26 dias · lido na Livelo em 2 out, 08:12", soon = true, from = "a partir de 31 out"),
+            expiry = PointsExpiry(1_200, "Vencem a partir de 31 out", "Faltam 26 dias · soma de 12 meses · lido na Livelo em 2 out", soon = true, from = "a partir de 31 out"),
         ),
     )
 
@@ -911,10 +911,12 @@ class ScreenshotTest {
 
     @Test fun liveloFalhouDark() = shot("livelo-falhou-dark", night = true) { Livelo(LiveloStep.Unread) }
 
+    @Test fun liveloNaoAbriuLight() = shot("livelo-nao-abriu-light", night = false) { Livelo(LiveloStep.Unopened) }
+
     @Test fun liveloNaoGuardouLight() = shot("livelo-nao-guardou-light", night = false) { Livelo(LiveloStep.Unsaved) }
 
     @Composable
-    private fun Livelo(step: LiveloStep) = LiveloPage(step, "acesso.livelo.com.br", {}, {}) {
+    private fun Livelo(step: LiveloStep) = LiveloPage(step, if (step == LiveloStep.Opening) "www.livelo.com.br" else "acesso.livelo.com.br", {}, {}) {
         Text("Aqui fica a página de login da Livelo.", Modifier.padding(24.dp), color = Color.DarkGray)
     }
 
@@ -932,8 +934,8 @@ class ScreenshotTest {
             PointsRow("troca", "Pontos devolvidos", "2 out · PagStix", 2_000),
         )
         val month = now.copy(entered = now.entered + 2_000, left = 10, rows = more + now.rows)
-        val none = PointsExpiry(0, "Nenhum ponto a vencer", "Lido na Livelo em 5 out, 08:20")
-        val changed = points.copy(balance = points.balance + 1_990, source = "Conferido na Livelo em 5 out, 08:20", expiry = none, since = null, months = listOf(month) + points.months.drop(1))
+        val none = PointsExpiry(0, "Nenhum ponto a vencer", "Em 12 meses · lido na Livelo hoje")
+        val changed = points.copy(balance = points.balance + 1_990, source = "Conferido na Livelo hoje, 08:20", expiry = none, since = null, months = listOf(month) + points.months.drop(1))
         FaturasScreen(ScreenState(invoices.copy(points = changed)), {}, {}, startPage = "pontos")
     }
 

@@ -66,7 +66,7 @@ const Balance = ({ view }: { view: PointsView }) => {
  * so here the card says so.
  */
 const Expiry = ({ expiry }: { expiry: PointsExpiryView | null }) => (
-  <ul className="panel rows lead">
+  <ul className="panel rows lead points-expiry">
     <li className="buy">
       <div className="row-link">
         <RowBody
@@ -77,7 +77,7 @@ const Expiry = ({ expiry }: { expiry: PointsExpiryView | null }) => (
           }
           name={expiry?.title ?? EXPIRY}
           value={expiry?.points ? points(expiry.points) : ""}
-          meta={expiry?.note ?? "Para ver aqui, entre na Livelo pelo app do celular."}
+          meta={expiry?.note ?? "Para ver aqui, use Ver na Livelo no app do Neko."}
           chevron={false}
         />
       </div>

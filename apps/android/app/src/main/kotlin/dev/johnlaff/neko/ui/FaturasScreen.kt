@@ -76,6 +76,7 @@ import dev.johnlaff.neko.ui.Format.capitalize
 import dev.johnlaff.neko.ui.Format.days
 import dev.johnlaff.neko.ui.Format.money
 import dev.johnlaff.neko.ui.Format.shortDate
+import java.time.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -95,7 +96,7 @@ class FaturasActions(
     /** When a person's part goes into the sheet: on the due day, or when their Pix lands. */
     val person: (person: String, onArrival: Boolean, after: (Boolean) -> Unit) -> Unit = { _, _, a -> a(true) },
     /** What was read on Livelo's own page, kept by the Worker. */
-    val points: (read: PointsReading, after: (Boolean) -> Unit) -> Unit = { _, a -> a(true) },
+    val points: (read: PointsReading, at: Instant, after: (Boolean) -> Unit) -> Unit = { _, _, a -> a(true) },
 )
 
 private const val PARCELAS = "parcelas"
@@ -450,7 +451,8 @@ private fun PointsPage(f: Faturas) {
     // By name, so a credit that arrives while the sheet is open enters it too.
     var month by rememberSaveable { mutableStateOf<String?>(null) }
     var title by rememberSaveable { mutableStateOf<String?>(null) }
-    var signingIn by remember { mutableStateOf(false) }
+    // Saved: turning the phone starts Livelo's page again, and does not close it without a word.
+    var signingIn by rememberSaveable { mutableStateOf(false) }
     if (signingIn) LiveloLogin(f.actions.points) { signingIn = false }
     Over(f, "Pontos Livelo", gone = if (points == null) NO_POINTS else null) { view ->
         if (points == null) return@Over

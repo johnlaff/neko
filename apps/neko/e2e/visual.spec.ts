@@ -99,7 +99,7 @@ const toItem = async (page: Page, name: string) => {
 const SOON = {
   points: 1_200,
   title: "Vencem a partir de 31 out",
-  note: "Faltam 26 dias · lido na Livelo em 2 out, 08:12",
+  note: "Faltam 26 dias · soma de 12 meses · lido na Livelo em 2 out",
   soon: true,
   when: "a partir de 31 out",
 };
@@ -581,11 +581,11 @@ const SCREENS: Screen[] = [
     data: (d) => {
       const points = d.points;
       if (!points) return;
-      points.source = "Conferido na Livelo em 5 out, 08:20";
+      points.source = "Conferido na Livelo hoje, 08:20";
       points.expiry = {
         points: 0,
         title: "Nenhum ponto a vencer",
-        note: "Lido na Livelo em 5 out, 08:20",
+        note: "Em 12 meses · lido na Livelo hoje",
         soon: false,
         when: "",
       };
