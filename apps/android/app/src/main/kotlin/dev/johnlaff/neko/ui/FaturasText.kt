@@ -37,11 +37,23 @@ internal fun dueText(due: String, today: String) = whole(
     },
 )
 
+/** A bill the sheet has coming back: the day it does, and that it did only once that day passed. */
+private fun paidBack(c: InvoiceRow, today: String): String {
+    val payback = c.payback
+    return when {
+        payback == null -> "Com reembolso"
+        payback < today -> "Reembolsada"
+        payback == today -> "Reembolso hoje"
+        payback.take(7) == c.due.take(7) -> whole("Reembolso dia ${payback.takeLast(2).toInt()}")
+        else -> whole("Reembolso ${shortDate(payback)}")
+    }
+}
+
 /** Whose bill it is, when not the owner's own; null for theirs. */
-internal fun billOwner(c: InvoiceRow): String? = when {
+internal fun billOwner(c: InvoiceRow, today: String): String? = when {
     c.owner != null -> "De ${c.owner}"
     c.others -> "De outra pessoa"
-    c.reimbursed -> "Reembolsada"
+    c.reimbursed -> paidBack(c, today)
     else -> null
 }
 
@@ -64,7 +76,7 @@ internal fun cardLine(c: InvoiceRow, today: String): String {
             else -> "vence dia $day"
         },
     )
-    val state = billOwner(c) ?: when {
+    val state = billOwner(c, today) ?: when {
         c.state == "due" || c.state == "future" -> null
         c.state == "closed" || c.bank?.closed == true -> "Fechada"
         c.bank?.onlyParcels == true -> "Só parcelas por enquanto"
@@ -88,7 +100,7 @@ internal fun closeText(c: InvoiceRow, today: String): String {
 /** Under the card's name on its page: `Fatura de novembro · vence 12 nov`. */
 internal fun billTitle(c: InvoiceRow, today: String): String {
     val due = if (c.state == "due") whole("venceu ${shortDate(c.due)}") else dueText(c.due, today)
-    return capitalize(listOfNotNull(billOwner(c), "fatura de ${monthWord(c.due.take(7))}", due).joinToString(" · "))
+    return capitalize(listOfNotNull(billOwner(c, today), "fatura de ${monthWord(c.due.take(7))}", due).joinToString(" · "))
 }
 
 private val WEEKDAYS = listOf("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")

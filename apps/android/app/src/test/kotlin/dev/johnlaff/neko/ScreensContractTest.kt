@@ -114,7 +114,6 @@ class ScreensContractTest {
         val bar = p.getValue("bar").jsonObject
         return dev.johnlaff.neko.ui.BankPaint(
             card = p.getValue("card").jsonArray.map(color),
-            ink = color(p.getValue("ink")),
             dark = bar.getValue("dark").jsonArray.map(color),
             light = bar.getValue("light").jsonArray.map(color),
         )

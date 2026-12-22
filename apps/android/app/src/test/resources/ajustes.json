@@ -10,6 +10,7 @@
     "bankCards": [],
     "reviewed": [],
     "writing": true,
+    "moments": true,
     "accountUse": {},
     "cancel": [],
     "cancelOn": {},

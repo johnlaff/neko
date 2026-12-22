@@ -102,7 +102,9 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   8 s, uma linha oferece "Recarregar" (o app instalado não tem botão de recarregar). No Android é a
   tela de abertura do sistema com a mesma marca animada (menos de 1 s).
 - Reembolso: linha de cartão com `#reembolso` ou com Entrada de mesmo valor em até 15 dias não
-  conta como gasto seu; cartões marcados como "de outra pessoa" também ficam fora do ritmo.
+  conta como gasto seu; cartões marcados como "de outra pessoa" também ficam fora do ritmo. Em
+  Faturas, o cartão diz o dia dessa Entrada ("Reembolso dia 12"); "Reembolsada" só depois dele, e
+  "Com reembolso" quando só a `#reembolso` diz que volta.
 - Saúde: data vazia, nota que não soma com a célula, saldo que não bate, linha de nota ilegível e
   fatura vencida sem linha na nota de Saída (só a última de cada cartão com fatura nos dois meses
   anteriores; vale até 3 dias de folga em torno do vencimento, e R$ 0,00 conta como lançada).

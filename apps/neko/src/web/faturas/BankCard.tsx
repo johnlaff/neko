@@ -4,16 +4,15 @@ import type { InvoiceRow } from "../../shared/screens.ts";
 import { BANK_MARKS } from "../bankMarks.ts";
 import { money } from "../format.ts";
 
-/** The bank's mark alone, on the card: its brand colour, the card's own ground behind it. */
-const Mark = ({ name, ink }: { name: string; ink: string }) => {
+/** The bank's mark alone, white as the words, the card's own ground behind it. */
+const Mark = ({ name }: { name: string }) => {
   const inst = institutionOf(name);
   const mark = inst && BANK_MARKS[inst.slug];
   if (!inst || !mark) return null;
   return (
     <svg
       viewBox="0 0 24 24"
-      // A white mark on a light card would fade into it: there it takes the card's ink.
-      fill={inst.fg === "#FFFFFF" ? ink : inst.fg}
+      fill="currentColor"
       className="bank-mark"
       aria-hidden="true"
       focusable="false"
@@ -40,7 +39,7 @@ export const PaintedCard = ({
   last4?: string | null | undefined;
   page?: boolean;
 }) => {
-  const { card, ink } = paintOf(name);
+  const { card } = paintOf(name);
   return (
     <span
       className={page ? "bank-card of-page" : "bank-card"}
@@ -49,13 +48,11 @@ export const PaintedCard = ({
           "--card-from": card[0],
           "--card-mid": card[1],
           "--card-to": card[2],
-          "--card-ink": ink,
-          "--card-pill": ink === "#FFFFFF" ? "rgb(0 0 0 / 0.22)" : "rgb(255 255 255 / 0.24)",
         } as CSSProperties
       }
     >
       <span className="bank-card-top">
-        <Mark name={name} ink={ink} />
+        <Mark name={name} />
         {needsName(name) && <span className="bank-card-name">{name}</span>}
         {pill && <span className="bank-card-pill">{pill}</span>}
       </span>
@@ -77,7 +74,7 @@ export const PaintedCard = ({
 };
 
 /**
- * A bill drawn as the card it belongs to, in its bank's colours: the mark on top (the name too,
+ * A bill drawn as the card it belongs to, white on its bank's colours: the mark on top (the name too,
  * where the mark does not already say it), a line, what the sheet has and the last digits.
  */
 export const BankCard = ({

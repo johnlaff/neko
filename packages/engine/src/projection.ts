@@ -259,6 +259,8 @@ export interface InvoiceCard {
   readonly closesInDays: number;
   readonly closingEstimated: boolean;
   readonly reimbursed: boolean;
+  /** The day of the Entrada that pays it back; null when none does, or when only a tag says so. */
+  readonly payback: LocalDate | null;
   readonly others: boolean;
 }
 
@@ -325,12 +327,18 @@ const REIMBURSE_WINDOW_DAYS = 15;
 /**
  * Card lines someone else pays back: tagged `#reembolso` in the note, or matched by an Entrada
  * line of the same amount within 15 days of the due date (each Entrada pays back one line).
- * Either way they net to zero for your own spending. `paybacks` are the Entrada lines matched.
+ * Either way they net to zero for your own spending. `paybacks` are the Entrada lines matched, and
+ * `on` the day of each card line's.
  */
 export const reimbursements = (
   ledger: Ledger,
-): { readonly lines: Set<NoteItem>; readonly paybacks: Set<NoteItem> } => {
+): {
+  readonly lines: Set<NoteItem>;
+  readonly paybacks: Set<NoteItem>;
+  readonly on: Map<NoteItem, LocalDate>;
+} => {
   const out = new Set<NoteItem>();
+  const on = new Map<NoteItem, LocalDate>();
   const used = new Set<NoteItem>();
   ledger.forEach((row, i) => {
     for (const item of row.saida.items) {
@@ -342,17 +350,18 @@ export const reimbursements = (
       // Same day first, then outward, so the closest Entrada wins.
       for (let k = 0; k <= REIMBURSE_WINDOW_DAYS; k++) {
         const match = [ledger[i + k], ledger[i - k]]
-          .flatMap((r) => r?.entrada.items ?? [])
-          .find((e) => e.amount === item.amount && !used.has(e));
+          .flatMap((r) => r?.entrada.items.map((e) => ({ e, date: r.date })) ?? [])
+          .find(({ e }) => e.amount === item.amount && !used.has(e));
         if (match) {
-          used.add(match);
+          used.add(match.e);
           out.add(item);
+          on.set(item, match.date);
           break;
         }
       }
     }
   });
-  return { lines: out, paybacks: used };
+  return { lines: out, paybacks: used, on };
 };
 
 export const findReimbursed = (ledger: Ledger): Set<NoteItem> => reimbursements(ledger).lines;
@@ -475,7 +484,7 @@ const invoiceMonths = (
   cards: readonly CardConfig[],
   today: LocalDate,
   others: ReadonlySet<string>,
-  reimbursed: ReadonlySet<NoteItem>,
+  { lines: reimbursed, on }: ReturnType<typeof reimbursements>,
 ): InvoiceMonth[] => {
   const { year, month } = parts(today);
   const out: InvoiceMonth[] = [];
@@ -501,6 +510,11 @@ const invoiceMonths = (
         closesInDays: state === "open" ? diffDays(today, cycle.closing) + 1 : 0,
         closingEstimated: card.closingEstimated,
         reimbursed: items.some((it) => reimbursed.has(it)),
+        payback:
+          items
+            .flatMap((it) => on.get(it) ?? [])
+            .sort()
+            .at(-1) ?? null,
         others: others.has(key),
       });
     }
@@ -524,7 +538,8 @@ export const project = (ledger: Ledger, today: LocalDate, settings: Settings): P
   const sheetBalance = (d: LocalDate): Cents => byDate.get(d)?.saldo ?? computed.get(d) ?? ZERO;
 
   const others = new Set(settings.othersCards.map(normalizeName));
-  const { lines: reimbursed, paybacks } = reimbursements(ledger);
+  const back = reimbursements(ledger);
+  const { lines: reimbursed, paybacks } = back;
   const notMine = notMyCardLines(ledger, settings.othersCards, reimbursed);
   const dailyForecast = settings.dailyForecast ?? inferDailyForecast(ledger, today, notMine);
   const usual =
@@ -831,7 +846,7 @@ export const project = (ledger: Ledger, today: LocalDate, settings: Settings): P
     }
   }
 
-  const invoices = invoiceMonths(ledger, settings.cards, today, others, reimbursed);
+  const invoices = invoiceMonths(ledger, settings.cards, today, others, back);
   const nowMonth = today.slice(0, 7);
   const invoiceMonth =
     invoices.find((m) => m.cards.some((c) => c.state !== "due"))?.month ??

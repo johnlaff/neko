@@ -480,7 +480,35 @@
           "kind": "blue",
           "months": 1
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2025-01",
+        "kind": "mes",
+        "label": "Resumo de janeiro",
+        "name": "Resumo de janeiro",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "Entrou R$ 8.073,14 e saiu R$ 6.792,38. Nenhum dia no vermelho.",
+            "figure": null,
+            "rows": [
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Janeiro fechou",
+              "lines": [
+                "Mês no azul"
+              ],
+              "bars": false
+            },
+            "kicker": "Janeiro fechou",
+            "title": "Com R$ 9.780,76 na conta"
+          }
+        ]
+      }
     },
     {
       "key": "2025-02",
@@ -967,7 +995,35 @@
           "kind": "blue",
           "months": 2
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2025-02",
+        "kind": "mes",
+        "label": "Resumo de fevereiro",
+        "name": "Resumo de fevereiro",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "Entrou R$ 7.881,53 e saiu R$ 7.315,74. Nenhum dia no vermelho. São 2 meses seguidos no azul.",
+            "figure": null,
+            "rows": [
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Fevereiro fechou",
+              "lines": [
+                "2 meses seguidos no azul"
+              ],
+              "bars": false
+            },
+            "kicker": "Fevereiro fechou",
+            "title": "Com R$ 10.346,55 na conta"
+          }
+        ]
+      }
     },
     {
       "key": "2025-03",
@@ -1562,7 +1618,35 @@
           "kind": "blue",
           "months": 3
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2025-03",
+        "kind": "mes",
+        "label": "Resumo de março",
+        "name": "Resumo de março",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "Entrou R$ 8.167,46 e saiu R$ 7.737,68. Nenhum dia no vermelho. São 3 meses seguidos no azul.",
+            "figure": null,
+            "rows": [
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Março fechou",
+              "lines": [
+                "3 meses seguidos no azul"
+              ],
+              "bars": false
+            },
+            "kicker": "Março fechou",
+            "title": "Com R$ 10.776,33 na conta"
+          }
+        ]
+      }
     },
     {
       "key": "2025-04",
@@ -2185,7 +2269,35 @@
           "kind": "blue",
           "months": 4
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2025-04",
+        "kind": "mes",
+        "label": "Resumo de abril",
+        "name": "Resumo de abril",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "Entrou R$ 8.186,65 e saiu R$ 7.958,90. Nenhum dia no vermelho. São 4 meses seguidos no azul.",
+            "figure": null,
+            "rows": [
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Abril fechou",
+              "lines": [
+                "4 meses seguidos no azul"
+              ],
+              "bars": false
+            },
+            "kicker": "Abril fechou",
+            "title": "Com R$ 11.004,08 na conta"
+          }
+        ]
+      }
     },
     {
       "key": "2025-05",
@@ -2853,7 +2965,36 @@
         {
           "kind": "cards-down"
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2025-05",
+        "kind": "mes",
+        "label": "Resumo de maio",
+        "name": "Resumo de maio",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "Entrou R$ 8.030,48 e saiu R$ 7.944,43. Nenhum dia no vermelho. São 5 meses seguidos no azul.",
+            "figure": null,
+            "rows": [
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Maio fechou",
+              "lines": [
+                "5 meses seguidos no azul",
+                "Faturas do cartão menores que as do mês anterior"
+              ],
+              "bars": false
+            },
+            "kicker": "Maio fechou",
+            "title": "Com R$ 11.090,13 na conta"
+          }
+        ]
+      }
     },
     {
       "key": "2025-06",
@@ -3549,7 +3690,85 @@
         {
           "kind": "cards-down"
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2025-06",
+        "kind": "mes",
+        "label": "Resumo de junho",
+        "name": "Resumo de junho",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "R$ 11.706,94 no dia 30. O recorde anterior era de maio: R$ 11.090,13.",
+            "figure": {
+              "kind": "line",
+              "title": "Saldo no fim de cada mês",
+              "points": [
+                {
+                  "label": "Jan 2025",
+                  "name": "Janeiro de 2025",
+                  "value": 978076,
+                  "text": "R$ 9.780,76"
+                },
+                {
+                  "label": "Fev 2025",
+                  "name": "Fevereiro de 2025",
+                  "value": 1034655,
+                  "text": "R$ 10.346,55"
+                },
+                {
+                  "label": "Mar 2025",
+                  "name": "Março de 2025",
+                  "value": 1077633,
+                  "text": "R$ 10.776,33"
+                },
+                {
+                  "label": "Abr 2025",
+                  "name": "Abril de 2025",
+                  "value": 1100408,
+                  "text": "R$ 11.004,08"
+                },
+                {
+                  "label": "Mai 2025",
+                  "name": "Maio de 2025",
+                  "value": 1109013,
+                  "text": "R$ 11.090,13"
+                },
+                {
+                  "label": "Jun 2025",
+                  "name": "Junho de 2025",
+                  "value": 1170694,
+                  "text": "R$ 11.706,94"
+                }
+              ]
+            },
+            "rows": [
+              {
+                "label": "Entrou",
+                "value": "R$ 8.179,23"
+              },
+              {
+                "label": "Saiu",
+                "value": "R$ 7.562,42"
+              },
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Junho fechou",
+              "lines": [
+                "6 meses seguidos no azul",
+                "Faturas do cartão menores que as do mês anterior"
+              ],
+              "bars": false
+            },
+            "kicker": "Junho fechou",
+            "title": "O maior saldo de fim de mês da planilha"
+          }
+        ]
+      }
     },
     {
       "key": "2025-07",
@@ -4244,7 +4463,29 @@
       "savedToDate": 80000,
       "livingCost": 683900,
       "dailyAverage": 13709,
-      "wins": []
+      "wins": [],
+      "story": {
+        "id": "mes:2025-07",
+        "kind": "mes",
+        "label": "Resumo de julho",
+        "name": "Resumo de julho",
+        "tone": "neutral",
+        "pages": [
+          {
+            "text": "Entrou R$ 7.810,23 e saiu R$ 8.255,78. Nenhum dia no vermelho.",
+            "figure": null,
+            "rows": [
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": null,
+            "kicker": "Julho fechou",
+            "title": "Com R$ 11.261,39 na conta"
+          }
+        ]
+      }
     },
     {
       "key": "2025-08",
@@ -4947,7 +5188,36 @@
         {
           "kind": "cards-down"
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2025-08",
+        "kind": "mes",
+        "label": "Resumo de agosto",
+        "name": "Resumo de agosto",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "Entrou R$ 8.136,87 e saiu R$ 7.744,48. Nenhum dia no vermelho. As faturas do cartão foram menores que as do mês anterior.",
+            "figure": null,
+            "rows": [
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Agosto fechou",
+              "lines": [
+                "Mês no azul",
+                "Faturas do cartão menores que as do mês anterior"
+              ],
+              "bars": false
+            },
+            "kicker": "Agosto fechou",
+            "title": "Com R$ 11.653,78 na conta"
+          }
+        ]
+      }
     },
     {
       "key": "2025-09",
@@ -5644,7 +5914,103 @@
           "kind": "reserve",
           "months": 1
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2025-09",
+        "kind": "mes",
+        "label": "Resumo de setembro",
+        "name": "Resumo de setembro",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "R$ 12.089,58 no dia 30. O recorde anterior era de junho: R$ 11.706,94.",
+            "figure": {
+              "kind": "line",
+              "title": "Saldo no fim de cada mês",
+              "points": [
+                {
+                  "label": "Jan 2025",
+                  "name": "Janeiro de 2025",
+                  "value": 978076,
+                  "text": "R$ 9.780,76"
+                },
+                {
+                  "label": "Fev 2025",
+                  "name": "Fevereiro de 2025",
+                  "value": 1034655,
+                  "text": "R$ 10.346,55"
+                },
+                {
+                  "label": "Mar 2025",
+                  "name": "Março de 2025",
+                  "value": 1077633,
+                  "text": "R$ 10.776,33"
+                },
+                {
+                  "label": "Abr 2025",
+                  "name": "Abril de 2025",
+                  "value": 1100408,
+                  "text": "R$ 11.004,08"
+                },
+                {
+                  "label": "Mai 2025",
+                  "name": "Maio de 2025",
+                  "value": 1109013,
+                  "text": "R$ 11.090,13"
+                },
+                {
+                  "label": "Jun 2025",
+                  "name": "Junho de 2025",
+                  "value": 1170694,
+                  "text": "R$ 11.706,94"
+                },
+                {
+                  "label": "Jul 2025",
+                  "name": "Julho de 2025",
+                  "value": 1126139,
+                  "text": "R$ 11.261,39"
+                },
+                {
+                  "label": "Ago 2025",
+                  "name": "Agosto de 2025",
+                  "value": 1165378,
+                  "text": "R$ 11.653,78"
+                },
+                {
+                  "label": "Set 2025",
+                  "name": "Setembro de 2025",
+                  "value": 1208958,
+                  "text": "R$ 12.089,58"
+                }
+              ]
+            },
+            "rows": [
+              {
+                "label": "Entrou",
+                "value": "R$ 7.891,22"
+              },
+              {
+                "label": "Saiu",
+                "value": "R$ 7.455,42"
+              },
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Setembro fechou",
+              "lines": [
+                "2 meses seguidos no azul",
+                "A reserva já cobre 1 mês de custo de vida"
+              ],
+              "bars": false
+            },
+            "kicker": "Setembro fechou",
+            "title": "O maior saldo de fim de mês da planilha"
+          }
+        ]
+      }
     },
     {
       "key": "2025-10",
@@ -6347,7 +6713,109 @@
         {
           "kind": "cards-down"
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2025-10",
+        "kind": "mes",
+        "label": "Resumo de outubro",
+        "name": "Resumo de outubro",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "R$ 12.688,02 no dia 31. O recorde anterior era de setembro: R$ 12.089,58.",
+            "figure": {
+              "kind": "line",
+              "title": "Saldo no fim de cada mês",
+              "points": [
+                {
+                  "label": "Jan 2025",
+                  "name": "Janeiro de 2025",
+                  "value": 978076,
+                  "text": "R$ 9.780,76"
+                },
+                {
+                  "label": "Fev 2025",
+                  "name": "Fevereiro de 2025",
+                  "value": 1034655,
+                  "text": "R$ 10.346,55"
+                },
+                {
+                  "label": "Mar 2025",
+                  "name": "Março de 2025",
+                  "value": 1077633,
+                  "text": "R$ 10.776,33"
+                },
+                {
+                  "label": "Abr 2025",
+                  "name": "Abril de 2025",
+                  "value": 1100408,
+                  "text": "R$ 11.004,08"
+                },
+                {
+                  "label": "Mai 2025",
+                  "name": "Maio de 2025",
+                  "value": 1109013,
+                  "text": "R$ 11.090,13"
+                },
+                {
+                  "label": "Jun 2025",
+                  "name": "Junho de 2025",
+                  "value": 1170694,
+                  "text": "R$ 11.706,94"
+                },
+                {
+                  "label": "Jul 2025",
+                  "name": "Julho de 2025",
+                  "value": 1126139,
+                  "text": "R$ 11.261,39"
+                },
+                {
+                  "label": "Ago 2025",
+                  "name": "Agosto de 2025",
+                  "value": 1165378,
+                  "text": "R$ 11.653,78"
+                },
+                {
+                  "label": "Set 2025",
+                  "name": "Setembro de 2025",
+                  "value": 1208958,
+                  "text": "R$ 12.089,58"
+                },
+                {
+                  "label": "Out 2025",
+                  "name": "Outubro de 2025",
+                  "value": 1268802,
+                  "text": "R$ 12.688,02"
+                }
+              ]
+            },
+            "rows": [
+              {
+                "label": "Entrou",
+                "value": "R$ 7.990,08"
+              },
+              {
+                "label": "Saiu",
+                "value": "R$ 7.391,64"
+              },
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Outubro fechou",
+              "lines": [
+                "3 meses seguidos no azul",
+                "Faturas do cartão menores que as do mês anterior"
+              ],
+              "bars": false
+            },
+            "kicker": "Outubro fechou",
+            "title": "O maior saldo de fim de mês da planilha"
+          }
+        ]
+      }
     },
     {
       "key": "2025-11",
@@ -7040,7 +7508,114 @@
           "kind": "blue",
           "months": 4
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2025-11",
+        "kind": "mes",
+        "label": "Resumo de novembro",
+        "name": "Resumo de novembro",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "R$ 12.754,77 no dia 30. O recorde anterior era de outubro: R$ 12.688,02.",
+            "figure": {
+              "kind": "line",
+              "title": "Saldo no fim de cada mês",
+              "points": [
+                {
+                  "label": "Jan 2025",
+                  "name": "Janeiro de 2025",
+                  "value": 978076,
+                  "text": "R$ 9.780,76"
+                },
+                {
+                  "label": "Fev 2025",
+                  "name": "Fevereiro de 2025",
+                  "value": 1034655,
+                  "text": "R$ 10.346,55"
+                },
+                {
+                  "label": "Mar 2025",
+                  "name": "Março de 2025",
+                  "value": 1077633,
+                  "text": "R$ 10.776,33"
+                },
+                {
+                  "label": "Abr 2025",
+                  "name": "Abril de 2025",
+                  "value": 1100408,
+                  "text": "R$ 11.004,08"
+                },
+                {
+                  "label": "Mai 2025",
+                  "name": "Maio de 2025",
+                  "value": 1109013,
+                  "text": "R$ 11.090,13"
+                },
+                {
+                  "label": "Jun 2025",
+                  "name": "Junho de 2025",
+                  "value": 1170694,
+                  "text": "R$ 11.706,94"
+                },
+                {
+                  "label": "Jul 2025",
+                  "name": "Julho de 2025",
+                  "value": 1126139,
+                  "text": "R$ 11.261,39"
+                },
+                {
+                  "label": "Ago 2025",
+                  "name": "Agosto de 2025",
+                  "value": 1165378,
+                  "text": "R$ 11.653,78"
+                },
+                {
+                  "label": "Set 2025",
+                  "name": "Setembro de 2025",
+                  "value": 1208958,
+                  "text": "R$ 12.089,58"
+                },
+                {
+                  "label": "Out 2025",
+                  "name": "Outubro de 2025",
+                  "value": 1268802,
+                  "text": "R$ 12.688,02"
+                },
+                {
+                  "label": "Nov 2025",
+                  "name": "Novembro de 2025",
+                  "value": 1275477,
+                  "text": "R$ 12.754,77"
+                }
+              ]
+            },
+            "rows": [
+              {
+                "label": "Entrou",
+                "value": "R$ 7.912,14"
+              },
+              {
+                "label": "Saiu",
+                "value": "R$ 7.845,39"
+              },
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Novembro fechou",
+              "lines": [
+                "4 meses seguidos no azul"
+              ],
+              "bars": false
+            },
+            "kicker": "Novembro fechou",
+            "title": "O maior saldo de fim de mês da planilha"
+          }
+        ]
+      }
     },
     {
       "key": "2025-12",
@@ -7743,7 +8318,121 @@
         {
           "kind": "cards-down"
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2025-12",
+        "kind": "mes",
+        "label": "Resumo de dezembro",
+        "name": "Resumo de dezembro",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "R$ 12.785,00 no dia 31. O recorde anterior era de novembro: R$ 12.754,77.",
+            "figure": {
+              "kind": "line",
+              "title": "Saldo no fim de cada mês",
+              "points": [
+                {
+                  "label": "Jan 2025",
+                  "name": "Janeiro de 2025",
+                  "value": 978076,
+                  "text": "R$ 9.780,76"
+                },
+                {
+                  "label": "Fev 2025",
+                  "name": "Fevereiro de 2025",
+                  "value": 1034655,
+                  "text": "R$ 10.346,55"
+                },
+                {
+                  "label": "Mar 2025",
+                  "name": "Março de 2025",
+                  "value": 1077633,
+                  "text": "R$ 10.776,33"
+                },
+                {
+                  "label": "Abr 2025",
+                  "name": "Abril de 2025",
+                  "value": 1100408,
+                  "text": "R$ 11.004,08"
+                },
+                {
+                  "label": "Mai 2025",
+                  "name": "Maio de 2025",
+                  "value": 1109013,
+                  "text": "R$ 11.090,13"
+                },
+                {
+                  "label": "Jun 2025",
+                  "name": "Junho de 2025",
+                  "value": 1170694,
+                  "text": "R$ 11.706,94"
+                },
+                {
+                  "label": "Jul 2025",
+                  "name": "Julho de 2025",
+                  "value": 1126139,
+                  "text": "R$ 11.261,39"
+                },
+                {
+                  "label": "Ago 2025",
+                  "name": "Agosto de 2025",
+                  "value": 1165378,
+                  "text": "R$ 11.653,78"
+                },
+                {
+                  "label": "Set 2025",
+                  "name": "Setembro de 2025",
+                  "value": 1208958,
+                  "text": "R$ 12.089,58"
+                },
+                {
+                  "label": "Out 2025",
+                  "name": "Outubro de 2025",
+                  "value": 1268802,
+                  "text": "R$ 12.688,02"
+                },
+                {
+                  "label": "Nov 2025",
+                  "name": "Novembro de 2025",
+                  "value": 1275477,
+                  "text": "R$ 12.754,77"
+                },
+                {
+                  "label": "Dez 2025",
+                  "name": "Dezembro de 2025",
+                  "value": 1278500,
+                  "text": "R$ 12.785,00"
+                }
+              ]
+            },
+            "rows": [
+              {
+                "label": "Entrou",
+                "value": "R$ 7.853,56"
+              },
+              {
+                "label": "Saiu",
+                "value": "R$ 7.823,33"
+              },
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Dezembro fechou",
+              "lines": [
+                "5 meses seguidos no azul",
+                "Faturas do cartão menores que as do mês anterior"
+              ],
+              "bars": false
+            },
+            "kicker": "Dezembro fechou",
+            "title": "O maior saldo de fim de mês da planilha"
+          }
+        ]
+      }
     },
     {
       "key": "2026-01",
@@ -8446,7 +9135,127 @@
         {
           "kind": "cards-down"
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2026-01",
+        "kind": "mes",
+        "label": "Resumo de janeiro",
+        "name": "Resumo de janeiro",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "R$ 13.682,13 no dia 31. O recorde anterior era de dezembro de 2025: R$ 12.785,00.",
+            "figure": {
+              "kind": "line",
+              "title": "Saldo no fim de cada mês",
+              "points": [
+                {
+                  "label": "Jan 2025",
+                  "name": "Janeiro de 2025",
+                  "value": 978076,
+                  "text": "R$ 9.780,76"
+                },
+                {
+                  "label": "Fev 2025",
+                  "name": "Fevereiro de 2025",
+                  "value": 1034655,
+                  "text": "R$ 10.346,55"
+                },
+                {
+                  "label": "Mar 2025",
+                  "name": "Março de 2025",
+                  "value": 1077633,
+                  "text": "R$ 10.776,33"
+                },
+                {
+                  "label": "Abr 2025",
+                  "name": "Abril de 2025",
+                  "value": 1100408,
+                  "text": "R$ 11.004,08"
+                },
+                {
+                  "label": "Mai 2025",
+                  "name": "Maio de 2025",
+                  "value": 1109013,
+                  "text": "R$ 11.090,13"
+                },
+                {
+                  "label": "Jun 2025",
+                  "name": "Junho de 2025",
+                  "value": 1170694,
+                  "text": "R$ 11.706,94"
+                },
+                {
+                  "label": "Jul 2025",
+                  "name": "Julho de 2025",
+                  "value": 1126139,
+                  "text": "R$ 11.261,39"
+                },
+                {
+                  "label": "Ago 2025",
+                  "name": "Agosto de 2025",
+                  "value": 1165378,
+                  "text": "R$ 11.653,78"
+                },
+                {
+                  "label": "Set 2025",
+                  "name": "Setembro de 2025",
+                  "value": 1208958,
+                  "text": "R$ 12.089,58"
+                },
+                {
+                  "label": "Out 2025",
+                  "name": "Outubro de 2025",
+                  "value": 1268802,
+                  "text": "R$ 12.688,02"
+                },
+                {
+                  "label": "Nov 2025",
+                  "name": "Novembro de 2025",
+                  "value": 1275477,
+                  "text": "R$ 12.754,77"
+                },
+                {
+                  "label": "Dez 2025",
+                  "name": "Dezembro de 2025",
+                  "value": 1278500,
+                  "text": "R$ 12.785,00"
+                },
+                {
+                  "label": "Jan 2026",
+                  "name": "Janeiro de 2026",
+                  "value": 1368213,
+                  "text": "R$ 13.682,13"
+                }
+              ]
+            },
+            "rows": [
+              {
+                "label": "Entrou",
+                "value": "R$ 8.076,92"
+              },
+              {
+                "label": "Saiu",
+                "value": "R$ 7.179,79"
+              },
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Janeiro fechou",
+              "lines": [
+                "6 meses seguidos no azul",
+                "Faturas do cartão menores que as do mês anterior"
+              ],
+              "bars": false
+            },
+            "kicker": "Janeiro fechou",
+            "title": "O maior saldo de fim de mês da planilha"
+          }
+        ]
+      }
     },
     {
       "key": "2026-02",
@@ -9119,7 +9928,132 @@
           "kind": "blue",
           "months": 7
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2026-02",
+        "kind": "mes",
+        "label": "Resumo de fevereiro",
+        "name": "Resumo de fevereiro",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "R$ 14.493,22 no dia 28. O recorde anterior era de janeiro: R$ 13.682,13.",
+            "figure": {
+              "kind": "line",
+              "title": "Saldo no fim de cada mês",
+              "points": [
+                {
+                  "label": "Jan 2025",
+                  "name": "Janeiro de 2025",
+                  "value": 978076,
+                  "text": "R$ 9.780,76"
+                },
+                {
+                  "label": "Fev 2025",
+                  "name": "Fevereiro de 2025",
+                  "value": 1034655,
+                  "text": "R$ 10.346,55"
+                },
+                {
+                  "label": "Mar 2025",
+                  "name": "Março de 2025",
+                  "value": 1077633,
+                  "text": "R$ 10.776,33"
+                },
+                {
+                  "label": "Abr 2025",
+                  "name": "Abril de 2025",
+                  "value": 1100408,
+                  "text": "R$ 11.004,08"
+                },
+                {
+                  "label": "Mai 2025",
+                  "name": "Maio de 2025",
+                  "value": 1109013,
+                  "text": "R$ 11.090,13"
+                },
+                {
+                  "label": "Jun 2025",
+                  "name": "Junho de 2025",
+                  "value": 1170694,
+                  "text": "R$ 11.706,94"
+                },
+                {
+                  "label": "Jul 2025",
+                  "name": "Julho de 2025",
+                  "value": 1126139,
+                  "text": "R$ 11.261,39"
+                },
+                {
+                  "label": "Ago 2025",
+                  "name": "Agosto de 2025",
+                  "value": 1165378,
+                  "text": "R$ 11.653,78"
+                },
+                {
+                  "label": "Set 2025",
+                  "name": "Setembro de 2025",
+                  "value": 1208958,
+                  "text": "R$ 12.089,58"
+                },
+                {
+                  "label": "Out 2025",
+                  "name": "Outubro de 2025",
+                  "value": 1268802,
+                  "text": "R$ 12.688,02"
+                },
+                {
+                  "label": "Nov 2025",
+                  "name": "Novembro de 2025",
+                  "value": 1275477,
+                  "text": "R$ 12.754,77"
+                },
+                {
+                  "label": "Dez 2025",
+                  "name": "Dezembro de 2025",
+                  "value": 1278500,
+                  "text": "R$ 12.785,00"
+                },
+                {
+                  "label": "Jan 2026",
+                  "name": "Janeiro de 2026",
+                  "value": 1368213,
+                  "text": "R$ 13.682,13"
+                },
+                {
+                  "label": "Fev 2026",
+                  "name": "Fevereiro de 2026",
+                  "value": 1449322,
+                  "text": "R$ 14.493,22"
+                }
+              ]
+            },
+            "rows": [
+              {
+                "label": "Entrou",
+                "value": "R$ 8.184,81"
+              },
+              {
+                "label": "Saiu",
+                "value": "R$ 7.373,72"
+              },
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Fevereiro fechou",
+              "lines": [
+                "7 meses seguidos no azul"
+              ],
+              "bars": false
+            },
+            "kicker": "Fevereiro fechou",
+            "title": "O maior saldo de fim de mês da planilha"
+          }
+        ]
+      }
     },
     {
       "key": "2026-03",
@@ -9822,7 +10756,139 @@
         {
           "kind": "cards-down"
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2026-03",
+        "kind": "mes",
+        "label": "Resumo de março",
+        "name": "Resumo de março",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "R$ 15.606,16 no dia 31. O recorde anterior era de fevereiro: R$ 14.493,22.",
+            "figure": {
+              "kind": "line",
+              "title": "Saldo no fim de cada mês",
+              "points": [
+                {
+                  "label": "Jan 2025",
+                  "name": "Janeiro de 2025",
+                  "value": 978076,
+                  "text": "R$ 9.780,76"
+                },
+                {
+                  "label": "Fev 2025",
+                  "name": "Fevereiro de 2025",
+                  "value": 1034655,
+                  "text": "R$ 10.346,55"
+                },
+                {
+                  "label": "Mar 2025",
+                  "name": "Março de 2025",
+                  "value": 1077633,
+                  "text": "R$ 10.776,33"
+                },
+                {
+                  "label": "Abr 2025",
+                  "name": "Abril de 2025",
+                  "value": 1100408,
+                  "text": "R$ 11.004,08"
+                },
+                {
+                  "label": "Mai 2025",
+                  "name": "Maio de 2025",
+                  "value": 1109013,
+                  "text": "R$ 11.090,13"
+                },
+                {
+                  "label": "Jun 2025",
+                  "name": "Junho de 2025",
+                  "value": 1170694,
+                  "text": "R$ 11.706,94"
+                },
+                {
+                  "label": "Jul 2025",
+                  "name": "Julho de 2025",
+                  "value": 1126139,
+                  "text": "R$ 11.261,39"
+                },
+                {
+                  "label": "Ago 2025",
+                  "name": "Agosto de 2025",
+                  "value": 1165378,
+                  "text": "R$ 11.653,78"
+                },
+                {
+                  "label": "Set 2025",
+                  "name": "Setembro de 2025",
+                  "value": 1208958,
+                  "text": "R$ 12.089,58"
+                },
+                {
+                  "label": "Out 2025",
+                  "name": "Outubro de 2025",
+                  "value": 1268802,
+                  "text": "R$ 12.688,02"
+                },
+                {
+                  "label": "Nov 2025",
+                  "name": "Novembro de 2025",
+                  "value": 1275477,
+                  "text": "R$ 12.754,77"
+                },
+                {
+                  "label": "Dez 2025",
+                  "name": "Dezembro de 2025",
+                  "value": 1278500,
+                  "text": "R$ 12.785,00"
+                },
+                {
+                  "label": "Jan 2026",
+                  "name": "Janeiro de 2026",
+                  "value": 1368213,
+                  "text": "R$ 13.682,13"
+                },
+                {
+                  "label": "Fev 2026",
+                  "name": "Fevereiro de 2026",
+                  "value": 1449322,
+                  "text": "R$ 14.493,22"
+                },
+                {
+                  "label": "Mar 2026",
+                  "name": "Março de 2026",
+                  "value": 1560616,
+                  "text": "R$ 15.606,16"
+                }
+              ]
+            },
+            "rows": [
+              {
+                "label": "Entrou",
+                "value": "R$ 7.805,13"
+              },
+              {
+                "label": "Saiu",
+                "value": "R$ 6.692,19"
+              },
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Março fechou",
+              "lines": [
+                "8 meses seguidos no azul",
+                "Faturas do cartão menores que as do mês anterior"
+              ],
+              "bars": false
+            },
+            "kicker": "Março fechou",
+            "title": "O maior saldo de fim de mês da planilha"
+          }
+        ]
+      }
     },
     {
       "key": "2026-04",
@@ -10515,7 +11581,144 @@
           "kind": "blue",
           "months": 9
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2026-04",
+        "kind": "mes",
+        "label": "Resumo de abril",
+        "name": "Resumo de abril",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "R$ 16.162,89 no dia 30. O recorde anterior era de março: R$ 15.606,16.",
+            "figure": {
+              "kind": "line",
+              "title": "Saldo no fim de cada mês",
+              "points": [
+                {
+                  "label": "Jan 2025",
+                  "name": "Janeiro de 2025",
+                  "value": 978076,
+                  "text": "R$ 9.780,76"
+                },
+                {
+                  "label": "Fev 2025",
+                  "name": "Fevereiro de 2025",
+                  "value": 1034655,
+                  "text": "R$ 10.346,55"
+                },
+                {
+                  "label": "Mar 2025",
+                  "name": "Março de 2025",
+                  "value": 1077633,
+                  "text": "R$ 10.776,33"
+                },
+                {
+                  "label": "Abr 2025",
+                  "name": "Abril de 2025",
+                  "value": 1100408,
+                  "text": "R$ 11.004,08"
+                },
+                {
+                  "label": "Mai 2025",
+                  "name": "Maio de 2025",
+                  "value": 1109013,
+                  "text": "R$ 11.090,13"
+                },
+                {
+                  "label": "Jun 2025",
+                  "name": "Junho de 2025",
+                  "value": 1170694,
+                  "text": "R$ 11.706,94"
+                },
+                {
+                  "label": "Jul 2025",
+                  "name": "Julho de 2025",
+                  "value": 1126139,
+                  "text": "R$ 11.261,39"
+                },
+                {
+                  "label": "Ago 2025",
+                  "name": "Agosto de 2025",
+                  "value": 1165378,
+                  "text": "R$ 11.653,78"
+                },
+                {
+                  "label": "Set 2025",
+                  "name": "Setembro de 2025",
+                  "value": 1208958,
+                  "text": "R$ 12.089,58"
+                },
+                {
+                  "label": "Out 2025",
+                  "name": "Outubro de 2025",
+                  "value": 1268802,
+                  "text": "R$ 12.688,02"
+                },
+                {
+                  "label": "Nov 2025",
+                  "name": "Novembro de 2025",
+                  "value": 1275477,
+                  "text": "R$ 12.754,77"
+                },
+                {
+                  "label": "Dez 2025",
+                  "name": "Dezembro de 2025",
+                  "value": 1278500,
+                  "text": "R$ 12.785,00"
+                },
+                {
+                  "label": "Jan 2026",
+                  "name": "Janeiro de 2026",
+                  "value": 1368213,
+                  "text": "R$ 13.682,13"
+                },
+                {
+                  "label": "Fev 2026",
+                  "name": "Fevereiro de 2026",
+                  "value": 1449322,
+                  "text": "R$ 14.493,22"
+                },
+                {
+                  "label": "Mar 2026",
+                  "name": "Março de 2026",
+                  "value": 1560616,
+                  "text": "R$ 15.606,16"
+                },
+                {
+                  "label": "Abr 2026",
+                  "name": "Abril de 2026",
+                  "value": 1616289,
+                  "text": "R$ 16.162,89"
+                }
+              ]
+            },
+            "rows": [
+              {
+                "label": "Entrou",
+                "value": "R$ 8.021,27"
+              },
+              {
+                "label": "Saiu",
+                "value": "R$ 7.464,54"
+              },
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Abril fechou",
+              "lines": [
+                "9 meses seguidos no azul"
+              ],
+              "bars": false
+            },
+            "kicker": "Abril fechou",
+            "title": "O maior saldo de fim de mês da planilha"
+          }
+        ]
+      }
     },
     {
       "key": "2026-05",
@@ -11218,7 +12421,151 @@
         {
           "kind": "cards-down"
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2026-05",
+        "kind": "mes",
+        "label": "Resumo de maio",
+        "name": "Resumo de maio",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "R$ 17.067,14 no dia 31. O recorde anterior era de abril: R$ 16.162,89.",
+            "figure": {
+              "kind": "line",
+              "title": "Saldo no fim de cada mês",
+              "points": [
+                {
+                  "label": "Jan 2025",
+                  "name": "Janeiro de 2025",
+                  "value": 978076,
+                  "text": "R$ 9.780,76"
+                },
+                {
+                  "label": "Fev 2025",
+                  "name": "Fevereiro de 2025",
+                  "value": 1034655,
+                  "text": "R$ 10.346,55"
+                },
+                {
+                  "label": "Mar 2025",
+                  "name": "Março de 2025",
+                  "value": 1077633,
+                  "text": "R$ 10.776,33"
+                },
+                {
+                  "label": "Abr 2025",
+                  "name": "Abril de 2025",
+                  "value": 1100408,
+                  "text": "R$ 11.004,08"
+                },
+                {
+                  "label": "Mai 2025",
+                  "name": "Maio de 2025",
+                  "value": 1109013,
+                  "text": "R$ 11.090,13"
+                },
+                {
+                  "label": "Jun 2025",
+                  "name": "Junho de 2025",
+                  "value": 1170694,
+                  "text": "R$ 11.706,94"
+                },
+                {
+                  "label": "Jul 2025",
+                  "name": "Julho de 2025",
+                  "value": 1126139,
+                  "text": "R$ 11.261,39"
+                },
+                {
+                  "label": "Ago 2025",
+                  "name": "Agosto de 2025",
+                  "value": 1165378,
+                  "text": "R$ 11.653,78"
+                },
+                {
+                  "label": "Set 2025",
+                  "name": "Setembro de 2025",
+                  "value": 1208958,
+                  "text": "R$ 12.089,58"
+                },
+                {
+                  "label": "Out 2025",
+                  "name": "Outubro de 2025",
+                  "value": 1268802,
+                  "text": "R$ 12.688,02"
+                },
+                {
+                  "label": "Nov 2025",
+                  "name": "Novembro de 2025",
+                  "value": 1275477,
+                  "text": "R$ 12.754,77"
+                },
+                {
+                  "label": "Dez 2025",
+                  "name": "Dezembro de 2025",
+                  "value": 1278500,
+                  "text": "R$ 12.785,00"
+                },
+                {
+                  "label": "Jan 2026",
+                  "name": "Janeiro de 2026",
+                  "value": 1368213,
+                  "text": "R$ 13.682,13"
+                },
+                {
+                  "label": "Fev 2026",
+                  "name": "Fevereiro de 2026",
+                  "value": 1449322,
+                  "text": "R$ 14.493,22"
+                },
+                {
+                  "label": "Mar 2026",
+                  "name": "Março de 2026",
+                  "value": 1560616,
+                  "text": "R$ 15.606,16"
+                },
+                {
+                  "label": "Abr 2026",
+                  "name": "Abril de 2026",
+                  "value": 1616289,
+                  "text": "R$ 16.162,89"
+                },
+                {
+                  "label": "Mai 2026",
+                  "name": "Maio de 2026",
+                  "value": 1706714,
+                  "text": "R$ 17.067,14"
+                }
+              ]
+            },
+            "rows": [
+              {
+                "label": "Entrou",
+                "value": "R$ 8.078,09"
+              },
+              {
+                "label": "Saiu",
+                "value": "R$ 7.173,84"
+              },
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Maio fechou",
+              "lines": [
+                "10 meses seguidos no azul",
+                "Faturas do cartão menores que as do mês anterior"
+              ],
+              "bars": false
+            },
+            "kicker": "Maio fechou",
+            "title": "O maior saldo de fim de mês da planilha"
+          }
+        ]
+      }
     },
     {
       "key": "2026-06",
@@ -11906,7 +13253,29 @@
       "savedToDate": 80000,
       "livingCost": 659513,
       "dailyAverage": 13481,
-      "wins": []
+      "wins": [],
+      "story": {
+        "id": "mes:2026-06",
+        "kind": "mes",
+        "label": "Resumo de junho",
+        "name": "Resumo de junho",
+        "tone": "neutral",
+        "pages": [
+          {
+            "text": "Entrou R$ 7.805,93 e saiu R$ 8.048,43. Nenhum dia no vermelho.",
+            "figure": null,
+            "rows": [
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": null,
+            "kicker": "Junho fechou",
+            "title": "Com R$ 16.824,64 na conta"
+          }
+        ]
+      }
     },
     {
       "key": "2026-07",
@@ -12609,7 +13978,163 @@
         {
           "kind": "cards-down"
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2026-07",
+        "kind": "mes",
+        "label": "Resumo de julho",
+        "name": "Resumo de julho",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "R$ 17.181,89 no dia 31. O recorde anterior era de maio: R$ 17.067,14.",
+            "figure": {
+              "kind": "line",
+              "title": "Saldo no fim de cada mês",
+              "points": [
+                {
+                  "label": "Jan 2025",
+                  "name": "Janeiro de 2025",
+                  "value": 978076,
+                  "text": "R$ 9.780,76"
+                },
+                {
+                  "label": "Fev 2025",
+                  "name": "Fevereiro de 2025",
+                  "value": 1034655,
+                  "text": "R$ 10.346,55"
+                },
+                {
+                  "label": "Mar 2025",
+                  "name": "Março de 2025",
+                  "value": 1077633,
+                  "text": "R$ 10.776,33"
+                },
+                {
+                  "label": "Abr 2025",
+                  "name": "Abril de 2025",
+                  "value": 1100408,
+                  "text": "R$ 11.004,08"
+                },
+                {
+                  "label": "Mai 2025",
+                  "name": "Maio de 2025",
+                  "value": 1109013,
+                  "text": "R$ 11.090,13"
+                },
+                {
+                  "label": "Jun 2025",
+                  "name": "Junho de 2025",
+                  "value": 1170694,
+                  "text": "R$ 11.706,94"
+                },
+                {
+                  "label": "Jul 2025",
+                  "name": "Julho de 2025",
+                  "value": 1126139,
+                  "text": "R$ 11.261,39"
+                },
+                {
+                  "label": "Ago 2025",
+                  "name": "Agosto de 2025",
+                  "value": 1165378,
+                  "text": "R$ 11.653,78"
+                },
+                {
+                  "label": "Set 2025",
+                  "name": "Setembro de 2025",
+                  "value": 1208958,
+                  "text": "R$ 12.089,58"
+                },
+                {
+                  "label": "Out 2025",
+                  "name": "Outubro de 2025",
+                  "value": 1268802,
+                  "text": "R$ 12.688,02"
+                },
+                {
+                  "label": "Nov 2025",
+                  "name": "Novembro de 2025",
+                  "value": 1275477,
+                  "text": "R$ 12.754,77"
+                },
+                {
+                  "label": "Dez 2025",
+                  "name": "Dezembro de 2025",
+                  "value": 1278500,
+                  "text": "R$ 12.785,00"
+                },
+                {
+                  "label": "Jan 2026",
+                  "name": "Janeiro de 2026",
+                  "value": 1368213,
+                  "text": "R$ 13.682,13"
+                },
+                {
+                  "label": "Fev 2026",
+                  "name": "Fevereiro de 2026",
+                  "value": 1449322,
+                  "text": "R$ 14.493,22"
+                },
+                {
+                  "label": "Mar 2026",
+                  "name": "Março de 2026",
+                  "value": 1560616,
+                  "text": "R$ 15.606,16"
+                },
+                {
+                  "label": "Abr 2026",
+                  "name": "Abril de 2026",
+                  "value": 1616289,
+                  "text": "R$ 16.162,89"
+                },
+                {
+                  "label": "Mai 2026",
+                  "name": "Maio de 2026",
+                  "value": 1706714,
+                  "text": "R$ 17.067,14"
+                },
+                {
+                  "label": "Jun 2026",
+                  "name": "Junho de 2026",
+                  "value": 1682464,
+                  "text": "R$ 16.824,64"
+                },
+                {
+                  "label": "Jul 2026",
+                  "name": "Julho de 2026",
+                  "value": 1718189,
+                  "text": "R$ 17.181,89"
+                }
+              ]
+            },
+            "rows": [
+              {
+                "label": "Entrou",
+                "value": "R$ 7.853,47"
+              },
+              {
+                "label": "Saiu",
+                "value": "R$ 7.496,22"
+              },
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Julho fechou",
+              "lines": [
+                "Mês no azul",
+                "Faturas do cartão menores que as do mês anterior"
+              ],
+              "bars": false
+            },
+            "kicker": "Julho fechou",
+            "title": "O maior saldo de fim de mês da planilha"
+          }
+        ]
+      }
     },
     {
       "key": "2026-08",
@@ -13312,7 +14837,169 @@
         {
           "kind": "cards-down"
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2026-08",
+        "kind": "mes",
+        "label": "Resumo de agosto",
+        "name": "Resumo de agosto",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "R$ 17.966,21 no dia 31. O recorde anterior era de julho: R$ 17.181,89.",
+            "figure": {
+              "kind": "line",
+              "title": "Saldo no fim de cada mês",
+              "points": [
+                {
+                  "label": "Jan 2025",
+                  "name": "Janeiro de 2025",
+                  "value": 978076,
+                  "text": "R$ 9.780,76"
+                },
+                {
+                  "label": "Fev 2025",
+                  "name": "Fevereiro de 2025",
+                  "value": 1034655,
+                  "text": "R$ 10.346,55"
+                },
+                {
+                  "label": "Mar 2025",
+                  "name": "Março de 2025",
+                  "value": 1077633,
+                  "text": "R$ 10.776,33"
+                },
+                {
+                  "label": "Abr 2025",
+                  "name": "Abril de 2025",
+                  "value": 1100408,
+                  "text": "R$ 11.004,08"
+                },
+                {
+                  "label": "Mai 2025",
+                  "name": "Maio de 2025",
+                  "value": 1109013,
+                  "text": "R$ 11.090,13"
+                },
+                {
+                  "label": "Jun 2025",
+                  "name": "Junho de 2025",
+                  "value": 1170694,
+                  "text": "R$ 11.706,94"
+                },
+                {
+                  "label": "Jul 2025",
+                  "name": "Julho de 2025",
+                  "value": 1126139,
+                  "text": "R$ 11.261,39"
+                },
+                {
+                  "label": "Ago 2025",
+                  "name": "Agosto de 2025",
+                  "value": 1165378,
+                  "text": "R$ 11.653,78"
+                },
+                {
+                  "label": "Set 2025",
+                  "name": "Setembro de 2025",
+                  "value": 1208958,
+                  "text": "R$ 12.089,58"
+                },
+                {
+                  "label": "Out 2025",
+                  "name": "Outubro de 2025",
+                  "value": 1268802,
+                  "text": "R$ 12.688,02"
+                },
+                {
+                  "label": "Nov 2025",
+                  "name": "Novembro de 2025",
+                  "value": 1275477,
+                  "text": "R$ 12.754,77"
+                },
+                {
+                  "label": "Dez 2025",
+                  "name": "Dezembro de 2025",
+                  "value": 1278500,
+                  "text": "R$ 12.785,00"
+                },
+                {
+                  "label": "Jan 2026",
+                  "name": "Janeiro de 2026",
+                  "value": 1368213,
+                  "text": "R$ 13.682,13"
+                },
+                {
+                  "label": "Fev 2026",
+                  "name": "Fevereiro de 2026",
+                  "value": 1449322,
+                  "text": "R$ 14.493,22"
+                },
+                {
+                  "label": "Mar 2026",
+                  "name": "Março de 2026",
+                  "value": 1560616,
+                  "text": "R$ 15.606,16"
+                },
+                {
+                  "label": "Abr 2026",
+                  "name": "Abril de 2026",
+                  "value": 1616289,
+                  "text": "R$ 16.162,89"
+                },
+                {
+                  "label": "Mai 2026",
+                  "name": "Maio de 2026",
+                  "value": 1706714,
+                  "text": "R$ 17.067,14"
+                },
+                {
+                  "label": "Jun 2026",
+                  "name": "Junho de 2026",
+                  "value": 1682464,
+                  "text": "R$ 16.824,64"
+                },
+                {
+                  "label": "Jul 2026",
+                  "name": "Julho de 2026",
+                  "value": 1718189,
+                  "text": "R$ 17.181,89"
+                },
+                {
+                  "label": "Ago 2026",
+                  "name": "Agosto de 2026",
+                  "value": 1796621,
+                  "text": "R$ 17.966,21"
+                }
+              ]
+            },
+            "rows": [
+              {
+                "label": "Entrou",
+                "value": "R$ 7.852,65"
+              },
+              {
+                "label": "Saiu",
+                "value": "R$ 7.068,33"
+              },
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Agosto fechou",
+              "lines": [
+                "2 meses seguidos no azul",
+                "Faturas do cartão menores que as do mês anterior"
+              ],
+              "bars": false
+            },
+            "kicker": "Agosto fechou",
+            "title": "O maior saldo de fim de mês da planilha"
+          }
+        ]
+      }
     },
     {
       "key": "2026-09",
@@ -14005,7 +15692,174 @@
           "kind": "blue",
           "months": 3
         }
-      ]
+      ],
+      "story": {
+        "id": "mes:2026-09",
+        "kind": "mes",
+        "label": "Resumo de setembro",
+        "name": "Resumo de setembro",
+        "tone": "good",
+        "pages": [
+          {
+            "text": "R$ 17.993,85 no dia 30. O recorde anterior era de agosto: R$ 17.966,21.",
+            "figure": {
+              "kind": "line",
+              "title": "Saldo no fim de cada mês",
+              "points": [
+                {
+                  "label": "Jan 2025",
+                  "name": "Janeiro de 2025",
+                  "value": 978076,
+                  "text": "R$ 9.780,76"
+                },
+                {
+                  "label": "Fev 2025",
+                  "name": "Fevereiro de 2025",
+                  "value": 1034655,
+                  "text": "R$ 10.346,55"
+                },
+                {
+                  "label": "Mar 2025",
+                  "name": "Março de 2025",
+                  "value": 1077633,
+                  "text": "R$ 10.776,33"
+                },
+                {
+                  "label": "Abr 2025",
+                  "name": "Abril de 2025",
+                  "value": 1100408,
+                  "text": "R$ 11.004,08"
+                },
+                {
+                  "label": "Mai 2025",
+                  "name": "Maio de 2025",
+                  "value": 1109013,
+                  "text": "R$ 11.090,13"
+                },
+                {
+                  "label": "Jun 2025",
+                  "name": "Junho de 2025",
+                  "value": 1170694,
+                  "text": "R$ 11.706,94"
+                },
+                {
+                  "label": "Jul 2025",
+                  "name": "Julho de 2025",
+                  "value": 1126139,
+                  "text": "R$ 11.261,39"
+                },
+                {
+                  "label": "Ago 2025",
+                  "name": "Agosto de 2025",
+                  "value": 1165378,
+                  "text": "R$ 11.653,78"
+                },
+                {
+                  "label": "Set 2025",
+                  "name": "Setembro de 2025",
+                  "value": 1208958,
+                  "text": "R$ 12.089,58"
+                },
+                {
+                  "label": "Out 2025",
+                  "name": "Outubro de 2025",
+                  "value": 1268802,
+                  "text": "R$ 12.688,02"
+                },
+                {
+                  "label": "Nov 2025",
+                  "name": "Novembro de 2025",
+                  "value": 1275477,
+                  "text": "R$ 12.754,77"
+                },
+                {
+                  "label": "Dez 2025",
+                  "name": "Dezembro de 2025",
+                  "value": 1278500,
+                  "text": "R$ 12.785,00"
+                },
+                {
+                  "label": "Jan 2026",
+                  "name": "Janeiro de 2026",
+                  "value": 1368213,
+                  "text": "R$ 13.682,13"
+                },
+                {
+                  "label": "Fev 2026",
+                  "name": "Fevereiro de 2026",
+                  "value": 1449322,
+                  "text": "R$ 14.493,22"
+                },
+                {
+                  "label": "Mar 2026",
+                  "name": "Março de 2026",
+                  "value": 1560616,
+                  "text": "R$ 15.606,16"
+                },
+                {
+                  "label": "Abr 2026",
+                  "name": "Abril de 2026",
+                  "value": 1616289,
+                  "text": "R$ 16.162,89"
+                },
+                {
+                  "label": "Mai 2026",
+                  "name": "Maio de 2026",
+                  "value": 1706714,
+                  "text": "R$ 17.067,14"
+                },
+                {
+                  "label": "Jun 2026",
+                  "name": "Junho de 2026",
+                  "value": 1682464,
+                  "text": "R$ 16.824,64"
+                },
+                {
+                  "label": "Jul 2026",
+                  "name": "Julho de 2026",
+                  "value": 1718189,
+                  "text": "R$ 17.181,89"
+                },
+                {
+                  "label": "Ago 2026",
+                  "name": "Agosto de 2026",
+                  "value": 1796621,
+                  "text": "R$ 17.966,21"
+                },
+                {
+                  "label": "Set 2026",
+                  "name": "Setembro de 2026",
+                  "value": 1799385,
+                  "text": "R$ 17.993,85"
+                }
+              ]
+            },
+            "rows": [
+              {
+                "label": "Entrou",
+                "value": "R$ 8.177,36"
+              },
+              {
+                "label": "Saiu",
+                "value": "R$ 8.149,72"
+              },
+              {
+                "label": "Guardado",
+                "value": "R$ 800,00 · 11%"
+              }
+            ],
+            "share": {
+              "title": "Setembro fechou",
+              "lines": [
+                "3 meses seguidos no azul"
+              ],
+              "bars": false
+            },
+            "kicker": "Setembro fechou",
+            "title": "O maior saldo de fim de mês da planilha"
+          }
+        ]
+      }
     },
     {
       "key": "2026-10",
@@ -14811,7 +16665,8 @@
       "savedToDate": 0,
       "livingCost": 884551,
       "dailyAverage": 12742,
-      "wins": []
+      "wins": [],
+      "story": null
     },
     {
       "key": "2026-11",
@@ -15616,7 +17471,8 @@
       "savedToDate": 0,
       "livingCost": 825535,
       "dailyAverage": null,
-      "wins": []
+      "wins": [],
+      "story": null
     },
     {
       "key": "2026-12",
@@ -16434,7 +18290,8 @@
       "savedToDate": 0,
       "livingCost": 920953,
       "dailyAverage": null,
-      "wins": []
+      "wins": [],
+      "story": null
     }
   ],
   "saving": {
@@ -16506,5 +18363,6 @@
       "amount": 58028,
       "share": 77
     }
-  ]
+  ],
+  "moments": []
 }

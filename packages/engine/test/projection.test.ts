@@ -445,6 +445,23 @@ describe("bills by month, all cards", () => {
     expect(dec?.cards.map((c) => [c.card, c.state])).toEqual([["Visa", "future"]]);
   });
 
+  it("says the day the sheet has a bill's money coming back", () => {
+    const paid = ledger("2026-08-01", 150, 10_000_00, {
+      "2026-10-02": { saida: cell(50_00, [item(50_00, "Verde #reembolso:Lia")]) },
+      "2026-11-02": { saida: cell(60_00, [item(60_00, "Verde")]) },
+      "2026-11-10": { saida: cell(450_00, [item(450_00, "Visa")]) },
+      "2026-11-12": { entrada: cell(60_00, [item(60_00, "Verde Lia", null)]) },
+    });
+    const { invoices } = project(paid, today, settings({ cards: [visa, verdeLate] }));
+    const of = (month: string) => invoices.find((m) => m.month === month)?.cards;
+    expect(of("2026-11")).toMatchObject([
+      { card: "Verde", reimbursed: true, payback: "2026-11-12" },
+      { card: "Visa", reimbursed: false, payback: null },
+    ]);
+    // Only a tag says it: nobody knows the day.
+    expect(of("2026-10")).toMatchObject([{ card: "Verde", reimbursed: true, payback: null }]);
+  });
+
   it("opens on the month of the next bill to pay and averages the months before today's", () => {
     expect(p.invoiceMonth).toBe("2026-11");
     // September only: April is out of the window and the empty months are left out.
