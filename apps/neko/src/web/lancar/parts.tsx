@@ -77,16 +77,9 @@ export const ItemHead = ({
 export const ItemAmount = ({ item }: { item: QueueItemView }) => {
   if (!item.amount) return null;
   const into = item.kind === "entrada" || item.kind === "resgate";
-  const [bill] = item.options[0]?.lines ?? [];
-  // A bill that goes down by what the bank explains reads as a fall.
-  const falls = item.kind === "cartao" && item.go.amount === null && item.purchases[0]?.exact;
   return (
     <span className={into ? "q-amount pos" : "q-amount"}>
-      {into
-        ? signed(item.amount, "+")
-        : falls && bill && bill.before !== null && bill.after < bill.before
-          ? signed(item.amount, "−")
-          : money(item.amount)}
+      {into ? signed(item.amount, "+") : money(item.amount)}
     </span>
   );
 };

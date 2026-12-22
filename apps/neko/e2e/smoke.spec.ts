@@ -846,7 +846,14 @@ test("Lançar à mão asks the value, how it was paid and the name, then offers 
   await form.getByRole("radio", { name: "3×" }).check();
   await expect(form).toContainText("Na planilha");
   await form.getByLabel("Nome").fill("Padaria");
+  // A day the sheet does not have has no cell to write on: said, and Lançar waits.
+  await form.getByRole("radio", { name: "Outro dia" }).check();
+  await form.getByLabel("Dia", { exact: true }).fill("2031-01-05");
+  await expect(form).toContainText("A planilha ainda não tem esse dia");
+  await expect(form.getByRole("button", { name: "Lançar R$ 18,90" })).toBeDisabled();
+  await form.getByRole("radio", { name: "Hoje" }).check();
   await form.getByRole("button", { name: "Lançar R$ 18,90" }).click();
+  await expect(page.locator(".toast")).toContainText("Lançado: Padaria, R$ 18,90");
   await expect(page.getByRole("button", { name: "Desfazer" })).toBeVisible();
   await expect(form).toBeHidden();
   expect(errors).toEqual([]);
@@ -908,6 +915,13 @@ test("Lançar com a Mia fills the form from one sentence, and only Lançar write
 }) => {
   const data = JSON.parse(projection);
   data.cardsKnown[0].closingEstimated = false;
+  // The four parcels end in the next year's tab.
+  const { months } = data.projection;
+  months.push(
+    ...months
+      .filter((m: { year: number; month: number }) => m.year === 2026 && m.month <= 2)
+      .map((m: object) => ({ ...m, year: 2027 })),
+  );
   const errors = await open(page, "/", JSON.stringify(data));
   await page.getByRole("button", { name: "Lançar à mão" }).click();
   const form = page.getByRole("form", { name: "Lançar à mão" });
@@ -1532,6 +1546,127 @@ test("hiding the values covers the amounts in a form too, until the owner goes i
   await expect(queue).not.toContainText("1.874,30");
   await page.locator(".state-top").getByRole("button", { name: "Mostrar valores" }).click();
   await expect(other).toHaveValue("1.874,30");
+  expect(errors).toEqual([]);
+});
+
+/** Launches the items before the first bill, one Enter each. */
+const runToBill = async (page: Page) => {
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  await queue.getByRole("button", { name: /^Lançar R\$/ }).focus();
+  for (const next of ["Ana", "Diário de 4 out", "Fatura do Cartão Azul"]) {
+    await page.keyboard.press("Enter");
+    await expect(queue.getByRole("article", { name: next })).toBeVisible();
+  }
+  return queue;
+};
+
+test("a run of launches lands on a bill with its name in sight, clear of Desfazer", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 412, height: 839 });
+  const errors = await open(page, "/");
+  const queue = await runToBill(page);
+  const go = queue.getByRole("button", { name: "Lançar R$ 421,04" });
+  await expect(go).toBeFocused();
+  await expect(queue.getByText("Fatura do Cartão Azul", { exact: true })).toBeInViewport({
+    ratio: 1,
+  });
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const toast = document.querySelector(".toast")?.getBoundingClientRect().top ?? 0;
+        return toast - (document.activeElement?.getBoundingClientRect().bottom ?? 0);
+      }),
+    )
+    .toBeGreaterThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test("a bill taller than the screen gives the focus to the title, not to Lançar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const errors = await open(page, "/");
+  const queue = await runToBill(page);
+  await expect(queue.getByRole("heading", { name: "Para lançar" })).toBeFocused();
+  await expect(queue.getByText("Fatura do Cartão Azul", { exact: true })).toBeInViewport({
+    ratio: 1,
+  });
+  expect(errors).toEqual([]);
+});
+
+test("Enter held down launches one item, not the run of them", async ({ page }) => {
+  const errors = await open(page, "/");
+  let writes = 0;
+  await page.route("**/api/entries", (route) => {
+    writes++;
+    return route.fulfill({ json: { entryId: `e${writes}`, state: "done" } });
+  });
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  await queue.getByRole("button", { name: "Lançar R$ 42,50" }).focus();
+  await page.keyboard.down("Enter");
+  const next = queue.getByRole("article", { name: "Ana" });
+  await expect(next.getByRole("button", { name: /^Lançar/ })).toBeFocused();
+  // Still down: the key repeats on the next item's button.
+  for (let i = 0; i < 3; i++) await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  await expect(next.getByRole("button", { name: /^Lançar/ })).toBeEnabled();
+  expect(writes).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("Desfazer that fails stays to be tried again, and then the focus is on the deck", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  await queue.getByRole("button", { name: "Lançar R$ 42,50" }).click();
+  const undo = page.getByRole("button", { name: "Desfazer" });
+  await expect(undo).toBeVisible();
+  let down = true;
+  await page.route("**/api/entries/*/undo", (route) =>
+    down
+      ? route.abort("internetdisconnected")
+      : route.fulfill({ json: { entryId: "e1", state: "undone" } }),
+  );
+  await undo.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".toast")).toContainText("A conexão caiu");
+  await expect(undo).toBeEnabled();
+  down = false;
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".toast")).toContainText("Desfeito: Feira do Bairro, R$ 42,50");
+  await expect(queue.getByRole("article", { name: "Feira do Bairro" })).toBeVisible();
+  await expect(queue.getByRole("heading", { name: "Para lançar" })).toBeFocused();
+  expect(errors.filter((e) => !e.includes("ERR_INTERNET_DISCONNECTED"))).toEqual([]);
+});
+
+test("with text at 200% on a small phone, nothing of Para lançar leaves the screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const errors = await open(page, "/");
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  // How far anything of the card goes past its sides.
+  const past = () =>
+    queue.locator(".q-card").evaluate((card) => {
+      const box = card.getBoundingClientRect();
+      return Math.max(
+        ...[...card.querySelectorAll<HTMLElement>("*:not(.wheel, .wheel *, dialog, dialog *)")]
+          .filter((e) => e.checkVisibility() && !e.closest(".sr-only, dialog"))
+          .map((e) => e.getBoundingClientRect())
+          .map((r) => Math.max(box.left - r.left, r.right - box.right)),
+      );
+    });
+  await queue.getByRole("button", { name: "Mais opções" }).click();
+  await expect(queue.getByRole("button", { name: "Ignorar" })).toBeInViewport({ ratio: 1 });
+  expect(await past()).toBeLessThanOrEqual(0);
+  await page.keyboard.press("Escape");
+  for (const bill of ["Fatura do Cartão Azul", "Fatura do Cartão Verde"]) {
+    await toItem(page, bill);
+    expect(await past(), bill).toBeLessThanOrEqual(0);
+  }
   expect(errors).toEqual([]);
 });
 

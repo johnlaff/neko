@@ -576,7 +576,7 @@ const closesToNothing = (item: QueueItem, ledger: Ledger): string | null => {
 };
 
 /**
- * The item in one value: how much a bill goes up when the purchases say why, else its new total;
+ * The item in one value: how much a bill moves, down as a minus, when the purchases say why, else its new total;
  * the line it writes otherwise, not one it empties (a move takes the planned day to zero first).
  */
 const amountOf = (item: QueueItem, cards: readonly CardConfig[]): Cents | null => {
@@ -586,7 +586,7 @@ const amountOf = (item: QueueItem, cards: readonly CardConfig[]): Cents | null =
     const [bill] = draft.bills;
     if (!bill) return null;
     const own = item.purchases?.find((p) => p.due === bill.due);
-    return own?.exact ? cents(Math.abs(bill.amount - bill.was)) : bill.amount;
+    return own?.exact ? cents(bill.amount - bill.was) : bill.amount;
   }
   const placed = placeDraft(draft, cards).filter((p) => p.target !== "economia");
   // A card purchase is worth all its parcels.

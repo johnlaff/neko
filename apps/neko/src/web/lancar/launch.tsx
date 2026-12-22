@@ -16,13 +16,16 @@ const UNDO_MS = 10_000;
 
 /**
  * `ignored` brings back an item Ignorar took away; `entryId` undoes a launch of the queue item
- * `key`. `back` names the item Desfazer just brought back, so the deck shows it again.
+ * `key`. `failed` is why the last Desfazer did not go through: it stays there to try again.
+ * `undone` is what Desfazer left: `back` names the item it brought back, so the deck shows it again.
  */
 type Toast = {
   readonly entryId: string | null;
   readonly text: string;
   readonly ignored?: string;
   readonly key?: string;
+  readonly failed?: string;
+  readonly undone?: true;
   readonly back?: string;
 } | null;
 let toast: Toast = null;
@@ -118,11 +121,12 @@ export const LaunchToast = () => {
       showToast({
         entryId: null,
         text: undone ? undoneText(t.text) : LAUNCH.undoThere,
+        undone: true,
         ...(back ? { back } : {}),
       });
       queryClient.invalidateQueries({ queryKey: ["projection"] });
     },
-    onError: (e) => showToast({ entryId: null, text: reasonOf(e) }),
+    onError: (e, t) => showToast({ ...t, failed: reasonOf(e) }),
   });
   // The clock stops while the pointer or the keyboard is on Desfazer, and starts over after.
   const [held, setHeld] = useState(false);
@@ -145,7 +149,7 @@ export const LaunchToast = () => {
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
     >
-      <span>{maskMoney(t.text)}</span>
+      <span>{t.failed ?? maskMoney(t.text)}</span>
       {(t.entryId || t.ignored) && (
         <button
           type="button"

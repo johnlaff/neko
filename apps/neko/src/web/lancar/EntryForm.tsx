@@ -15,7 +15,7 @@ import { AmountInput } from "../AmountInput.tsx";
 import { ApiError, api, type ProjectionResponse, reasonOf, used } from "../api.ts";
 import { BrandMark } from "../BrandMark.tsx";
 import { CardAvatar } from "../CardAvatar.tsx";
-import { goText, shortDate, toCents } from "../format.ts";
+import { goText, money, shortDate, toCents } from "../format.ts";
 import {
   IconCard,
   IconCheck,
@@ -159,12 +159,14 @@ const EntryForm = ({
   const built = build();
   const lines = built && linesOf(built, data);
   const touched = typed !== "" || name !== "";
+  // A day the sheet does not have: nothing to write on.
+  const noDay = missing === null && lines === null;
   const note =
     missing !== null
       ? touched
         ? missing
         : null
-      : lines === null
+      : noDay
         ? "A planilha ainda não tem esse dia"
         : date > today
           ? `Vai para ${shortDate(date)}, um dia que ainda não chegou`
@@ -179,10 +181,11 @@ const EntryForm = ({
       aria-label={adjusting ? "Ajustar antes de lançar" : "Lançar à mão"}
       onSubmit={(e) => {
         e.preventDefault();
-        if (!built || missing !== null || pending) return;
+        if (!built || missing !== null || noDay || pending) return;
         launch.mutate(
           {
             draft: built,
+            name: `${built.description}, ${money(built.amount)}`,
             ...(use.by === "adjust" ? { key: use.key } : {}),
             ...(use.by === "saldo" ? { mark: use.key } : {}),
           },
@@ -315,7 +318,7 @@ const EntryForm = ({
       <button
         type="submit"
         className="wide"
-        disabled={missing !== null && !pending}
+        disabled={(missing !== null || noDay) && !pending}
         aria-disabled={pending || undefined}
         aria-busy={pending || undefined}
       >

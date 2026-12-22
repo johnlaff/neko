@@ -387,7 +387,9 @@ for (const screen of SCREENS) {
       await expect(page.locator("h1").first()).toBeAttached();
     }
     if (screen.reach) {
-      // A state added by the PR may not exist before it: then it only shows up as new.
+      // A state added by the PR may not exist before it: then it only shows up as new. The wait is
+      // short there, so a missing button ends the state and not the test's own 30 s.
+      if (side === "antes") page.setDefaultTimeout(5_000);
       const reached = await screen.reach(page).then(
         () => true,
         (e: unknown) => {

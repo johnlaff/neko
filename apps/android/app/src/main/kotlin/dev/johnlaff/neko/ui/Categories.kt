@@ -29,8 +29,13 @@ val CATEGORIES = listOf(
         "M5 12c0-3.6 3.1-6 7.3-6 3 0 5.4 1.2 6.6 3.2h1.6v4h-1.4c-.5 1.2-1.4 2.2-2.6 2.9V19h-2.5v-2.2c-.6.1-1.3.2-2 .2s-1.4-.1-2-.2V19H7.5v-3.1C6 14.9 5 13.6 5 12zM10 8.8h3.5M16 11h.01M5 12H3.5",
     ),
     Category(
+        "combustivel",
+        listOf("posto", "gasolina", "combustivel", "etanol", "diesel"),
+        "M5 20.5V5.5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M3.5 20.5h13M5 10h10M15 8.5l3 2.5v6.5a1.5 1.5 0 0 0 3 0V9l-2.5-2.5",
+    ),
+    Category(
         "transporte",
-        listOf("uber", "99", "taxi", "onibus", "metro", "gasolina", "combustivel", "etanol", "posto", "estacionamento", "pedagio", "ipva", "licenciamento", "carro", "moto", "oficina", "auto"),
+        listOf("uber", "99", "taxi", "onibus", "metro", "estacionamento", "pedagio", "ipva", "licenciamento", "carro", "moto", "oficina", "auto"),
         "M4 16.5V12l1.8-4.6a1.5 1.5 0 0 1 1.4-.9h9.6a1.5 1.5 0 0 1 1.4.9L20 12v4.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 12h16M7.5 17.5v2M16.5 17.5v2M7.5 14.5h1M15.5 14.5h1",
     ),
     Category(
@@ -79,13 +84,18 @@ val CATEGORIES = listOf(
         "M12 20s-8-4.8-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.2 12 20 12 20zM7.5 12.5h2.5l1.5-2.5 2 4 1.5-1.5h1.5",
     ),
     Category(
+        "padaria",
+        listOf("padaria", "panificadora", "confeitaria", "cafe", "cafeteria"),
+        "M5 9h11v5.5a4.5 4.5 0 0 1-4.5 4.5h-2A4.5 4.5 0 0 1 5 14.5zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3.5v2.5M12 3.5v2.5",
+    ),
+    Category(
         "mercado",
-        listOf("mercado", "supermercado", "feira", "hortifruti", "sacolao", "acougue", "padaria", "atacadao", "assai", "carrefour", "compras do mes"),
+        listOf("mercado", "supermercado", "feira", "hortifruti", "sacolao", "acougue", "atacadao", "assai", "carrefour", "compras do mes"),
         "M3.5 9.5h17l-1.8 9a1.5 1.5 0 0 1-1.5 1.2H6.8a1.5 1.5 0 0 1-1.5-1.2zM8 9.5l3-6M16 9.5l-3-6M9 13v3.5M12 13v3.5M15 13v3.5",
     ),
     Category(
         "comida",
-        listOf("restaurante", "ifood", "lanche", "lanchonete", "pizza", "delivery", "almoco", "jantar", "rappi", "cafe"),
+        listOf("restaurante", "ifood", "lanche", "lanchonete", "pizza", "delivery", "almoco", "jantar", "rappi"),
         "M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2 1-3.5 3.5-3.5 7v3H17",
     ),
     Category(

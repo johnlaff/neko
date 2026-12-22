@@ -44,6 +44,29 @@ const PARA_LANCAR_ID = "para-lancar";
 /** A finger's sideways move that turns the page, as on Android. */
 const SWIPE_PX = 64;
 
+const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Moves the page as little as it takes to show the deck from its title down to `answer`, clear of
+ * the tab bar and of Desfazer's notice. False when both do not fit: then the deck's top wins, and
+ * its button is not there to be tapped without its name.
+ */
+const settle = (deck: HTMLElement, answer: HTMLElement | null): boolean => {
+  const page = getComputedStyle(document.documentElement);
+  const notice = document.querySelector(".toast")?.getBoundingClientRect().top;
+  const floor = Math.min(
+    window.innerHeight - (Number.parseFloat(page.scrollPaddingBottom) || 0),
+    notice === undefined ? Number.POSITIVE_INFINITY : notice - 8,
+  );
+  const margin = Number.parseFloat(getComputedStyle(deck).scrollMarginTop) || 0;
+  const over = deck.getBoundingClientRect().top - margin;
+  const under = answer ? answer.getBoundingClientRect().bottom - floor : 0;
+  const fits = under <= over;
+  const by = !fits || over < 0 ? over : Math.max(under, 0);
+  if (by !== 0) window.scrollBy({ top: by, behavior: still() ? "auto" : "smooth" });
+  return fits;
+};
+
 type Draft = NonNullable<SaldoView["draft"]>;
 type NewDraft = Extract<Draft, { type: "new" }>;
 
@@ -158,7 +181,17 @@ export const ParaLancar = ({
     if (returned >= 0) setAt(returned);
   }, [returned]);
 
-  const title = () => deck.current?.querySelector<HTMLElement>("#h-queue");
+  const title = useCallback(() => deck.current?.querySelector<HTMLElement>("#h-queue"), []);
+
+  // Desfazer leaves with its notice: the focus it had comes to the deck, where the item is back.
+  const said = useRef(toast);
+  useEffect(() => {
+    if (said.current === toast) return;
+    said.current = toast;
+    if (!toast?.undone || document.activeElement !== document.body) return;
+    if (toast.back !== undefined && deck.current) settle(deck.current, null);
+    title()?.focus({ preventScroll: true });
+  }, [toast, title]);
   // The title is in the card of a closed day and over the deck otherwise: when one takes the
   // other's place with the focus in it, the focus goes along.
   const within = useRef(false);
@@ -175,8 +208,7 @@ export const ParaLancar = ({
     const bring = () => {
       const to = deck.current;
       if (window.location.hash !== `#${PARA_LANCAR_ID}` || !to) return;
-      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      to.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+      to.scrollIntoView({ block: "start", behavior: still() ? "auto" : "smooth" });
       to.querySelector<HTMLElement>("#h-queue")?.focus({ preventScroll: true });
     };
     if (drawn) bring();
@@ -206,12 +238,13 @@ export const ParaLancar = ({
       redraw((n) => n + 1);
     });
     // The next item's Lançar takes the focus, so a run of items goes tap by tap. With no answer to
-    // take (writing off, the last item gone, or a bank total to check before it is written), the
-    // deck's title does: a run of Enter never writes an unchecked total.
+    // take (writing off, the last item gone, a bank total to check before it is written, or a card
+    // taller than the screen), the deck's title does: a run of Enter never writes what was not read.
     const next = deck.current?.querySelector<HTMLButtonElement>(
       ".q-card .q-actions button:not(:disabled, [data-check], .round)",
     );
-    (next ?? title())?.focus();
+    const fits = deck.current === null || settle(deck.current, next ?? null);
+    ((fits && next) || title())?.focus({ preventScroll: true });
   };
   // What a sheet over the deck gets is the sheet's: a swipe or an arrow there turns no page here.
   const inSheet = (target: EventTarget) =>
@@ -265,6 +298,8 @@ export const ParaLancar = ({
         }}
         // ← and → go through the items while the focus is on the deck, but not inside a field.
         onKeyDown={(e) => {
+          // Enter held down answers one item, not the run of them.
+          if (e.repeat && e.key === "Enter") return e.preventDefault();
           if (e.defaultPrevented || typing || inSheet(e.target)) return;
           if (e.target instanceof HTMLInputElement) return;
           const to = e.key === "ArrowLeft" ? index - 1 : e.key === "ArrowRight" ? index + 1 : -1;
