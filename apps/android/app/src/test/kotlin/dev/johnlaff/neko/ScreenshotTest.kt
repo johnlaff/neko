@@ -22,9 +22,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -390,7 +391,7 @@ class ScreenshotTest {
     }
 
     @Test fun ajustesDark() = shot("ajustes-dark", night = true) {
-        AjustesScreen(ScreenState(ajustes.copy(phone = listOf(PhoneTrust("Bradesco", judged = 3, matched = 3), PhoneTrust("Inter")))), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices, LockSwitch(on = true), launcher = Fakes.launcher, purchases = PurchasesSwitch(on = true, last = "R$ 45,90 em Livraria Central"), onBack = {})
+        AjustesScreen(ScreenState(ajustes.copy(phone = listOf(PhoneTrust("Bradesco", judged = 3, matched = 3), PhoneTrust("Inter")))), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices, LockSwitch(on = true), launcher = Fakes.launcher, purchases = PurchasesSwitch(on = true, last = "R$ 45,90 em Livraria Central"), onBack = {}, onMia = {})
     }
 
     // The Diário previsto (specs/005-lancamentos, Fase 3): the value with the bank's suggestion,
@@ -615,200 +616,114 @@ class ScreenshotTest {
         )
     }
 
-    // Mia 2: answers with checked values and charts, the first look, and an answer on its way.
-    @Test fun mia2ConversaDark() = shot("mia2-conversa-dark", night = true) {
-        dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
-            Fakes.mia2Talk,
-            Fakes.mia2Chat(),
-            androidx.compose.runtime.rememberCoroutineScope(),
-            onBack = {},
-            onScreen = {},
-        )
+    /** Her screen on her agent (specs/004-mia), as the site's pictures have it (e2e/visual.spec.ts). */
+    private fun mia2(
+        name: String,
+        night: Boolean,
+        chat: dev.johnlaff.neko.ui.Mia2Chat = dev.johnlaff.neko.ui.Mia2Chat(),
+        status: dev.johnlaff.neko.data.MiaStatus = Fakes.mia2On,
+        tap: String? = null,
+        then: (() -> Unit)? = null,
+    ) {
+        canDictate()
+        shot("mia2-$name", night, tap = tap, then = then) {
+            val item = Fakes.queueStates.getValue("mia")
+            dev.johnlaff.neko.ui.Mia2Screen(
+                status, Fakes.mia2Talk, chat, androidx.compose.runtime.rememberCoroutineScope(),
+                onBack = {}, onScreen = {},
+                queue = dev.johnlaff.neko.ui.MiaQueue(
+                    TodayState(view.copy(queue = listOf(item))), reading = false, Fakes.miaLauncher, dev.johnlaff.neko.ui.rememberLaunches(), onHoje = {},
+                ),
+                today = "2026-10-05",
+            )
+        }
     }
 
-    @Test fun mia2ConversaLight() = shot("mia2-conversa-light", night = false) {
-        dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
-            Fakes.mia2Talk,
-            Fakes.mia2Chat(),
-            androidx.compose.runtime.rememberCoroutineScope(),
-            onBack = {},
-            onScreen = {},
-        )
+    private val chair = "Posso comprar uma cadeira de R$ 600 em 3x?"
+    private val phone = "Posso comprar um celular de R$ 1.800?"
+    private val december = "Quanto vem nas faturas de dezembro?"
+    private val sixMonths = "Como foram meus últimos 6 meses?"
+
+    @Test fun mia2VaziaLight() = mia2("vazia-light", night = false)
+    @Test fun mia2VaziaDark() = mia2("vazia-dark", night = true)
+    @Test fun mia2AntesLight() = mia2("antes-light", night = false, status = Fakes.mia2On.copy(sobre = false))
+    @Test fun mia2AntesDark() = mia2("antes-dark", night = true, status = Fakes.mia2On.copy(sobre = false))
+
+    // "Posso comprar?": the verdict in bold first, her reason and her board.
+    @Test fun mia2ApertaLight() = mia2("aperta-light", night = false, Fakes.mia2Answer("aperta", chair))
+    @Test fun mia2ApertaDark() = mia2("aperta-dark", night = true, Fakes.mia2Answer("aperta", chair))
+    @Test fun mia2NaoCabeDark() = mia2("nao-cabe-dark", night = true, Fakes.mia2NaoCabe())
+
+    @Test fun mia2GraficoLight() = mia2("grafico-light", night = false, Fakes.mia2Answer("grafico", sixMonths))
+    @Test fun mia2GraficoDark() = mia2("grafico-dark", night = true, Fakes.mia2Answer("grafico", sixMonths))
+    // A long question, whole in the field before it goes.
+    @Test fun mia2PerguntaLongaLight() = mia2("pergunta-longa-light", night = false, dev.johnlaff.neko.ui.Mia2Chat().apply { typed = "Posso comprar uma geladeira de R$ 3.000 no Pix ou em 5x no cartão, sem passar do teto?" })
+    @Test fun mia2TabelaLight() = mia2("tabela-light", night = false, Fakes.mia2Answer("grafico", sixMonths), tap = "Ver em tabela")
+
+    // Two questions, the last with two lines on its chart; typed and ready, Enviar reads in its ink.
+    @Test fun mia2ConversaDark() = mia2("conversa-dark", night = true, Fakes.mia2Chat())
+    @Test fun mia2ResumoDark() = mia2("resumo-dark", night = true, Fakes.mia2Resumo().apply { typed = "E a fatura de dezembro?" })
+
+    // What she read, open, and what was not good about it.
+    @Test fun mia2LeuLight() = mia2("leu-light", night = false, Fakes.mia2Answer("leu", december), tap = "Leu Faturas, Parcelas e Bancos") {
+        compose.onNode(hasContentDescription("Não gostei")).performClick()
     }
 
-    @Test fun mia2LinhaLight() = shot("mia2-linha-light", night = false) {
-        dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
-            Fakes.mia2Talk,
-            Fakes.mia2Chat().apply { turns = turns.drop(1) },
-            androidx.compose.runtime.rememberCoroutineScope(),
-            onBack = {},
-            onScreen = {},
-        )
-    }
+    @Test fun mia2EscolhaLight() = mia2("escolha-light", night = false, Fakes.mia2Answer("escolha", phone), tap = "6x")
+    @Test fun mia2EscolhaDark() = mia2("escolha-dark", night = true, Fakes.mia2Answer("escolha", phone), tap = "6x")
+    @Test fun mia2LancarLight() = mia2("lancar-light", night = false, Fakes.mia2Answer("lancar", "Paguei R$ 18 na padaria no Pix, lança aí"))
+    @Test fun mia2LancarDark() = mia2("lancar-dark", night = true, Fakes.mia2Answer("lancar", "Paguei R$ 18 na padaria no Pix, lança aí"))
+    @Test fun mia2PensandoDark() = mia2("pensando-dark", night = true, Fakes.mia2Answer("pensando", "E dezembro?"))
+    @Test fun mia2FalhouLight() = mia2("falhou-light", night = false, Fakes.mia2Answer("falhou", december))
+
+    @Test fun mia2ParouLight() = mia2(
+        "parou-light", night = false,
+        dev.johnlaff.neko.ui.Mia2Chat().apply {
+            val half = dev.johnlaff.neko.ui.Mia2Texto("m1", "Ainda cabem **R$ 1.240,60** no teto até o dia 26, uns R$ 88 por di", null)
+            turns = listOf(dev.johnlaff.neko.ui.Mia2Turno(1, "Quanto ainda cabe este mês?", listOf(half), "parou"))
+        },
+    )
 
     // Her routines: what she left by herself, where a question would be, ready to go on from.
-    @Test fun mia2RotinaDark() = shot("mia2-rotina-dark", night = true) {
-        dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
-            Fakes.mia2Talk,
-            Fakes.mia2Rotina(),
-            androidx.compose.runtime.rememberCoroutineScope(),
-            onBack = {},
-            onScreen = {},
-        )
+    @Test fun mia2FechamentoLight() = mia2("fechamento-light", night = false, dev.johnlaff.neko.ui.Mia2Chat().apply { takeRoutine(Fakes.mia2Telas.routine) })
+    @Test fun mia2SemanaDark() = mia2("semana-dark", night = true, Fakes.mia2Rotina())
+
+    @Test fun mia2ValoresEscondidosLight() {
+        dev.johnlaff.neko.ui.Format.hidden = true
+        try {
+            mia2("valores-escondidos-light", night = false, dev.johnlaff.neko.ui.Mia2Chat().apply { takeRoutine(Fakes.mia2Telas.routine) })
+        } finally {
+            dev.johnlaff.neko.ui.Format.hidden = false
+        }
     }
 
-    @Test fun mia2FechamentoLight() = shot("mia2-fechamento-light", night = false) {
-        dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
-            Fakes.mia2Talk,
-            Fakes.mia2Rotina("mes"),
-            androidx.compose.runtime.rememberCoroutineScope(),
-            onBack = {},
-            onScreen = {},
-        )
-    }
+    // A purchase started from its chip, and a picture waiting for the question that goes with it.
+    @Test fun mia2ComprarLight() = mia2("comprar-light", night = false, dev.johnlaff.neko.ui.Mia2Chat().apply { typed = "Posso comprar " })
+    @Test fun mia2FotoLight() = mia2(
+        "foto-light", night = false,
+        dev.johnlaff.neko.ui.Mia2Chat().apply {
+            photo = java.util.Base64.getEncoder().encodeToString(File("../../neko/public/icon-512.png").readBytes())
+        },
+    )
 
-    // A summary: one sentence, then her board of numbers. Typed and ready, Enviar reads in its ink.
-    @Test fun mia2ResumoDark() = shot("mia2-resumo-dark", night = true) {
-        dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
-            Fakes.mia2Talk,
-            Fakes.mia2Resumo().apply { typed = "E a fatura de dezembro?" },
-            androidx.compose.runtime.rememberCoroutineScope(),
-            onBack = {},
-            onScreen = {},
-        )
-    }
+    @Test fun miaConversasLight() = shot("mia-conversas-light", night = false) { Talks() }
+    @Test fun miaConversasDark() = shot("mia-conversas-dark", night = true) { Talks() }
+    @Test fun miaConversasApagarLight() = shot("mia-conversas-apagar-light", night = false, tap = "Apagar todas as conversas") { Talks() }
+    @Test fun miaConversaAoLadoDark() = shot("mia-conversa-ao-lado-dark", night = true, then = {
+        compose.onNode(hasText("Resumo da semana")).performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+    }) { Talks() }
 
-    @Test fun mia2ResumoLight() = shot("mia2-resumo-light", night = false) {
-        dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
-            Fakes.mia2Talk,
-            Fakes.mia2Resumo(),
-            androidx.compose.runtime.rememberCoroutineScope(),
-            onBack = {},
-            onScreen = {},
-        )
-    }
+    @androidx.compose.runtime.Composable
+    private fun Talks() = dev.johnlaff.neko.ui.MiaTalks(dev.johnlaff.neko.ui.Mia2Chat(), Fakes.mia2Talk, {}, {}, today = "2026-10-05")
 
-    // "Posso comprar?": the verdict in bold first, and the question started in the field from its chip.
-    @Test fun mia2CompraLight() = shot("mia2-compra-light", night = false) {
-        dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
-            Fakes.mia2Talk,
-            Fakes.mia2Compra(),
-            androidx.compose.runtime.rememberCoroutineScope(),
-            onBack = {},
-            onScreen = {},
-        )
-    }
+    @Test fun miaLembrancasLight() = shot("mia-lembrancas-light", night = false) { Memories() }
+    @Test fun miaLembrancasDark() = shot("mia-lembrancas-dark", night = true) { Memories() }
 
-    @Test fun mia2CompraDark() = shot("mia2-compra-dark", night = true) {
-        dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
-            Fakes.mia2Talk,
-            Fakes.mia2Compra(),
-            androidx.compose.runtime.rememberCoroutineScope(),
-            onBack = {},
-            onScreen = {},
-        )
-    }
+    @androidx.compose.runtime.Composable
+    private fun Memories() = dev.johnlaff.neko.ui.MiaMemories(dev.johnlaff.neko.ui.Mia2Chat(), Fakes.mia2Talk, {}, today = "2026-10-05")
 
-    @Test fun mia2NaoCabeDark() = shot("mia2-nao-cabe-dark", night = true) {
-        dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
-            Fakes.mia2Talk,
-            Fakes.mia2NaoCabe(),
-            androidx.compose.runtime.rememberCoroutineScope(),
-            onBack = {},
-            onScreen = {},
-        )
-    }
-
-    @Test fun mia2ComprarLight() = shot("mia2-comprar-light", night = false) {
-        dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
-            Fakes.mia2Talk,
-            dev.johnlaff.neko.ui.Mia2Chat().apply { typed = dev.johnlaff.neko.ui.MIA2_FILL_TEXT },
-            androidx.compose.runtime.rememberCoroutineScope(),
-            onBack = {},
-            onScreen = {},
-        )
-    }
-
-    @Test fun mia2VaziaLight() = shot("mia2-vazia-light", night = false) {
-        dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
-            Fakes.mia2Talk,
-            dev.johnlaff.neko.ui.Mia2Chat(),
-            androidx.compose.runtime.rememberCoroutineScope(),
-            onBack = {},
-            onScreen = {},
-        )
-    }
-
-    @Test fun mia2EsperandoDark() = shot("mia2-esperando-dark", night = true) {
-        dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
-            Fakes.mia2Talk,
-            dev.johnlaff.neko.ui.Mia2Chat().apply {
-                turns = listOf(dev.johnlaff.neko.ui.Mia2Turno(0, "Quanto vem nas faturas de dezembro?", emptyList()))
-                pending = 0
-                status = "Lendo as faturas…"
-            },
-            androidx.compose.runtime.rememberCoroutineScope(),
-            onBack = {},
-            onScreen = {},
-        )
-    }
-
-    @Test fun mia2ParouLight() = shot("mia2-parou-light", night = false) {
-        dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
-            Fakes.mia2Talk,
-            dev.johnlaff.neko.ui.Mia2Chat().apply {
-                turns = listOf(
-                    dev.johnlaff.neko.ui.Mia2Turno(
-                        0,
-                        "Quanto ainda cabe este mês?",
-                        listOf(dev.johnlaff.neko.ui.Mia2Texto("m1", "Ainda cabem **R$ 1.240,60** no teto até o dia 26, uns R$ 88 por di", null)),
-                        "parou",
-                    ),
-                )
-            },
-            androidx.compose.runtime.rememberCoroutineScope(),
-            onBack = {},
-            onScreen = {},
-        )
-    }
-
-    @Test fun mia2ApagadaDark() = shot("mia2-apagada-dark", night = true) {
-        dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
-            Fakes.mia2Talk,
-            Fakes.mia2Chat().apply { clear() },
-            androidx.compose.runtime.rememberCoroutineScope(),
-            onBack = {},
-            onScreen = {},
-        )
-    }
-
-    @Test fun mia2FalhouLight() = shot("mia2-falhou-light", night = false) {
-        dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
-            Fakes.mia2Talk,
-            dev.johnlaff.neko.ui.Mia2Chat().apply {
-                turns = listOf(dev.johnlaff.neko.ui.Mia2Turno(0, "Quanto vem nas faturas de dezembro?", emptyList(), "falhou"))
-            },
-            androidx.compose.runtime.rememberCoroutineScope(),
-            onBack = {},
-            onScreen = {},
-        )
-    }
+    @Test fun miaDadosLight() = shot("mia-dados-light", night = false) { dev.johnlaff.neko.ui.MiaAbout({}) }
 
     // The tab bar with Mia's round button beside it, and her screen opened from it.
     @Test fun miaTopoDark() = shot("mia-topo-dark", night = true) {

@@ -29,7 +29,7 @@ import {
 } from "../shared/screens.ts";
 import { sheetUrl } from "../shared/sheet.ts";
 import { todayView } from "../shared/today.ts";
-import type { BanksResponse, Mia2Line, MiaStatus, ProjectionResponse } from "../shared/types.ts";
+import type { BanksResponse, MiaStatus, ProjectionResponse } from "../shared/types.ts";
 import { assetLinks } from "./android.ts";
 import {
   endSession,
@@ -60,6 +60,7 @@ import {
   recordUsage,
   spentThisMonth,
 } from "./mia.ts";
+import { mia2On, mia2Routes, miaRoutine, nextMonthStart } from "./mia2-routes.ts";
 import { MomentSeenBody, markMoment, momentsFor } from "./moments.ts";
 import { markSeen, NoteSeenBody, noteFor } from "./note.ts";
 import {
@@ -110,6 +111,7 @@ import {
   syncAll,
   WebhookEvent,
 } from "./pluggy.ts";
+import { loadPrefs } from "./prefs.ts";
 import { eveningMessage, morningMessage, readFailedMessage, sendReminder } from "./push.ts";
 import { ScenarioBody } from "./scenario.ts";
 import {
@@ -632,18 +634,18 @@ const ceilingAfterRead = async (env: Env) => {
   }
 };
 
-/** First day of the next month, when a paused Mia comes back. */
-const nextMonthStart = (today: string) => {
-  const [y = 0, m = 1] = today.split("-").map(Number);
-  return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
-};
-
-/** Whether Mia is on, and how much of the month's cap is spent (specs/004-mia). */
+/** Whether Mia is on, how much of the month's cap is spent and her own switches (specs/004-mia). */
 app.get("/mia", async (c) => {
   const today = todayIn(new Date());
   if (!c.env.ANTHROPIC_API_KEY) return c.json(miaStatus(false, 0, today, 1));
   const spent = await spentThisMonth(c.env.DB, today);
-  return c.json(miaStatus(true, spent, today, mia2On(c.env) ? 2 : 1));
+  if (!mia2On(c.env)) return c.json(miaStatus(true, spent, today, 1));
+  const prefs = await loadPrefs(c.env.DB);
+  return c.json({
+    ...miaStatus(true, spent, today, 2),
+    ...prefs,
+    voz: Boolean(c.env.ELEVENLABS_API_KEY),
+  } satisfies MiaStatus);
 });
 
 const miaStatus = (on: boolean, spent: number, today: string, versao: 1 | 2): MiaStatus => ({
@@ -653,112 +655,7 @@ const miaStatus = (on: boolean, spent: number, today: string, versao: 1 | 2): Mi
   versao,
 });
 
-/** Mia 2 needs the API key, the token her agent reads the Neko with, and this site's address. */
-const mia2On = (env: Env) => Boolean(env.ANTHROPIC_API_KEY && env.MIA_MCP_TOKEN && env.SITE_URL);
-
-const Mia2AskBody = z.object({
-  pergunta: z.string().trim().min(1).max(1000),
-  sessao: z
-    .string()
-    .regex(/^sesn_[A-Za-z0-9]{8,64}$/)
-    .optional(),
-});
-
-/**
- * Mia 2 (mia2.ts): one question, answered as NDJSON lines while her agent works. The turn runs to
- * its end even when the phone leaves, so her chart calls are answered and the cost is booked.
- */
-app.post("/mia2", async (c) => {
-  const { ANTHROPIC_API_KEY: key, MIA_MCP_TOKEN: token, SITE_URL: site } = c.env;
-  if (!key || !token || !site) throw new HTTPException(404);
-  const parsed = Mia2AskBody.safeParse(await c.req.json().catch(() => null));
-  if (!parsed.success) throw new HTTPException(400);
-  const today = todayIn(new Date());
-  const spent = await spentThisMonth(c.env.DB, today);
-  if (spent >= CAP_MICRO_USD) return c.json({ pausadaAte: nextMonthStart(today) }, 429);
-  // Loaded on her first question only: the SDK stays out of every other request's start-up.
-  const [{ default: Anthropic }, { ensureSetup, runTurn }] = await Promise.all([
-    import("@anthropic-ai/sdk"),
-    import("./mia2.ts"),
-  ]);
-  const client = new Anthropic({ apiKey: key });
-  const setup = await ensureSetup(client, c.env.DB, site, token);
-  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
-  const writer = writable.getWriter();
-  const encoder = new TextEncoder();
-  let open = true;
-  const write = (line: Mia2Line) => {
-    if (!open) return;
-    writer.write(encoder.encode(`${JSON.stringify(line)}\n`)).catch(() => {
-      open = false;
-    });
-  };
-  const deps = { client, db: c.env.DB, today, now: () => new Date(), spentMicroUsd: spent, write };
-  const turn = runTurn(deps, setup, parsed.data)
-    .catch((e) => {
-      console.error("mia2", e);
-      Sentry.captureException(e);
-      write({ t: "erro", motivo: "falha" });
-    })
-    .finally(() => writer.close().catch(() => undefined));
-  c.executionCtx.waitUntil(turn);
-  return new Response(readable, {
-    headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
-  });
-});
-
-/** Her latest routine while it is news (routines.ts): the app shows each once, then it is a chat. */
-app.get("/mia2/rotina", async (c) => {
-  if (!mia2On(c.env)) return c.json({ rotina: null });
-  const { loadRoutine } = await import("./routines.ts");
-  return c.json({ rotina: await loadRoutine(c.env.DB, todayIn(new Date())) });
-});
-
-/**
- * Sunday's week and the 1st's month, by Mia herself (routines.ts), once the banks are fresh: her
- * answer waits on the Mia screen and the phone is told. Any other day, and past the month's cap,
- * nothing happens.
- */
-const miaRoutine = async (env: Env) => {
-  const { ANTHROPIC_API_KEY: key, MIA_MCP_TOKEN: token, SITE_URL: site } = env;
-  const today = todayIn(new Date());
-  if (!key || !token || !site) return;
-  const routines = await import("./routines.ts");
-  if (!routines.routineFor(today)) return;
-  const spent = await spentThisMonth(env.DB, today);
-  if (spent >= CAP_MICRO_USD) return;
-  const [{ default: Anthropic }, { ensureSetup }] = await Promise.all([
-    import("@anthropic-ai/sdk"),
-    import("./mia2.ts"),
-  ]);
-  const client = new Anthropic({ apiKey: key });
-  await routines.runRoutine({
-    client,
-    db: env.DB,
-    today,
-    now: () => new Date(),
-    spentMicroUsd: spent,
-    setup: await ensureSetup(client, env.DB, site, token),
-    notify: (r) => raiseNotice(env, "mia", today, routines.routineReminder(r)),
-  });
-};
-
-/** Stop: her turn is interrupted; the open answer ends on its own and keeps what she said. */
-app.post("/mia2/parar", async (c) => {
-  const { ANTHROPIC_API_KEY: key } = c.env;
-  if (!mia2On(c.env) || !key) throw new HTTPException(404);
-  const parsed = Mia2AskBody.pick({ sessao: true })
-    .required()
-    .safeParse(await c.req.json().catch(() => null));
-  if (!parsed.success) throw new HTTPException(400);
-  const [{ default: Anthropic }, { stopTurn }] = await Promise.all([
-    import("@anthropic-ai/sdk"),
-    import("./mia2.ts"),
-  ]);
-  const ok = await stopTurn(new Anthropic({ apiKey: key }), c.env.DB, parsed.data.sessao);
-  if (!ok) throw new HTTPException(404);
-  return c.body(null, 204);
-});
+app.route("/mia2", mia2Routes);
 
 app.post("/mia", async (c) => {
   const key = c.env.ANTHROPIC_API_KEY;
@@ -803,7 +700,7 @@ app.all("/mcp", async (c) => {
     },
     async (entry, said) => {
       const { saveProposal } = await import("./proposals.ts");
-      await saveProposal(c.env.DB, entry, new Date(), said);
+      return saveProposal(c.env.DB, entry, new Date(), said);
     },
   );
 });

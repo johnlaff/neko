@@ -7,6 +7,7 @@ const PAGES = [
   "planilha",
   "cartoes",
   "bancos",
+  "mia",
   "avisos",
   "seguranca",
   "uso",
@@ -44,6 +45,8 @@ export const ajustesTitle = ({ p, nome }: AjustesSearch): string => {
       return "Cartões";
     case "bancos":
       return "Bancos e contas";
+    case "mia":
+      return "Mia";
     case "avisos":
       return "Notificações e atalhos";
     case "seguranca":

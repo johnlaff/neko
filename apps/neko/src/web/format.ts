@@ -258,6 +258,12 @@ export const banksRead = (iso: string | null, today: string) => {
     : `Bancos lidos em ${readAtLabel(iso)}`;
 };
 
+/** A moment's day and time in São Paulo, for words of its own; null when unreadable. */
+export const momentOf = (iso: string | null | undefined) => {
+  const d = new Date(iso ?? "");
+  return Number.isNaN(d.getTime()) ? null : { day: SP_DAY.format(d), time: SP_TIME.format(d) };
+};
+
 /** When the sheet was read, in the same date style as the rest of the app: `4 out, 21:11`. */
 export const readAtLabel = (iso: string | null) => {
   const d = new Date(iso ?? "");

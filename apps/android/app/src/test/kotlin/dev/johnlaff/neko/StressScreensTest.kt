@@ -122,7 +122,7 @@ class StressScreensTest {
     }
 
     @Test fun ajustesHugeText() = compose.shot(path("ajustes-200"), night = true, Device.HugeText, Tab.Ajustes) {
-        AjustesScreen(ScreenState(ajustes.copy(phone = listOf(PhoneTrust("Mercado Pago", judged = 2, matched = 1), PhoneTrust("Bradesco", judged = 4, matched = 4)))), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices, launcher = Fakes.launcher, usage = Fakes.usage, purchases = PurchasesSwitch(on = true, last = "R$ 1.234,56 em Supermercado Bom Preço da Esquina"), onBack = {})
+        AjustesScreen(ScreenState(ajustes.copy(phone = listOf(PhoneTrust("Mercado Pago", judged = 2, matched = 1), PhoneTrust("Bradesco", judged = 4, matched = 4)))), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices, launcher = Fakes.launcher, usage = Fakes.usage, purchases = PurchasesSwitch(on = true, last = "R$ 1.234,56 em Supermercado Bom Preço da Esquina"), onBack = {}, onMia = {})
     }
 
     @Test fun simular() = compose.shot(path("simular"), night = true, Device.SmallLargeText) {
@@ -222,7 +222,7 @@ class StressScreensTest {
     }
 
     @Test fun ajustes() = compose.shot(path("ajustes"), night = false, Device.SmallLargeText, Tab.Ajustes) {
-        AjustesScreen(ScreenState(ajustes.copy(phone = listOf(PhoneTrust("Mercado Pago", judged = 2, matched = 1), PhoneTrust("Bradesco", judged = 4, matched = 4)))), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices, launcher = Fakes.launcher, usage = Fakes.usage, purchases = PurchasesSwitch(on = true, last = "R$ 1.234,56 em Supermercado Bom Preço da Esquina"), onBack = {})
+        AjustesScreen(ScreenState(ajustes.copy(phone = listOf(PhoneTrust("Mercado Pago", judged = 2, matched = 1), PhoneTrust("Bradesco", judged = 4, matched = 4)))), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices, launcher = Fakes.launcher, usage = Fakes.usage, purchases = PurchasesSwitch(on = true, last = "R$ 1.234,56 em Supermercado Bom Preço da Esquina"), onBack = {}, onMia = {})
     }
 
     // Hoje with Mia on: her round button beside the tabs.
@@ -256,9 +256,11 @@ class StressScreensTest {
     }
 
     // Mia 2 on a small phone and at 200% text: values, chart labels and the field must fit.
+    @org.junit.Before fun dictation() = canDictate()
+
     @Test fun mia2Small() = compose.shot(path("mia2"), night = false, Device.SmallLargeText) {
         dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
+            Fakes.mia2On,
             Fakes.mia2Talk,
             Fakes.mia2Chat(),
             androidx.compose.runtime.rememberCoroutineScope(),
@@ -270,7 +272,7 @@ class StressScreensTest {
     // "Posso comprar?" at 200% text: the verdict, the purchase and the chips must fit.
     @Test fun mia2CompraHugeText() = compose.shot(path("mia2-compra-200"), night = false, Device.HugeText) {
         dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
+            Fakes.mia2On,
             Fakes.mia2Talk,
             Fakes.mia2Compra(),
             androidx.compose.runtime.rememberCoroutineScope(),
@@ -281,12 +283,42 @@ class StressScreensTest {
 
     @Test fun mia2HugeText() = compose.shot(path("mia2-200"), night = true, Device.HugeText) {
         dev.johnlaff.neko.ui.Mia2Screen(
-            dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2),
+            Fakes.mia2On,
             Fakes.mia2Talk,
             Fakes.mia2Chat(),
             androidx.compose.runtime.rememberCoroutineScope(),
             onBack = {},
             onScreen = {},
+        )
+    }
+
+    // How to pay, with the most choices of any card of hers, and the pages of what she keeps.
+    @Test fun mia2EscolhaHugeText() = compose.shot(path("mia2-escolha-200"), night = false, Device.HugeText) {
+        dev.johnlaff.neko.ui.Mia2Screen(
+            Fakes.mia2On,
+            Fakes.mia2Talk,
+            Fakes.mia2Answer("escolha", "Posso comprar um celular de R$ 1.800?"),
+            androidx.compose.runtime.rememberCoroutineScope(),
+            onBack = {},
+            onScreen = {},
+        )
+    }
+
+    @Test fun miaConversasHugeText() = compose.shot(path("mia-conversas-200"), night = true, Device.HugeText) {
+        dev.johnlaff.neko.ui.MiaTalks(dev.johnlaff.neko.ui.Mia2Chat(), Fakes.mia2Talk, {}, {}, today = "2026-10-05")
+    }
+
+    @Test fun miaLembrancasSmall() = compose.shot(path("mia-lembrancas"), night = false, Device.SmallLargeText) {
+        dev.johnlaff.neko.ui.MiaMemories(dev.johnlaff.neko.ui.Mia2Chat(), Fakes.mia2Talk, {}, today = "2026-10-05")
+    }
+
+    @Test fun miaDadosHugeText() = compose.shot(path("mia-dados-200"), night = false, Device.HugeText) {
+        dev.johnlaff.neko.ui.MiaAbout({}, onStart = {})
+    }
+
+    @Test fun mia2Tablet() = compose.shot(path("mia2-tablet"), night = true, Device.Tablet) {
+        dev.johnlaff.neko.ui.Mia2Screen(
+            Fakes.mia2On, Fakes.mia2Talk, Fakes.mia2Chat(), androidx.compose.runtime.rememberCoroutineScope(), onBack = {}, onScreen = {},
         )
     }
 }

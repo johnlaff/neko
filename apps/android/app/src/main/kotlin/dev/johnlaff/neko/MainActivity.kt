@@ -57,6 +57,13 @@ import dev.johnlaff.neko.ui.LoginScreen
 import dev.johnlaff.neko.ui.MesScreen
 import dev.johnlaff.neko.ui.MiaScreen
 import dev.johnlaff.neko.ui.Mia2Screen
+import dev.johnlaff.neko.ui.MiaAbout
+import dev.johnlaff.neko.ui.MiaBill
+import dev.johnlaff.neko.ui.MiaMemories
+import dev.johnlaff.neko.ui.MiaPlace
+import dev.johnlaff.neko.ui.MiaQueue
+import dev.johnlaff.neko.ui.MiaTalks
+import dev.johnlaff.neko.ui.rememberLaunches
 import androidx.lifecycle.viewModelScope
 import dev.johnlaff.neko.ui.NekoTheme
 import dev.johnlaff.neko.ui.BanksList
@@ -85,6 +92,8 @@ class MainActivity : ComponentActivity() {
     private var asked = false
     /** A month a warning on Hoje asked Mês to open; taken once. */
     private var monthAsk by mutableStateOf<MonthAsk?>(null)
+    /** The month of a bill read in Mia's conversation, for Faturas to open; taken once. */
+    private var billAsk by mutableStateOf<MonthAsk?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The system splash stays until the session is known, instead of a blank page.
@@ -103,6 +112,8 @@ class MainActivity : ComponentActivity() {
                 var tab by rememberSaveable { mutableStateOf(Tab.Hoje) }
                 // Mia's own screen, over the tabs and without the dock, as the site's /mia.
                 var miaOpen by rememberSaveable { mutableStateOf(false) }
+                // One of her pages (Conversas, O que a Mia lembra, Antes de conversar), over her or over Ajustes.
+                var miaPlace by rememberSaveable { mutableStateOf<MiaPlace?>(null) }
                 // Simular's own screen, the same way (the site's /simular); closing it forgets it all.
                 var simOpen by rememberSaveable { mutableStateOf(false) }
                 // Faturas is on a review, whose answers take the tabs' place.
@@ -168,6 +179,7 @@ class MainActivity : ComponentActivity() {
                         miaTopic = "hoje"
                         miaTab = r.tab
                     }
+                    miaPlace = null
                     miaOpen = r.mia
                     simOpen = r.simulate
                     if (r.simulate) model.used("simular")
@@ -179,6 +191,7 @@ class MainActivity : ComponentActivity() {
                     if (session == Session.SignedOut) {
                         tab = Tab.Hoje
                         miaOpen = false
+                        miaPlace = null
                         simOpen = false
                         fromFaturas = false
                     }
@@ -188,7 +201,7 @@ class MainActivity : ComponentActivity() {
                     if (session == Session.SignedIn) model.show(tab)
                 }
                 // A moment opens by itself only over Hoje.
-                LaunchedEffect(tab, miaOpen, simOpen) { model.onHoje = tab == Tab.Hoje && !miaOpen && !simOpen }
+                LaunchedEffect(tab, miaOpen, miaPlace, simOpen) { model.onHoje = tab == Tab.Hoje && !miaOpen && miaPlace == null && !simOpen }
                 // Each screen shown counts once, and again when the app comes back to the front, as
                 // on the site: only how often, for Ajustes › Uso do Neko. The tabs' names are the
                 // site's ("hoje", "faturas", "mes", "ajustes"); turning the phone counts nothing.
@@ -221,6 +234,8 @@ class MainActivity : ComponentActivity() {
                 // Registered last, so on Mia's or Simular's screen back closes it first.
                 BackHandler(enabled = session == Session.SignedIn && miaOpen) { closeMia() }
                 BackHandler(enabled = session == Session.SignedIn && simOpen) { simOpen = false }
+                // Over both: back returns to her, or to Ajustes when it was opened from there.
+                BackHandler(enabled = session == Session.SignedIn && miaPlace != null) { miaPlace = null }
                 BoxWithConstraints(Modifier.fillMaxSize().background(LocalLedger.current.bg)) {
                     val rail = maxWidth >= RAIL_FROM
                     when (session) {
@@ -260,11 +275,15 @@ class MainActivity : ComponentActivity() {
                             }
                             // Mia's and Simular's screens slide in from past the tabs and back out, as on the site.
                             val over = when {
+                                miaPlace != null -> miaPlace!!.name
                                 miaOpen -> "mia"
                                 simOpen -> "simular"
                                 else -> "tabs"
                             }
-                            val side = { o: String -> if (o == "tabs") Tab.Hoje else Tab.Ajustes }
+                            // Her pages come in from past her, too: the tabs, her (or Simular), then a page.
+                            val side = { o: String -> when (o) { "tabs" -> Tab.Hoje; "mia", "simular" -> Tab.Faturas; else -> Tab.Ajustes } }
+                            // What was launched and can still be undone, on Hoje and in Mia's cards alike.
+                            val launches = rememberLaunches()
                             AnimatedContent(
                                 over,
                                 transitionSpec = { tabChange(side(initialState), side(targetState), shift) },
@@ -272,7 +291,26 @@ class MainActivity : ComponentActivity() {
                             ) { place ->
                             if (place == "simular") {
                                 SimularScreen(model::scenarios, onBack = { simOpen = false }, onAjustes = { simOpen = false; openAjustes("simular") })
+                            } else if (place == MiaPlace.Talks.name) {
+                                MiaTalks(model.mia2Chat, model.mia2Talk, onBack = { miaPlace = null }, onOpen = { kept ->
+                                    if (kept == null) model.mia2Chat.restart(model.viewModelScope, model.mia2Talk)
+                                    else model.mia2Chat.openTalk(kept, model.viewModelScope, model.mia2Talk)
+                                    // Reached from Ajustes, she opens over it: closing her lands back there.
+                                    if (!miaOpen) {
+                                        miaTopic = "hoje"
+                                        miaTab = tab
+                                        fromMia = false
+                                    }
+                                    miaPlace = null
+                                    miaOpen = true
+                                })
+                            } else if (place == MiaPlace.Memories.name) {
+                                MiaMemories(model.mia2Chat, model.mia2Talk, onBack = { miaPlace = null })
+                            } else if (place == MiaPlace.About.name) {
+                                MiaAbout(onBack = { miaPlace = null })
                             } else if (place == "mia" && mia?.versao == 2) {
+                                val today by model.today.collectAsStateWithLifecycle()
+                                val todayReading by model.todayReading.collectAsStateWithLifecycle()
                                 Mia2Screen(
                                     mia, model.mia2Talk, model.mia2Chat, model.viewModelScope,
                                     onBack = closeMia,
@@ -280,6 +318,9 @@ class MainActivity : ComponentActivity() {
                                     onMonth = { key -> leaveMia { toMonth(key) } },
                                     topic = miaTopic,
                                     queued = miaEntry::takeQueued,
+                                    onTalks = { miaPlace = MiaPlace.Talks },
+                                    queue = MiaQueue(today, todayReading, model.launcher, launches, onHoje = { leaveMia { toScreen("hoje") } }),
+                                    bill = MiaBill(model.statement, model::readStatement, onMonth = { m -> leaveMia { billAsk = MonthAsk(m); toScreen("faturas") } }),
                                 )
                             } else if (place == "mia") {
                                 MiaScreen(
@@ -316,6 +357,7 @@ class MainActivity : ComponentActivity() {
                                             onNoteGone = model::seeNote,
                                             onMoment = model::openStory,
                                             onMomentGone = model::momentSeen,
+                                            launches = launches,
                                         )
                                     }
                                     Tab.Faturas -> {
@@ -334,7 +376,7 @@ class MainActivity : ComponentActivity() {
                                             queuePending = true
                                             fromFaturas = true
                                             go(Tab.Hoje)
-                                        }, actions = actions, statement = model.statement, onStatement = model::readStatement, onReview = { reviewing = it }, home = faturasHome)
+                                        }, actions = actions, statement = model.statement, onStatement = model::readStatement, onReview = { reviewing = it }, home = faturasHome, ask = billAsk, onAsked = { billAsk = null })
                                     }
                                     Tab.Mes -> {
                                         val months by model.months.collectAsStateWithLifecycle()
@@ -366,6 +408,7 @@ class MainActivity : ComponentActivity() {
                                             usage = usage,
                                             purchases = purchasesSwitch(),
                                             onBack = { leaveAjustes() },
+                                            onMia = { p: MiaPlace -> miaPlace = p }.takeIf { mia?.ligada == true && mia?.versao == 2 },
                                         )
                                     }
                                 }

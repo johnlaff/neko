@@ -9,19 +9,17 @@
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #f7f4ee;
-        --text: #24211d;
-        --muted: #6b665f;
-        --border: #e2ddd3;
-        --accent: #2f7a55;
+        --bg: #f3f1ec;
+        --text: #191714;
+        --muted: #5f5a52;
+        --border: #e6e2da;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #171614;
-          --text: #ece8e1;
-          --muted: #a39d93;
-          --border: #34312c;
-          --accent: #7cc49b;
+          --bg: #0b0a09;
+          --text: #f7f5f0;
+          --muted: #a49e95;
+          --border: #24211e;
         }
       }
       body {
@@ -37,8 +35,8 @@
       }
       h1,
       h2 {
-        font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-        font-weight: 400;
+        font-weight: 600;
+        letter-spacing: -0.02em;
         line-height: 1.2;
       }
       h1 {
@@ -67,14 +65,15 @@
         margin: 0;
       }
       a {
-        color: var(--accent);
+        color: inherit;
+        text-underline-offset: 3px;
       }
     </style>
   </head>
   <body>
     <main>
       <h1>Política de privacidade</h1>
-      <p class="meta">Neko, site e app Android · Atualizada em 11 de novembro de 2026</p>
+      <p class="meta">Neko, site e app Android · Atualizada em 22 de dezembro de 2026</p>
 
       <p>
         O Neko é um app pessoal de finanças. Ele lê uma planilha do Google preenchida à mão pelo
@@ -103,6 +102,11 @@
           conferir a leitura. Avisos de outros apps e de Pix são ignorados.
         </li>
         <li>
+          <strong>O que você escreve, fala ou envia à Mia</strong>, a assistente: perguntas e, se
+          você quiser, fotos de recibos e prints. Ela também lê a planilha e os bancos ligados. Ela
+          sugere lançamentos, mas só o seu toque em Lançar escreve na planilha.
+        </li>
+        <li>
           <strong>O e-mail da conta Google</strong> usada para entrar, só para conferir se ela tem
           acesso.
         </li>
@@ -122,6 +126,14 @@
           As compras lidas nos avisos do celular (valor, loja, final do cartão e hora) e o texto
           desses avisos, por 15 dias.
         </li>
+        <li>
+          As conversas com a Mia: suas perguntas, as respostas e o que ela leu para responder. Se uma
+          pergunta tinha foto, fica anotado que havia uma, mas a foto não é guardada no Neko.
+        </li>
+        <li>
+          O áudio das últimas respostas que você ouviu, para não gerar de novo, e o que você marcou
+          em Gostei ou Não gostei: qual resposta foi e o motivo, sem copiar o texto nem os valores.
+        </li>
         <li>As contas já feitas a partir da planilha, para abrir mais rápido.</li>
         <li>
           Quantas vezes por dia cada tela e botão foi usado, e em qual app (site ou Android), para
@@ -138,10 +150,23 @@
         <li><strong>Google</strong>: leitura da planilha e login.</li>
         <li><strong>Pluggy</strong>: conexão com o banco, só se ligada.</li>
         <li>
-          <strong>Anthropic</strong>: quando você pergunta algo à Mia, a pergunta e os números
-          necessários para responder vão para a API da Anthropic. A conversa não fica guardada no
-          Neko; só a contagem de uso, para controlar o custo, e, quando você pede para ela lançar
-          algo, a frase desse pedido, que aparece ao lado do lançamento em Para lançar.
+          <strong>Anthropic</strong>, que faz o Claude, o modelo por trás da Mia. Quando você
+          conversa com ela, a Anthropic recebe suas mensagens, as fotos que você envia e os dados da
+          planilha e dos bancos que a Mia consultar para responder. Pelos termos da API, ela não usa
+          isso para treinar modelos. As conversas, com as fotos, e as lembranças ficam guardadas lá
+          até você apagar. Todo domingo e no fechamento do mês, a Mia também prepara um resumo com
+          esses dados, sem você pedir.
+        </li>
+        <li>
+          <strong>ElevenLabs</strong>: só quando você escolhe Ouvir numa resposta, ela recebe o texto
+          daquela resposta, com os valores, para transformar em voz. Ela guarda esse texto e o áudio
+          conforme a
+          <a href="https://elevenlabs.io/privacy-policy">política de privacidade dela</a>.
+        </li>
+        <li>
+          <strong>O serviço de voz do seu navegador ou celular</strong>: só quando você usa o
+          microfone para falar com a Mia. Quem transforma a fala em texto é o serviço do próprio
+          aparelho, em geral do Google ou da Apple. O Neko recebe só o texto.
         </li>
         <li>
           <strong>Sentry</strong>: relatórios de erro técnico, com o que travou e em que tela.
@@ -154,7 +179,23 @@
         Toda conexão usa HTTPS.
       </p>
 
+      <h2>O que a Mia lembra</h2>
+      <p>
+        A Mia pode anotar coisas que você conta, como “o Cartão Verde é da Bia”, para usar em outras
+        conversas. A lista fica em Ajustes, em O que a Mia lembra: lá você vê cada lembrança, apaga
+        uma ou todas e pode desligar Lembrar entre conversas. Desligada, ela não usa nem anota nada.
+      </p>
+
       <h2>Apagar os dados</h2>
+      <p>
+        Em Conversas, na tela da Mia, dá para apagar uma conversa ou todas. Em O que a Mia lembra,
+        uma lembrança ou todas. O que você apaga sai na hora do Neko, com o áudio e a avaliação das
+        respostas, e é apagado também na Anthropic, que pode levar até 30 dias para tirar dos
+        sistemas dela e guardar por mais tempo o que a lei ou as
+        <a href="https://privacy.claude.com/en/articles/7996866">regras de uso dela</a> pedirem. Uma
+        frase sua que virou lançamento continua ao lado dele no Neko. O que já foi para a ElevenLabs
+        segue a política dela.
+      </p>
       <p>
         Sair em Ajustes apaga a sessão do aparelho. Desligar o banco em Ajustes apaga a cópia dos
         dados dele. Para apagar tudo, peça pelo

@@ -1,6 +1,6 @@
 import { type Cents, formatBRL, type SubscriptionNews, type WatchNews } from "@neko/engine";
 import { bankText } from "./text.ts";
-import type { Mia2Rotina, MiaNote } from "./types.ts";
+import type { Mia2Parte, Mia2Rotina, MiaNote } from "./types.ts";
 
 /**
  * Mia's line at the top of Hoje and the watch's notification, in words (specs/004-mia, "A linha
@@ -90,8 +90,9 @@ export const subscriptionText = (n: SubscriptionNews): NoteText => {
 };
 
 /** Her answer's first line, plain: no bold marks, no list mark. */
-export const firstLine = (r: Mia2Rotina): string => {
-  const first = r.partes.find((p) => p.t === "mensagem");
+export const firstLine = (r: Mia2Rotina): string => firstLineOf(r.partes);
+export const firstLineOf = (parts: readonly Mia2Parte[]): string => {
+  const first = parts.find((p) => p.t === "mensagem");
   if (first?.t !== "mensagem") return "";
   return (
     first.texto

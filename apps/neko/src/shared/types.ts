@@ -469,12 +469,21 @@ export interface MiaStatus {
   readonly pausadaAte: string | null;
   /** 2 when her agent answers (POST /api/mia2); absent or 1 for the first Mia. */
   readonly versao?: 1 | 2;
+  /** "Antes de conversar com a Mia" was read; until then her screen opens on it. */
+  readonly sobre?: boolean;
+  /** "Lembrar entre conversas" (Ajustes). */
+  readonly memoria?: boolean;
+  /** "Ouvir" is there: the voice's key is configured. */
+  readonly voz?: boolean;
 }
 
 /** POST /api/mia2: a question, in the conversation `sessao` when there is one. */
 export interface Mia2Ask {
+  /** Empty only with a picture. */
   readonly pergunta: string;
   readonly sessao?: string | undefined;
+  /** A receipt or a screenshot, already made small by the app; read once and never kept here. */
+  readonly foto?: { readonly tipo: "image/jpeg"; readonly dados: string } | undefined;
 }
 
 /** A money value of Mia 2's text, as written, and whether it came from the Neko. */
@@ -492,7 +501,12 @@ export interface Mia2Grafico {
   readonly tipo: "linha" | "barras";
   readonly rotulos: readonly string[];
   readonly series: readonly { readonly nome: string; readonly valores: readonly number[] }[];
+  /** What the title leaves out, short, at its right: "nov até o dia 12". */
   readonly nota?: string | undefined;
+  /** The label the answer is about, drawn in ink among the others. */
+  readonly destaque?: string | undefined;
+  /** A dashed line across the plot, as the ceiling's. */
+  readonly limite?: { readonly nome: string; readonly valor: number } | undefined;
 }
 
 /** One number of the board Mia shows: a short label over a value in reais, checked like her text. */
@@ -515,7 +529,8 @@ export type Mia2Veredito = "cabe" | "aperta" | "nao_cabe";
 
 export type Mia2Line =
   | { readonly t: "sessao"; readonly id: string }
-  | { readonly t: "status"; readonly texto: string }
+  /** `passo` names what she is reading ("Faturas"), for the steps under the wait. */
+  | { readonly t: "status"; readonly texto: string; readonly passo?: string | undefined }
   | { readonly t: "parcial"; readonly id: string; readonly texto: string }
   | {
       readonly t: "mensagem";
@@ -544,10 +559,100 @@ export type Mia2Line =
       /** Split, the months the thing lasts, as said or as she guessed; 0 when used up at once. */
       readonly dura?: number | null | undefined;
     }
+  /** How to pay was not said: the app asks with its own options and sends the pick as a question. */
+  | { readonly t: "escolha"; readonly id: string; readonly cartao: string | null }
+  /** What she left in Para lançar, shown here with its Lançar while it waits there. */
+  | {
+      readonly t: "lancamento";
+      readonly id: string;
+      /** The item's key in Para lançar (`mia:<id>`). */
+      readonly chave: string;
+      readonly nome: string;
+      readonly valor: number;
+    }
+  /** She noted something the owner told her; `caminho` is what Desfazer sends back. */
+  | {
+      readonly t: "anotei";
+      readonly id: string;
+      readonly texto: string;
+      readonly caminho: string;
+    }
+  /** What she read for this answer, once she is done. */
+  | { readonly t: "leu"; readonly fontes: readonly Mia2Fonte[] }
   /** A number did not check: what this question showed so far gives way to a new answer. */
   | { readonly t: "refazendo" }
-  | { readonly t: "fim" }
-  | { readonly t: "erro"; readonly motivo: "limite_mes" | "limite_conversa" | "falha" };
+  /** `turno`: the answer's place in its conversation, to rate and to hear it; none when not kept. */
+  | {
+      readonly t: "fim";
+      readonly turno?: number | undefined;
+      /** About how long her voice takes on it; none while "Ouvir" is off. */
+      readonly segundos?: number | undefined;
+    }
+  | {
+      readonly t: "erro";
+      /** `lembrancas`: the conversation holds her memory, and the owner turned it off since. */
+      readonly motivo: "limite_mes" | "limite_conversa" | "lembrancas" | "falha";
+    };
+
+/** The lines that stay in an answer, in order. */
+export type Mia2Parte = Extract<
+  Mia2Line,
+  { t: "mensagem" | "grafico" | "numeros" | "veredito" | "escolha" | "lancamento" | "anotei" }
+>;
+
+/** One place an answer read. */
+export interface Mia2Fonte {
+  /** As the app names it: "Faturas", "Parcelas", "Bancos". */
+  readonly nome: string;
+  /** What of it: "Nubank e Itaú", "outubro". */
+  readonly detalhe?: string | undefined;
+  /** Where it came from, and when that was last read. */
+  readonly de?: "planilha" | "bancos" | undefined;
+  readonly lida?: string | null | undefined;
+}
+
+export const MIA2_REASONS = ["numero", "entendeu", "longa", "faltou"] as const;
+export type Mia2Motivo = (typeof MIA2_REASONS)[number];
+
+/** A question and its answer from GET /api/mia2/conversas/:id. */
+export interface Mia2Turno {
+  readonly n: number;
+  readonly pergunta: string;
+  readonly foto: boolean;
+  readonly partes: readonly Mia2Parte[];
+  readonly fontes: readonly Mia2Fonte[];
+  readonly fim: "parou" | "cheia" | "falhou" | null;
+  readonly nota: { readonly boa: boolean; readonly motivo: Mia2Motivo | null } | null;
+  readonly segundos?: number | undefined;
+}
+
+/** One row of Conversas. */
+export interface Mia2Conversa {
+  readonly id: string;
+  readonly titulo: string;
+  /** The first line of her first answer. */
+  readonly linha: string;
+  /** When it was last talked in (ISO). */
+  readonly em: string;
+  readonly tipo: "semana" | "mes" | null;
+  readonly tom: "neg" | null;
+}
+
+/** GET /api/mia2/conversas: newest first; `antigas` were held before their words were kept. */
+export interface Mia2Conversas {
+  readonly conversas: readonly Mia2Conversa[];
+  readonly antigas: number;
+}
+
+/** GET /api/mia2/lembrancas: what she noted across conversations. */
+export interface Mia2Lembrancas {
+  readonly ligada: boolean;
+  readonly lembrancas: readonly {
+    readonly id: string;
+    readonly texto: string;
+    readonly em: string;
+  }[];
+}
 
 /**
  * What Mia left by herself (worker/routines.ts), from GET /api/mia2/rotina: Sunday's week or the
@@ -562,8 +667,12 @@ export interface Mia2Rotina {
   readonly dia: string;
   /** Her conversation, where the owner's next question goes. */
   readonly sessao: string;
+  /** 'neg' when the month it closes ended below zero. */
+  readonly tom?: "neg" | null | undefined;
   /** Her answer as POST /api/mia2 showed it, a redone one already in place. */
-  readonly partes: readonly Extract<Mia2Line, { t: "mensagem" | "grafico" | "numeros" }>[];
+  readonly partes: readonly Mia2Parte[];
+  readonly fontes?: readonly Mia2Fonte[] | undefined;
+  readonly segundos?: number | undefined;
 }
 
 /** One answer from POST /api/mia: `{{vN}}` in the text, each one's value beside it. */

@@ -15,6 +15,7 @@ import { Today } from "../ajustes/Today.tsx";
 import { api } from "../api.ts";
 import { LaunchToast } from "../lancar/launch.tsx";
 import { Masthead } from "../Masthead.tsx";
+import { MiaSettings } from "../mia/Settings.tsx";
 import { ErrorBlock, Skeleton, WithProjection } from "../useProjection.tsx";
 
 const Page = ({
@@ -41,6 +42,8 @@ const Page = ({
       return <Cards v={v} />;
     case "bancos":
       return <Banks sheetCards={v.cards.map((c) => c.name)} />;
+    case "mia":
+      return <MiaSettings />;
     case "avisos":
       return <Notices settings={v.settings} />;
     case "seguranca":

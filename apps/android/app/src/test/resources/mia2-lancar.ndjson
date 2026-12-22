@@ -1,0 +1,13 @@
+{"t":"status","texto":"Abrindo a conversa…"}
+{"t":"sessao","id":"sesn_0000000001"}
+{"t":"status","texto":"Deixando em Para lançar…"}
+{"t":"status","texto":"Anotando na memória…"}
+{"t":"mensagem","id":"m1","texto":"Confere antes de lançar. Sobram R$ 77.","valores":{"R$ 77":{"conferido":false}}}
+{"t":"lancamento","id":"r-u1","chave":"mia:p1","nome":"Almoço","valor":38}
+{"t":"anotei","id":"t1","texto":"É no Pix.","caminho":"/almoco.md"}
+{"t":"refazendo"}
+{"t":"status","texto":"Um número não bateu. Refazendo a conta…"}
+{"t":"mensagem","id":"m2","texto":"Ainda não foi pra planilha. Confere antes de lançar:","valores":{}}
+{"t":"lancamento","id":"r-u1","chave":"mia:p1","nome":"Almoço","valor":38}
+{"t":"anotei","id":"t1","texto":"É no Pix.","caminho":"/almoco.md"}
+{"t":"fim","turno":1}

@@ -8,6 +8,9 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
@@ -76,7 +79,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -737,14 +739,26 @@ fun Modifier.heroGround(t: HeroTone) = drawBehind {
  * in the top, surface2 on the page. The tile is 44 like the site's; the touch is Android's 48.
  */
 @Composable
-internal fun RoundButton(icon: Int, label: String, onClick: () -> Unit, named: Boolean = false, busy: String? = null) {
+internal fun RoundButton(icon: Int, label: String, onClick: () -> Unit, named: Boolean = false, busy: String? = null) =
+    RoundButton(painterResource(icon), label, onClick, named, busy)
+
+@Composable
+internal fun RoundButton(
+    icon: Painter,
+    label: String,
+    onClick: () -> Unit,
+    named: Boolean = false,
+    busy: String? = null,
+    enabled: Boolean = true,
+) {
     Box(
         Modifier
+            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
             .heightIn(min = 48.dp)
             .widthIn(min = 48.dp)
             .clip(CircleShape)
             // While [busy] it says so, turns and takes no press, but keeps the focus (as the site's).
-            .clickable(role = Role.Button) { if (busy == null) onClick() }
+            .clickable(enabled = enabled, role = Role.Button) { if (busy == null) onClick() }
             .semantics {
                 contentDescription = busy ?: label
                 if (busy != null) disabled()
@@ -755,25 +769,31 @@ internal fun RoundButton(icon: Int, label: String, onClick: () -> Unit, named: B
     }
 }
 
+/** A quiet tile on the page: on the light one it would disappear, so there it is a card's white with its hairline. */
+@Composable
+internal fun Modifier.quietTile(shape: Shape): Modifier {
+    val l = LocalLedger.current
+    return if (l.bg.luminance() > 0.5f) background(l.surface, shape).border(1.dp, l.border, shape) else background(l.surface2, shape)
+}
+
 /**
  * The 44 tile of a head's round button: a glass in the top, a quiet tile on the page. On a wide window
  * a button with a [name] says it beside its icon, as the site's from 52.5rem, on the dark glass in
  * the top (white words keep 4.5:1 over the brightest glow).
  */
 @Composable
-private fun HeadTile(icon: Int, name: String? = null, busy: Boolean = false) {
+private fun HeadTile(icon: Painter, name: String? = null, busy: Boolean = false) {
     val l = LocalLedger.current
     val top = l.past.isSpecified
-    // On the light page the quiet tile disappears: there it is a card's white with its hairline.
     val worded = name != null && LocalRail.current
     val tile = when {
-        !top && l.bg.luminance() > 0.5f -> Modifier.background(l.surface, CircleShape).border(1.dp, l.border, CircleShape)
         top && !worded -> Modifier.background(Color.White.copy(alpha = 0.14f), CircleShape)
-        else -> Modifier.background(l.surface2, CircleShape)
+        top -> Modifier.background(l.surface2, CircleShape)
+        else -> Modifier.quietTile(CircleShape)
     }
     val glyph = @Composable { ink: Color ->
         if (busy) androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), color = ink, strokeWidth = 2.dp)
-        else androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
+        else androidx.compose.material3.Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
     }
     if (name != null && worded) {
         Row(
@@ -1609,6 +1629,6 @@ fun HideValues() {
             .semantics { contentDescription = if (hidden) "Mostrar valores" else "Esconder valores" },
         contentAlignment = Alignment.Center,
     ) {
-        HeadTile(if (hidden) R.drawable.ic_eye_off else R.drawable.ic_eye, if (hidden) "Mostrar valores" else "Esconder valores")
+        HeadTile(painterResource(if (hidden) R.drawable.ic_eye_off else R.drawable.ic_eye), if (hidden) "Mostrar valores" else "Esconder valores")
     }
 }

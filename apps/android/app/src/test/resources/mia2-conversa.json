@@ -1,0 +1,61 @@
+{
+  "conversa": {
+    "id": "sesn_0000000001",
+    "titulo": "Cadeira em 3x",
+    "linha": "Hum, aperta. As faturas chegam a R$ 3.904,32.",
+    "em": "2026-11-12T15:00:00.000Z",
+    "tipo": null,
+    "tom": null
+  },
+  "turnos": [
+    {
+      "n": 1,
+      "pergunta": "Posso comprar a cadeira em 3x?",
+      "foto": false,
+      "partes": [
+        {
+          "t": "mensagem",
+          "id": "m1",
+          "texto": "Hum, aperta. As faturas chegam a **R$ 3.904,32**.",
+          "valores": {
+            "R$ 3.904,32": {
+              "conferido": true,
+              "tela": "faturas"
+            }
+          }
+        }
+      ],
+      "fontes": [
+        {
+          "nome": "Faturas",
+          "detalhe": "Azul",
+          "de": "planilha",
+          "lida": "2026-11-12T09:00:00Z"
+        }
+      ],
+      "fim": null,
+      "nota": {
+        "boa": false,
+        "motivo": "longa"
+      },
+      "segundos": 4
+    },
+    {
+      "n": 2,
+      "pergunta": "E em 6x?",
+      "foto": false,
+      "partes": [
+        {
+          "t": "mensagem",
+          "id": "m2",
+          "texto": "Vou",
+          "valores": {}
+        }
+      ],
+      "fontes": [],
+      "fim": "falhou",
+      "nota": null,
+      "segundos": 1
+    }
+  ]
+}

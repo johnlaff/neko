@@ -538,6 +538,12 @@ data class MiaStatus(
     val pausadaAte: String? = null,
     /** 2 when her agent (Mia 2) answers: text as it comes, charts, every R$ checked. */
     val versao: Int = 1,
+    /** False until the owner read what she uses and who gets it; null from a Worker that does not say. */
+    val sobre: Boolean? = null,
+    /** She keeps notes between conversations. */
+    val memoria: Boolean = false,
+    /** Her voice can say an answer (Ouvir). */
+    val voz: Boolean = false,
 )
 
 /** Mia 2: where a value she wrote came from; not `conferido` when it came from nowhere. */
@@ -555,7 +561,22 @@ data class Mia2Grafico(
     val rotulos: List<String>,
     val series: List<Mia2Serie>,
     val nota: String? = null,
+    /** The label of the bar the answer is about, in ink; the others step back. */
+    val destaque: String? = null,
+    /** A line across the bars, as the teto. */
+    val limite: Mia2Limite? = null,
 )
+
+@Serializable
+data class Mia2Limite(val nome: String, val valor: Double)
+
+/** Something she read to answer, and when it was read; `de` is "planilha" or "bancos". */
+@Serializable
+data class Mia2Fonte(val nome: String, val detalhe: String? = null, val de: String? = null, val lida: String? = null)
+
+/** What the owner thought of an answer. */
+@Serializable
+data class Mia2Nota(val boa: Boolean, val motivo: String? = null)
 
 /** A number of her board: a short label, the value in reais, checked, and where it came from. */
 @Serializable
@@ -586,6 +607,18 @@ data class Mia2Line(
     val cartao: String? = null,
     /** Split, the months the thing lasts, as said or as she guessed; 0 when used up at once. */
     val dura: Int? = null,
+    /** `status`: what she is reading, a step of its own in the list. */
+    val passo: String? = null,
+    /** `leu`: everything the answer came from. */
+    val fontes: List<Mia2Fonte>? = null,
+    /** `fim`: the answer's place in the conversation, and how long her voice takes on it. */
+    val turno: Int? = null,
+    val segundos: Double? = null,
+    /** `lancamento`: the item she left in Para lançar. */
+    val chave: String? = null,
+    val nome: String? = null,
+    /** `anotei`: where the note is kept, for Desfazer. */
+    val caminho: String? = null,
 )
 
 /**
@@ -600,6 +633,10 @@ data class Mia2Rotina(
     val dia: String,
     val sessao: String,
     val partes: List<Mia2Line>,
+    /** "neg" when it brings bad news: the dot beside its name. */
+    val tom: String? = null,
+    val fontes: List<Mia2Fonte> = emptyList(),
+    val segundos: Double? = null,
 )
 
 /** GET /api/mia2/rotina: her latest routine while it is news. */
@@ -608,7 +645,56 @@ data class Mia2RotinaView(val rotina: Mia2Rotina? = null)
 
 /** A question to Mia 2, in the conversation she opened (`sessao`) or in a new one. */
 @Serializable
-data class Mia2Ask(val pergunta: String, val sessao: String? = null)
+data class Mia2Ask(val pergunta: String, val sessao: String? = null, val foto: Mia2Foto? = null)
+
+/** The picture sent with a question, already small, in base64; the Neko never keeps it. */
+@Serializable
+data class Mia2Foto(val tipo: String, val dados: String)
+
+/** A conversation the Neko keeps; `tipo` when her routine opened it. */
+@Serializable
+data class Mia2Conversa(
+    val id: String,
+    val titulo: String,
+    val linha: String? = null,
+    val em: String,
+    val tipo: String? = null,
+    val tom: String? = null,
+)
+
+/** GET /api/mia2/conversas; `antigas` counts those from before their words were kept. */
+@Serializable
+data class Mia2Conversas(val conversas: List<Mia2Conversa>, val antigas: Int = 0)
+
+/** A question of a kept conversation and her answer; `foto` when it had a picture, which was not kept. */
+@Serializable
+data class Mia2TurnoGuardado(
+    val n: Int,
+    val pergunta: String,
+    val foto: Boolean = false,
+    val partes: List<Mia2Line> = emptyList(),
+    val fontes: List<Mia2Fonte> = emptyList(),
+    val fim: String? = null,
+    val nota: Mia2Nota? = null,
+    val segundos: Double? = null,
+)
+
+/** GET /api/mia2/conversas/:id. */
+@Serializable
+data class Mia2ConversaAberta(val conversa: Mia2Conversa, val turnos: List<Mia2TurnoGuardado>)
+
+@Serializable
+data class Mia2Restam(val restam: Int)
+
+/** Something she noted of what the owner told her. */
+@Serializable
+data class Mia2Lembranca(val id: String, val texto: String, val em: String)
+
+@Serializable
+data class Mia2Lembrancas(val ligada: Boolean, val lembrancas: List<Mia2Lembranca>)
+
+@Serializable
+data class Mia2Prefs(val sobre: Boolean, val memoria: Boolean)
 
 /** Lançar com a Mia: the fields a sentence gave; each one only when the engine trusted it. */
 @Serializable

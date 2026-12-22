@@ -17,8 +17,11 @@ import {
   IconLogout,
   IconPlus,
   IconTable,
+  IconTalks,
   IconTarget,
 } from "../icons.tsx";
+import { useMiaStatus } from "../Mia.tsx";
+import { SETTINGS } from "../mia/text.ts";
 import { OwnAvatar, PersonAvatar } from "../PersonAvatar.tsx";
 import { signOut } from "../signedIn.ts";
 import { focusOpened, opens } from "./opened.ts";
@@ -86,6 +89,7 @@ export const Index = ({ v }: { v: AjustesView }) => {
   const banks = useQuery({ queryKey: ["banks"], queryFn: api.banks });
   const sessions = useQuery({ queryKey: ["sessions"], queryFn: api.sessions });
   const hour = useQuery({ queryKey: ["evening-hour"], queryFn: api.eveningHour });
+  const mia = useMiaStatus();
   const [push] = usePushState();
   const [leaving, setLeaving] = useState(false);
   useEffect(focusOpened, []);
@@ -190,6 +194,19 @@ export const Index = ({ v }: { v: AjustesView }) => {
         ),
         device: (
           <ul className="panel nav-rows tiled">
+            {mia.data?.ligada && mia.data.versao === 2 && (
+              <PageRow
+                id="a-mia"
+                search={{ p: "mia" }}
+                lead={
+                  <Tile tint="neutral">
+                    <IconTalks />
+                  </Tile>
+                }
+                title={SETTINGS.title}
+                sub={SETTINGS.line}
+              />
+            )}
             <PageRow
               id="a-avisos"
               search={{ p: "avisos" }}

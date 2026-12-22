@@ -13,6 +13,9 @@ export const TITLES: Record<string, string> = {
   "/mes": "Mês",
   "/ajustes": "Ajustes",
   "/mia": "Mia",
+  "/mia/conversas": "Conversas",
+  "/mia/lembrancas": "O que a Mia lembra",
+  "/mia/sobre": "Antes de conversar com a Mia",
   "/simular": "Simular",
 };
 

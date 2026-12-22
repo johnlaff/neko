@@ -44,5 +44,6 @@
     "VAPID_PUBLIC_KEY": "BJaSC8SH0uXvqyMd8Vetghn_jSOCSmmbpU1TC0jtS1asQxVavHqTsKhAp-ni8-lMajoSLvKhniKwcn0sgMWr0gM"
   }
   // Secrets (wrangler secret put): GOOGLE_SERVICE_ACCOUNT_JSON, SESSION_SECRET, VAPID_PRIVATE_KEY,
+  // ELEVENLABS_API_KEY (Mia's voice; without it Ouvir is not shown),
   // and the two that would identify the owner in a public repository: SHEET_ID, ALLOWED_EMAILS.
 }

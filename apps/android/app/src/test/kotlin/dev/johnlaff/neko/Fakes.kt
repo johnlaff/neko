@@ -70,10 +70,53 @@ object Fakes {
         ),
     )
 
-    /** Mia 2 in screenshots: answers are set by hand, nothing is asked. */
-    val mia2Talk = object : dev.johnlaff.neko.ui.Mia2Talk {
-        override fun ask(ask: dev.johnlaff.neko.data.Mia2Ask) = kotlinx.coroutines.flow.emptyFlow<dev.johnlaff.neko.data.Mia2Line>()
+    /** Her calls, answered with invented data; a test overrides what it looks at. */
+    open class Mia2Fake : dev.johnlaff.neko.ui.Mia2Talk {
+        override fun ask(ask: dev.johnlaff.neko.data.Mia2Ask): kotlinx.coroutines.flow.Flow<dev.johnlaff.neko.data.Mia2Line> = kotlinx.coroutines.flow.emptyFlow()
         override suspend fun stop(sessao: String) = Unit
+        override suspend fun routine(): dev.johnlaff.neko.data.Mia2Rotina? = null
+        override fun routineShown(id: String) = Unit
+        override fun ended(proposed: Boolean, rests: Boolean) = Unit
+        override suspend fun talks() = mia2Telas.talks
+        override suspend fun talk(id: String) = mia2Aberta
+        override suspend fun deleteTalk(id: String) = Unit
+        override suspend fun deleteTalks() = Unit
+        override suspend fun rate(sessao: String, n: Int, boa: Boolean?, motivo: String?) = Unit
+        override suspend fun hear(sessao: String, n: Int) = ByteArray(1)
+        override suspend fun memories() = mia2Telas.memories
+        override suspend fun deleteMemory(id: String) = Unit
+        override suspend fun deleteMemories() = Unit
+        override suspend fun undoMemory(texto: String, caminho: String) = Unit
+        override suspend fun savePrefs(sobre: Boolean, memoria: Boolean?) = dev.johnlaff.neko.data.Mia2Prefs(sobre = true, memoria = memoria ?: true)
+    }
+
+    val mia2Talk = Mia2Fake()
+
+    val mia2On = dev.johnlaff.neko.data.MiaStatus(ligada = true, versao = 2, sobre = true, memoria = true, voz = true)
+
+    /** What the site's own pictures show (e2e/mia.ts), written by its tests: the same answers, talks and memories. */
+    @kotlinx.serialization.Serializable
+    data class Mia2Telas(
+        val talks: dev.johnlaff.neko.data.Mia2Conversas,
+        val memories: dev.johnlaff.neko.data.Mia2Lembrancas,
+        val routine: dev.johnlaff.neko.data.Mia2Rotina,
+        val answers: Map<String, List<dev.johnlaff.neko.data.Mia2Line>>,
+    )
+
+    val mia2Telas: Mia2Telas = json.decodeFromString(Mia2Telas.serializer(), File("src/test/resources/mia2-telas.json").readText())
+
+    /** One conversation open again, as the Worker sends it. */
+    val mia2Aberta: dev.johnlaff.neko.data.Mia2ConversaAberta =
+        json.decodeFromString(dev.johnlaff.neko.data.Mia2ConversaAberta.serializer(), File("src/test/resources/mia2-conversa.json").readText())
+
+    /** [pergunta] and her answer [name] as it streams; one with no end is still on its way. */
+    fun mia2Answer(name: String, pergunta: String) = dev.johnlaff.neko.ui.Mia2Chat().apply {
+        turns = listOf(dev.johnlaff.neko.ui.Mia2Turno(1, pergunta))
+        val lines = mia2Telas.answers.getValue(name)
+        val failed = lines.any { it.t == "erro" }
+        lines.filter { it.t != "erro" }.forEach { take(1, it) }
+        if (failed) turns = turns.map { it.copy(end = "falhou") }
+        else if (lines.none { it.t == "fim" }) pending = 1
     }
 
     /** Her routines, invented: Sunday's week with her board, and the 1st's month with a chart. */
@@ -119,10 +162,8 @@ object Fakes {
             ),
         )
         takeRoutine(r)
-        cleared = null
     }
 
-    /** The same invented answers as the site's Mia 2 preview: a bar chart, then a two-line chart. */
     /** A summary as she gives it now: one sentence with the main number, then her board. */
     fun mia2Resumo() = dev.johnlaff.neko.ui.Mia2Chat().apply {
         val n = { rotulo: String, valor: Double, nota: String?, tela: String?, mes: String? ->
@@ -130,7 +171,7 @@ object Fakes {
         }
         turns = listOf(
             dev.johnlaff.neko.ui.Mia2Turno(
-                0,
+                1,
                 "Me fala um resumo da minha situação",
                 listOf(
                     dev.johnlaff.neko.ui.Mia2Texto(
@@ -156,7 +197,7 @@ object Fakes {
     fun mia2Compra() = dev.johnlaff.neko.ui.Mia2Chat().apply {
         turns = listOf(
             dev.johnlaff.neko.ui.Mia2Turno(
-                0,
+                1,
                 "Posso comprar uma cadeira de R$ 600 em 3x?",
                 listOf(
                     dev.johnlaff.neko.ui.Mia2Veredicto("r-u1", "aperta", 600.0, 3, "cartao", "Azul", dura = 60),
@@ -182,7 +223,7 @@ object Fakes {
     fun mia2NaoCabe() = dev.johnlaff.neko.ui.Mia2Chat().apply {
         turns = listOf(
             dev.johnlaff.neko.ui.Mia2Turno(
-                0,
+                1,
                 "Posso comprar uma TV de R$ 2.500?",
                 listOf(
                     dev.johnlaff.neko.ui.Mia2Veredicto("r-u1", "nao_cabe", 2500.0, 1, "cartao", "Azul"),
@@ -203,13 +244,14 @@ object Fakes {
         )
     }
 
+    /** Two questions of one conversation: a bar chart, then a two-line one. */
     fun mia2Chat() = dev.johnlaff.neko.ui.Mia2Chat().apply {
         val ok = { tela: String, mes: String? -> dev.johnlaff.neko.data.Mia2Valor(true, tela, mes) }
         val months = listOf("jun", "jul", "ago", "set", "out", "nov")
         val saidas = listOf(3950.2, 4410.8, 3720.0, 4630.55, 4180.4, 2140.0)
         turns = listOf(
             dev.johnlaff.neko.ui.Mia2Turno(
-                0,
+                1,
                 "Como foram meus últimos 6 meses?",
                 listOf(
                     dev.johnlaff.neko.ui.Mia2Texto(
@@ -235,7 +277,7 @@ object Fakes {
                 ),
             ),
             dev.johnlaff.neko.ui.Mia2Turno(
-                1,
+                2,
                 "E o saldo, como ficou?",
                 listOf(
                     dev.johnlaff.neko.ui.Mia2Desenho(

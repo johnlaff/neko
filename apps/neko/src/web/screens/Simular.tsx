@@ -149,7 +149,7 @@ export const Simular = () => {
       <header className="sim-bar">
         <button
           type="button"
-          className="icon"
+          className="soft round"
           onClick={back}
           aria-label="Voltar"
           aria-keyshortcuts="Escape"

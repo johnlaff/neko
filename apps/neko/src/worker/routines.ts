@@ -1,6 +1,7 @@
-import { addDays, type LocalDate, weekday } from "@neko/engine";
+import { addDays, type LocalDate, localDate, weekday } from "@neko/engine";
 import { clip, firstLine } from "../shared/note.ts";
-import type { Mia2Line, Mia2Rotina } from "../shared/types.ts";
+import type { Mia2Rotina } from "../shared/types.ts";
+import type { RoutineKind } from "./conversations.ts";
 import { type Mia2Setup, runTurn, type TurnDeps } from "./mia2.ts";
 import type { Reminder } from "./push.ts";
 
@@ -10,7 +11,6 @@ import type { Reminder } from "./push.ts";
  * screen as the start of a conversation the owner can go on with, and the phone is told. She only
  * reads here: a routine never proposes an entry.
  */
-export type RoutineKind = Mia2Rotina["tipo"];
 
 /** The 1st closes the month (and takes the place of a Sunday that falls on it). */
 export const routineFor = (today: LocalDate): RoutineKind | null =>
@@ -40,11 +40,11 @@ const MONTHS = [
   "dezembro",
 ];
 
-/** The month a routine of the 1st closes: the one before `today`'s. */
-const closedMonth = (today: string) => {
-  const m = Number(today.slice(5, 7));
-  return MONTHS[(m + 10) % 12] ?? "";
-};
+/** The month a routine of the 1st closes: the one before `today`'s, `yyyy-MM`. */
+export const closedKey = (today: LocalDate) =>
+  addDays(localDate(`${today.slice(0, 7)}-01`), -1).slice(0, 7);
+const closedMonth = (today: string) =>
+  MONTHS[Number(closedKey(localDate(today)).slice(5, 7)) - 1] ?? "";
 
 /** `8 nov`, as the screens write a day. */
 const day = (d: LocalDate) =>
@@ -62,39 +62,6 @@ const weekOf = (today: LocalDate) => {
 /** What stands where a question would, saying which week or month it is. */
 export const routineTitle = (kind: RoutineKind, today: LocalDate): string =>
   kind === "semana" ? `Semana de ${weekOf(today)}` : `Fechamento de ${closedMonth(today)}`;
-
-type Kept = Mia2Rotina["partes"][number];
-
-/**
- * Takes her lines as the phone would: a redone answer replaces what came before it, a message
- * replaces its own partial text, and only an answer that ended well is kept.
- */
-export const keeper = () => {
-  let parts: Kept[] = [];
-  let sessao: string | null = null;
-  let ended = false;
-  const write = (l: Mia2Line) => {
-    if (l.t === "sessao") sessao = l.id;
-    else if (l.t === "refazendo") parts = [];
-    else if (l.t === "mensagem") {
-      const at = parts.findIndex((p) => p.t === "mensagem" && p.id === l.id);
-      parts = at < 0 ? [...parts, l] : parts.map((p, i) => (i === at ? l : p));
-    } else if (l.t === "grafico" || l.t === "numeros") parts = [...parts, l];
-    else if (l.t === "fim") ended = true;
-  };
-  const done = (kind: RoutineKind, today: LocalDate): Mia2Rotina | null =>
-    ended && sessao && parts.some((p) => p.t === "mensagem")
-      ? {
-          id: `${kind}:${today}`,
-          tipo: kind,
-          titulo: routineTitle(kind, today),
-          dia: today,
-          sessao,
-          partes: parts,
-        }
-      : null;
-  return { write, done };
-};
 
 /** The notification: who did what, and her first sentence, plain. */
 export const routineReminder = (r: Mia2Rotina): Reminder => ({
@@ -135,6 +102,8 @@ export const loadRoutine = async (db: D1Database, today: LocalDate): Promise<Mia
 
 export interface RoutineDeps extends Omit<TurnDeps, "write"> {
   readonly setup: Mia2Setup;
+  /** 'neg' when the month that ended is below zero, for the 1st's. */
+  readonly tom: "neg" | null;
   /** Tells the phone (and the browsers) once her answer is kept. */
   readonly notify: (r: Mia2Rotina) => Promise<void>;
 }
@@ -146,10 +115,23 @@ export interface RoutineDeps extends Omit<TurnDeps, "write"> {
 export const runRoutine = async (deps: RoutineDeps): Promise<Mia2Rotina | null> => {
   const kind = routineFor(deps.today);
   if (!kind) return null;
-  const kept = keeper();
-  await runTurn({ ...deps, write: kept.write }, deps.setup, { pergunta: ROUTINE_PROMPT[kind] });
-  const r = kept.done(kind, deps.today);
-  if (!r) return null;
+  const titulo = routineTitle(kind, deps.today);
+  const tom = kind === "mes" ? deps.tom : null;
+  const turn = await runTurn({ ...deps, write: () => undefined }, deps.setup, {
+    pergunta: ROUTINE_PROMPT[kind],
+    rotina: { tipo: kind, titulo, tom },
+  });
+  if (!turn || turn.ended || !turn.parts.some((p) => p.t === "mensagem")) return null;
+  const r: Mia2Rotina = {
+    id: `${kind}:${deps.today}`,
+    tipo: kind,
+    titulo,
+    dia: deps.today,
+    sessao: turn.session,
+    tom,
+    partes: turn.parts,
+    fontes: turn.sources,
+  };
   await saveRoutine(deps.db, r);
   await deps.notify(r);
   return r;
