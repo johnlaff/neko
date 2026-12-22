@@ -8,6 +8,7 @@ import { CardAvatar } from "../CardAvatar.tsx";
 import { BigMoney } from "../Figures.tsx";
 import { bankLineName, capitalize, money, plainMoney, shortDate } from "../format.ts";
 import { IconShare } from "../icons.tsx";
+import { useValuesHidden } from "../privacy.ts";
 import { Sheet } from "../Sheet.tsx";
 import { ItemHead, OwnerForm } from "./Owner.tsx";
 import { RowBody } from "./Row.tsx";
@@ -82,6 +83,9 @@ export const Person = ({
   const [picked, setPicked] = useState<Item | null>(null);
   // After a tap with no share sheet: the text was copied, or it is shown to copy by hand.
   const [sent, setSent] = useState<"copied" | "by-hand" | null>(null);
+  // Its amounts in the open: with the values hidden, only once asked for.
+  const [shown, setShown] = useState(false);
+  const hidden = useValuesHidden();
   const when = useMutation({
     mutationFn: (onArrival: boolean) => api.markPerson(o.person, onArrival),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["projection"] }),
@@ -90,6 +94,7 @@ export const Person = ({
   const send = async () => {
     const text = messageOf(o, month);
     setSent(null);
+    setShown(false);
     try {
       if (navigator.share) {
         await navigator.share({ text });
@@ -131,7 +136,14 @@ export const Person = ({
         )}
       </div>
       {/* Only when the share failed: the text to copy by hand, amounts and all. */}
-      {sent === "by-hand" && <pre className="message">{messageOf(o, month)}</pre>}
+      {sent === "by-hand" &&
+        (hidden && !shown ? (
+          <button type="button" className="text-link" onClick={() => setShown(true)}>
+            Mostrar a mensagem, com os valores
+          </button>
+        ) : (
+          <pre className="message">{messageOf(o, month)}</pre>
+        ))}
     </section>
   );
   const rows = (o.card ? 1 : 0) + o.items.length;
@@ -221,6 +233,7 @@ export const Person = ({
                 isPlan(picked)
                   ? `parcela ${picked.installment} de ${picked.installments}`
                   : picked.date && shortDate(picked.date),
+                split(picked) && "valor inteiro",
               ]
                 .filter(Boolean)
                 .join(" · ")}

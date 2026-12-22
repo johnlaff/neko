@@ -57,11 +57,13 @@ import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -154,6 +156,22 @@ internal fun PageTitle(text: String, modifier: Modifier = Modifier, style: TextS
 }
 
 /**
+ * What opened a page takes the focus back when the page closes, so TalkBack and the keyboard go on
+ * from there, as on the site. Touch gives a row no focus of its own, so for this once it gets one.
+ */
+@Composable
+internal fun Modifier.takesFocus(now: Boolean): Modifier {
+    if (!now) return this
+    val focus = remember { FocusRequester() }
+    val touch = LocalInputModeManager.current.inputMode == InputMode.Touch
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        runCatching { focus.requestFocus() }
+    }
+    return focusRequester(focus).then(if (touch) Modifier.focusable() else Modifier)
+}
+
+/**
  * A wash from the top left corner to the bottom right, as the site's `linear-gradient(135deg)`: the
  * two ends sit where the corners meet it at a right angle, whatever the shape of the box.
  */
@@ -219,11 +237,12 @@ internal fun NavRow(
     chevron: Boolean = true,
     /** The room of a card of its own around it ([NavNotice]), so the press fills the card. */
     padding: PaddingValues = PaddingValues(vertical = 12.dp),
+    modifier: Modifier = Modifier,
     icon: @Composable () -> Unit,
 ) {
     val l = LocalLedger.current
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(padding),
+        modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(padding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

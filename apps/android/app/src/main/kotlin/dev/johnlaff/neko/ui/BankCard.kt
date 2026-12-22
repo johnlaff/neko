@@ -79,7 +79,7 @@ internal fun BankCard(
     val lift = remember(paint) {
         Shadow(radius = 24.dp, color = Color(paint.card.last()).copy(alpha = 0.4f), spread = (-6).dp, offset = DpOffset(0.dp, 14.dp))
     }
-    val small = MaterialTheme.typography.labelMedium.copy(color = ink)
+    val small = MaterialTheme.typography.labelMedium.copy(color = ink, fontWeight = FontWeight.Medium)
     Column(
         modifier.dropShadow(shape, lift).clip(shape).background(ground)
             // For the banks as dark as the page: its edge, never a second frame.
@@ -136,7 +136,7 @@ internal fun BankCard(
         // No digits known: their line stays, so amounts side by side keep one height.
         Text(
             c.last4?.let { "•••• $it" } ?: "",
-            style = small.copy(letterSpacing = 0.08.em),
+            style = small.copy(letterSpacing = 0.08.em, fontWeight = null),
             modifier = if (c.last4 != null) Modifier.semantics { contentDescription = "Final ${c.last4}" } else Modifier,
         )
     }

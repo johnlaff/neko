@@ -115,11 +115,13 @@ export const CardBill = ({
     { key: "parcels", label: "Parcelas", count: lines.filter(isParcel).length },
     ...persons.map((p) => ({ key: `p:${p}` as Filter, label: p, count: 1 })),
   ];
+  // The person of the filter may have just lost their last purchase here.
+  const on = filters.some((f) => f.key === filter && f.count > 0) ? filter : "all";
   const pass = (l: BankLineView) =>
-    filter === "all" ||
-    (filter === "buys" && !isParcel(l)) ||
-    (filter === "parcels" && isParcel(l)) ||
-    (filter.startsWith("p:") && l.person === filter.slice(2));
+    on === "all" ||
+    (on === "buys" && !isParcel(l)) ||
+    (on === "parcels" && isParcel(l)) ||
+    (on.startsWith("p:") && l.person === on.slice(2));
   const shown = [
     ...lines
       .filter((l) => !isParcel(l))
@@ -176,7 +178,7 @@ export const CardBill = ({
     <section className="bill-buys">
       <div className="section-head">
         <h2>Compras no banco</h2>
-        {readAt && <span className="meta">Lido {readAtLabel(readAt)}</span>}
+        {c.linked && readAt && <span className="meta">Lido {readAtLabel(readAt)}</span>}
       </div>
       {lines.length === 0 ? (
         <p className="muted">
@@ -195,7 +197,7 @@ export const CardBill = ({
                   <input
                     type="radio"
                     name={`${id}-filter`}
-                    checked={filter === f.key}
+                    checked={on === f.key}
                     onChange={() => setFilter(f.key)}
                   />
                   {f.key.startsWith("p:") && (
@@ -208,7 +210,7 @@ export const CardBill = ({
               ))}
           </fieldset>
           <div className="panel buys">
-            {filter === "parcels" && c.bank && c.bank.parcels > 0 && (
+            {on === "parcels" && c.bank && c.bank.parcels > 0 && (
               <Link
                 className="nav-row"
                 to="/faturas"
@@ -220,9 +222,8 @@ export const CardBill = ({
                 <span className="nav-row-text">
                   <b>{money(c.bank.parcels)} em parcelas</b>
                   <span>
-                    {c.bank.parcelsUntil
-                      ? `A última em ${monthYear(c.bank.parcelsUntil)}`
-                      : "Ver todas"}
+                    {c.bank.parcelsUntil ? `A última em ${monthYear(c.bank.parcelsUntil)}. ` : ""}
+                    Ver todas as parcelas
                   </span>
                 </span>
                 <IconChevron />
@@ -280,7 +281,7 @@ export const CardBill = ({
             current={picked.person ? { person: picked.person, share: picked.part } : null}
             installment={picked.installment}
             installments={picked.installments}
-            monthly={false}
+            monthly={picked.key.endsWith("|mensal")}
             people={people}
             onDone={() => setPicked(null)}
           />

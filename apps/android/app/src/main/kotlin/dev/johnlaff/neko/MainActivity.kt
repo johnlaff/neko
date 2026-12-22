@@ -104,6 +104,10 @@ class MainActivity : ComponentActivity() {
                 var reviewing by remember { mutableStateOf(false) }
                 // A tab reached from one of Mia's answers: back returns to her, as the site's history does.
                 var fromMia by rememberSaveable { mutableStateOf(false) }
+                // Para lançar reached from a bill the bank disagrees with: back returns to that bill.
+                var fromFaturas by rememberSaveable { mutableStateOf(false) }
+                // Goes up at each tap on Faturas' tab while it is the open one: back to its start.
+                var faturasHome by rememberSaveable { mutableIntStateOf(0) }
                 // Where Ajustes was opened from (a tab, or "simular"): its Voltar and back return
                 // there, as the site's history does (Corrigir em Ajustes from Faturas lands on Faturas).
                 var ajustesFrom by rememberSaveable { mutableStateOf("hoje") }
@@ -135,6 +139,7 @@ class MainActivity : ComponentActivity() {
                 // again, silently (refresh, a pull or "Tentar de novo" read now and say so).
                 val go = { t: Tab ->
                     tab = t
+                    if (t == Tab.Faturas) fromFaturas = false
                     model.show(t)
                 }
                 val openAjustes = { from: String ->
@@ -151,6 +156,7 @@ class MainActivity : ComponentActivity() {
                     val r = request ?: return@LaunchedEffect
                     if (session != Session.SignedIn) return@LaunchedEffect
                     fromMia = false
+                    fromFaturas = false
                     go(r.tab)
                     // Mia's routine opens her screen over Hoje, where closing her lands.
                     if (r.mia) {
@@ -191,13 +197,15 @@ class MainActivity : ComponentActivity() {
                     away = false
                 }
                 // Back from another place returns to Hoje before leaving the app.
-                BackHandler(enabled = session == Session.SignedIn && (tab != Tab.Hoje || fromMia)) {
+                BackHandler(enabled = session == Session.SignedIn && (tab != Tab.Hoje || fromMia || fromFaturas)) {
                     if (fromMia) {
                         go(miaTab)
                         miaOpen = true
                         fromMia = false
                     } else if (tab == Tab.Ajustes) {
                         leaveAjustes()
+                    } else if (tab == Tab.Hoje) {
+                        go(Tab.Faturas)
                     } else {
                         go(Tab.Hoje)
                     }
@@ -311,7 +319,12 @@ class MainActivity : ComponentActivity() {
                                                 person = model::markPerson,
                                             )
                                         }
-                                        FaturasScreen(invoices, { model.refresh(Tab.Faturas) }, onAjustes = { openAjustes("faturas") }, onHoje = { go(Tab.Hoje) }, actions = actions, statement = model.statement, onStatement = model::readStatement, onReview = { reviewing = it })
+                                        FaturasScreen(invoices, { model.refresh(Tab.Faturas) }, onAjustes = { openAjustes("faturas") }, onHoje = {
+                                            // Where the change is: Para lançar comes into view, as the site's /#h-queue.
+                                            queuePending = true
+                                            fromFaturas = true
+                                            go(Tab.Hoje)
+                                        }, actions = actions, statement = model.statement, onStatement = model::readStatement, onReview = { reviewing = it }, home = faturasHome)
                                     }
                                     Tab.Mes -> {
                                         val months by model.months.collectAsStateWithLifecycle()
@@ -349,7 +362,12 @@ class MainActivity : ComponentActivity() {
                             }
                             // Ajustes is a page reached from Hoje's top and a review has its answers at the bottom: no
                             // tabs under them on a phone, the rail stays on a wide window.
-                            if (rail || (tab != Tab.Ajustes && !(tab == Tab.Faturas && reviewing))) Dock(tab, { t -> fromMia = false; go(t) }, Modifier.align(if (rail) Alignment.TopStart else Alignment.BottomCenter))
+                            if (rail || (tab != Tab.Ajustes && !(tab == Tab.Faturas && reviewing))) Dock(tab, { t ->
+                                if (t == Tab.Faturas && tab == t) faturasHome++
+                                fromMia = false
+                                fromFaturas = false
+                                go(t)
+                            }, Modifier.align(if (rail) Alignment.TopStart else Alignment.BottomCenter))
                             }
                             }
                             }

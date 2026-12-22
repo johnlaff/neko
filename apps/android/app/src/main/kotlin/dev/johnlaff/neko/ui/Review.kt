@@ -86,26 +86,41 @@ private val REVIEW_WIDTH = 544.dp
  * one, and each decision is saved as it is made.
  */
 @Stable
-internal class ReviewState(val rows: List<Subscription>, at: Int = 0) {
+internal class ReviewState(
+    val rows: List<Subscription>,
+    at: Int = 0,
+    decided: Map<String, SubscriptionMark> = emptyMap(),
+    failed: Map<String, SubscriptionMark> = emptyMap(),
+) {
     var at by mutableIntStateOf(at)
     val now get() = rows.getOrNull(at)
 
     /** The first card is simply there; only one your decision (or Pular, Voltar) brings comes in. */
     var moved by mutableStateOf(false)
         private set
-    val decided = mutableStateMapOf<String, SubscriptionMark>()
+    val decided = mutableStateMapOf<String, SubscriptionMark>().apply { putAll(decided) }
 
     /** What did not save is not counted as decided: the end says which ones, to try again. */
-    val failed = mutableStateMapOf<String, SubscriptionMark>()
+    val failed = mutableStateMapOf<String, SubscriptionMark>().apply { putAll(failed) }
 
-    /** Decisions on their way, and whether the screen was not read again with one of them yet. */
-    private var saving = 0
+    /**
+     * Decisions on their way, the first of them being sent: one at a time, because the Worker saves
+     * the marks all together, and of two at once one could be lost.
+     */
+    private val sending = ArrayDeque<Pair<String, SubscriptionMark>>()
+
+    /** The screen was not read again with a decision yet, and whether that was asked for meanwhile. */
     private var unread = false
     private var asked = false
 
     private fun save(key: String, mark: SubscriptionMark, actions: FaturasActions) {
-        saving++
         unread = true
+        sending += key to mark
+        if (sending.size == 1) send(actions)
+    }
+
+    private fun send(actions: FaturasActions) {
+        val (key, mark) = sending.first()
         actions.review(key, mark) { ok ->
             if (ok) {
                 failed.remove(key)
@@ -114,14 +129,14 @@ internal class ReviewState(val rows: List<Subscription>, at: Int = 0) {
                 failed[key] = mark
                 decided.remove(key)
             }
-            saving--
-            if (asked) read(actions)
+            sending.removeFirst()
+            if (sending.isNotEmpty()) send(actions) else if (asked) read(actions)
         }
     }
 
     /** The end of the review, or leaving it: the screen read again once, when what was sent has arrived. */
     fun read(actions: FaturasActions) {
-        asked = saving > 0
+        asked = sending.isNotEmpty()
         if (asked || !unread) return
         unread = false
         actions.reviewed()
@@ -136,6 +151,9 @@ internal class ReviewState(val rows: List<Subscription>, at: Int = 0) {
             SubscriptionMark.Keep -> now?.kept != false
         }
     }
+
+    /** Each one was kept, now or before; skipped or not saved, nothing was decided about it. */
+    val keptAll get() = rows.all { decided[it.key] == SubscriptionMark.Keep || (it.key !in failed && it.kept) }
 
     fun step(by: Int) {
         moved = true
@@ -165,8 +183,14 @@ internal class ReviewState(val rows: List<Subscription>, at: Int = 0) {
 @Composable
 internal fun rememberReview(subs: Subscriptions): ReviewState = rememberSaveable(
     saver = listSaver<ReviewState, Any>(
-        save = { s -> listOf(s.at) + s.rows.map { it.key } },
-        restore = { l -> ReviewState(l.drop(1).mapNotNull { k -> subs.items.firstOrNull { it.key == k } }, l.first() as Int) },
+        save = { s ->
+            fun marks(of: Map<String, SubscriptionMark>) = HashMap(of.mapValues { it.value.name })
+            listOf(s.at, marks(s.decided), marks(s.failed)) + s.rows.map { it.key }
+        },
+        restore = { l ->
+            fun marks(of: Any) = (of as Map<*, *>).entries.associate { "${it.key}" to SubscriptionMark.valueOf("${it.value}") }
+            ReviewState(l.drop(3).mapNotNull { k -> subs.items.firstOrNull { it.key == k } }, l[0] as Int, marks(l[1]), marks(l[2]))
+        },
     ),
 ) { ReviewState(subs.items.filter { !it.cancel && !it.kept }.ifEmpty { subs.items }) }
 
@@ -335,7 +359,10 @@ private fun ReviewCard(r: Subscription, place: String, arrives: Boolean, decide:
                 r.again?.let { AgainLine("Cobrou de novo em ${shortDate(it)}", Modifier.padding(top = 6.dp)) }
             }
             r.history?.let { h ->
-                Column(Modifier.padding(top = 16.dp).semantics(mergeDescendants = true) {}) {
+                Column(
+                    Modifier.padding(top = 16.dp).background(l.surface2, RoundedCornerShape(Radii.inner))
+                        .padding(horizontal = 14.dp, vertical = 12.dp).semantics(mergeDescendants = true) {},
+                ) {
                     TwoEnds(
                         // Where the bank's own records begin about then, it may be older than they say.
                         first = { Text(if (h.older) "Desde antes de" else "Desde", color = l.muted, style = MaterialTheme.typography.bodyMedium) },
@@ -382,7 +409,7 @@ private fun ReviewDone(
         }
         PageTitle("Pronto", style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp, lineHeight = 27.sp))
         Text(
-            if (cancel.isEmpty()) "Você manteve todas."
+            if (cancel.isEmpty()) (if (s.keptAll) "Você manteve todas." else "Nenhuma marcada para cancelar.")
             else "${countOf(cancel.size, "assinatura marcada", "assinaturas marcadas")} para cancelar. Cancele cada uma no app ou no site dela; quando a cobrança parar, ela sai da lista.",
             color = l.muted,
         )

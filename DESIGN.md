@@ -436,7 +436,8 @@ is on and the filled button are **ink** (`primary`): "where you are" and "what y
 borrow a status colour.
 
 - **Good (jade):** only means "good": money left, the answer is fine, a step already done (an
-  installment paid, a subscription reviewed). Never a link, a selection, a focus ring, a switch or a
+  installment paid, a subscription reviewed). A track of steps fills up to the one in front: this
+  month's parcel, the subscription on screen. Never a link, a selection, a focus ring, a switch or a
   "new" chip.
 - **Person (teal):** someone else's part of a purchase, and who they are: their stretch of a bill's
   bar, their round initial and their card. Teal apart from jade, so "Bia's part" never reads as
@@ -446,10 +447,10 @@ borrow a status colour.
   stepped until its ink holds 4.5:1 over all of it; a bank Neko does not know gets a neutral card
   with its name. A brand colour never means a state, and nothing is told by it alone: each card and
   each stretch is named in words beside it or for screen readers.
-- **Attention (amber):** above the pace, something to check. Mia's amber lives only in her eyes,
+- **Attention (amber):** above the pace, something to check, a subscription charged after it was
+  marked to cancel (the amber only on its icon). Mia's amber lives only in her eyes,
   never in a title, so it is never read as a warning.
-- **Negative (coral):** below zero, past the ceiling, money charged that should not have been (a
-  subscription charged after you marked it to cancel, said first in its panel). Outside money, only
+- **Negative (coral):** below zero, past the ceiling. Outside money, only
   the second tap of something hard to get back (Sair, Desligar, Sair e apagar) is coral; the action
   that asks for it ("Sair deste aparelho") stays ink.
 - **Series 1-3:** Mia's charts, at most three series, always in this order; any two stay at least
@@ -546,7 +547,9 @@ action fit in the first screen of a phone, in the order of real use. Detail sits
 
 Flat. Panels are `surface` on the `page` with a hairline `border`; depth comes from tone, not from
 shadows. Only what floats over the content (the tab bar and Mia's button, Mia's field on a desk, the
-"5 de 6" list, sheets) carries one soft shadow; a panel never does, and neither does the top. Sheets (bottom on a phone, side on a desk) sit
+"5 de 6" list, sheets) carries one soft shadow; a panel never does, and neither does the top. A bill
+card (Faturas) is the one exception: a bank card lying on the page, with a soft shadow of its own
+colour. Sheets (bottom on a phone, side on a desk) sit
 over a dimmed backdrop. Never a card inside a card.
 
 ## Shapes
@@ -649,11 +652,16 @@ scolds and never invents a daily target. "≈" marks an estimated date.
   decides nothing. On a phone the tab bar steps aside while it lasts.
 - **Chips and choices:** a chip that picks (filters, Simular's premise) is filled in ink when
   chosen, and so is the part of a segmented choice that changes what a page shows or how it works
-  (Parcelas' "Suas" and "De Bia", when a person's part goes in); a segmented choice inside a
-  decision with its own filled button (what to launch) raises the chosen part a step above
+  (Parcelas' "Suas" and "De Bia", when a person's part goes in, "De quem é?" in its sheet). Para
+  lançar's, inside a card that already has its filled Lançar, raises the chosen part a step above
   its outlined track (`surface-2` in light, a lighter grey in dark) with an ink edge, so it never
   reads as a second filled button.
-- **Sheet:** one per task, enters from its edge, leaves quicker, keeps its content while leaving.
+- **Plan's months (Parcelas):** up to eight, one dot each with its month under it: paid in jade, this
+  month's in ink, the ones ahead hollow. A longer plan is one track in the same colours, with its
+  first and last month under it.
+- **Sheet:** one per task, enters from its edge, leaves quicker, keeps its content while leaving. A
+  title stays on top as the content scrolls; the head of a sheet about one purchase, plan or
+  subscription goes up with it, and only Fechar stays, so it never covers what has the focus.
 - **Mia's line (Hoje):** her mark, "Mia ·" and her title in ink, at most three lines. First under
   the top; on a visit that opens with something to launch it waits under Para lançar, so Lançar
   fits the first screen.

@@ -27,6 +27,9 @@ const planName = (p: Pick<ParcelPlanView, "description" | "installments">) =>
 
 const planKey = (p: ParcelPlanView) => `${p.card}|${p.description}|${p.first}|${p.amount}`;
 
+/** More months than this do not fit a phone's width one by one, each with its name. */
+const LONG_PLAN = 8;
+
 /** Every month of a plan, first to last. */
 const planMonths = (p: ParcelPlanView) =>
   Array.from({ length: p.installments }, (_, i) => monthAfter(p.first, i));
@@ -117,16 +120,32 @@ const PlanDetail = ({
   return (
     <>
       <div
-        className="plan-line"
+        className={p.installments > LONG_PLAN ? "plan-long" : "plan-steps"}
         role="img"
         aria-label={`${p.installment === 0 ? "Nenhuma parcela paga" : `Parcela ${p.installment} de ${p.installments}`}, de ${monthYear(p.first)} a ${monthYear(p.last)}`}
       >
-        {planMonths(p).map((m, i) => (
-          <span key={m} className={stepOf(p, i)}>
-            <i />
-            {shortMonth(m)}
-          </span>
-        ))}
+        {p.installments > LONG_PLAN ? (
+          <>
+            <div className="plan-track">
+              {planMonths(p).map((m, i) => (
+                <i key={m} className={stepOf(p, i)} />
+              ))}
+            </div>
+            <p>
+              <span>{capitalize(monthYear(p.first))}</span>
+              <span>{capitalize(monthYear(p.last))}</span>
+            </p>
+          </>
+        ) : (
+          <div className="plan-line">
+            {planMonths(p).map((m, i) => (
+              <span key={m} className={stepOf(p, i)}>
+                <i />
+                {shortMonth(m)}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
       <dl className="ledger">
         {p.part !== p.amount && (
@@ -334,7 +353,11 @@ export const Parcels = ({ view, people }: { view: ParcelsView; people: readonly 
                   picked.installment === 0
                     ? `primeira em ${monthYear(picked.first)}`
                     : `parcela ${picked.installment} de ${picked.installments}`,
-                ].join(" · "),
+                  // The row says this side's part; the head, what the bank charges.
+                  picked.part !== picked.amount && "valor inteiro",
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
               )}
               amount={picked.amount}
             />

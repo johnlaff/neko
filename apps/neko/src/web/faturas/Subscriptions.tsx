@@ -81,8 +81,8 @@ const SubscriptionDetail = ({
   return (
     <div className="sub-detail">
       <p className="muted">
-        Por mês, {money(r.amount * 12)} em um ano
-        {r.before !== null && `. Antes era ${money(r.before)}`}.
+        {money(r.amount * 12)} em um ano.
+        {r.before !== null && ` Antes custava ${money(r.before)} por mês.`}
       </p>
       {r.again && (
         <p className="sub-again">
@@ -218,7 +218,6 @@ export const Subscriptions = ({
   const order = [...subs.items.filter(flagged), ...subs.items.filter((r) => !flagged(r))];
   const picked = subs.items.find((r) => r.key === open) ?? null;
   const marked = subs.items.filter((r) => r.cancel).length;
-  const review = subs.undecided > 0 ? subs.undecided : subs.items.length;
   const top = (
     <div className="page-figure">
       <h2>Por mês, nos seus cartões</h2>
@@ -248,7 +247,8 @@ export const Subscriptions = ({
   );
   const list = (
     <div className="stack">
-      <ul className="panel rows lead" aria-label="Assinaturas">
+      {order.length === 0 && <p className="muted">Nenhuma assinatura na lista.</p>}
+      <ul className="panel rows lead" aria-label="Assinaturas" hidden={order.length === 0}>
         {order.map((r) => (
           <li key={r.key} className="buy">
             <button
@@ -291,11 +291,13 @@ export const Subscriptions = ({
           </p>
         )}
       </div>
-      <Link className="button" to="/faturas" search={{ m: month, revisar: true }}>
-        {subs.undecided === 0
-          ? "Revisar de novo"
-          : `Revisar ${plural(review, "assinatura", "assinaturas")}`}
-      </Link>
+      {order.length > 0 && (
+        <Link className="button" to="/faturas" search={{ m: month, revisar: true }}>
+          {subs.undecided === 0
+            ? "Revisar de novo"
+            : `Revisar ${plural(subs.undecided, "assinatura", "assinaturas")}`}
+        </Link>
+      )}
       {subs.toCancel > 0 && (
         <p className="subs-cut">
           {marked === 1 ? "A marcada" : `As ${marked} marcadas`} para cancelar:{" "}
@@ -393,6 +395,8 @@ const ReviewDone = ({
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
   const cancel = rows.filter((x) => (decided[x.key] ?? (x.cancel ? "cancel" : null)) === "cancel");
   const lost = rows.filter((x) => failed[x.key] !== undefined);
+  // Skipped or not saved, nothing was decided about it.
+  const kept = rows.every((x) => decided[x.key] === "keep" || (!failed[x.key] && x.kept));
   return (
     <section className="panel review-done">
       <span className="avatar pos" aria-hidden="true">
@@ -403,7 +407,9 @@ const ReviewDone = ({
       </h2>
       <p className="muted">
         {cancel.length === 0
-          ? "Você manteve todas."
+          ? kept
+            ? "Você manteve todas."
+            : "Nenhuma marcada para cancelar."
           : `${plural(cancel.length, "assinatura marcada", "assinaturas marcadas")} para cancelar. Cancele cada uma no app ou no site dela; quando a cobrança parar, ela sai da lista.`}
       </p>
       {cancel.length > 0 && (
@@ -479,30 +485,34 @@ export const Review = ({
   const r = rows[at] ?? null;
   const done = r === null;
   // Each decision is saved as it is made; the projection is read again once, at the end or on
-  // leaving, not after every swipe, and only when the ones on their way have arrived.
-  const saving = useRef<Promise<unknown> | null>(null);
+  // leaving, not after every swipe, and only when the ones on their way have arrived. They go one
+  // at a time: the Worker saves the marks all together, and of two at once one could be lost.
+  const saving = useRef<Promise<unknown>>(Promise.resolve());
+  const unread = useRef(false);
   const read = useRef(() => {
-    const sent = saving.current;
-    saving.current = null;
-    void sent?.then(() => queryClient.invalidateQueries({ queryKey: ["projection"] }));
+    if (!unread.current) return;
+    unread.current = false;
+    void saving.current.then(() => queryClient.invalidateQueries({ queryKey: ["projection"] }));
   });
   useEffect(() => {
     if (done) read.current();
   }, [done]);
   useEffect(() => () => read.current(), []);
   const save = (key: string, mark: "keep" | "cancel") => {
-    const sent = api.markSubscription(key, { mark }).then(
-      () => {
-        setFailed(({ [key]: _, ...rest }) => rest);
-        setDecided((d) => ({ ...d, [key]: mark }));
-      },
-      () => {
-        // What did not save is not counted as decided: the end says which ones, to try again.
-        setFailed((f) => ({ ...f, [key]: mark }));
-        setDecided(({ [key]: _, ...rest }) => rest);
-      },
-    );
-    saving.current = Promise.all([saving.current, sent]);
+    unread.current = true;
+    saving.current = saving.current
+      .then(() => api.markSubscription(key, { mark }))
+      .then(
+        () => {
+          setFailed(({ [key]: _, ...rest }) => rest);
+          setDecided((d) => ({ ...d, [key]: mark }));
+        },
+        () => {
+          // What did not save is not counted as decided: the end says which ones, to try again.
+          setFailed((f) => ({ ...f, [key]: mark }));
+          setDecided(({ [key]: _, ...rest }) => rest);
+        },
+      );
   };
   const decide = (mark: "keep" | "cancel") => {
     if (!r) return;

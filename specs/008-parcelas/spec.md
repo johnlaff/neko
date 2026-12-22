@@ -8,7 +8,7 @@ diminui era preciso abrir cartão por cartão e somar de cabeça. Esta parte jun
 sem previsão: só o que já foi comprado.
 
 Critério de aceite: Faturas tem uma linha Parcelas (quando há parcelas) com quantas compras são e
-quanto levam por mês, e um toque abre a tela Parcelas, com o total nas faturas do mês, o que ainda
+quanto levam nas próximas faturas a pagar, o mesmo número do topo da tela, e um toque abre a tela Parcelas, com o total nas faturas do mês, o que ainda
 vem depois dele, cada compra com o quanto já foi pago, quando cada uma acaba e o detalhe de cada
 uma; as parcelas de outra pessoa ficam num filtro à parte. Web e Android com os mesmos números.
 

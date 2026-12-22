@@ -11,7 +11,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -22,7 +24,9 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import dev.johnlaff.neko.data.InvoiceRow
 import dev.johnlaff.neko.data.InvoicesView
+import dev.johnlaff.neko.data.ParcelSide
 import dev.johnlaff.neko.data.SubscriptionMark
 import dev.johnlaff.neko.ui.FaturasActions
 import dev.johnlaff.neko.ui.FaturasScreen
@@ -30,6 +34,7 @@ import dev.johnlaff.neko.ui.Format
 import dev.johnlaff.neko.ui.NekoTheme
 import dev.johnlaff.neko.ui.ScreenState
 import java.io.File
+import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -176,5 +181,106 @@ class FaturasPagesTest {
         compose.onNodeWithContentDescription("Voltar").performClick()
         scrollTo("Assinaturas")
         compose.onNodeWithText("Saem da conta em outubro").assertExists()
+    }
+
+    /** The Worker saves the marks all together: the next decision goes only when the last one arrived. */
+    @Test fun aReviewSendsOneDecisionAtATime() {
+        val answers = mutableListOf<(Boolean) -> Unit>()
+        val actions = FaturasActions(review = { _, _, after -> answers += after })
+        compose.setContent { NekoTheme { FaturasScreen(ScreenState(invoices), {}, {}, actions = actions, startPage = "revisar") } }
+        repeat(3) { compose.onNodeWithText("Manter").performClick() }
+        assertEquals(1, answers.size)
+        compose.runOnUiThread { answers[0](true) }
+        assertEquals(2, answers.size)
+        // One that does not arrive does not hold the others back.
+        compose.runOnUiThread { answers[1](false) }
+        assertEquals(3, answers.size)
+    }
+
+    /** "Você manteve todas." only when each one was kept: skipped or not saved, nothing was decided. */
+    @Test fun aReviewNeverSaysAllWereKeptWhenOneWasSkipped() {
+        var skip by mutableStateOf(true)
+        compose.setContent { androidx.compose.runtime.key(skip) { NekoTheme { FaturasScreen(ScreenState(invoices), {}, {}, startPage = "revisar") } } }
+        repeat(4) { compose.onNodeWithText("Manter").performClick() }
+        compose.onNodeWithText("Pular esta").performClick()
+        compose.onNodeWithText("Nenhuma marcada para cancelar.").assertExists()
+        compose.onNodeWithText("Você manteve todas.").assertDoesNotExist()
+        skip = false
+        repeat(5) { compose.onNodeWithText("Manter").performClick() }
+        compose.onNodeWithText("Você manteve todas.").assertExists()
+    }
+
+    /** The phone turned in the middle of a review: what was decided and what did not save are still known. */
+    @Test fun aReviewKeepsItsDecisionsWhenThePhoneTurns() {
+        val turn = StateRestorationTester(compose)
+        var fails = false
+        val actions = FaturasActions(review = { _, _, after -> after(!fails) })
+        turn.setContent { NekoTheme { FaturasScreen(ScreenState(invoices), {}, {}, actions = actions, startPage = "revisar") } }
+        compose.onNodeWithText("Vou cancelar").performClick()
+        fails = true
+        compose.onNodeWithText("Manter").performClick()
+        repeat(3) { compose.onNodeWithText("Pular esta").performClick() }
+        turn.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("1 assinatura marcada para cancelar.", substring = true).assertExists()
+        compose.onNodeWithText("Não salvou: Assistente Virtual.").assertExists()
+    }
+
+    /** An open sheet survives the phone turning, a purchase's as a plan's. */
+    @Test fun anOpenSheetStaysWhenThePhoneTurns() {
+        val turn = StateRestorationTester(compose)
+        turn.setContent { NekoTheme { FaturasScreen(ScreenState(invoices), {}, {}, startMonth = "2026-11", startPage = "cartao:Cartão Azul") } }
+        scrollTo("Loja de Móveis")
+        compose.onNodeWithText("Loja de Móveis").performClick()
+        compose.onNodeWithText("De quem é?").assertExists()
+        turn.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("De quem é?").assertExists()
+        compose.onNodeWithText("Cartão Azul · parcela 3 de 6").assertExists()
+    }
+
+    /** With none left on the list, the ones taken out can still be put back, and there is nothing to review. */
+    @Test fun theLastSubscriptionTakenOutCanBePutBack() {
+        val subs = invoices.subscriptions!!
+        val view = invoices.copy(subscriptions = subs.copy(items = emptyList(), hidden = subs.items.take(1), total = 0, toCancel = 0, undecided = 0))
+        val back = mutableListOf<Pair<String, Boolean?>>()
+        val actions = FaturasActions(subscription = { key, _, hidden, after -> back += key to hidden; after(true) })
+        compose.setContent { NekoTheme { FaturasScreen(ScreenState(view), {}, {}, actions = actions) } }
+        scrollTo("Nenhuma na lista")
+        compose.onNodeWithText("Nenhuma na lista").performClick()
+        compose.onNodeWithText("Nenhuma assinatura na lista.").assertExists()
+        compose.onNodeWithText("Revisar", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Não são assinaturas (1)").performClick()
+        compose.onNodeWithText("Voltar para a lista").performClick()
+        assertEquals(listOf<Pair<String, Boolean?>>(subs.items.first().key to false), back)
+    }
+
+    /** What opened a page takes the focus back when it closes, so TalkBack goes on from there. */
+    @Test fun closingAPageReturnsToWhatOpenedIt() {
+        compose.setContent { NekoTheme { FaturasScreen(ScreenState(invoices), {}, {}, startMonth = "2026-11") } }
+        scrollTo("1 compra")
+        compose.onNodeWithText("Parcelas").performClick()
+        compose.onNodeWithContentDescription("Voltar").performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText("Parcelas") and isFocused()).assertExists()
+    }
+
+    /** Faturas' own tab again: back to the start, on the current month. */
+    @Test fun tappingTheTabAgainGoesBackToTheStart() {
+        var home by mutableStateOf(0)
+        compose.setContent { NekoTheme { FaturasScreen(ScreenState(invoices), {}, {}, startMonth = "2026-11", startPage = "parcelas", home = home) } }
+        compose.onNodeWithText("Quando acabam").assertExists()
+        home++
+        compose.waitForIdle()
+        compose.onNodeWithText("Saem da conta em outubro").assertIsDisplayed()
+    }
+
+    /** A copy the previous version kept lacks the newer fields: what it does have fills them in. */
+    @Test fun aCopyFromAnOlderVersionStillReadsRight() {
+        val json = Json { ignoreUnknownKeys = true }
+        val row = json.decodeFromString<InvoiceRow>(
+            """{"card":"Azul","due":"2026-11-12","closing":"2026-11-05","amount":1,"state":"open","bank":{"amount":1,"parcels":0,"gap":0}}""",
+        )
+        assertTrue(row.linked)
+        val side = json.decodeFromString<ParcelSide>("""{"count":1,"now":100,"left":400,"last":"2027-02"}""")
+        assertEquals(300L, side.after)
     }
 }

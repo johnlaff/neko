@@ -25,7 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -34,8 +36,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.johnlaff.neko.ui.Format.money
+import kotlinx.serialization.Serializable
 
 /** Whose a purchase is now, and their part of each charge when split (null: all of it). */
+@Serializable
 internal data class OwnerNow(val person: String, val share: Long?)
 
 private enum class Whose { Mine, Split, Theirs }
@@ -160,6 +164,7 @@ internal fun OwnerForm(
         if (whose != Whose.Mine && !naming && picking) FlowRow(
             Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = "Com quem" },
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             (listOfNotNull(current?.person) + people).distinct().forEach { p -> Choice(p, person == p, outlined = true) { person = p } }
             // A new name takes the field's place: not one of the answers, so it is never the picked one.
@@ -172,6 +177,7 @@ internal fun OwnerForm(
             FlowRow(
                 Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = "Quanto ${who ?: "a outra pessoa"} paga" },
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Choice("Metade", halved, outlined = true) { halved = true }
                 Choice("Outro valor", !halved, outlined = true) { halved = false }
@@ -187,7 +193,10 @@ internal fun OwnerForm(
                     prefix = { Text("R$ ", color = l.muted) },
                     placeholder = { Text("0,00", color = l.faint) },
                     isError = tooBig,
-                    supportingText = if (tooBig) ({ Text("A parte precisa ser menor que ${money(amount)}.") }) else null,
+                    // Said as it happens: Salvar only goes quiet.
+                    supportingText = if (tooBig) ({
+                        Text("A parte precisa ser menor que ${money(amount)}.", Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
+                    }) else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
                     colors = field,

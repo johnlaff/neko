@@ -20,7 +20,7 @@ data class InvoicesView(
     val buyToday: List<BuyGroup> = emptyList(),
     /** Last bank read; null with no bank linked. */
     val bank: BankRead? = null,
-    /** Monthly charges found on the bank, with the marks to cancel; null with none. */
+    /** Monthly charges found on the bank, with the marks to cancel; null with none left nor taken out. */
     val subscriptions: Subscriptions? = null,
     /** Names already used for someone else's purchases, most recent first, to pick again. */
     val people: List<String> = emptyList(),
@@ -61,8 +61,8 @@ data class ParcelSide(
     val ofCeiling: Int? = null,
     val previous: ParcelPrevious? = null,
     val left: Long = 0,
-    /** Of `left`, what comes after the month's bills. */
-    val after: Long = 0,
+    /** Of `left`, what comes after the month's bills; a copy kept by an older version lacks it. */
+    val after: Long = left - now,
     val last: String,
     val months: List<ParcelMonth> = emptyList(),
     val groups: List<ParcelGroup> = emptyList(),
@@ -256,11 +256,14 @@ data class InvoiceRow(
     val reimbursed: Boolean = false,
     /** Of the bank's lines, the owner's and each other person's part; null when all the owner's. */
     val split: BillSplit? = null,
-    /** One of the linked banks has this card, so its purchases can show up here. */
-    val linked: Boolean = false,
     /** The bank's side of this bill; null while the bank has nothing on it. */
     val bank: RowBank? = null,
     val limit: CardLimit? = null,
+    /**
+     * One of the linked banks has this card, so its purchases can show up here. A copy kept by an
+     * older version does not say it, but what the bank sent does.
+     */
+    val linked: Boolean = bank != null || limit != null,
     val history: List<MonthAmount> = emptyList(),
 )
 

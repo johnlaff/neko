@@ -29,9 +29,13 @@ export const ItemHead = ({
     <span className="avatar" aria-hidden="true">
       <CategoryIcon text={description} fallback={fallback ?? initialOf(name)} />
     </span>
-    <h2>{name}</h2>
-    <b>{money(amount)}</b>
-    <span className="meta">{meta}</span>
+    <div className="row-lines">
+      <div className="row-line">
+        <h2>{name}</h2>
+        <b>{money(amount)}</b>
+      </div>
+      <span className="meta">{meta}</span>
+    </div>
   </div>
 );
 
@@ -249,7 +253,7 @@ export const OwnerForm = ({
             </label>
           )}
           {tooBig && (
-            <p id={`${id}-big`} className="hint error">
+            <p id={`${id}-big`} className="hint error" role="alert">
               A parte precisa ser menor que {money(amount)}.
             </p>
           )}

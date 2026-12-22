@@ -363,7 +363,7 @@ test("Assinaturas has a page of its own, and one is decided in its sheet", async
   await list.getByRole("button", { name: /^Assistente Virtual/ }).click();
   const sheet = page.getByRole("dialog", { name: "Assistente Virtual" });
   await expect(
-    sheet.getByText("Por mês, R$ 1.320,00 em um ano. Antes era R$ 100,00."),
+    sheet.getByText("R$ 1.320,00 em um ano. Antes custava R$ 100,00 por mês."),
   ).toBeVisible();
   const sent = sentTo(page, "/api/banks/subscription");
   // The choice follows what the server holds, so the click is checked through the request.
@@ -446,6 +446,105 @@ test("the review reads the numbers again once, only after its decisions arrived"
   expect(errors).toEqual([]);
 });
 
+test("the review sends one decision at a time and never says all were kept when none was", async ({
+  page,
+}) => {
+  const errors = await open(page, "/faturas?revisar=true");
+  await expect(page.getByText("1 de 5", { exact: true })).toBeVisible();
+  let now = 0;
+  let most = 0;
+  let saved = 0;
+  await page.route("**/api/banks/subscription", async (route) => {
+    now++;
+    most = Math.max(most, now);
+    await new Promise((done) => setTimeout(done, 60));
+    now--;
+    saved++;
+    return route.fulfill({ json: { ok: true } });
+  });
+  // The Worker saves the marks all together: two at once, and one could undo the other.
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Manter" }).click();
+  await expect.poll(() => saved).toBe(3);
+  expect(most).toBe(1);
+  for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Pular esta" }).click();
+  await expect(page.getByRole("heading", { name: "Pronto" })).toBeVisible();
+  await expect(page.getByText("Nenhuma marcada para cancelar.")).toBeVisible();
+  await expect(page.getByText("Você manteve todas.")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("the last subscription taken out can still be put back", async ({ page }) => {
+  const d = JSON.parse(projection);
+  const subs = d.bank.subscriptions;
+  Object.assign(subs, {
+    items: [],
+    hidden: subs.items.slice(0, 1),
+    total: 0,
+    toCancel: 0,
+    undecided: 0,
+  });
+  const errors = await open(page, "/faturas", JSON.stringify(d));
+  await page.getByRole("link", { name: /^Assinaturas Nenhuma na lista/ }).click();
+  await expect(page.getByText("Nenhuma assinatura na lista.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Revisar/ })).toHaveCount(0);
+  await page.getByText("Não são assinaturas (1)").click();
+  const back = sentTo(page, "/api/banks/subscription");
+  await page.getByRole("button", { name: "Voltar para a lista" }).click();
+  expect((await back).postDataJSON()).toEqual({ key: "cursodeidiomas|21900", hidden: false });
+  await page.goto("/faturas?revisar=true");
+  await expect(page.getByText("Nenhuma assinatura para revisar.")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a card's page goes back to every purchase when the person picked has none left", async ({
+  page,
+}) => {
+  const d = JSON.parse(projection);
+  const errors = await open(page, "/faturas?m=2026-11&cartao=Cartão Azul");
+  await page.getByRole("radio", { name: "Bia" }).check();
+  await expect(page.getByText("Compras do ciclo")).toHaveCount(0);
+  await page.route("**/api/projection", (route) =>
+    route.fulfill({ json: { ...d, bank: { ...d.bank, owners: [] } } }),
+  );
+  await page.getByRole("button", { name: /^Loja de Móveis/ }).click();
+  const sheet = page.getByRole("dialog", { name: "De quem é?" });
+  await sheet.getByRole("radio", { name: "Minha" }).check();
+  await sheet.getByRole("button", { name: "Salvar" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("radio", { name: "Bia" })).toHaveCount(0);
+  await expect(page.getByText("Compras do ciclo")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Tudo" })).toBeChecked();
+  expect(errors).toEqual([]);
+});
+
+test("in a purchase's sheet the keyboard is never under the head, and Fechar stays", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 360 });
+  const errors = await open(page, "/faturas?m=2026-11&cartao=Cartão Azul");
+  await page.getByRole("button", { name: /^Loja de Móveis/ }).click();
+  const sheet = page.getByRole("dialog", { name: "De quem é?" });
+  const close = sheet.getByRole("button", { name: "Fechar" });
+  await sheet.getByRole("button", { name: "Salvar" }).focus();
+  await expect(close).toBeInViewport({ ratio: 1 });
+  // Up again, control by control: each one seen, none behind what stays on top.
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press("Shift+Tab");
+    const covered = await page.evaluate(() => {
+      const at = document.activeElement as HTMLElement;
+      if (!at.closest("dialog")) return "the focus left the sheet";
+      const el = at.closest("label") ?? at;
+      const box = el.getBoundingClientRect();
+      const seen = document.elementFromPoint(box.left + box.width / 2, box.top + 4);
+      return el.contains(seen) || seen?.contains(el) ? "" : (el.textContent ?? "?");
+    });
+    expect(covered).toBe("");
+  }
+  await close.click();
+  await expect(sheet).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test("a card's page shows whose each purchase is, and splits one with another value", async ({
   page,
 }) => {
@@ -495,7 +594,8 @@ test("De quem é? goes back to Minha, names someone new and never takes a part a
   const sheet = page.getByRole("dialog", { name: "De quem é?" });
   await sheet.getByRole("radio", { name: "Outro valor" }).check();
   await sheet.getByRole("textbox", { name: /Bia paga/ }).fill("450");
-  await expect(sheet.getByText("A parte precisa ser menor que R$ 450,00.")).toBeVisible();
+  // Said as it happens: the button only goes quiet.
+  await expect(sheet.getByRole("alert")).toHaveText("A parte precisa ser menor que R$ 450,00.");
   await expect(sheet.getByRole("button", { name: "Salvar" })).toBeDisabled();
   await sheet.getByRole("radio", { name: "Outra pessoa" }).check();
   await expect(
@@ -543,7 +643,7 @@ test("Parcelas sums the owner's parcels apart from Bia's and opens a plan's whol
   page,
 }) => {
   const errors = await open(page, "/faturas");
-  await page.getByRole("link", { name: /^Parcelas 1 compra · R\$ 225,00 por mês/ }).click();
+  await page.getByRole("link", { name: /^Parcelas 1 compra · R\$ 225,00 em outubro/ }).click();
   await expect(page).toHaveURL(/parcelas=true/);
   await expect(page.getByRole("heading", { name: "Parcelas", exact: true })).toBeFocused();
   await expect(page.getByRole("heading", { name: "Nas faturas de outubro" })).toBeVisible();
@@ -579,7 +679,11 @@ test("Parcelas sums the owner's parcels apart from Bia's and opens a plan's whol
 test("a card's Parcelas filter adds them up and opens every parcel", async ({ page }) => {
   const errors = await open(page, "/faturas?m=2026-11&cartao=Cartão Azul");
   await page.getByRole("radio", { name: "Parcelas" }).check();
-  await page.getByRole("link", { name: /^R\$ 579,90 em parcelas A última em fev\/27/ }).click();
+  await page
+    .getByRole("link", {
+      name: /^R\$ 579,90 em parcelas A última em fev\/27\. Ver todas as parcelas/,
+    })
+    .click();
   await expect(page.getByRole("heading", { name: "Parcelas", exact: true })).toBeFocused();
   await page.getByRole("button", { name: "Voltar" }).click();
   await expect(page.getByRole("heading", { name: "Cartão Azul", exact: true })).toBeVisible();
@@ -616,6 +720,28 @@ test("a person's page sums their month and hands the message to the phone", asyn
   const sent = sentTo(page, "/api/banks/person");
   await page.getByRole("radio", { name: "Quando o Pix cair" }).click();
   expect((await sent).postDataJSON()).toEqual({ person: "Bia", onArrival: true });
+  expect(errors).toEqual([]);
+});
+
+test("a message that could not be shared keeps hidden values hidden until asked for", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("neko.hideValues", "1"));
+  const errors = await open(page, "/faturas?m=2026-11&pessoa=Bia");
+  await page.evaluate(() => {
+    const fail = async () => {
+      throw new Error("no");
+    };
+    Object.defineProperty(navigator, "share", { value: fail });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: fail } });
+  });
+  await page.getByRole("button", { name: "Mandar a conta para Bia" }).click();
+  await expect(
+    page.getByText("Não deu para abrir o compartilhar.", { exact: false }),
+  ).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("354,90");
+  await page.getByRole("button", { name: "Mostrar a mensagem, com os valores" }).click();
+  await expect(page.locator(".message")).toContainText("Total: R$ 354,90");
   expect(errors).toEqual([]);
 });
 

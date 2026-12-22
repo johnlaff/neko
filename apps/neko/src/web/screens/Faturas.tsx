@@ -139,6 +139,10 @@ const Wallet = ({ m, today }: { m: InvoiceMonthView; today: string }) => {
               to="/faturas"
               search={{ m: m.key, cartao: c.card }}
               {...opens(`f-c-${c.card}`)}
+              // By Tab, the whole card comes to the front, as it does by touch.
+              onFocus={(e) =>
+                e.currentTarget.scrollIntoView({ inline: "nearest", block: "nearest" })
+              }
               aria-label={`${c.card}${c.last4 ? `, final ${c.last4}` : ""}, ${cardLine(c, today)}, ${money(c.amount)}: abrir a fatura`}
             >
               <BankCard c={c} line={cardLine(c, today)} />
@@ -181,8 +185,6 @@ const Bills = ({
   const subs = v.subscriptions;
   const again = subs?.items.find((r) => r.again !== null);
   const own = v.parcels?.sides.find((s) => s.person === null);
-  // The month on screen, while there are parcels in it; before it, the next bills to pay.
-  const parcels = own?.months.find((x) => x.key === m.key);
   const links = (v.parcels || subs || m.owed.length > 0 || v.buyToday.length > 0) && (
     <ul className="panel nav-rows">
       {v.parcels && (
@@ -196,7 +198,8 @@ const Bills = ({
           title="Parcelas"
           sub={
             own
-              ? `${plural(parcels?.plans ?? own.count, "compra", "compras")} · ${money(parcels?.amount ?? own.now)} por mês`
+              ? // What its page says on top: the next bills to pay, whatever month is on screen.
+                `${plural(own.count, "compra", "compras")} · ${money(own.now)} em ${monthOf(v.parcels.month)}`
               : `${plural(
                   v.parcels.sides.reduce((n, s) => n + s.count, 0),
                   "compra",
@@ -218,7 +221,9 @@ const Bills = ({
           sub={
             again
               ? `${nameOf(again)} cobrou de novo`
-              : `${plural(subs.items.length, "ativa", "ativas")} · ${money(subs.total)} por mês`
+              : subs.items.length === 0
+                ? "Nenhuma na lista"
+                : `${plural(subs.items.length, "ativa", "ativas")} · ${money(subs.total)} por mês`
           }
           search={{ m: m.key, assinaturas: true }}
         />
@@ -399,7 +404,7 @@ const Over = ({ search }: { search: FaturasSearch }) => {
           );
         }
         if (search.revisar) {
-          if (!v.subscriptions) return gone("Nenhuma assinatura para revisar.");
+          if (!v.subscriptions?.items.length) return gone("Nenhuma assinatura para revisar.");
           return (
             <Review
               subs={v.subscriptions}

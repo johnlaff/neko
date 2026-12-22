@@ -198,7 +198,10 @@ export interface InvoicesView {
   readonly buyToday: readonly BuyGroup[];
   /** How fresh the bank numbers are (see BankView.syncedAt); null with no bank linked. */
   readonly bank: { readonly syncedAt: string | null } | null;
-  /** Monthly charges found on the bank, with the owner's marks to cancel; null with none. */
+  /**
+   * Monthly charges found on the bank, with the owner's marks to cancel; null with none. With none
+   * left but some the owner took out, still here: that is where he puts them back.
+   */
   readonly subscriptions: SubscriptionsView | null;
   /** Names already used for someone else's purchases, most recent first, to pick again. */
   readonly people: readonly string[];
@@ -349,7 +352,8 @@ const splitOf = (lines: readonly BankLineView[]): InvoiceRow["split"] => {
   const by = new Map<string, number>();
   for (const l of lines) if (l.person && l.part) by.set(l.person, (by.get(l.person) ?? 0) + l.part);
   if (by.size === 0) return null;
-  const all = lines.reduce((sum, l) => sum + Math.max(0, l.amount), 0);
+  // Refunds count too: the two sides add up to what the bank has on the bill, as in the ceiling.
+  const all = lines.reduce((sum, l) => sum + l.amount, 0);
   const theirs = [...by]
     .map(([person, amount]) => ({ person, amount }))
     .sort((a, b) => b.amount - a.amount);
@@ -695,6 +699,7 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
       owed: owedView(rows, mine, m.month),
     };
   });
+  const subs = r.bank?.subscriptions;
   return {
     today,
     readAt: r.sheet.readAt,
@@ -704,7 +709,7 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
     average: p.invoicesAverage ?? null,
     buyToday: mine.length > 1 ? groups : [],
     bank: r.bank ? { syncedAt: r.bank.syncedAt } : null,
-    subscriptions: r.bank?.subscriptions?.items.length ? r.bank.subscriptions : null,
+    subscriptions: subs && subs.items.length + subs.hidden.length > 0 ? subs : null,
     people,
     onArrival: r.bank?.onArrival ?? [],
     parcels: parcelsView(r, people, monthViews),

@@ -167,7 +167,12 @@ internal fun SubscriptionsList(
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        RowsPanel(
+        if (subs.items.isEmpty()) Text(
+            "Nenhuma assinatura na lista.",
+            color = l.muted,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        ) else RowsPanel(
             subs.items.filter(::flagged) + subs.items.filterNot(::flagged),
             id = { _, r -> r.key },
             modifier = Modifier.semantics { contentDescription = "Assinaturas" },
@@ -182,9 +187,8 @@ internal fun SubscriptionsList(
             }
             if (unhideFailed) Failed("Não voltou para a lista. Tente de novo.")
         }
-        val review = if (subs.undecided > 0) subs.undecided else subs.items.size
-        Small(
-            if (subs.undecided == 0) "Revisar de novo" else "Revisar ${countOf(review, "assinatura", "assinaturas")}",
+        if (subs.items.isNotEmpty()) Small(
+            if (subs.undecided == 0) "Revisar de novo" else "Revisar ${countOf(subs.undecided, "assinatura", "assinaturas")}",
             filled = true,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             answer = true,
@@ -277,7 +281,7 @@ internal fun SubscriptionDetail(
         }
     }
     Text(
-        "Por mês, ${money(r.amount * 12)} em um ano" + (r.before?.let { ". Antes era ${money(it)}" } ?: "") + ".",
+        "${money(r.amount * 12)} em um ano." + (r.before?.let { " Antes custava ${money(it)} por mês." } ?: ""),
         color = l.muted,
         style = MaterialTheme.typography.bodyLarge,
     )
@@ -287,13 +291,14 @@ internal fun SubscriptionDetail(
     FlowRow(
         Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = "O que fazer com ${subName(r.description)}" },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         listOf(SubscriptionMark.Cancel to "Vou cancelar", SubscriptionMark.Keep to "Manter").forEach { (k, label) ->
             val on = choice == k
             // Each takes half the line, and a line of its own when large text needs it.
             Choice(
-                label, on, fill = true, outlined = true,
-                modifier = Modifier.weight(1f).widthIn(min = least),
+                label, on, fill = true,
+                modifier = Modifier.weight(1f).widthIn(min = least).heightIn(min = 48.dp),
                 icon = if (on) ({ Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = l.bg, modifier = Modifier.size(16.dp)) }) else null,
             ) { if (!on && pending == null) mark(k) }
         }
@@ -322,7 +327,7 @@ internal fun SubscriptionDetail(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(if (split != null) "Dividida com ${split.person}" else "Dividir com alguém", style = MaterialTheme.typography.bodyLarge)
+                    Text(if (split != null) "Dividida com ${split.person}" else "Dividir com alguém", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                     Text(
                         when {
                             split == null -> "Metade todo mês, ou outro valor"

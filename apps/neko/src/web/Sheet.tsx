@@ -1,4 +1,5 @@
 import {
+  Fragment,
   type ReactNode,
   type RefObject,
   useEffect,
@@ -79,6 +80,11 @@ export const Sheet = ({
     }
     if (!open && d.open) d.close();
   }, [open, initialFocus]);
+  const close = (
+    <button type="button" className="icon" aria-label="Fechar" onClick={onClose}>
+      <IconClose />
+    </button>
+  );
   return (
     // Esc closes it natively; the click is the backdrop's.
     <dialog
@@ -109,15 +115,22 @@ export const Sheet = ({
       }}
     >
       {(open || leaving) && (
-        <div key={opens} className="sheet-body">
-          <div className="sheet-head">
-            {shown.item ?? <h2 className={named ? "named" : undefined}>{shown.title}</h2>}
-            <button type="button" className="icon" aria-label="Fechar" onClick={onClose}>
-              <IconClose />
-            </button>
+        <Fragment key={opens}>
+          {/* Over what scrolls: an item's head, taller than a title, goes up with its content, so it
+              never covers what the keyboard is on. */}
+          {shown.item && <div className="sheet-close">{close}</div>}
+          <div className="sheet-body">
+            {shown.item ? (
+              <div className="sheet-head of-item">{shown.item}</div>
+            ) : (
+              <div className="sheet-head">
+                <h2 className={named ? "named" : undefined}>{shown.title}</h2>
+                {close}
+              </div>
+            )}
+            {shown.children}
           </div>
-          {shown.children}
-        </div>
+        </Fragment>
       )}
     </dialog>
   );

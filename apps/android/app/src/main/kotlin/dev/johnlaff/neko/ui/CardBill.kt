@@ -123,7 +123,7 @@ internal fun CardLines(
     val (parcels, buys) = lines.partition(::isParcel)
     val shown = (buys.sortedByDescending { it.date.orEmpty() } + parcels).filter(pass)
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        SectionHead("Compras no banco", readAt?.let { "Lido ${readAtText(it)}" })
+        SectionHead("Compras no banco", readAt?.takeIf { c.linked }?.let { "Lido ${readAtText(it)}" })
         if (lines.isEmpty()) Text(
             if (c.linked) "O banco não mandou compras desta fatura."
             else "Este cartão não está ligado a um banco, então as compras não aparecem aqui.",
@@ -134,6 +134,7 @@ internal fun CardLines(
             FlowRow(
                 Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = "Mostrar" },
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 filters.forEach { (k, label) ->
                     Choice(
@@ -151,7 +152,7 @@ internal fun CardLines(
             ) { x ->
                 if (x == null) NavRow(
                     "${money(b?.parcels ?: 0)} em parcelas",
-                    b?.parcelsUntil?.let { "A última em ${monthYear(it)}" } ?: "Ver todas",
+                    "${b?.parcelsUntil?.let { "A última em ${monthYear(it)}. " }.orEmpty()}Ver todas as parcelas",
                     onParcels,
                 ) { RoundIcon(R.drawable.tab_mes) }
                 else BuyRow(

@@ -5653,6 +5653,8 @@ dialog.sheet {
   box-shadow: 0 -1px 0 var(--border);
   overflow: auto;
   overscroll-behavior: contain;
+  /* What the keyboard reaches stops below the head that stays. */
+  scroll-padding-block: 64px 16px;
 }
 dialog.sheet::backdrop {
   background: rgb(0 0 0 / 0.55);
@@ -5696,6 +5698,30 @@ dialog.sheet:not([open]) {
 .sheet-head > h2 {
   font-size: 1rem;
 }
+/* About one thing: its head goes up with the rest, and only the way out stays, over it. */
+.sheet-head.of-item {
+  position: relative;
+  padding-right: 62px;
+}
+.sheet-close {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 0;
+  max-width: 34rem;
+  margin: 0 auto;
+}
+.sheet-close > button.icon {
+  position: absolute;
+  top: 14px;
+  right: 6px;
+  background: var(--surface);
+}
+@media (hover: hover) {
+  .sheet-close > button.icon:hover {
+    background: var(--surface-2);
+  }
+}
 .sheet-head > h2.named {
   font: 600 1.25rem / 1.25 var(--sans);
   letter-spacing: -0.01em;
@@ -5718,6 +5744,13 @@ dialog.sheet:not([open]) {
   }
   .sheet-head::before {
     display: none;
+  }
+  .sheet-head.of-item {
+    padding-right: 68px;
+  }
+  .sheet-close > button.icon {
+    top: 12px;
+    right: 12px;
   }
 }
 /* An alert on a wide screen: a yes or no is no drawer, so it sits small in the middle. */
@@ -6078,6 +6111,9 @@ dialog.sheet:not([open]) {
 .nav-row:active {
   scale: 1;
 }
+.nav-row:focus-visible {
+  border-radius: 8px;
+}
 .nav-row > .avatar.person {
   width: 36px;
   height: 36px;
@@ -6427,17 +6463,19 @@ fieldset.segments {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+  max-width: 34rem;
   padding: 4px;
   border-radius: 26px;
   background: var(--surface-2);
 }
 .segments-track > label {
   position: relative;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  min-width: min-content;
   min-height: 44px;
   padding: 4px 12px;
   border-radius: 22px;
@@ -6482,15 +6520,13 @@ fieldset.segments {
 /* What a sheet is about, in its head: icon, name and value, a line under the name. */
 .item-head {
   flex: 1;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 2px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
   padding-block: 8px;
 }
 .item-head > .avatar {
-  grid-area: 1 / 1 / span 2;
-  align-self: center;
   width: 40px;
   height: 40px;
   color: var(--text);
@@ -6499,17 +6535,15 @@ fieldset.segments {
   width: 20px;
   height: 20px;
 }
-.item-head > h2 {
+.item-head h2 {
   font: 600 1.0625rem / 1.3 var(--sans);
-  overflow-wrap: anywhere;
 }
-.item-head > b {
+.item-head b {
   font-size: 1.0625rem;
   font-weight: 600;
   white-space: nowrap;
 }
-.item-head > .meta {
-  grid-area: 2 / 2 / auto / -1;
+.item-head .meta {
   color: var(--muted);
   font-size: 0.8125rem;
 }
@@ -6590,9 +6624,36 @@ fieldset.segments {
   border-radius: 3px;
   background: var(--surface-3);
 }
-/* Paid is done: jade. */
-.plan-track > i.on {
+/* Paid is done: jade. In the plan's own sheet, this month's in ink. */
+.plan-track > :is(i.on, i.paid) {
   background: var(--pos);
+}
+.plan-track > i.now {
+  background: var(--text);
+}
+.plan-steps {
+  container: plan / inline-size;
+}
+/* A long plan: the same track, taller, with its first and last month under it. */
+.plan-long {
+  display: grid;
+  gap: 8px;
+}
+.plan-long > .plan-track {
+  gap: 3px;
+  margin-top: 0;
+}
+.plan-long > .plan-track > i {
+  height: 8px;
+  border-radius: 4px;
+}
+.plan-long > p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  color: var(--muted);
+  font-size: 0.8125rem;
 }
 /* A plan's months, one dot each: paid filled, this month's with its ring, the ones ahead hollow. */
 .plan-line {
@@ -6637,6 +6698,13 @@ fieldset.segments {
 .plan-line > span.now > i {
   background: var(--text);
   box-shadow: none;
+}
+
+/* Eight months need 20rem in one line: in two, a dash would tie the end of one to nothing. */
+@container plan (width < 20rem) {
+  .plan-line > span::before {
+    display: none;
+  }
 }
 
 /* When each plan ends: a line down the months, the last dot hollow, free of parcels. */
@@ -6694,6 +6762,7 @@ fieldset.segments {
 }
 .ends > li > .amount {
   color: var(--muted);
+  text-align: right;
   white-space: nowrap;
 }
 .ends > li.free > span {
@@ -6706,9 +6775,19 @@ fieldset.segments {
 @container ends (max-width: 17rem) {
   .ends > li > .amount {
     grid-column: 2 / -1;
+    text-align: left;
+    white-space: normal;
   }
   .ends > li > span:not(.amount) {
     grid-column: 2 / -1;
+  }
+}
+
+/* Narrower still, everything goes under its month. */
+@container ends (max-width: 10rem) {
+  .ends > li > .amount,
+  .ends > li > span:not(.amount) {
+    grid-column: 1 / -1;
   }
 }
 
@@ -6744,8 +6823,13 @@ fieldset.segments {
 .person-card p {
   font-size: 0.875rem;
 }
+/* Empty, the live line takes no room but stays: removed, what it says next would not be read. */
 .person-card > [aria-live]:not(:has(p)) {
-  display: none;
+  position: absolute;
+}
+.person-card > button.text-link {
+  justify-self: start;
+  color: #ffffff;
 }
 .person-card > button.send {
   width: 100%;
@@ -6753,6 +6837,7 @@ fieldset.segments {
   color: #0d2b28;
 }
 .person-card > button.send > svg {
+  flex: none;
   width: 18px;
   height: 18px;
 }
@@ -6808,8 +6893,9 @@ fieldset.segments {
   font-size: 0.8125rem;
   text-align: center;
 }
+/* As in the person's card: out of the way while empty, and still there to be read. */
 .subs-status:not(:has(p)) {
-  display: none;
+  position: absolute;
 }
 .subs-hidden > .rows > li {
   align-items: center;
@@ -7056,7 +7142,6 @@ button.sub-split > svg {
 }
 .review-nav > .text-link {
   font-weight: 600;
-  text-decoration: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   .review-card {

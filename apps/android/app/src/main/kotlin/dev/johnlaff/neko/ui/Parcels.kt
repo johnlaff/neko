@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +36,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.johnlaff.neko.data.BankLine
@@ -174,7 +178,7 @@ private enum class EndDot { Past, Ahead, Free }
 
 /** A step of the line down the months: its dot, the month and what ends on it. */
 @Composable
-private fun EndStep(dot: EndDot, month: String, text: String, amount: Long?, last: Boolean = false) {
+private fun EndStep(dot: EndDot, month: String, column: Dp, text: String, amount: Long?, last: Boolean = false) {
     val l = LocalLedger.current
     val style = MaterialTheme.typography.bodyLarge
     val ink = if (dot == EndDot.Past) l.muted else l.text
@@ -197,8 +201,6 @@ private fun EndStep(dot: EndDot, month: String, text: String, amount: Long?, las
             .padding(start = 24.dp, bottom = if (last) 0.dp else 16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // Wide enough for any month, so what ends lines up down the months.
-        val column = with(LocalDensity.current) { 60.sp.toDp() }
         Text(month, color = ink, style = style, fontWeight = FontWeight.SemiBold, softWrap = false, modifier = Modifier.widthIn(min = column))
         Column(Modifier.weight(1f)) {
             TwoEnds(
@@ -215,18 +217,23 @@ private fun EndStep(dot: EndDot, month: String, text: String, amount: Long?, las
 internal fun ParcelsEnds(side: ParcelSide) {
     Panel {
         PanelHead("Quando acabam")
+        // As wide as the widest month, so what ends lines up down them.
+        val measure = rememberTextMeasurer()
+        val style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
+        val months = listOfNotNull(side.ended?.month) + side.groups.map { it.last } + monthAfter(side.last, 1)
+        val column = with(LocalDensity.current) { months.maxOf { measure.measure(monthYear(it), style, softWrap = false).size.width }.toDp() }
         val names = { plans: List<ParcelPlan> -> listed(plans.map { planName(it.description) }) }
         Column {
             side.ended?.let { e ->
-                EndStep(EndDot.Past, monthYear(e.month), "${names(e.plans)} ${if (e.plans.size == 1) "acabou" else "acabaram"}", e.amount)
+                EndStep(EndDot.Past, monthYear(e.month), column, "${names(e.plans)} ${if (e.plans.size == 1) "acabou" else "acabaram"}", e.amount)
             }
             side.groups.forEach { g ->
                 key(g.last) {
-                    EndStep(EndDot.Ahead, monthYear(g.last), "${if (g.plans.size == 1) "Última parcela de" else "Últimas parcelas de"} ${names(g.plans)}", g.frees)
+                    EndStep(EndDot.Ahead, monthYear(g.last), column, "${if (g.plans.size == 1) "Última parcela de" else "Últimas parcelas de"} ${names(g.plans)}", g.frees)
                 }
             }
             EndStep(
-                EndDot.Free, monthYear(monthAfter(side.last, 1)),
+                EndDot.Free, monthYear(monthAfter(side.last, 1)), column,
                 side.person?.let { "$it fica sem parcelas" } ?: "Suas faturas ficam sem parcelas",
                 null, last = true,
             )
@@ -234,27 +241,55 @@ internal fun ParcelsEnds(side: ParcelSide) {
     }
 }
 
-/** A plan's months, one dot each: paid filled, this month's in ink, the ones ahead hollow. */
+/** More months than this do not fit a phone's width one by one, each with its name. */
+private const val LONG_PLAN = 8
+
+/** A plan's months: paid in jade, this month's in ink, the ones ahead quiet. */
 @Composable
 private fun PlanLine(p: ParcelPlan) {
+    val says = Modifier.fillMaxWidth().clearAndSetSemantics {
+        contentDescription = (if (p.installment == 0) "Nenhuma parcela paga" else "Parcela ${p.installment} de ${p.installments}") +
+            ", de ${monthYear(p.first)} a ${monthYear(p.last)}"
+    }
+    if (p.installments > LONG_PLAN) LongPlan(p, says) else PlanSteps(p, says)
+}
+
+/** A long plan: one track, with its first and last month under it. */
+@Composable
+private fun LongPlan(p: ParcelPlan, modifier: Modifier) {
     val l = LocalLedger.current
-    FlowRow(
-        Modifier.fillMaxWidth().clearAndSetSemantics {
-            contentDescription = (if (p.installment == 0) "Nenhuma parcela paga" else "Parcela ${p.installment} de ${p.installments}") +
-                ", de ${monthYear(p.first)} a ${monthYear(p.last)}"
-        },
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            repeat(p.installments) { i ->
+                val color = if (i == p.installment - 1) l.text else if (i < p.installment) l.pos else l.surface3
+                Box(Modifier.weight(1f).height(8.dp).background(color, RoundedCornerShape(4.dp)))
+            }
+        }
+        TwoEnds(
+            first = { ValueNote(capitalize(monthYear(p.first))) },
+            second = { ValueNote(capitalize(monthYear(p.last))) },
+        )
+    }
+}
+
+/** A short plan: one dot for each month, with its name. */
+@Composable
+private fun PlanSteps(p: ParcelPlan, modifier: Modifier) = BoxWithConstraints(modifier) {
+    val l = LocalLedger.current
+    val least = 40.dp * LocalDensity.current.fontScale
+    // In two lines, a dash would tie the end of one to nothing.
+    val oneLine = maxWidth >= least * p.installments
+    FlowRow(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         repeat(p.installments) { i ->
             val now = i == p.installment - 1
             val paid = i < p.installment - 1
             Column(
-                Modifier.weight(1f).widthIn(min = 40.dp).drawBehind {
+                Modifier.weight(1f).widthIn(min = least).drawBehind {
                     val dot = 12.dp.toPx()
                     val y = dot / 2
                     val middle = size.width / 2
                     val reach = 2.dp.toPx()
-                    if (i > 0) drawRect(
+                    if (i > 0 && oneLine) drawRect(
                         l.surface3,
                         Offset(-middle + dot / 2 + reach, y - 1.dp.toPx()),
                         Size(size.width - dot - reach * 2, 2.dp.toPx()),
@@ -278,9 +313,13 @@ private fun PlanLine(p: ParcelPlan) {
     }
 }
 
-/** Under a plan's name in its sheet: `Nubank · parcela 5 de 10`. */
+/** Under a plan's name in its sheet: `Nubank · parcela 5 de 10`; the row said this side's part, the head what the bank charges. */
 internal fun planMeta(p: ParcelPlan) = capitalize(
-    "${p.card} · " + if (p.installment == 0) "primeira em ${monthYear(p.first)}" else "parcela ${p.installment} de ${p.installments}",
+    listOfNotNull(
+        p.card,
+        if (p.installment == 0) "primeira em ${monthYear(p.first)}" else "parcela ${p.installment} de ${p.installments}",
+        "valor inteiro".takeIf { p.part != p.amount },
+    ).joinToString(" · "),
 )
 
 /** One plan in its sheet: its timeline, what was paid and what is left, and whose it is. */
@@ -297,18 +336,21 @@ internal fun ParcelDetail(
     val l = LocalLedger.current
     PlanLine(p)
     val left = p.installments - maxOf(1, p.installment) + 1
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (p.part != p.amount) LedgerLine(if (side == null) "Sua parte por mês" else "$side paga por mês", money(p.part))
-        if (p.installment > 1) LedgerLine(countOf(p.installment - 1, "parcela paga", "parcelas pagas"), money(p.paid))
-        LedgerLine(
-            when {
-                p.installment == 0 -> countOf(left, "parcela a pagar", "parcelas a pagar")
-                left == 1 -> "Falta só a de ${monthWord(month)}"
-                else -> "$left a pagar, com a de ${monthWord(month)}"
-            },
-            money(p.left),
-        )
-        LedgerLine("Última parcela", monthYear(p.last))
+    val lines = listOfNotNull(
+        if (p.part != p.amount) (if (side == null) "Sua parte por mês" else "$side paga por mês") to money(p.part) else null,
+        if (p.installment > 1) countOf(p.installment - 1, "parcela paga", "parcelas pagas") to money(p.paid) else null,
+        when {
+            p.installment == 0 -> countOf(left, "parcela a pagar", "parcelas a pagar")
+            left == 1 -> "Falta só a de ${monthWord(month)}"
+            else -> "$left a pagar, com a de ${monthWord(month)}"
+        } to money(p.left),
+        "Última parcela" to monthYear(p.last),
+    )
+    Column {
+        lines.forEach { (label, value) ->
+            Box(Modifier.padding(vertical = 11.dp)) { LedgerLine(label, value) }
+            HorizontalDivider(color = l.border)
+        }
     }
     if (p.theirCard) Text(
         if (p.person != null && p.person != p.card) "Está no ${p.card}, e a fatura desse cartão já é toda de ${p.person}."

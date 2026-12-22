@@ -1202,6 +1202,8 @@ fun Columns(
     height: Dp = 96.dp,
     /** Faturas' months (the site's `.bill-columns`): wide bars split by bank, the months ahead dashed. */
     bills: Boolean = false,
+    /** What the columns are, for TalkBack: said once, as a finger enters them. */
+    description: String? = null,
 ) {
     val l = LocalLedger.current
     val top = maxOf(0L, items.maxOfOrNull { it.value } ?: 0L, guide ?: 0L)
@@ -1214,7 +1216,10 @@ fun Columns(
             onSelect(it.key)
         }
     }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(
+        modifier.fillMaxWidth().then(if (description != null) Modifier.selectableGroup().semantics { contentDescription = description } else Modifier),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
         Box(Modifier.fillMaxWidth().height(height)) {
             // Each column's whole slot is its target, with no gaps, and a finger can slide across
             // them to read one after another.
@@ -1298,6 +1303,7 @@ fun Columns(
                 Text(
                     c.label,
                     color = if (c.picked) l.text else l.faint,
+                    fontWeight = if (bills && c.picked) FontWeight.SemiBold else null,
                     style = label,
                     textAlign = TextAlign.Center,
                     // One line always: a label split in two reads as two words.

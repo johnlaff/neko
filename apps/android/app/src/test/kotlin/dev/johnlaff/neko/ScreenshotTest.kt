@@ -749,6 +749,20 @@ class ScreenshotTest {
     }
 
     /** A card's Parcelas filter: their total on the bill and the way to all of them. */
+    @Test fun parcelaLongaLight() = shot("parcela-longa-light", night = false, tap = "Loja de Móveis", screen = true) {
+        val long = { p: dev.johnlaff.neko.data.ParcelPlan -> p.copy(installments = 18, last = "2028-02") }
+        val parcels = invoices.parcels!!
+        val sides = parcels.sides.map { s -> s.copy(groups = s.groups.map { g -> g.copy(plans = g.plans.map(long)) }) }
+        FaturasScreen(ScreenState(invoices.copy(parcels = parcels.copy(sides = sides))), {}, {}, startPage = "parcelas")
+    }
+
+    /** The last one taken out of the list: still there to put back, and nothing to review. */
+    @Test fun assinaturasVaziaDark() = shot("assinaturas-vazia-dark", night = true) {
+        val subs = invoices.subscriptions!!
+        val none = subs.copy(items = emptyList(), hidden = subs.items.take(1), total = 0, toCancel = 0, undecided = 0)
+        FaturasScreen(ScreenState(invoices.copy(subscriptions = none)), {}, {}, startPage = "assinaturas")
+    }
+
     @Test fun cartaoParcelasLight() = shot("cartao-parcelas-light", night = false, scrollTo = "Compras no banco", tap = "Parcelas") {
         FaturasScreen(ScreenState(bankedInvoices), {}, {}, startMonth = "2026-11", startPage = "cartao:Nubank")
     }

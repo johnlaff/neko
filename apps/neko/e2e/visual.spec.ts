@@ -231,7 +231,33 @@ const SCREENS: Screen[] = [
       await page.getByRole("dialog", { name: "Loja de Móveis" }).waitFor();
     },
   },
+  {
+    // A plan of 18 parcels: too many for a dot each, so one track with its two ends named.
+    name: "faturas-parcela-longa",
+    path: "/faturas?parcelas=true",
+    data: (d) => {
+      d.bank = JSON.parse(
+        JSON.stringify(d.bank)
+          .replaceAll('"installments":6', '"installments":18')
+          .replaceAll("|6x", "|18x"),
+      );
+    },
+    reach: async (page) => {
+      await page.getByRole("button", { name: /^Loja de Móveis/ }).click();
+      await page.getByRole("dialog", { name: "Loja de Móveis" }).waitFor();
+    },
+  },
   { name: "faturas-assinaturas", path: "/faturas?assinaturas=true" },
+  {
+    // The last one taken out of the list: still there to put back, and nothing to review.
+    name: "faturas-assinaturas-vazia",
+    path: "/faturas?assinaturas=true",
+    data: (d) => {
+      const s = d.bank.subscriptions;
+      Object.assign(s, { items: [], hidden: s.items.slice(0, 1), total: 0, toCancel: 0 });
+      s.undecided = 0;
+    },
+  },
   {
     // One subscription: its last charges and what to do about it.
     name: "faturas-assinatura",

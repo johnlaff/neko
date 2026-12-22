@@ -1,6 +1,12 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { cents, ownerKey, paceMonthly, simulateInstallments } from "@neko/engine";
+import {
+  type BankCardLine,
+  cents,
+  ownerKey,
+  paceMonthly,
+  simulateInstallments,
+} from "@neko/engine";
 import { describe, expect, it } from "vitest";
 import {
   ajustesView,
@@ -90,6 +96,41 @@ describe("invoices view", () => {
     // All of it is someone's, and one that is all the owner's: nothing left to tell apart.
     expect(of("FONE")).toEqual([129_90, 129_90, null]);
     expect(of("Compras do ciclo")).toEqual([300_00, null, null]);
+  });
+
+  it("counts a refund in whose the bill is, so the parts add up to the bank's figure", () => {
+    const refunded = structuredClone(fixture);
+    const check = refunded.bank?.checks.find((c) => c.due.startsWith("2026-11"));
+    const lines = (check?.lines ?? []) as BankCardLine[];
+    const [first] = lines;
+    if (!check || !first) throw new Error("the fixture has no bank lines in November");
+    lines.push({
+      ...first,
+      description: "ESTORNO LOJA",
+      amount: cents(-50_00),
+      installment: null,
+      installments: null,
+    });
+    Object.assign(check, { bank: check.bank - 50_00 });
+    const row = invoicesView(refunded)
+      .months.find((m) => m.key === "2026-11")
+      ?.cards.find((c) => c.card === check.card);
+    const theirs = row?.split?.theirs.reduce((sum, t) => sum + t.amount, 0) ?? 0;
+    expect(theirs).toBe(354_90);
+    expect((row?.split?.mine ?? 0) + theirs).toBe(
+      row?.bank?.lines.reduce((sum, l) => sum + l.amount, 0),
+    );
+    expect(row?.split?.mine).toBe(525_00 - 50_00);
+  });
+
+  it("keeps the subscriptions the owner took out within reach when none is left", () => {
+    const only = structuredClone(fixture);
+    const subs = only.bank?.subscriptions;
+    if (!subs) throw new Error("the fixture has no subscriptions");
+    Object.assign(subs, { items: [], hidden: subs.items.slice(0, 1), total: 0, undecided: 0 });
+    expect(invoicesView(only).subscriptions?.hidden).toHaveLength(1);
+    Object.assign(subs, { hidden: [] });
+    expect(invoicesView(only).subscriptions).toBeNull();
   });
 
   it("leaves the buying choice out with a single card of your own", () => {
