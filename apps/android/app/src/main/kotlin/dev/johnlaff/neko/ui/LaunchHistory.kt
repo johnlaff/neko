@@ -90,7 +90,7 @@ private fun RowAction(text: String, about: String, enabled: Boolean, external: B
 
 /**
  * Today's launches: each one undone after its toast is gone, while the sheet still holds what Neko
- * wrote; otherwise the sheet is where to undo.
+ * wrote, the last one of a day first; otherwise the sheet is where to undo.
  */
 @Composable
 private fun Launched(h: History, onBack: () -> Unit) = Column {
@@ -98,10 +98,11 @@ private fun Launched(h: History, onBack: () -> Unit) = Column {
     h.launched.forEachIndexed { n, i ->
         if (n > 0) Hairline()
         val undoing = h.back.action.busy && h.back.on == i.entryId
+        val later = i.undoFirst
         ListLine(
             { RowTile(i.brand, i.title, painterResource(R.drawable.ic_receipt)) },
             "${i.title} · ${money(i.amount)}", i.where, Modifier.padding(vertical = 12.dp),
-            note = Learn.Launch.CHANGED.takeIf { i.changed },
+            note = later?.let { Format.undoFirstText(it.title, it.amount) } ?: Learn.Launch.CHANGED.takeIf { i.changed },
         ) {
             val url = i.url
             if (!i.changed) RowAction(if (undoing) "Desfazendo…" else "Desfazer", i.title, enabled = !h.back.action.busy) {
@@ -110,7 +111,7 @@ private fun Launched(h: History, onBack: () -> Unit) = Column {
                     h.launches.say(Toast(if (undone) "Desfeito: ${i.title}, ${plainMoney(i.amount)}" else Learn.Launch.UNDO_THERE))
                     onBack()
                 }
-            } else if (url != null) RowAction("Abrir na planilha", i.title, enabled = true, external = true) { context.open(url) }
+            } else if (later == null && url != null) RowAction("Abrir na planilha", i.title, enabled = true, external = true) { context.open(url) }
         }
     }
     if (h.launched.any { it.entryId == h.back.on }) h.back.action.error?.let { Failed(it) }

@@ -484,12 +484,13 @@ describe("Lançados hoje", () => {
         UserSettings.parse({ bankCards: map }),
         today,
       )?.launched;
-    // Still whole in the sheet, even with something else beside it: Desfazer takes back only it.
-    expect(view([item(1890, "Padaria", null), item(1890, "Feira", null)])).toMatchObject([
+    expect(view([item(1890, "Padaria", null)])).toMatchObject([
       { entryId: "e1", title: "Padaria", amount: 1890, brand: "Banco A", changed: false },
     ]);
-    // The owner gave it another value: only the sheet can undo it now.
-    expect(view([item(1900, "Padaria", null)])).toMatchObject([{ entryId: "e1", changed: true }]);
+    // The owner wrote something else in the same day: only the sheet can undo it now.
+    expect(view([item(1890, "Padaria", null), item(1890, "Feira", null)])).toMatchObject([
+      { entryId: "e1", changed: true },
+    ]);
   });
 });
 

@@ -1522,12 +1522,30 @@ test("5 de 6 opens the list of items, to go straight to one", async ({ page }) =
 test("Lançados hoje undoes a launch after its toast is gone, and brings back an ignored item", async ({
   page,
 }) => {
-  const errors = await open(page, "/");
+  const later = "11111111-2222-4333-8444-555555555555";
+  const data = changed((d) => {
+    const [sorvete] = d.bank.launched;
+    const undoFirst = { title: sorvete.title, amount: sorvete.amount };
+    d.bank.launched.splice(1, 0, {
+      ...sorvete,
+      entryId: "22222222-2222-4333-8444-555555555555",
+      title: "Padaria",
+      amount: 1280,
+      changed: true,
+      undoFirst,
+    });
+  });
+  const errors = await open(page, "/", data);
   const queue = page.getByRole("region", { name: "Para lançar" });
-  await queue.getByRole("button", { name: "2 lançados hoje · 1 ignorado" }).click();
+  await queue.getByRole("button", { name: "3 lançados hoje · 1 ignorado" }).click();
   const list = page.getByRole("dialog", { name: "Lançados e ignorados" });
   await expect(list).toContainText("Sorveteria · R$ 23,50");
   await expect(list).toContainText("4 out · Diário");
+  // Another launch came after it in the same day: that one goes first.
+  const before = list.getByRole("listitem").filter({ hasText: "Padaria · R$ 12,80" });
+  await expect(before).toContainText("Desfaça antes: Sorveteria, R$ 23,50");
+  await expect(before.getByRole("button")).toHaveCount(0);
+  await expect(before.getByRole("link")).toHaveCount(0);
   // Changed in the sheet since: undo it there, not here.
   await expect(list).toContainText("Salário · R$ 5.000,00");
   await expect(list).toContainText(
@@ -1537,11 +1555,11 @@ test("Lançados hoje undoes a launch after its toast is gone, and brings back an
   await expect(list.getByRole("link", { name: "Abrir na planilha: Salário" })).toBeVisible();
   const undo = page.waitForRequest((r) => r.url().endsWith("/undo"));
   await list.getByRole("button", { name: "Desfazer Sorveteria" }).click();
-  expect((await undo).url()).toContain("/api/entries/11111111-2222-4333-8444-555555555555/undo");
+  expect((await undo).url()).toContain(`/api/entries/${later}/undo`);
   // The sheet goes, so what came of it is in sight.
   await expect(page.getByRole("status").filter({ hasText: "Desfeito: Sorveteria" })).toBeVisible();
   await expect(list).toHaveCount(0);
-  await queue.getByRole("button", { name: "2 lançados hoje · 1 ignorado" }).click();
+  await queue.getByRole("button", { name: "3 lançados hoje · 1 ignorado" }).click();
   const back = page.waitForRequest((r) => r.url().endsWith("/api/queue/unignore"));
   await list.getByRole("button", { name: "Trazer de volta Lanchonete da Esquina" }).click();
   expect((await back).postDataJSON()).toEqual({ key: "mov:m6" });
@@ -1588,7 +1606,9 @@ test("nothing waiting and the Saldo even: the day is closed, with its launches o
   const checked = page.waitForRequest((r) => r.url().endsWith("/api/habit/check"));
   const errors = await open(page, "/", JSON.stringify(data));
   const day = page.getByRole("region", { name: "Dia fechado" });
-  await expect(day).toContainText("Planilha em dia há 12 dias");
+  await expect(day).toContainText("O saldo da planilha bate com o do banco");
+  // The run has a line of its own in Hoje: said once.
+  await expect(page.getByText("Planilha em dia há 12 dias")).toHaveCount(1);
   // Seen closed, the day counts in the streak.
   await checked;
   await expect(day).toContainText("Sorveteria · R$ 23,50");
@@ -2102,6 +2122,50 @@ test("Desfazer that fails stays to be tried again, and then the focus is on the 
   await expect(queue.getByRole("article", { name: "Feira do Bairro" })).toBeVisible();
   await expect(queue.getByRole("heading", { name: "Para lançar" })).toBeFocused();
   expect(errors.filter((e) => !e.includes("ERR_INTERNET_DISCONNECTED"))).toEqual([]);
+});
+
+test("Desfazer pressed while its item leaves keeps the keyboard, so Enter tries it again", async ({
+  page,
+}) => {
+  const noon = new Date("2026-10-05T12:00:00-03:00").getTime();
+  await page.clock.install({ time: noon });
+  await open(page, "/");
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  const go = queue.getByRole("button", { name: "Lançar R$ 42,50" });
+  await expect(go).toBeVisible();
+  await page.clock.pauseAt(noon + 60_000);
+  let write = () => {};
+  const written = new Promise<void>((done) => {
+    write = done;
+  });
+  let launches = 0;
+  await page.route("**/api/entries", async (route) => {
+    launches++;
+    await written;
+    await route.fulfill({ json: { entryId: "e1", state: "done" } });
+  });
+  let undone = 0;
+  await page.route("**/api/entries/*/undo", (route) => {
+    undone++;
+    return route.abort();
+  });
+  await go.click();
+  await page.clock.runFor(10);
+  write();
+  const undo = page.locator(".toast").getByRole("button", { name: "Desfazer" });
+  await expect(undo).toBeVisible();
+  // The clock stands still, so the item is still on its way out when Desfazer fails.
+  await expect(queue.locator(".q-card.leaving")).toHaveCount(1);
+  await undo.focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => undone).toBe(1);
+  await page.clock.runFor(1000);
+  await expect(page.locator(".toast")).toContainText("A conexão caiu");
+  await expect(queue.getByRole("article", { name: "Ana" })).toBeVisible();
+  await expect(undo).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => undone).toBe(2);
+  expect(launches).toBe(1);
 });
 
 test("an undo that ends after the next launch leaves that launch its Desfazer", async ({

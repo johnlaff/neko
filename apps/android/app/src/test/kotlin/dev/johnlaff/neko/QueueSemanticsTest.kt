@@ -34,12 +34,14 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import dev.johnlaff.neko.data.ApiException
 import dev.johnlaff.neko.data.QueueGo
 import dev.johnlaff.neko.data.QueueLine
 import dev.johnlaff.neko.data.TodayView
+import dev.johnlaff.neko.data.UndoFirst
 import dev.johnlaff.neko.data.json
 import dev.johnlaff.neko.ui.Banks
 import dev.johnlaff.neko.ui.Format
@@ -463,6 +465,12 @@ class QueueSemanticsTest {
         compose.waitForIdle()
         compose.onNodeWithText("A planilha ainda não tem esse dia").assertExists()
         compose.onNode(hasText("Lançar R\$\u00a042,50") and !hasContentDescription("Feira do Bairro", substring = true)).assertIsNotEnabled()
+        // Another value for that day: still no, before the Worker says it again.
+        compose.mainClock.autoAdvance = false
+        compose.onNode(hasSetTextAction() and SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Valor"))).performTextReplacement("50,00")
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithText("A planilha ainda não tem esse dia").assertExists()
+        compose.onNodeWithText("Lançar R\$\u00a050,00").assertIsNotEnabled()
     }
 
     @Test fun openedFromTheWidgetTheFocusStartsOnTheTitle() {
@@ -513,10 +521,16 @@ class QueueSemanticsTest {
                 return true
             }
         }
-        show(launcher) { view }
-        compose.onNodeWithContentDescription("2 lançados hoje · 1 ignorado").performClick()
+        val sorvete = view.launched.first()
+        val before = sorvete.copy(entryId = "padaria", title = "Padaria", amount = 1280, changed = true, undoFirst = UndoFirst(sorvete.title, sorvete.amount), url = "https://example.com")
+        show(launcher) { view.copy(launched = view.launched + before) }
+        compose.onNodeWithContentDescription("3 lançados hoje · 1 ignorado").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Sorveteria · R\$\u00a023,50", substring = true).assertExists()
+        // Another launch came after it in the same day: that one goes first.
+        compose.onNodeWithText("Desfaça antes: Sorveteria, R\$\u00a023,50", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Desfazer Padaria").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Abrir na planilha: Padaria").assertDoesNotExist()
         // Changed in the sheet since: nothing to undo here, so the sheet is the way.
         compose.onNodeWithContentDescription("Abrir na planilha: Salário").assertExists()
         compose.onNodeWithContentDescription("Trazer de volta Lanchonete da Esquina").assert(role(Role.Button))

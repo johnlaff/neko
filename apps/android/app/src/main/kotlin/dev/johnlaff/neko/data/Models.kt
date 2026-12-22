@@ -199,6 +199,9 @@ data class BillAsk(val app: String, val bill: String, val amount: Long, val why:
 @Serializable
 data class QueueAdjust(val due: String, val bank: Long, val ahead: Long = 0)
 
+@Serializable
+data class UndoFirst(val title: String, val amount: Long)
+
 /** One launch of today still in the sheet, to undo after the toast (shared/queue.ts LaunchedView). */
 @Serializable
 data class LaunchedItem(
@@ -207,8 +210,10 @@ data class LaunchedItem(
     val amount: Long,
     /** "12 nov · Saída", and "e mais 1 linha" when the launch wrote more. */
     val where: String,
-    /** A cell no longer holds what Neko wrote: no Desfazer here, only in the sheet. */
+    /** A cell no longer holds what Neko wrote (the owner or another launch changed it): no Desfazer. */
     val changed: Boolean = false,
+    /** The later launch in the same cell to undo first; none when only the sheet can undo this one. */
+    val undoFirst: UndoFirst? = null,
     val brand: String? = null,
     /** The day in the sheet, where a changed launch is undone. */
     val url: String? = null,

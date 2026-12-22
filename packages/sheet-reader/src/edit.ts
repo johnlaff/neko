@@ -46,8 +46,6 @@ export type EditOp = Pick<
    * `Previsto` line goes and the new line comes, in the same edit, so nothing counts twice.
    */
   readonly dropForecast?: boolean;
-  /** The line to change is the one with this very name: "Café #viagem" is not "Café #trabalho". */
-  readonly exact?: boolean;
 };
 
 const SUM = /^=SUM\(([\s\d,+]*)\)$/;
@@ -134,10 +132,6 @@ const HEADERS: Record<string, { readonly names: readonly string[]; readonly labe
   investimento: { names: ["investimento", "investimentos"], label: "Investimento:" },
   reserva: { names: ["reserva"], label: "Reserva:" },
 };
-
-/** The section Neko writes under for a header as the owner spelled it: `faturas` → `cartoes`. */
-export const sectionOf = (name: string): string | undefined =>
-  Object.keys(HEADERS).find((k) => HEADERS[k]?.names.includes(name));
 
 const isItemLine = (line: string) => /^r\$/i.test(line.trim());
 const isHeaderLine = (line: string) => line.trim() !== "" && !isItemLine(line);
@@ -245,6 +239,10 @@ const withAmount = (raw: string, amount: Cents, name?: string): string => {
 /** A line's name with single spaces, as Neko writes it. */
 const oneSpaced = (name: string) => name.replace(/\s+/g, " ").trim();
 
+/** One line by its whole name, tags included: "Luz #casa" is not "Luz #loja". */
+const sameName = (a: string, b: string) =>
+  oneSpaced(a).toLowerCase() === oneSpaced(b).toLowerCase();
+
 /** Drops line `at`, and its header with the blank lines before it once the section is empty. */
 const dropLine = (lines: string[], at: number): string => {
   lines.splice(at, 1);
@@ -273,7 +271,7 @@ const dropLine = (lines: string[], at: number): string => {
 };
 
 /** A planned cell as the sheet will hand it back, for the next edit to go on from. */
-export const editedCell = (p: Extract<EditPlan, { ok: true }>): ApiCell =>
+const editedCell = (p: Extract<EditPlan, { ok: true }>): ApiCell =>
   p.formula === ""
     ? { note: p.note }
     : {
@@ -322,7 +320,6 @@ export const planCellEdit = (cell: ApiCell | undefined, op: EditOp): EditPlan =>
     const on = planCellEdit(editedCell(off), { ...op, dropForecast: false });
     return on.ok ? { ...on, before } : on;
   }
-  const key = normalizeName(description);
   let after: Cents;
   let next: { formula: string | null; note: string };
 
@@ -331,7 +328,7 @@ export const planCellEdit = (cell: ApiCell | undefined, op: EditOp): EditPlan =>
       (i) =>
         i.section !== null &&
         HEADERS.cartoes?.names.includes(i.section) &&
-        normalizeName(i.description) === key,
+        normalizeName(i.description) === normalizeName(description),
     );
     if (matches.length > 1)
       return { ok: false, reason: `a fatura tem mais de uma linha ${description}` };
@@ -357,11 +354,9 @@ export const planCellEdit = (cell: ApiCell | undefined, op: EditOp): EditPlan =>
       };
   } else if (changing) {
     const was = op.was ?? cents(0);
-    const named = (d: string) =>
-      op.exact ? oneSpaced(d) === description : normalizeName(d) === key;
-    const old = itemLines(lines)
-      .filter((i) => i.section === op.section && i.amount === was && named(i.description))
-      .at(-1);
+    const old = itemLines(lines).findLast(
+      (i) => i.section === op.section && i.amount === was && sameName(i.description, description),
+    );
     if (!old) return { ok: false, reason: `a linha ${description} não está mais lá` };
     after = cents(before - was + op.amount);
     const newFormula =
@@ -390,31 +385,37 @@ export const planCellEdit = (cell: ApiCell | undefined, op: EditOp): EditPlan =>
   return plan;
 };
 
+type EconomiaCheck =
+  /** `terms` in order, what was drawn back as negative ones. */
+  { ok: true; total: number; terms: readonly number[] } | { ok: false; reason: string };
+
 const ECONOMIA = /^=\s*([-+]?\s*[\d,]+(?:\s*[-+]\s*[\d,]+)*)\s*$/;
 
 /**
  * A month's cell in the Economia tab: empty, a number, or `=500+500-300` (the method's own way of
  * keeping it, saved minus drawn back). Its value in cents, or why the writer must not touch it.
  */
-export const checkEconomia = (
-  cell: ApiCell | undefined,
-): { ok: true; total: number } | { ok: false; reason: string } => {
+export const checkEconomia = (cell: ApiCell | undefined): EconomiaCheck => {
   const entered = cell?.userEnteredValue ?? {};
   if (entered.stringValue !== undefined) return { ok: false, reason: "tem texto" };
-  if (entered.numberValue !== undefined) return { ok: true, total: fromReais(entered.numberValue) };
-  if (entered.formulaValue === undefined) return { ok: true, total: 0 };
+  if (entered.numberValue !== undefined) {
+    const total = fromReais(entered.numberValue);
+    return { ok: true, total, terms: [total] };
+  }
+  if (entered.formulaValue === undefined) return { ok: true, total: 0, terms: [] };
   const m = ECONOMIA.exec(entered.formulaValue);
   if (!m) return { ok: false, reason: "a fórmula não é só de somas" };
-  let total = 0;
+  const terms: number[] = [];
   for (const [, sign, raw] of (m[1] ?? "").matchAll(/([-+]?)\s*([\d,]+)/g)) {
     const c = termCents(raw ?? "");
     if (c === null) return { ok: false, reason: "tem um número que o Neko não entende" };
-    total += sign === "-" ? -c : c;
+    terms.push(sign === "-" ? -c : c);
   }
+  const total = terms.reduce((a, b) => a + b, 0);
   const shown = cell?.effectiveValue?.numberValue;
   if (shown === undefined || fromReais(shown) !== total)
     return { ok: false, reason: "o valor mostrado não é a soma da fórmula" };
-  return { ok: true, total };
+  return { ok: true, total, terms };
 };
 
 /**

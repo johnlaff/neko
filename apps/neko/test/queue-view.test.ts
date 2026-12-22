@@ -568,7 +568,14 @@ describe("Saldo in words", () => {
   });
 });
 
-describe("Lançados hoje", () => {
+describe("Lançados hoje", async () => {
+  const { cell, item, ledger } = await import("../../../packages/engine/test/builders.ts");
+  type Item = ReturnType<typeof item>;
+  /** What a write left in its cell. */
+  const left = (...items: Item[]) => {
+    const total = items.reduce((n, i) => n + i.amount, 0);
+    return { after: { total: cents(total), items } };
+  };
   const op = (over: Partial<LaunchedOp>): LaunchedOp => ({
     entryId: "e1",
     part: 0,
@@ -579,29 +586,24 @@ describe("Lançados hoje", () => {
     target: "line",
     amount: cents(32000),
     description: "Visa",
-    added: [{ amount: cents(32000), description: "Visa", section: "cartoes" }],
+    ...left(item(32000, "Visa")),
     ...over,
   });
+  const today = localDate("2026-11-12");
 
-  it("lists today's launches, the newest first, each with its first line and where it went", async () => {
-    const { cell, item, ledger } = await import("../../../packages/engine/test/builders.ts");
+  it("lists today's launches, the newest first, each with its first line and where it went", () => {
     const days = ledger("2026-11-01", 30, 0, {
       "2026-11-12": {
         saida: cell(32000, [item(32000, "Visa")]),
         entrada: cell(32000, [item(32000, "Visa", null)]),
       },
-      // Written beside it since: her line is still whole, so Desfazer takes back only it.
-      "2026-11-10": { diario: cell(2890, [item(1890, "Padaria", null), item(1000, "Bala", null)]) },
+      "2026-11-10": { diario: cell(1890, [item(1890, "Padaria", null)]) },
+      "2026-11-09": { saida: cell(32000, [item(32000, "Reserva", "reserva")]) },
     });
     const view = launchedView(
       [
         op({}),
-        op({
-          part: 1,
-          column: "entrada",
-          description: "Visa",
-          added: [{ amount: cents(32000), description: "Visa", section: null }],
-        }),
+        op({ part: 1, column: "entrada", ...left(item(32000, "Visa", null)) }),
         op({
           entryId: "e2",
           createdAt: "2026-11-12T15:00:00.000Z",
@@ -609,64 +611,57 @@ describe("Lançados hoje", () => {
           column: "diario",
           amount: cents(1890),
           description: "Padaria",
-          added: [{ amount: cents(1890), description: "Padaria", section: null }],
+          ...left(item(1890, "Padaria", null)),
         }),
         // Yesterday, in São Paulo (00:30 on the 12th in UTC is 21:30 on the 11th there).
         op({ entryId: "e3", createdAt: "2026-11-12T00:30:00.000Z" }),
         op({ entryId: "e4", state: "undone" }),
         // The Diário previsto from Ajustes.
-        op({
-          entryId: "e5",
-          column: "diario",
-          description: "Previsto",
-          amount: cents(4500),
-        }),
+        op({ entryId: "e5", column: "diario", description: "Previsto", amount: cents(4500) }),
         // A saving: its Economia cell is no line.
         op({
           entryId: "e6",
+          createdAt: "2026-11-12T13:00:00.000Z",
+          date: localDate("2026-11-09"),
           description: "Reserva",
-          added: [{ amount: cents(99999), description: "Reserva", section: "reserva" }],
+          ...left(item(32000, "Reserva", "reserva")),
         }),
-        op({ entryId: "e6", part: 1, target: "economia", column: "saida" }),
+        op({ entryId: "e6", part: 1, target: "economia", ...left() }),
       ],
       days,
-      localDate("2026-11-12"),
+      today,
       new Map([["e2", "Nubank"]]),
     );
+    const undoable = { changed: false, undoFirst: null, ref: { tab: "t", a1: "A1" } };
     expect(view).toEqual([
       {
+        ...undoable,
         entryId: "e2",
         title: "Padaria",
         amount: 1890,
         where: "10\u00a0nov · Diário",
-        changed: false,
         brand: "Nubank",
-        ref: { tab: "t", a1: "A1" },
       },
       {
+        ...undoable,
         entryId: "e1",
         title: "Visa",
         amount: 32000,
         where: "12\u00a0nov · Saída e mais 1 linha",
-        changed: false,
         brand: null,
-        ref: { tab: "t", a1: "A1" },
       },
       {
+        ...undoable,
         entryId: "e6",
         title: "Reserva",
         amount: 32000,
-        where: "12\u00a0nov · Saída",
-        // The day's Saída has no line of 999,99 for the Reserva: changed since.
-        changed: true,
+        where: "9\u00a0nov · Saída",
         brand: null,
-        ref: { tab: "t", a1: "A1" },
       },
     ]);
   });
 
-  it("names a moved line by where it went, and a day the sheet lost as changed", async () => {
-    const { cell, item, ledger } = await import("../../../packages/engine/test/builders.ts");
+  it("names a moved line by where it went, and a day the sheet lost as changed", () => {
     const days = ledger("2026-11-01", 30, 0, {
       "2026-11-14": { saida: cell(32000, [item(32000, "Aluguel")]) },
     });
@@ -676,16 +671,16 @@ describe("Lançados hoje", () => {
         date: localDate("2026-11-15"),
         amount: cents(0),
         description: "Aluguel",
-        added: [],
+        ...left(),
       }),
       op({
         part: 1,
         date: localDate("2026-11-14"),
         description: "Aluguel",
-        added: [{ amount: cents(32000), description: "Aluguel", section: "cartoes" }],
+        ...left(item(32000, "Aluguel")),
       }),
     ];
-    expect(launchedView(moved, days, localDate("2026-11-12"))).toEqual([
+    expect(launchedView(moved, days, today)).toEqual([
       expect.objectContaining({
         amount: 32000,
         where: "14\u00a0nov · Saída e mais 1 linha",
@@ -693,6 +688,80 @@ describe("Lançados hoje", () => {
       }),
     ]);
     const lost = [op({ date: localDate("2027-03-01") })];
-    expect(launchedView(lost, days, localDate("2026-11-12"))[0]?.changed).toBe(true);
+    expect(launchedView(lost, days, today)[0]?.changed).toBe(true);
+  });
+
+  const spent = (id: string, hour: number, ...items: Item[]) => {
+    const own = items.at(-1) as Item;
+    return op({
+      entryId: id,
+      createdAt: `2026-11-12T${hour}:00:00.000Z`,
+      column: "diario",
+      amount: own.amount,
+      description: own.description,
+      ...left(...items),
+    });
+  };
+  const feira = item(4250, "Feira", null);
+  const bar = item(2000, "Bar", null);
+  const bala = item(700, "Bala", null);
+  /** Each launch of the day and what its row says: Desfazer, what to undo first, or the sheet. */
+  const rows = (ops: LaunchedOp[], ...items: Item[]) => {
+    const total = items.reduce((n, i) => n + i.amount, 0);
+    const days = ledger("2026-11-01", 30, 0, { "2026-11-12": { diario: cell(total, items) } });
+    return launchedView(ops, days, today).map((v) => [
+      v.entryId,
+      v.undoFirst?.title ?? (v.changed ? "planilha" : "Desfazer"),
+    ]);
+  };
+
+  it("offers Desfazer for the last launch of a cell, and names it on the ones before", () => {
+    const three = [
+      spent("a", 12, feira),
+      spent("b", 13, feira, bar),
+      spent("c", 14, feira, bar, bala),
+    ];
+    expect(rows(three, feira, bar, bala)).toEqual([
+      ["c", "Desfazer"],
+      ["b", "Bala"],
+      ["a", "Bala"],
+    ]);
+    const undone = three.map((o) => (o.entryId === "c" ? { ...o, state: "undone" as const } : o));
+    expect(rows(undone, feira, bar)).toEqual([
+      ["b", "Desfazer"],
+      ["a", "Bar"],
+    ]);
+  });
+
+  it("leaves them all to the sheet once the owner changes the cell, a name included", () => {
+    const two = [spent("a", 12, feira), spent("b", 13, feira, bar)];
+    for (const now of [
+      [feira, bar, bala],
+      [feira, item(2000, "Boteco", null)],
+    ])
+      expect(rows(two, ...now)).toEqual([
+        ["b", "planilha"],
+        ["a", "planilha"],
+      ]);
+  });
+
+  it("holds a saving until the later one of its month is undone, whatever their days", () => {
+    const saved = (id: string, day: number, amount: number) => {
+      const on = { entryId: id, date: localDate(`2026-11-${day}`), description: "Reserva" };
+      const createdAt = `2026-11-12T${day}:00:00.000Z`;
+      return [
+        op({ ...on, createdAt, ...left(item(amount, "Reserva", "reserva")) }),
+        op({ ...on, createdAt, part: 1, target: "economia", ...left() }),
+      ];
+    };
+    const days = ledger("2026-11-01", 30, 0, {
+      "2026-11-10": { saida: cell(50000, [item(50000, "Reserva", "reserva")]) },
+      "2026-11-11": { saida: cell(30000, [item(30000, "Reserva", "reserva")]) },
+    });
+    const view = launchedView([...saved("a", 10, 50000), ...saved("b", 11, 30000)], days, today);
+    expect(view.map((v) => [v.entryId, v.changed, v.undoFirst?.title ?? null])).toEqual([
+      ["b", false, null],
+      ["a", true, "Reserva"],
+    ]);
   });
 });

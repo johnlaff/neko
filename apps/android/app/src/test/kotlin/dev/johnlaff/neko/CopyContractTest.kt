@@ -157,6 +157,9 @@ class CopyContractTest {
             assertEquals(undone.s, Format.undoneText(said.jsonPrimitive.content))
             assertEquals(not.s, Format.notUndoneText(said.jsonPrimitive.content))
         }
+        f.cases("undoFirstText").forEach { (title, amount, want) ->
+            assertEquals(want.s, Format.undoFirstText(title.jsonPrimitive.content, amount.jsonPrimitive.long))
+        }
         f.cases("toCents").forEach { (typed, want) ->
             assertEquals(typed.toString(), want.jsonPrimitive.longOrNull, Format.toCents(typed.jsonPrimitive.content))
         }

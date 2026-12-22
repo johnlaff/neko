@@ -4,7 +4,7 @@ import { type IgnoredItem, type LaunchedView, SALDO_KEY } from "../../shared/que
 import { api, once, type ProjectionResponse, reasonOf } from "../api.ts";
 import { RowAvatar } from "../CardAvatar.tsx";
 import { CategoryIcon } from "../CategoryIcon.tsx";
-import { historyCount, money, sheetCellUrl } from "../format.ts";
+import { historyCount, money, sheetCellUrl, undoFirstText } from "../format.ts";
 import { IconExternal, IconPix, IconReceipt, IconRepeat } from "../icons.tsx";
 import { LAUNCH } from "../learn.ts";
 import { Sheet } from "../Sheet.tsx";
@@ -41,7 +41,7 @@ const HistoryRow = ({
 
 /**
  * Today's launches: each one undone after its toast is gone, while the sheet still holds what Neko
- * wrote; otherwise the sheet is where to undo.
+ * wrote, the last one of a day first; otherwise the sheet is where to undo.
  */
 const Launched = ({
   items,
@@ -81,7 +81,7 @@ const Launched = ({
                 </>
               }
               where={l.where}
-              note={l.changed && LAUNCH.changed}
+              note={l.undoFirst ? undoFirstText(l.undoFirst) : l.changed && LAUNCH.changed}
             >
               {!l.changed ? (
                 <button
@@ -96,6 +96,7 @@ const Launched = ({
                     : "Desfazer"}
                 </button>
               ) : (
+                !l.undoFirst &&
                 href && (
                   <a
                     className="text-link"

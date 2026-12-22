@@ -43,6 +43,7 @@ import {
   stalledText,
   stalledTitle,
   toCents,
+  undoFirstText,
   undoneText,
   waitingText,
 } from "../src/web/format.ts";
@@ -343,6 +344,11 @@ const contract = () => ({
       "Não desfez: Feira do Bairro, R$ 42,50",
       "Lançado na planilha",
     ].map((said) => [said, undoneText(said), notUndoneText(said)]),
+    undoFirstText: [["Sorveteria", 2350]].map(([title, amount]) => [
+      title,
+      amount,
+      undoFirstText({ title: title as string, amount: amount as number }),
+    ]),
     toCents: [
       "42,50",
       "2.000",

@@ -194,6 +194,10 @@ export const notUndoneText = (said: string) => {
   return what ? `Não desfez: ${what}` : "Não desfez";
 };
 
+/** On a launch another one came after in the same cell: "Desfaça antes: Sorveteria, R$ 23,50". */
+export const undoFirstText = (later: { readonly title: string; readonly amount: number }) =>
+  `Desfaça antes: ${later.title}, ${money(later.amount)}`;
+
 /** Digits with dots every three, or none, then a comma and its cents: `1.234,56`, `1234`, `12,`. */
 const MONEY = /^(?:\d{1,3}(?:\.\d{3})+|\d*)(?:,\d*)?$/;
 

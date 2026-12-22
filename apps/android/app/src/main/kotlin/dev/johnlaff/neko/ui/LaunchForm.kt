@@ -184,14 +184,16 @@ internal fun rememberPreview(
         }
     }
     val answer = last
+    fun Previewed.sameDay(d: JsonObject) = this.draft.without("description", "amount") == d.without("description", "amount")
     // Another day or way of paying: not even what is there now holds.
     fun held(d: JsonObject) =
         if (answer?.lines == null) seed
-        else if (answer.draft.without("description", "amount") == d.without("description", "amount")) answer.lines
+        else if (answer.sameDay(d)) answer.lines
         else answer.lines.map { it.copy(before = null) }
     return when {
         draft == null -> Preview(seed, gap = "falta o valor")
-        answer == null || !answer.answers(draft) -> Preview(held(draft), gap = ASKING)
+        // Another value for a day the sheet does not have: still no, while the Worker is asked.
+        answer == null || !answer.answers(draft) && !(answer.refused && answer.sameDay(draft)) -> Preview(held(draft), gap = ASKING)
         answer.lines != null -> Preview(answer.lines)
         else -> Preview(if (answer.refused) emptyList() else seed, gap = "sem prévia", why = answer.why, refused = answer.refused)
     }

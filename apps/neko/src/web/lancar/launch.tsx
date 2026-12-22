@@ -167,11 +167,14 @@ export const LaunchToast = () => {
         <button
           type="button"
           className="ghost small"
-          disabled={undoing}
+          // Off by aria, so the keyboard stays on it to try again.
+          aria-disabled={undoing || undefined}
           // Z reaches it from anywhere on the page, as in a mail app, before the toast goes.
           aria-keyshortcuts="Z"
           title="Desfazer (Z)"
-          onClick={() => undo.mutate(t)}
+          onClick={() => {
+            if (!undoing) undo.mutate(t);
+          }}
         >
           {undoing ? "Desfazendo…" : "Desfazer"}
         </button>

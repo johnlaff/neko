@@ -12029,6 +12029,7 @@
         "amount": 2350,
         "where": "4 out · Diário",
         "changed": false,
+        "undoFirst": null,
         "brand": "Nubank",
         "ref": {
           "tab": "2026",
@@ -12041,6 +12042,7 @@
         "amount": 500000,
         "where": "1 out · Entrada",
         "changed": true,
+        "undoFirst": null,
         "brand": null,
         "ref": {
           "tab": "2026",

@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import { allLaunched, type QueueItemView, type SaldoView, saldoView } from "../../shared/queue.ts";
 import type { BankView } from "../../shared/types.ts";
 import { api, type ProjectionResponse, used } from "../api.ts";
-import { days, jumpLabel, money, signed, waitingText } from "../format.ts";
+import { jumpLabel, money, signed, waitingText } from "../format.ts";
 import { IconCheck, IconChevron, IconPlus } from "../icons.tsx";
 import { LAUNCH } from "../learn.ts";
 import { Sheet } from "../Sheet.tsx";
@@ -237,6 +237,9 @@ export const ParaLancar = ({
       setBack(false);
       redraw((n) => n + 1);
     });
+    // On its way out it was left for something else, as Desfazer on the notice: the focus stays there.
+    const on = document.activeElement;
+    if (on && on !== document.body && !deck.current?.contains(on)) return;
     // The next item's Lançar takes the focus, so a run of items goes tap by tap. With no answer to
     // take (writing off, the last item gone, a bank total to check before it is written, or a card
     // taller than the screen), the deck's title does: a run of Enter never writes what was not read.
@@ -360,7 +363,6 @@ export const ParaLancar = ({
             rereading={all.length > 0}
             reading={reading}
             saldo={saldo}
-            streak={habit?.streak ?? 0}
           >
             <HistoryLists {...history} />
           </Closed>
@@ -457,14 +459,12 @@ const Closed = ({
   rereading,
   reading,
   saldo,
-  streak,
   children,
 }: {
   closed: boolean;
   rereading: boolean;
   reading: boolean;
   saldo: SaldoView | null;
-  streak: number;
   children: ReactNode;
 }) => (
   <div className="panel q-card q-closed">
@@ -478,9 +478,7 @@ const Closed = ({
         </h2>
         <span className="q-sub">
           {closed
-            ? streak > 0
-              ? `Planilha em dia há ${days(streak)}`
-              : LAUNCH.even
+            ? LAUNCH.even
             : rereading
               ? reading
                 ? LAUNCH.checking

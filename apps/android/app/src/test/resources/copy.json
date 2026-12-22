@@ -641,6 +641,13 @@
         "Não desfez"
       ]
     ],
+    "undoFirstText": [
+      [
+        "Sorveteria",
+        2350,
+        "Desfaça antes: Sorveteria, R$ 23,50"
+      ]
+    ],
     "toCents": [
       [
         "42,50",

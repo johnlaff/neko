@@ -7,6 +7,7 @@ import {
   billPayers,
   buildQueue,
   type CardConfig,
+  type Cents,
   type ClosedBill,
   cents,
   chargedAgainNews,
@@ -32,7 +33,7 @@ import {
   watchNews,
   withStatements,
 } from "@neko/engine";
-import { noteChange } from "@neko/sheet-reader";
+import { parseNote } from "@neko/sheet-reader";
 import {
   billTitle,
   dayMonth,
@@ -740,15 +741,15 @@ const loadLaunched = async (db: D1Database, since: string): Promise<LaunchedOp[]
     const { results } = await db
       .prepare(
         `SELECT entry_id AS entryId, part, created_at AS createdAt, state, date,
-          column_name AS "column", target, amount, description, before_note, after_note
+          column_name AS "column", target, amount, description, after_total, after_note
          FROM entry_op WHERE entry_id IN (SELECT entry_id FROM entry_op WHERE created_at >= ?)
          ORDER BY created_at, entry_id, part`,
       )
       .bind(since)
-      .all<Omit<LaunchedOp, "added"> & { before_note: string; after_note: string }>();
-    return results.map(({ before_note, after_note, ...op }) => ({
+      .all<Omit<LaunchedOp, "after"> & { after_total: Cents; after_note: string }>();
+    return results.map(({ after_total, after_note, ...op }) => ({
       ...op,
-      added: noteChange(before_note, after_note).added,
+      after: { total: after_total, items: parseNote(after_note).items },
     }));
   } catch (error) {
     console.error("entries unreadable", error);

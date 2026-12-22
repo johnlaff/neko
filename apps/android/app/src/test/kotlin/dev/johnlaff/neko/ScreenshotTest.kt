@@ -26,6 +26,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import dev.johnlaff.neko.data.Saving
 import dev.johnlaff.neko.data.TodayView
+import dev.johnlaff.neko.data.UndoFirst
 import dev.johnlaff.neko.data.json
 import dev.johnlaff.neko.data.AjustesView
 import dev.johnlaff.neko.data.BuyGroup
@@ -421,8 +422,12 @@ class ScreenshotTest {
 
     @Test fun saldoHojeDark() = deck("saldo-hoje-dark", night = true, view.copy(queue = emptyList()))
 
-    // Everything answered: the day is closed, with what was answered open under it.
-    private val closed = view.copy(queue = emptyList(), saldo = view.saldo!!.let { it.copy(bank = it.sheet, diff = 0, draft = null) }, allLaunched = true)
+    // Everything answered: the day is closed, with what was answered open under it, one launch
+    // behind a later one of the same day.
+    private val earlier = view.launched.first().let {
+        it.copy(entryId = "padaria", title = "Padaria", amount = 1280, changed = true, undoFirst = UndoFirst(it.title, it.amount))
+    }
+    private val closed = view.copy(queue = emptyList(), launched = view.launched.take(1) + earlier + view.launched.drop(1), saldo = view.saldo!!.let { it.copy(bank = it.sheet, diff = 0, draft = null) }, allLaunched = true)
     @Test fun diaFechadoDark() = deck("dia-fechado-dark", night = true, closed)
 
     // A class the sheet planned and the bank has not paid yet: nothing to launch, the line named.

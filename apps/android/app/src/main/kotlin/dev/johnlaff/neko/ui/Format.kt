@@ -231,6 +231,9 @@ object Format {
     /** The same when it failed and only gets to say so after another launch: which one it was. */
     fun notUndoneText(said: String): String = toastSubject(said)?.let { "Não desfez: $it" } ?: "Não desfez"
 
+    /** On a launch another one came after in the same cell: "Desfaça antes: Sorveteria, R$ 23,50". */
+    fun undoFirstText(title: String, amount: Long): String = "Desfaça antes: $title, ${money(amount)}"
+
     /** Digits with dots every three, or none, then a comma and its cents: `1.234,56`, `1234`, `12,`. */
     private val MONEY = Regex("""(?:\d{1,3}(?:\.\d{3})+|\d*)(?:,\d*)?""")
 

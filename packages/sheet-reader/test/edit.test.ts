@@ -4,12 +4,10 @@ import {
   type ApiCell,
   checkCell,
   type EditOp,
-  editedCell,
   formulaTerm,
   noteAmount,
   parseNote,
   planCellEdit,
-  planCellUndo,
   planEconomiaEdit,
 } from "../src/index.ts";
 
@@ -263,6 +261,25 @@ describe("planCellEdit: changing a line already there", () => {
     expect([p.before, p.after]).toEqual([905000, 917345]);
   });
 
+  it("changes the line of that very name and tag, never its twin of the same value", () => {
+    const cell = sumCell(
+      "=SUM(100+100)",
+      200,
+      "CONTAS\nR$ 100,00 - Luz #casa\nR$ 100,00 - Luz #loja",
+    );
+    const home = change(10000, 9500, "Luz #casa", "contas");
+    expect(plan(cell, { ...home, rename: "Energia #casa" }).note).toBe(
+      "CONTAS\nR$ 95,00 - Energia #casa\nR$ 100,00 - Luz #loja",
+    );
+    expect(plan(cell, home).note).toBe("CONTAS\nR$ 95,00 - Luz #casa\nR$ 100,00 - Luz #loja");
+    // Gone from the sheet since Neko read it: the other one is not taken for it.
+    const alone = sumCell("=SUM(100)", 100, "CONTAS\nR$ 100,00 - Luz #loja");
+    expect(planCellEdit(alone, home)).toEqual({
+      ok: false,
+      reason: "a linha Luz #casa não está mais lá",
+    });
+  });
+
   it("removes a line and its term", () => {
     const p = plan(sumCell("=SUM(9000+50)", 9050, salary), change(5000, 0, "Rendimento"));
     expect(p.formula).toBe("=SUM(9000)");
@@ -496,18 +513,6 @@ describe("properties", () => {
           note: p.note,
         }).ok,
       ).toBe(true);
-
-      // The owner writes one more line, then undoes the launch: only theirs is left beside the old.
-      const later = planCellEdit(editedCell(p), line(777, "Depois", pick(sections)));
-      if (!later.ok) throw new Error(later.reason);
-      const undone = planCellUndo(editedCell(later), note, p.note);
-      if (!undone.ok) throw new Error(`refused to undo: ${undone.reason}\n${later.note}`);
-      expect(undone.after).toBe(total + 777);
-      const texts = (n: string) =>
-        parseNote(n)
-          .items.map((i) => `${i.section}|${i.description}|${i.amount}`)
-          .sort();
-      expect(texts(undone.note).filter((t) => !t.includes("|Depois|"))).toEqual(texts(note));
     }
   });
 

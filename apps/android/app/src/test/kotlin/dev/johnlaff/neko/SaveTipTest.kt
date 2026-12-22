@@ -1,11 +1,15 @@
 package dev.johnlaff.neko
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -13,6 +17,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import dev.johnlaff.neko.data.Saving
 import dev.johnlaff.neko.data.TodayView
@@ -37,7 +42,9 @@ class SaveTipTest {
 
     @Composable private fun Tip(s: Saving) {
         val scope = rememberCoroutineScope()
-        SaveTip(s, view.savingStep, view.today, Fakes.launcher, remember { Action(scope) }, null, { _, _ -> }, {})
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            SaveTip(s, view.savingStep, view.today, Fakes.launcher, remember { Action(scope) }, null, { _, _ -> }, {})
+        }
     }
 
     private fun says(text: String, times: Int) = compose.onAllNodesWithText(text, substring = true).assertCountEquals(times)
@@ -60,7 +67,7 @@ class SaveTipTest {
         says("Com isso, a reserva cobre", 1)
         // Put away with another amount in it, the tip is back to its own.
         amount.performTextReplacement("${s.amount / 100 + 1},00")
-        compose.onNodeWithText("Cancelar").performClick()
+        compose.onNodeWithText("Cancelar").performScrollTo().performClick()
         says("ficam pelo menos", 1)
         says("Passa do que", 0)
     }

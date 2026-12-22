@@ -218,11 +218,22 @@ const SCREENS: Screen[] = [
         .click(),
   },
   {
-    // Nothing waits and the Saldo is the bank's: the day is closed, its launches open.
+    // Nothing waits and the Saldo is the bank's: the day is closed, its launches open, one of them
+    // behind a later one of the same day.
     name: "hoje-dia-fechado",
     path: "/",
     data: (d) => {
       d.bank.queue = [];
+      const [sorvete] = d.bank.launched;
+      const undoFirst = { title: sorvete.title, amount: sorvete.amount };
+      d.bank.launched.splice(1, 0, {
+        ...sorvete,
+        entryId: "22222222-2222-4333-8444-555555555555",
+        title: "Padaria",
+        amount: 1280,
+        changed: true,
+        undoFirst,
+      });
       d.bank.saldo.diff = 0;
       d.bank.saldo.launching = 0;
       d.bank.saldo.bank = d.bank.saldo.sheet;

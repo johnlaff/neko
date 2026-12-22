@@ -821,8 +821,8 @@ export interface LaunchedOp {
   readonly target: string;
   readonly amount: Cents;
   readonly description: string;
-  /** The note lines the write put in the cell: Desfazer takes them back while they are whole. */
-  readonly added: readonly NoteItem[];
+  /** What the write left in the cell: Desfazer puts back the cell from before only while it is so. */
+  readonly after: { readonly total: Cents; readonly items: readonly NoteItem[] };
 }
 
 /**
@@ -836,31 +836,34 @@ export interface LaunchedView {
   readonly amount: Cents;
   /** Where it went: "12 nov · Saída", and "e mais 1 linha" when the launch wrote more. */
   readonly where: string;
-  /** The owner changed a line it wrote: no Desfazer, only the way to the sheet. */
+  /** A cell no longer holds what Neko wrote (the owner or another launch changed it): no Desfazer. */
   readonly changed: boolean;
+  /**
+   * The launch that came last in a cell of this one, which Desfazer has to take first; null when
+   * nothing did, or when the owner changed the cell and only the sheet can undo it.
+   */
+  readonly undoFirst: { readonly title: string; readonly amount: Cents } | null;
   /** The bank it came from, or the card it went to; null by hand and from Mia. */
   readonly brand: string | null;
   readonly ref: CellRef | null;
 }
 
-/** Whether every line a write added to a cell is still in it, whole. */
-const holds = (cell: CellValue, added: readonly NoteItem[]) => {
-  const left = [...cell.items];
-  return (
-    cell.unparsed.length === 0 &&
-    added.every((a) => {
-      const at = left.findIndex(
-        (i) =>
-          i.amount === a.amount &&
-          i.section === a.section &&
-          normalizeName(i.description) === normalizeName(a.description),
-      );
-      if (at < 0) return false;
-      left.splice(at, 1);
-      return true;
-    })
-  );
-};
+/** Whether a cell still is what a write left in it, line by line. */
+const isAsLeft = (cell: CellValue | undefined, { total, items }: LaunchedOp["after"]) =>
+  cell !== undefined &&
+  cell.amount === total &&
+  cell.unparsed.length === 0 &&
+  cell.items.length === items.length &&
+  cell.items.every((i, n) => {
+    const left = items[n];
+    return (
+      i.amount === left?.amount && i.section === left.section && i.description === left.description
+    );
+  });
+
+/** The cell an op wrote: a column of a day, or its month in the Economia tab. */
+const cellOf = (o: LaunchedOp) =>
+  o.target === "economia" ? `economia ${o.date.slice(0, 7)}` : `${o.date} ${o.column}`;
 
 const isForecastOp = (o: LaunchedOp) =>
   o.column === "diario" && o.target === "line" && o.description === FORECAST;
@@ -878,6 +881,12 @@ export const launchedView = (
 ): LaunchedView[] => {
   const entries = new Map<string, LaunchedOp[]>();
   for (const o of ops) entries.set(o.entryId, [...(entries.get(o.entryId) ?? []), o]);
+  // The last launch in each cell: the ones before it wait for its Desfazer.
+  const last = new Map<string, LaunchedOp>();
+  for (const o of ops)
+    if (o.state === "done" && (last.get(cellOf(o))?.createdAt ?? "") <= o.createdAt)
+      last.set(cellOf(o), o);
+  const views = new Map<string, LaunchedView>();
   return [...entries.values()]
     .filter(
       (parts) =>
@@ -894,21 +903,33 @@ export const launchedView = (
       const first = lines.find((o) => o.amount !== 0) ?? lines[0];
       if (!first) return [];
       const more = lines.length - 1;
-      return [
-        {
-          entryId: first.entryId,
-          title:
-            first.target === "card" ? billTitle(first.description) : shownName(first.description),
-          amount: first.amount,
-          where: `${dayMonth(first.date)} · ${COLUMN[first.column]}${more > 0 ? ` e mais ${more} ${more === 1 ? "linha" : "linhas"}` : ""}`,
-          // A day the sheet no longer has counts as changed: Desfazer would find nothing to restore.
-          changed: lines.some((o) => {
-            const row = ledger.find((r) => r.date === o.date);
-            return row === undefined || !holds(row[o.column], o.added);
-          }),
-          brand: first.target === "card" ? first.description : (brands.get(first.entryId) ?? null),
-          ref: ledger.find((r) => r.date === first.date)?.[first.column].ref ?? null,
-        },
-      ];
+      const later = parts
+        .map((o) => last.get(cellOf(o)) ?? o)
+        .filter((o) => o.entryId !== first.entryId)
+        .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map((o) => views.get(o.entryId));
+      // Newest first, so what came later is already told; what is not in the list (the Diário
+      // previsto) or was changed itself leaves only the sheet.
+      const owner =
+        later.some((v) => v === undefined || (v.changed && v.undoFirst === null)) ||
+        // A day the sheet no longer has counts as changed: Desfazer would find nothing to restore.
+        lines.some((o) => {
+          const row = ledger.find((r) => r.date === o.date);
+          return !isAsLeft(row?.[o.column], (last.get(cellOf(o)) ?? o).after);
+        });
+      const [before] = owner ? [] : later;
+      const view: LaunchedView = {
+        entryId: first.entryId,
+        title:
+          first.target === "card" ? billTitle(first.description) : shownName(first.description),
+        amount: first.amount,
+        where: `${dayMonth(first.date)} · ${COLUMN[first.column]}${more > 0 ? ` e mais ${more} ${more === 1 ? "linha" : "linhas"}` : ""}`,
+        changed: owner || before !== undefined,
+        undoFirst: before ? { title: before.title, amount: before.amount } : null,
+        brand: first.target === "card" ? first.description : (brands.get(first.entryId) ?? null),
+        ref: ledger.find((r) => r.date === first.date)?.[first.column].ref ?? null,
+      };
+      views.set(view.entryId, view);
+      return [view];
     });
 };
