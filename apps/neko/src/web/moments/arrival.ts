@@ -43,9 +43,9 @@ export const watchArrivals = () => {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") arrive();
   });
-  // A notification brings the window to the front on its way to Hoje.
+  // A notification brings the window to the front on its way to a part of Hoje.
   window.addEventListener("hashchange", () => {
-    if (window.location.hash === NOTICE) arrive();
+    if (window.location.hash) arrive();
   });
   for (const e of ["pointerdown", "keydown", "wheel", "touchmove"] as const)
     window.addEventListener(e, spend, { capture: true, passive: true });

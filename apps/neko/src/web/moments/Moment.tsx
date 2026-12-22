@@ -2,7 +2,9 @@ import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { Story as StoryData } from "../../shared/types.ts";
 import { api, type ProjectionResponse } from "../api.ts";
+import { maskMoney } from "../format.ts";
 import { IconClose, IconPlay } from "../icons.tsx";
+import { useValuesHidden } from "../privacy.ts";
 import { useProjection } from "../useProjection.tsx";
 import { takeArrival } from "./arrival.ts";
 import { Story } from "./Story.tsx";
@@ -81,23 +83,26 @@ export const MomentLine = ({
   onOpen: () => void;
   /** Told where the line stands, before it goes, so the keyboard can land next to it. */
   onGone: (line: Element | null) => void;
-}) => (
-  <aside className="moment-line" aria-label="Momento">
-    <button type="button" className="moment-open" onClick={onOpen}>
-      <IconPlay />
-      <span>
-        {name}
-        <span aria-hidden="true">{"\u00a0›"}</span>
-      </span>
-    </button>
-    <button
-      type="button"
-      className="icon moment-close"
-      aria-label="Dispensar"
-      title="Dispensar"
-      onClick={(e) => onGone(e.currentTarget.closest(".moment-line"))}
-    >
-      <IconClose />
-    </button>
-  </aside>
-);
+}) => {
+  useValuesHidden();
+  return (
+    <aside className="moment-line" aria-label="Momento">
+      <button type="button" className="moment-open" onClick={onOpen}>
+        <IconPlay />
+        <span>
+          {maskMoney(name)}
+          <span aria-hidden="true">{"\u00a0›"}</span>
+        </span>
+      </button>
+      <button
+        type="button"
+        className="icon moment-close"
+        aria-label="Dispensar"
+        title="Dispensar"
+        onClick={(e) => onGone(e.currentTarget.closest(".moment-line"))}
+      >
+        <IconClose />
+      </button>
+    </aside>
+  );
+};

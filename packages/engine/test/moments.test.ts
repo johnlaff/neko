@@ -152,7 +152,7 @@ describe("goals of the reserve", () => {
     coveredTenths: 0,
   });
 
-  it("adds up what was kept in the last week, minus what was drawn back", () => {
+  it("tells each day of the last week that moved the reserve, less what was drawn back", () => {
     const at = (day: string, saida: number, entrada = 0) => ({
       [day]: {
         saida: cell(saida, [item(saida, "Caixinha", "reserva")]),
@@ -165,28 +165,42 @@ describe("goals of the reserve", () => {
       ...at("2026-10-12", 500_00, 50_00),
       ...at("2026-10-13", 900_00),
     });
-    expect(keptLately(rows, d("2026-10-12"))).toBe(750_00);
+    expect(keptLately(rows, d("2026-10-12"))).toEqual([
+      { date: "2026-10-06", amount: 300_00 },
+      { date: "2026-10-12", amount: 450_00 },
+    ]);
+  });
+
+  const one = (amount: number) => [{ date: d("2026-10-12"), amount: cents(amount) }];
+
+  it("tells the day that crossed it, not the ones after", () => {
+    const lately = [
+      { date: d("2026-12-28"), amount: cents(300_00) },
+      { date: d("2027-01-02"), amount: cents(50_00) },
+    ];
+    expect(goalReached(reserve(12_250_00), lately)?.on).toBe("2026-12-28");
+    expect(goalReached(reserve(12_040_00), lately)?.on).toBe("2027-01-02");
   });
 
   it("tells the goal that the last savings crossed", () => {
-    expect(goalReached(reserve(12_100_00), cents(200_00))).toMatchObject({
+    expect(goalReached(reserve(12_100_00), one(200_00))).toMatchObject({
       step: { months: 3 },
       index: 3,
       next: { months: 6 },
       missing: 11_900_00,
     });
-    expect(goalReached(reserve(3_000_00), cents(1_00))).toMatchObject({
+    expect(goalReached(reserve(3_000_00), one(1_00))).toMatchObject({
       step: { months: null },
       index: 1,
     });
   });
 
   it("tells the highest when two were crossed, and nothing when none was", () => {
-    expect(goalReached(reserve(12_000_00), cents(11_000_00))?.step.months).toBe(3);
-    expect(goalReached(reserve(12_200_00), cents(200_00))).toBeNull();
-    expect(goalReached(reserve(12_000_00), cents(0))).toBeNull();
-    expect(goalReached(reserve(12_000_00), cents(-500_00))).toBeNull();
-    expect(goalReached(reserve(48_000_00), cents(1))).toMatchObject({ index: 5, next: null });
+    expect(goalReached(reserve(12_000_00), one(11_000_00))?.step.months).toBe(3);
+    expect(goalReached(reserve(12_200_00), one(200_00))).toBeNull();
+    expect(goalReached(reserve(12_000_00), one(0))).toBeNull();
+    expect(goalReached(reserve(12_000_00), one(-500_00))).toBeNull();
+    expect(goalReached(reserve(48_000_00), one(1))).toMatchObject({ index: 5, next: null });
   });
 });
 

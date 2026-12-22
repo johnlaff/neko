@@ -132,12 +132,10 @@ const monthPages = (
   const win = <K extends Win["kind"]>(kind: K) =>
     m.wins.find((w): w is Extract<Win, { kind: K }> => w.kind === kind);
   const blue = win("blue");
-  const cardsDown =
-    win("cards-down") && "As faturas do cartão foram menores que as do mês anterior.";
   const good = [
     m.redDays === 0 && "Nenhum dia no vermelho.",
     blue && blue.months > 1 && `São ${blue.months} meses seguidos no azul.`,
-    !under && cardsDown,
+    win("cards-down") && "As faturas do cartão foram menores que as do mês anterior.",
   ]
     .filter(Boolean)
     .slice(0, 2)
@@ -199,7 +197,7 @@ const monthPages = (
       page({
         kicker: `Teto de ${name(m.month)}`,
         title: `Sobraram ${money(left)}`,
-        text: text(`Foram ${money(used)} dos ${money(ceiling)} do teto.`, cardsDown),
+        text: text(`Foram ${money(used)} dos ${money(ceiling)} do teto.`),
         figure: { kind: "meter", used: usedPercent(used, ceiling) ?? 0, title: "Do teto usado" },
         rows: [
           ...row(`Faturas de ${monthOf(next)}`, money(spend.bills)),
@@ -427,14 +425,15 @@ const yearStory = (r: ProjectionResponse, year: number): Story | null => {
 
 /** A goal of the reserve that the last savings crossed. */
 const goalStory = (r: ProjectionResponse): Story | null => {
-  const g = r.projection.reserve && goalReached(r.projection.reserve, r.facts?.kept ?? cents(0));
+  const g = r.projection.reserve && goalReached(r.projection.reserve, r.facts?.kept ?? []);
   if (!g) return null;
   const title =
     g.step.months === null
       ? `A reserva chegou a ${money(g.step.amount)}`
       : `A reserva chegou a ${count(g.step.months, "mês", "meses")} de custo de vida`;
   return {
-    id: `reserva:${r.projection.today.slice(0, 4)}:${g.step.months ?? 0}`,
+    // By the year it was reached: one from the end of December stays the same in January.
+    id: `reserva:${g.on.slice(0, 4)}:${g.step.months ?? 0}`,
     kind: "reserva",
     label: "Reserva",
     name: title,
@@ -479,7 +478,7 @@ const parcelStories = (r: ProjectionResponse): Story[] => {
   const bills = (r.bank?.checks ?? []).filter(
     (c) =>
       c.closed &&
-      !c.disagrees &&
+      c.gap === 0 &&
       c.sheet > 0 &&
       Date.parse(today) - Date.parse(c.due) <= PARCEL_DAYS * 86_400_000,
   );

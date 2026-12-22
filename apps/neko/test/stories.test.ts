@@ -64,7 +64,7 @@ describe("Virar o mês", () => {
     const t = inRange(fixture);
     const s = storiesOf({
       ...t,
-      facts: { spend: { month: "2026-09", bills: cents(5_100_00), pix: cents(0) }, kept: cents(0) },
+      facts: { spend: { month: "2026-09", bills: cents(5_100_00), pix: cents(0) }, kept: [] },
     })[0];
     expect(rows(s).Teto).toBe("Passou R$ 100,00");
     expect(titles(s)?.some((x) => x?.startsWith("Sobraram"))).toBe(false);
@@ -139,6 +139,17 @@ describe("Retrospectiva", () => {
 });
 
 describe("the other moments", () => {
+  it("keeps a goal of December the same moment in January", () => {
+    const r = goal(fixture);
+    const day = { date: localDate("2026-12-28"), amount: cents(800_00) };
+    const at = (today: string) =>
+      storiesOf(on({ ...r, facts: { spend: null, kept: [day] } }, today)).find(
+        (s) => s.kind === "reserva",
+      )?.id;
+    expect(at("2026-12-28")).toBe("reserva:2026:3");
+    expect(at("2027-01-03")).toBe("reserva:2026:3");
+  });
+
   it("names the goal, the parcels and the days", () => {
     const all = everyStory(fixture);
     expect(all.reserva?.id).toBe("reserva:2026:3");
@@ -155,7 +166,8 @@ describe("the other moments", () => {
       storiesOf({ ...r, bank: { ...r.bank, checks: [{ ...check, ...over }] } } as never);
     expect(but({})).toHaveLength(1);
     expect(but({ closed: false })).toEqual([]);
-    expect(but({ disagrees: true })).toEqual([]);
+    // Not all of it is on the sheet: on its day `disagrees` goes quiet, the gap stays.
+    expect(but({ gap: cents(3_000_00) })).toEqual([]);
     expect(but({ sheet: 0 })).toEqual([]);
     expect(storiesOf(on(r, "2026-10-19"))).toHaveLength(1);
     expect(storiesOf(on(r, "2026-10-20"))).toEqual([]);

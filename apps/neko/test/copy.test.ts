@@ -307,6 +307,7 @@ const contract = () => ({
       "Cinema Estrela cobrou R$\u00a064,00 duas vezes, em 3 e 4 out.",
       "Saíram −R$ 1.234,56 e entraram R$ 5.",
       "Um ajuste de R$ +10,00 e outro de - R$ 3,20.",
+      "Próxima meta: R$\u00a03 mil, em 4 milhas.",
       "Nada aqui tem valor.",
     ].map((t) => [t, hideMoneyIn(t)]),
     // The bank-read day is São Paulo's day, not UTC's.

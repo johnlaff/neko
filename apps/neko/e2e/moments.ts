@@ -37,7 +37,7 @@ export const turning = (r: ProjectionResponse): ProjectionResponse => ({
   days: days(),
   facts: {
     spend: { month: "2026-09", bills: cents(4_512_30), pix: cents(275_30) },
-    kept: cents(0),
+    kept: [],
   },
 });
 
@@ -63,7 +63,7 @@ export const newYear = (r: ProjectionResponse): ProjectionResponse => {
   return {
     ...t,
     projection: { ...t.projection, today: localDate("2027-01-01") },
-    facts: { spend: null, kept: cents(0) },
+    facts: { spend: null, kept: [] },
     days: days({
       total: 118,
       since: localDate("2026-08-20"),
@@ -91,7 +91,7 @@ const reserve: Reserve = {
 export const goal = (r: ProjectionResponse): ProjectionResponse => ({
   ...later(r),
   projection: { ...later(r).projection, reserve },
-  facts: { spend: null, kept: cents(800_00) },
+  facts: { spend: null, kept: [{ date: localDate("2026-10-12"), amount: cents(800_00) }] },
 });
 
 /** A closed bill, on the sheet, with the last parcel of a phone. */

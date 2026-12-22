@@ -7,8 +7,8 @@ const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" 
 /** What stands for a number while values are hidden, where the R$ is already on screen. */
 export const DOTS = "••••";
 export const HIDDEN_MONEY = `R$\u00a0${DOTS}`;
-/** Any amount written into a sentence by the Worker or Mia: `R$ 64,00`, `−R$ 1.234,56`, `R$ +5`. */
-const MONEY_IN_TEXT = /(?:[−+-]\s?)?R\$\s?[−+-]?\s?[\d.,]*\d/g;
+/** Any amount written into a sentence by the Worker or Mia: `R$ 64,00`, `−R$ 1.234,56`, `R$ +5`, `R$ 3 mil`. */
+const MONEY_IN_TEXT = /(?:[−+-]\s?)?R\$\s?[−+-]?\s?[\d.,]*\d(?:\s+mil\b)?/g;
 /** A sentence with its amounts hidden, so text that comes ready (Mia's line) hides like the rest. */
 export const hideMoneyIn = (text: string) => text.replace(MONEY_IN_TEXT, () => HIDDEN_MONEY);
 /** The sentence as it is, or with its amounts hidden while values are hidden. */

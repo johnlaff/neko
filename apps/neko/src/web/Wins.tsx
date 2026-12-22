@@ -132,7 +132,7 @@ const drawBars = (ctx: CanvasRenderingContext2D, bars: readonly StoryBar[], y: n
     const v = b.value ?? 0;
     const h = Math.max(6, Math.abs(v) * k);
     const x = 120 + i * step + (step - width) / 2;
-    ctx.fillStyle = b.lit ? "#2a6b47" : "#d6d1c4";
+    ctx.fillStyle = b.lit ? "#2a6b47" : "#8a8478";
     ctx.beginPath();
     ctx.roundRect(x, v < 0 ? y + top * k : y + top * k - h, width, h, 12);
     ctx.fill();

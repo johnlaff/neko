@@ -7,6 +7,7 @@ import type {
   DailySuggestion,
   DayCounts,
   Habit,
+  KeptDay,
   OwnerMark,
   PhoneTrust,
   Projection,
@@ -73,8 +74,8 @@ export interface ProjectionResponse {
   readonly facts?: {
     /** The month that closed against the ceiling; null without a bank that covers it. */
     readonly spend: ClosedSpend | null;
-    /** Kept on the sheet in the last week. */
-    readonly kept: Cents;
+    /** Kept on the sheet in the last week, day by day. */
+    readonly kept: readonly KeptDay[];
   };
   /** The days the sheet was put in order, in total and by month; fresh on every read, like `habit`. */
   readonly days?: DayCounts;

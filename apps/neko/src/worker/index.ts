@@ -203,6 +203,7 @@ app.post("/auth/logout", async (c) => {
 app.use("/projection", requireSession);
 app.use("/today", requireSession);
 app.use("/habit/*", requireSession);
+app.use("/moments/*", requireSession);
 app.use("/invoices", requireSession);
 app.use("/months", requireSession);
 app.use("/ajustes", requireSession);

@@ -347,7 +347,7 @@ private fun Rows(rows: List<StoryRow>) = Column(
             TwoEnds(
                 // A whole word of the label fits at any text size, or the value goes under it.
                 room = 96.sp,
-                first = { Text(r.label, style = style) },
+                first = { Text(maskMoney(r.label), style = style) },
                 second = { Text(maskMoney(r.value), style = style, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End) },
             )
         }

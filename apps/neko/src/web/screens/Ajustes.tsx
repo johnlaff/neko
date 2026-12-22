@@ -394,7 +394,9 @@ const Moments = ({ settings: s }: { settings: UserSettings }) => {
       queryClient.invalidateQueries({ queryKey: ["projection"] });
     },
   });
-  const on = save.isPending ? !s.moments : s.moments;
+  // On by default, also in a copy of the settings kept from before it existed.
+  const saved = s.moments ?? true;
+  const on = save.isPending ? !saved : saved;
   return (
     <section className="group" aria-labelledby="g-moments">
       <h2 id="g-moments">Momentos</h2>

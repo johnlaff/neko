@@ -146,17 +146,30 @@ export const closedSpend = (
   };
 };
 
-/** Kept in lines dated in the last week, today included: what may have just crossed a goal. */
-export const keptLately = (ledger: Ledger, today: LocalDate): Cents => {
+/** What one day put in the reserve, less what it took out. */
+export interface KeptDay {
+  readonly date: LocalDate;
+  readonly amount: Cents;
+}
+
+/** Each day of the last week, today included, that moved the reserve, in order. */
+export const keptLately = (ledger: Ledger, today: LocalDate): KeptDay[] => {
   const from = addDays(today, 1 - NEWS_DAYS);
-  const rows = ledger.filter((r) => r.date >= from && r.date <= today);
-  const sum = (column: "saida" | "entrada") =>
-    add(ZERO, ...rows.flatMap((r) => r[column].items.filter(isSavingItem).map((i) => i.amount)));
-  return sub(sum("saida"), sum("entrada"));
+  return ledger
+    .filter((r) => r.date >= from && r.date <= today)
+    .map((r) => {
+      const sum = (column: "saida" | "entrada") =>
+        add(ZERO, ...r[column].items.filter(isSavingItem).map((i) => i.amount));
+      return { date: r.date, amount: sub(sum("saida"), sum("entrada")) };
+    })
+    .filter((x) => x.amount !== 0)
+    .sort((a, b) => a.date.localeCompare(b.date));
 };
 
 export interface GoalReached {
   readonly step: ReserveStep;
+  /** The day that took the reserve past it. */
+  readonly on: LocalDate;
   /** The step's place, from 1, among `steps`. */
   readonly index: number;
   readonly steps: readonly ReserveStep[];
@@ -170,14 +183,20 @@ export interface GoalReached {
  * crossed none. The cost of living is the same before and after, so a cheaper month alone never
  * counts as reaching a goal.
  */
-export const goalReached = (r: Reserve, lately: Cents): GoalReached | null => {
-  if (lately <= 0) return null;
+export const goalReached = (r: Reserve, lately: readonly KeptDay[]): GoalReached | null => {
   const now = reserveSteps(r);
   const step = now.steps[now.reached - 1];
-  if (!step || reserveSteps({ ...r, kept: sub(r.kept, lately) }).reached >= now.reached)
-    return null;
+  let kept = sub(r.kept, add(ZERO, ...lately.map((x) => x.amount)));
+  const past = () => reserveSteps({ ...r, kept }).reached >= now.reached;
+  if (!step || past()) return null;
+  const day = lately.find((x) => {
+    kept = add(kept, x.amount);
+    return past();
+  });
+  if (!day) return null;
   return {
     step,
+    on: day.date,
     index: now.reached,
     steps: now.steps,
     kept: r.kept,

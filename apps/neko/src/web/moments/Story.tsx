@@ -43,7 +43,7 @@ const Page = ({ page }: { page: StoryPage }) => (
       <dl className="story-box story-rows">
         {page.rows.map((r) => (
           <div key={r.label}>
-            <dt>{r.label}</dt>
+            <dt>{maskMoney(r.label)}</dt>
             <dd>{maskMoney(r.value)}</dd>
           </div>
         ))}

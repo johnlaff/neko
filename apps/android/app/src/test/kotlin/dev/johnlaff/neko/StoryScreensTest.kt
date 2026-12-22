@@ -152,8 +152,7 @@ class StoryScreensTest {
                 androidx.compose.runtime.key(shown.value) { StoryScreen(shown.value.first, {}, page = shown.value.second) }
             }
         }
-        // The method's first step ("R$ 3 mil") is the same for everyone, so it stays.
-        val amount = Regex("""R\$\s?(?!3 mil)\d""")
+        val amount = Regex("""R\$\s?\d""")
         for (s in stories.values) for (i in s.pages.indices) {
             shown.value = s to i
             compose.waitForIdle()

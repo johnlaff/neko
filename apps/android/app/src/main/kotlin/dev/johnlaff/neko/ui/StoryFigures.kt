@@ -80,7 +80,7 @@ private fun BoxTitle(text: String, end: String? = null) = Row(Modifier.fillMaxWi
 
 /** Heard in the picture's place: each part and its value. */
 private fun said(title: String, items: List<Pair<String, String>>) =
-    "$title. " + items.joinToString(", ") { (name, text) -> "$name: ${maskMoney(text)}" }
+    "$title. " + items.joinToString(", ") { (name, text) -> maskMoney("$name: $text") }
 
 /** False for a kind this version does not know: nothing is drawn. */
 @Composable
@@ -217,7 +217,7 @@ private fun Steps(f: StoryFigure, high: Dp) {
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 Text(
-                    s.label,
+                    maskMoney(s.label),
                     color = if (s.on) LocalLedger.current.bg else Color.White,
                     style = small.copy(fontSize = size, fontWeight = FontWeight.SemiBold, lineHeight = size * 1.2f),
                     textAlign = TextAlign.Center,

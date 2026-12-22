@@ -22,7 +22,7 @@ const Said = ({
 }) => (
   <ul className="sr-only" aria-label={title}>
     {items.map((i) => (
-      <li key={i.name}>{`${i.name}: ${maskMoney(i.text)}`}</li>
+      <li key={i.name}>{maskMoney(`${i.name}: ${i.text}`)}</li>
     ))}
   </ul>
 );
@@ -97,7 +97,7 @@ const Steps = ({ f }: { f: Of<"steps"> }) => (
           className={s.on ? "on" : undefined}
           style={vars({ "--h": (i + 1) / f.steps.length })}
         >
-          <span>{s.label}</span>
+          <span>{maskMoney(s.label)}</span>
         </li>
       ))}
     </ol>

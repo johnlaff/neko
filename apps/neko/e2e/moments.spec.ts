@@ -134,10 +134,45 @@ test("hidden values stay hidden in every page, and in what a screen reader hears
     const d = dialog(page, story(name).label);
     for (const p of story(name).pages) {
       await expect(d.getByRole("heading", { level: 2 })).toBeVisible();
-      expect(await d.textContent()).not.toMatch(/R\$\s?\d(?! mil)/);
+      expect(await d.textContent()).not.toMatch(/R\$\s?\d/);
       if (p !== story(name).pages.at(-1)) await d.getByRole("button", { name: "Seguir" }).click();
     }
   }
+});
+
+test("the line in Hoje hides the amount in its name", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("neko.hideValues", "1"));
+  const first = changed((d) => {
+    d.moments = {
+      now: { ...story("reserva"), name: "A reserva chegou a R$\u00a03.000,00" },
+      recent: [],
+    };
+  });
+  await open(page, "/#aviso", first);
+  const line = page.getByRole("complementary", { name: "Momento" });
+  await expect(line).toContainText("A reserva chegou a R$\u00a0••••");
+});
+
+test("a notice that opens Hoje at one of its parts keeps the moment in its line", async ({
+  page,
+}) => {
+  await open(page, "/ajustes", withMoment("mes"));
+  // The window comes to the front on Hoje, and only then goes to the notice's part.
+  let answer = () => {};
+  const held = new Promise<void>((done) => {
+    answer = done;
+  });
+  await page.route("**/api/projection", async (route) => {
+    await held;
+    await route.fulfill({ contentType: "application/json", body: withMoment("mes") });
+  });
+  await page.goto("/");
+  await page.evaluate(() => {
+    window.location.hash = "#para-lancar";
+  });
+  answer();
+  await expect(page.getByRole("complementary", { name: "Momento" })).toBeVisible();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
 });
 
 test("the picture is seen before it goes, with no amount unless asked", async ({ page }) => {
@@ -164,8 +199,9 @@ test("the picture is seen before it goes, with no amount unless asked", async ({
 });
 
 test("one switch in Ajustes turns them all off", async ({ page }) => {
-  const settings = { ...(API["/api/settings"] as object), moments: true };
-  const errors = await open(page, "/ajustes", projection, { ...API, "/api/settings": settings });
+  // Settings kept from before the switch existed do not have it: on is where it starts.
+  expect(API["/api/settings"]).not.toHaveProperty("moments");
+  const errors = await open(page, "/ajustes");
   const toggle = page.getByRole("switch", { name: /Virada do mês e conquistas/ });
   await expect(toggle).toBeChecked();
   const saved = page.waitForRequest(

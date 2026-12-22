@@ -29,7 +29,7 @@ object WinCard {
     private const val BG = 0xFFF6F5F1.toInt()
     private const val MUTED = 0xFF57534E.toInt()
     private const val POS = 0xFF2A7548.toInt()
-    private const val BAR = 0xFFD6D1C4.toInt()
+    private const val BAR = 0xFF8A8478.toInt()
     private const val INK = 0xFF1C1A17.toInt()
 
     /** Word-wraps `text` to `width` pixels. */

@@ -51,6 +51,7 @@ interface MomentDay {
 @Composable
 internal fun MomentLine(name: String, onOpen: () -> Unit, onGone: () -> Unit, inTop: Boolean) {
     val l = LocalLedger.current
+    val told = Format.maskMoney(name)
     val shape = RoundedCornerShape(Radii.inner)
     Row(
         Modifier.fillMaxWidth().background(if (inTop) l.surface2 else l.surface, shape)
@@ -66,8 +67,8 @@ internal fun MomentLine(name: String, onOpen: () -> Unit, onGone: () -> Unit, in
         ) {
             Icon(painterResource(R.drawable.ic_play), contentDescription = null, tint = l.text, modifier = Modifier.size(20.dp))
             Text(
-                "$name\u00a0›",
-                Modifier.semantics { contentDescription = name },
+                "$told\u00a0›",
+                Modifier.semantics { contentDescription = told },
                 color = l.text,
                 style = MaterialTheme.typography.labelLarge.copy(lineHeight = 18.sp, fontWeight = FontWeight.SemiBold),
             )
