@@ -1,5 +1,6 @@
 import {
   type BankMovement,
+  isPotMove,
   isReserveMove,
   isYield,
   MATCH_DAYS,
@@ -64,9 +65,9 @@ export const unlistedYield = (
     .sort((a, b) => b.seen.localeCompare(a.seen));
   // With two such accounts the gap does not say which one paid.
   if (!account || (other && diffDays(other.seen, account.seen) < STILL_PAYS)) return null;
-  const mine = movements.filter((m) => m.account === account.id);
   // Money taken out of a Cofrinho today: the bank may keep part of it, or list it in halves.
-  if (mine.some((m) => m.date === today && isReserveMove(m.description))) return null;
+  const moved = [...movements, ...open].filter((m) => m.account === account.id && m.date === today);
+  if (moved.some((m) => isPotMove(m.description))) return null;
 
   let date = today;
   while (!isBankDay(date)) date = addDays(date, -1);

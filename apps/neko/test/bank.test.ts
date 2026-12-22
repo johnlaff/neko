@@ -857,7 +857,7 @@ describe("a yield the bank does not list", () => {
     }: {
       days?: Record<string, ReturnType<typeof yieldLine>>;
       ignored?: string[];
-      readAt?: string;
+      readAt?: string | null;
       more?: BankTxnRow[];
     } = {},
   ) => {
@@ -944,9 +944,12 @@ describe("a yield the bank does not list", () => {
   });
 
   it("waits for Meu Pluggy to read the bank, though Neko fetched it today", async () => {
-    const v = await view(100031 + 60, { readAt: "2026-10-18T09:00:00Z" });
-    expect(v?.queue).toEqual([]);
-    expect(v?.saldo).toMatchObject({ diff: 60 });
+    // Or when it does not say when it did.
+    for (const readAt of ["2026-10-18T09:00:00Z", null]) {
+      const v = await view(100031 + 60, { readAt });
+      expect(v?.queue).toEqual([]);
+      expect(v?.saldo).toMatchObject({ diff: 60 });
+    }
   });
 
   it("leaves the day of a Cofrinho withdrawal to the Saldo", async () => {

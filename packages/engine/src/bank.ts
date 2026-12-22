@@ -365,7 +365,7 @@ export const isYield = (description: string): boolean =>
   /^rendimentos?\b/.test(normalizeName(description)) && !isAutoInvest(description);
 
 /** Money someone sent: never what pays a yield's line, whatever its value (yields.ts). */
-const SENT = /\b(pix|ted|doc|transf\w*)\b/i;
+const SENT = /(?<![a-z])(pix|ted|doc|transf[a-z]*)(?![a-z])/i;
 const mayPay = (m: BankMovement, l: SheetLine): boolean =>
   !(l.amount > 0 && isYield(l.description) && SENT.test(m.description));
 
@@ -519,6 +519,10 @@ const withdrawnFrom = (description: string): string | null =>
 
 /** What left the Cofrinho, as Mercado Pago lists it when it keeps part of it at the withdrawal. */
 const RELEASE = /^libera[cç][aã]o de dinheiro$/i;
+
+/** Either side of money put in or taken out of a Cofrinho: the bank may list only one, or late. */
+export const isPotMove = (description: string): boolean =>
+  isReserveMove(description) || RELEASE.test(description.trim());
 
 /**
  * At most what the bank can keep of a Cofrinho withdrawal: income tax is 22,5% at most, and only

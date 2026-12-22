@@ -78,7 +78,7 @@ export interface BankItemRow {
   readonly item_id: string;
   readonly label: string;
   readonly synced_at: string | null;
-  /** When Meu Pluggy last read this bank (or Neko asked, before that was kept). */
+  /** When Meu Pluggy last read this bank; null when it did not say. */
   readonly read_at?: string | null;
 }
 
@@ -460,8 +460,7 @@ export const bankView = (
   const readToday = checking
     .filter((a) => settings.accountUse[a.id] !== "guardado")
     .every((a) => {
-      const i = labels.get(a.item_id ?? "");
-      const at = i?.read_at ?? i?.synced_at;
+      const at = labels.get(a.item_id ?? "")?.read_at;
       return at != null && todayIn(new Date(at)) === today;
     });
   const paid =
@@ -625,9 +624,7 @@ export const loadBank = async (db: D1Database): Promise<BankRows | null> => {
       launched,
     ] = await Promise.all([
       db
-        .prepare(
-          "SELECT item_id, label, synced_at, COALESCE(bank_updated_at, synced_at) AS read_at FROM bank_item",
-        )
+        .prepare("SELECT item_id, label, synced_at, bank_updated_at AS read_at FROM bank_item")
         .all<BankItemRow>(),
       db
         .prepare(

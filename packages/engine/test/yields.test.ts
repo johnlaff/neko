@@ -146,6 +146,12 @@ describe("a yield the bank does not list", () => {
   it("is not told apart from a Cofrinho moved today", () => {
     const back = mov("2026-10-20", 1492, "Dinheiro retirado Cofrinho X");
     expect(find(200031 + 90, { movements: [paid, back] })).toBeNull();
+    // Only one side of it, or still pending.
+    expect(find(200031 + 90, { open: [back] })).toBeNull();
+    const out = mov("2026-10-20", -68, "Liberação de dinheiro");
+    expect(find(200031 + 90 - 68, { movements: [paid, out] })).toBeNull();
+    const both = find(200031 + 90, { movements: [paid, { ...out, date: d("2026-10-05") }] });
+    expect(both?.amount).toBe(90);
   });
 
   it("is not a planned line the bank is late with, nor spending typed by hand", () => {
@@ -287,8 +293,17 @@ describe("a yield's line in the sheet", () => {
 
   it("pairs with a yield the bank lists, never with money someone sent", () => {
     const sheet = days({ "2026-10-19": yieldOn(90) });
-    const pix = mov("2026-10-20", 90, "PIX RECEBIDO DE BIA");
-    expect(matchMovements(sheet, [pix], today).unmatched).toEqual([pix]);
+    for (const text of ["PIX RECEBIDO DE BIA", "PIX_RECEBIDO", "Transferência recebida"]) {
+      const pix = mov("2026-10-20", 90, text);
+      expect(matchMovements(sheet, [pix], today).unmatched).toEqual([pix]);
+      // Nor two lines of one day that add up to it.
+      const two = days({
+        "2026-10-19": {
+          entrada: cell(90, [item(60, "Rendimentos Azul", null), item(30, "Feira", null)]),
+        },
+      });
+      expect(matchMovements(two, [pix], today).unmatched).toEqual([pix]);
+    }
     const listed = mov("2026-10-20", 90, "RENDIMENTOS");
     expect(matchMovements(sheet, [listed], today).unmatched).toEqual([]);
   });
