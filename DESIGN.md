@@ -6,8 +6,8 @@ description: >-
   (apps/android/.../ui/Theme.kt, Motion.kt), which ship the same screens. Direction A (December
   2026): a warm near-black page or warm paper, the top of a screen in the colour of the month's
   state, round cards, Geist alone, a floating tab bar with Mia beside it, colour only where it
-  informs. The tokens below are the normative values; DesignTokensTest checks them against both
-  platforms.
+  informs. The tokens below are the normative values; apps/neko/test/design-tokens.test.ts checks
+  them against both platforms.
 colors:
   dark:
     primary: "#f7f5f0"
