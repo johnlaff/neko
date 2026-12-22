@@ -1,7 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { cents, localDate, ownerKey } from "@neko/engine";
+import { type BankCardLine, billChecks, cents, localDate, ownerKey } from "@neko/engine";
 import { describe, expect, it } from "vitest";
+import { cell, item, ledger } from "../../../packages/engine/test/builders.ts";
 import { everyStory, goal, inRange, lastParcel, newYear, turning } from "../e2e/moments.ts";
 import { monthsView } from "../src/shared/screens.ts";
 import { monthStory, storiesOf } from "../src/shared/stories.ts";
@@ -180,22 +181,32 @@ describe("the other moments", () => {
 
   it("tells the last parcel only when the bank lists it on that bill", () => {
     const r = lastParcel(fixture);
-    const [check] = r.bank.checks;
-    const [line] = check?.lines ?? [];
-    if (!check || !line) throw new Error("no bill in the fixture");
+    const [line] = r.bank.checks[0]?.lines ?? [];
+    const card = r.projection.cards.find((c) => c.card.name === "Cartão Azul")?.card;
+    if (!line || !card) throw new Error("no bill in the fixture");
     // September's bill has parcel 11, with the store's text cut short, as the bank writes it.
-    const before = {
-      ...check,
-      due: localDate("2026-09-12"),
-      lines: [{ ...line, billMonth: "2026-09", installment: 11, description: "CELULAR DA V" }],
+    const before = { ...line, billMonth: "2026-09", installment: 11, description: "CELULAR DA V" };
+    const told = (october: BankCardLine) => {
+      const total = october.amount;
+      const rows = ledger("2026-09-01", 60, 0, {
+        "2026-09-12": { saida: cell(250_00, [item(250_00, card.name)]) },
+        "2026-10-12": { saida: cell(total, [item(total, card.name)]) },
+      });
+      const checks = billChecks(
+        rows,
+        [card],
+        [before, october],
+        r.projection.today,
+        [{ cards: [card.name], billMonth: "2026-10", total }],
+        localDate("2026-09-01"),
+      );
+      expect(checks.map((c) => c.gap)).toContain(0);
+      return storiesOf({ ...r, bank: { ...r.bank, checks } } as ProjectionResponse).map(titles);
     };
-    const told = (lines: object[]) =>
-      storiesOf({
-        ...r,
-        bank: { ...r.bank, checks: [before, { ...check, lines }] },
-      } as unknown as ProjectionResponse).map((s) => titles(s));
-    expect(told([line])).toEqual([["Acabaram as parcelas de Celular da Vila"]]);
-    expect(told([{ ...line, installment: null, installments: null, amount: 20_00 }])).toEqual([]);
+    expect(told(line)).toEqual([["Acabaram as parcelas de Celular da Vila"]]);
+    // The bill closed without it: parcel 12 of 12 is only what parcel 11 says is owed.
+    const bakery = { ...line, amount: cents(20_00), description: "PADARIA", installment: null };
+    expect(told({ ...bakery, installments: null })).toEqual([]);
   });
 
   it("leaves out a purchase that is all someone else's", () => {

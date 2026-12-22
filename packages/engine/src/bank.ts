@@ -28,6 +28,8 @@ export interface BankCardLine {
   readonly date?: LocalDate;
   /** Only on the bank's own bill: the feed left it out (statement.ts). */
   readonly fromStatement?: boolean;
+  /** Not listed by the bank yet: owed from an earlier parcel (`withFutureParcels`). */
+  readonly projected?: boolean;
 }
 
 /** One future bill: what the bank already has on it and what the sheet expects. */
@@ -125,7 +127,12 @@ export const withFutureParcels = (lines: readonly BankCardLine[]): BankCardLine[
     )
       continue;
     for (let k = n + 1; k <= total; k++) {
-      const next = { ...l, installment: k, billMonth: nextMonth(l.billMonth, k - n) };
+      const next = {
+        ...l,
+        installment: k,
+        billMonth: nextMonth(l.billMonth, k - n),
+        projected: true,
+      };
       if (!out.some((o) => o.billMonth === next.billMonth && samePurchase(o, next))) out.push(next);
     }
   }

@@ -473,6 +473,7 @@ const listed = (lines: readonly BankCardLine[], p: InstallmentPlan) => {
   const amount = p.bills.at(-1)?.amount;
   return lines.some(
     (l) =>
+      !l.projected &&
       l.installment === p.installments &&
       amount !== undefined &&
       samePurchase(l, {
