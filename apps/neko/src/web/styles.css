@@ -2931,7 +2931,8 @@ dialog.story::backdrop {
   padding: 8px 2px;
   border: 1.5px dashed rgb(255 255 255 / 0.5);
   border-radius: 14px;
-  font-size: 0.75rem;
+  /* A column is a fifth of the screen: "meses" fits in it whole at any text size. */
+  font-size: min(0.75rem, 4vw);
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
@@ -3110,7 +3111,8 @@ button.story-back {
     background: Canvas;
   }
   .story-actions > button:not(.icon) {
-    color: ButtonText;
+    background: ButtonText;
+    color: ButtonFace;
   }
   .story-progress > i,
   .story-bars i,

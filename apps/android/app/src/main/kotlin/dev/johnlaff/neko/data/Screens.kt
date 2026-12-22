@@ -375,6 +375,8 @@ data class MonthsView(
     val years: List<YearTotals> = emptyList(),
     /** Warnings that live here, not on Hoje: all on today's month, each also on its own. */
     val warnings: List<Insight> = emptyList(),
+    /** Moments told in the last seven days, to see again. */
+    val moments: List<Story> = emptyList(),
 )
 
 /** The method's emergency reserve: cost of living times 6 to 12 months, against what was kept. */
@@ -437,6 +439,8 @@ data class MonthItem(
     val dailyAverage: Long? = null,
     /** What a closed month achieved, as its recap showed it; empty for the others. */
     val wins: List<Win> = emptyList(),
+    /** A closed month's own story, for "Ver o resumo"; null when it ended below zero or has none. */
+    val story: Story? = null,
 )
 
 @Serializable
@@ -500,6 +504,8 @@ data class UserSettings(
     val reviewed: List<String> = emptyList(),
     /** Lançar pelo Neko; left out (null), the Worker keeps it as it is. */
     val writing: Boolean? = null,
+    /** The moments' switch; left out (null), the Worker keeps it as it is. */
+    val moments: Boolean? = null,
 )
 
 @Serializable

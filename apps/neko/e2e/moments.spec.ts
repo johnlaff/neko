@@ -175,3 +175,12 @@ test("one switch in Ajustes turns them all off", async ({ page }) => {
   expect((await saved).postDataJSON().moments).toBe(false);
   expect(errors).toEqual([]);
 });
+
+test("the way on keeps its word in forced colours", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
+  await open(page, "/", withMoment("mes"));
+  const [ink, ground] = await page
+    .getByRole("button", { name: "Seguir" })
+    .evaluate((b) => [getComputedStyle(b).color, getComputedStyle(b).backgroundColor]);
+  expect(ink).not.toBe(ground);
+});

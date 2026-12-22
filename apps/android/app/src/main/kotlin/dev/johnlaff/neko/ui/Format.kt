@@ -35,6 +35,11 @@ object Format {
     /** The sentence as it is, or with its amounts hidden while values are hidden. */
     fun maskMoney(text: String): String = if (hidden) hideMoneyIn(text) else text
 
+    private val MONEY_PART = Regex("""(?:[−+-][\s\u00A0]?)?R\$[\s\u00A0]?(?:[−+-]?[\s\u00A0]?[\d.,]*\d|••••)""")
+
+    /** Where a sentence says amounts, hidden or not: the site sets them in bold (moneyParts). */
+    fun moneyIn(text: String): List<IntRange> = MONEY_PART.findAll(text).map { it.range }.toList()
+
     /**
      * The "Esconder valores" switch of this phone (security/Privacy), read while drawing: every
      * amount on screen and on the widget follows it at once. Every amount reads the same while

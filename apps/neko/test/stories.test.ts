@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cents, localDate, ownerKey } from "@neko/engine";
 import { describe, expect, it } from "vitest";
@@ -236,5 +236,18 @@ describe("one a day, three a month, once each", () => {
     expect(after.now).toBeNull();
     expect(after.recent.map((s) => s.id)).toEqual(["reserva:2026:3"]);
     expect(todayView({ ...r, moments: after }, []).moment).toBeNull();
+  });
+});
+
+/**
+ * Every story as the Android app reads it, for its tests and pictures. UPDATE_CONTRACT=1 rewrites
+ * the file after an intended change.
+ */
+describe("the contract with the Android app", () => {
+  it("matches the file its tests read", () => {
+    const path = join(import.meta.dirname, "../../android/app/src/test/resources/stories.json");
+    const stories = everyStory(fixture);
+    if (process.env.UPDATE_CONTRACT) writeFileSync(path, `${JSON.stringify(stories, null, 2)}\n`);
+    expect(JSON.parse(readFileSync(path, "utf8"))).toEqual(JSON.parse(JSON.stringify(stories)));
   });
 });

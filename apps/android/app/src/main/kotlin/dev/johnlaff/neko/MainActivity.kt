@@ -66,7 +66,10 @@ import dev.johnlaff.neko.ui.PurchasesSwitch
 import dev.johnlaff.neko.purchases.Purchases
 import dev.johnlaff.neko.ui.Session
 import dev.johnlaff.neko.ui.SimularScreen
+import dev.johnlaff.neko.ui.StoryDialog
 import dev.johnlaff.neko.ui.Tab
+import java.time.LocalDate
+import java.time.ZoneId
 
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels { AppModelFactory }
@@ -78,6 +81,8 @@ class MainActivity : ComponentActivity() {
     private var request by mutableStateOf<Launch?>(null)
     /** The widget's "N para lançar" was tapped and Hoje has not shown Para lançar yet. */
     private var queuePending by mutableStateOf(false)
+    /** This opening came from a notification, a shortcut or the widget: it already has where to go. */
+    private var asked = false
     /** A month a warning on Hoje asked Mês to open; taken once. */
     private var monthAsk by mutableStateOf<MonthAsk?>(null)
 
@@ -182,6 +187,8 @@ class MainActivity : ComponentActivity() {
                 LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
                     if (session == Session.SignedIn) model.show(tab)
                 }
+                // A moment opens by itself only over Hoje.
+                LaunchedEffect(tab, miaOpen, simOpen) { model.onHoje = tab == Tab.Hoje && !miaOpen && !simOpen }
                 // Each screen shown counts once, and again when the app comes back to the front, as
                 // on the site: only how often, for Ajustes › Uso do Neko. The tabs' names are the
                 // site's ("hoje", "faturas", "mes", "ajustes"); turning the phone counts nothing.
@@ -307,6 +314,8 @@ class MainActivity : ComponentActivity() {
                                                 if (n.abre == "mia" && entry != null) entry.ask(n.pergunta) else go(Tab.Faturas)
                                             },
                                             onNoteGone = model::seeNote,
+                                            onMoment = model::openStory,
+                                            onMomentGone = model::momentSeen,
                                         )
                                     }
                                     Tab.Faturas -> {
@@ -372,6 +381,12 @@ class MainActivity : ComponentActivity() {
                             }
                             }
                             }
+                            // A moment, over everything (specs/009-momentos): seen as soon as it shows.
+                            val story by model.story.collectAsStateWithLifecycle()
+                            story?.let { s ->
+                                LaunchedEffect(s.id) { model.momentSeen(s.id) }
+                                StoryDialog(s, onClose = model::closeStory)
+                            }
                         }
                     }
                 }
@@ -390,12 +405,29 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent?) {
-        launchFor(intent?.action)?.let { request = it }
+        launchFor(intent?.action)?.let {
+            request = it
+            asked = true
+        }
+        if (intent?.hasExtra(Reminders.TAP) == true) asked = true
         // A notification's tap counts once in Uso do Neko; taken off so a rotation does not count it again.
         intent?.getStringExtra(Reminders.TAP)?.let { tap ->
             model.used(tap)
             intent.removeExtra(Reminders.TAP)
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // The app opened by its own icon, not turned nor back from a dialog of the system's.
+        if (model.away && !asked) model.arrived(LocalDate.now(ZoneId.of("America/Sao_Paulo")).toString())
+        model.away = false
+        asked = false
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        model.touched()
     }
 
     override fun onStart() {
@@ -405,7 +437,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) clock.left(SystemClock.elapsedRealtime())
+        if (!isChangingConfigurations) {
+            clock.left(SystemClock.elapsedRealtime())
+            model.away = true
+        }
     }
 
     private fun unlock() {

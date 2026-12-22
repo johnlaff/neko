@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { INSTITUTIONS } from "../src/shared/institutions.ts";
 import { banked, ceiling, cycle, open, projection } from "./fixtures.ts";
+import { everyStory } from "./moments.ts";
 
 /**
  * The screens the PR's visual diff draws (playwright.visual.config.ts), each on phone and desktop,
@@ -26,6 +27,29 @@ interface Screen {
   /** A state only a phone has. */
   phone?: true;
 }
+
+const stories = everyStory(JSON.parse(projection));
+
+/**
+ * A moment on the page it opens at the day's first opening, turned `page` times; the base of the PR
+ * that brings moments has none, so there the click fails and the picture only shows up as new.
+ */
+const moment = (name: string, story: string, pages = 0, more: Partial<Screen> = {}): Screen => ({
+  name,
+  path: "/",
+  window: true,
+  data: (d) => {
+    d.moments = { now: stories[story], recent: [] };
+  },
+  ...more,
+  reach: async (page) => {
+    // Idle, the reading is in: a short wait is enough, and the side without moments is soon done.
+    await page.waitForLoadState("networkidle");
+    await page.locator("dialog.story").waitFor({ timeout: 3_000 });
+    for (let i = 0; i < pages; i++) await page.getByRole("button", { name: "Seguir" }).click();
+    await more.reach?.(page);
+  },
+});
 
 const SCREENS: Screen[] = [
   { name: "hoje", path: "/" },
@@ -351,6 +375,44 @@ const SCREENS: Screen[] = [
     path: "/faturas?parcelas=true",
     reach: (page) => page.emulateMedia({ forcedColors: "active" }),
   },
+  {
+    // The moment after the day's first opening, or by a notification: one line in the top.
+    name: "hoje-momento",
+    path: "/#aviso",
+    data: (d) => {
+      d.moments = { now: stories.mes, recent: [] };
+    },
+    reach: async (page) => {
+      await page.waitForLoadState("networkidle");
+      await page.getByRole("complementary", { name: "Momento" }).waitFor({ timeout: 3_000 });
+    },
+  },
+  moment("historia-mes-1", "mes"),
+  moment("historia-mes-2", "mes", 1),
+  moment("historia-mes-3", "mes", 2),
+  moment("historia-economia-1", "economia"),
+  moment("historia-economia-3", "economia", 2),
+  moment("historia-ano-1", "ano"),
+  moment("historia-ano-2", "ano", 1),
+  moment("historia-ano-3", "ano", 2),
+  moment("historia-ano-4", "ano", 3),
+  moment("historia-ano-5", "ano", 4),
+  moment("historia-ano-6", "ano", 5),
+  moment("historia-reserva", "reserva"),
+  moment("historia-parcela", "parcela"),
+  moment("historia-parcelas", "parcelas"),
+  moment("historia-dias", "dias"),
+  // A small phone: the page scrolls, the way on stays in reach.
+  moment("historia-celular-pequeno", "mes", 0, { viewport: { width: 320, height: 568 } }),
+  moment("historia-cores-forcadas", "economia", 2, {
+    reach: (page) => page.emulateMedia({ forcedColors: "active" }),
+  }),
+  moment("historia-compartilhar", "ano", 0, {
+    reach: async (page) => {
+      await page.getByRole("button", { name: "Compartilhar" }).click();
+      await page.getByText("Mostrar valores").waitFor();
+    },
+  }),
   { name: "simular", path: "/simular" },
   { name: "ajustes", path: "/ajustes" },
   { name: "mia", path: "/mia" },

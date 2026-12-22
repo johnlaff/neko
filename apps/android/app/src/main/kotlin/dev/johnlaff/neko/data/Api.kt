@@ -278,6 +278,11 @@ class Api(
         call("/mia/nota", buildJsonObject { put("id", id) }.asBody())
     }
 
+    /** A moment told or set aside: it does not come back to Hoje, on any device. */
+    suspend fun seeMoment(id: String) {
+        call("/moments/seen", buildJsonObject { put("id", id) }.asBody())
+    }
+
     /** Lançar com a Mia: a sentence becomes the fields of Lançar; nothing is written. */
     suspend fun miaEntry(frase: String, cards: List<String>): MiaEntry? {
         val body = buildJsonObject {

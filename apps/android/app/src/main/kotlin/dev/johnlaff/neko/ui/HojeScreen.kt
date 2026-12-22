@@ -107,6 +107,9 @@ fun HojeScreen(
     onNote: (MiaNote) -> Unit = {},
     /** Mia's line set aside with its cross: its id, kept seen on every device (AppModel.seeNote). */
     onNoteGone: (String) -> Unit = {},
+    /** The day's moment: its line opens it, or sets it aside for good (AppModel). */
+    onMoment: (dev.johnlaff.neko.data.Story) -> Unit = {},
+    onMomentGone: (String) -> Unit = {},
 ) {
     var launching by rememberSaveable { mutableStateOf(launchOpen) }
     // Each opening is a new form: the list keeps a closed item's saved fields under its key.
@@ -142,14 +145,20 @@ fun HojeScreen(
         // One box in the top at a time: its own (the days ahead, the cycle's end) or Mia's line, what the
         // daily watch found or her routine. On a short window with items to launch the line waits under
         // Para lançar, so Lançar stays in sight.
-        val inTop = cs != null && boxOf(cs, v.dailyForecast) == null && (tall || !busy)
+        // The day's moment goes before it, under the head; on a short window, first under the top.
+        val moment = v.moment?.let { m -> @Composable { MomentLine(m.name, { onMoment(m) }, { onMomentGone(m.id) }, tall) } }
+        val inTop = cs != null && !(moment != null && tall) && boxOf(cs, v.dailyForecast) == null && (tall || !busy)
         val note = v.nota?.let { n -> @Composable { MiaLine(n, { onNote(n) }, { onNoteGone(n.id) }, inTop) } }
         // The answer in the top, in the colour of the month's state (as on the site): the head and
         // the figure white on the glow; once it scrolls away, the same words in one line.
         hero(answer?.tone ?: HeroState.Neutral, strip = cs?.let { { AnswerStrip(it) } }) {
-            if (cs != null) TopAnswer(cs, v.dailyForecast, v.dailySource, v.readAt, v.stalled, onUse, onWhereItWent, note.takeIf { inTop })
-            else NoCards(v.todayUrl)
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (tall) moment?.invoke()
+                if (cs != null) TopAnswer(cs, v.dailyForecast, v.dailySource, v.readAt, v.stalled, onUse, onWhereItWent, note.takeIf { inTop })
+                else NoCards(v.todayUrl)
+            }
         }
+        if (!tall && moment != null) item("moment") { moment() }
         // Keyed, so a panel that comes or goes above another never takes its place and what it holds
         // (a half-typed Lançar à mão).
         val line = note.takeIf { !inTop }?.let { n -> { item("nota") { n() } } }

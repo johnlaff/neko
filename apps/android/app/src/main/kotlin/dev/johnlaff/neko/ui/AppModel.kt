@@ -25,6 +25,7 @@ import dev.johnlaff.neko.data.MiaReply
 import dev.johnlaff.neko.data.MiaStatus
 import dev.johnlaff.neko.data.MonthsView
 import dev.johnlaff.neko.data.StatementAnswer
+import dev.johnlaff.neko.data.Story
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.data.UsageSummary
 import dev.johnlaff.neko.data.UserSettings
@@ -77,6 +78,8 @@ class AppModel(
     private val clock: () -> Long = SystemClock::elapsedRealtime,
     /** Which routine of Mia's took her screen last; the app keeps it in its preferences. */
     private val routineSeen: RoutineSeen = RoutineSeen.InMemory(),
+    /** The last day the app was opened by its own icon; the app keeps it in its preferences. */
+    private val momentDay: MomentDay = MomentDay.InMemory(),
     private val effects: Effects,
 ) : ViewModel() {
     private val _session = MutableStateFlow<Session>(Session.Checking)
@@ -134,6 +137,8 @@ class AppModel(
 
     private fun readToday(shown: Boolean, after: Boolean = false) = load(_today, { neko.today.refresh() }, shown, after) { v ->
         effects.todayChanged(v)
+        if (arrived && onHoje) v.moment?.let(::openStory)
+        arrived = false
         prefetch()
         side { _mia.value = neko.api.mia() }
     }
@@ -179,6 +184,55 @@ class AppModel(
         val v = _today.value.view
         if (v?.nota?.id == id) _today.value = _today.value.copy(view = v.copy(nota = null))
         side { neko.api.seeNote(id) }
+    }
+
+    /** The story on screen, over everything; null most of the time. */
+    private val _story = MutableStateFlow<Story?>(null)
+    val story: StateFlow<Story?> = _story
+
+    /** Opens a story: the day's from its line on Hoje, a closed month's or a past one from Mês. */
+    fun openStory(s: Story) {
+        _story.value = s
+    }
+
+    fun closeStory() {
+        _story.value = null
+    }
+
+    /** Hoje is what is on screen, with nothing over it (MainActivity). */
+    var onHoje = true
+
+    /** The app left the screen since it was last in front (not a turn of the phone). */
+    var away = true
+
+    /** The day's first opening is still untouched: the reading that lands may tell the moment. */
+    private var arrived = false
+
+    /**
+     * The app came to the front by its own icon, on [day]: on the day's first time, the moment that
+     * the next reading of Hoje brings opens by itself. By a notification, a shortcut or the widget's
+     * Para lançar it does not: MainActivity does not say it arrived.
+     */
+    fun arrived(day: String) {
+        arrived = momentDay.last != day
+        momentDay.last = day
+    }
+
+    /** A touch or a key: whoever is already using the app is not interrupted. */
+    fun touched() {
+        arrived = false
+    }
+
+    /** Told or set aside: gone from Hoje here at once, and from the other devices once the Worker has it. */
+    fun momentSeen(id: String) {
+        val v = _today.value.view
+        if (v?.moment?.id != id) return
+        _today.value = _today.value.copy(view = v.copy(moment = null))
+        side {
+            neko.api.seeMoment(id)
+            // Mês shows it again for a week.
+            read(Tab.Mes, shown = false, after = true)
+        }
     }
 
     /** The evening message's hour, for the account (Ajustes › Neste aparelho). */
@@ -579,6 +633,7 @@ class AppModel(
         _history.value = null
         _devices.value = null
         _banks.value = null
+        _story.value = null
         _mia.value = null
         _usage.value = null
         miaChat.clear()
@@ -602,6 +657,7 @@ val AppModelFactory = viewModelFactory {
                 dev.johnlaff.neko.tile.LancarTile.refresh(app)
             },
             routineSeen = RoutineSeen.Stored(app),
+            momentDay = MomentDay.Stored(app),
         )
     }
 }

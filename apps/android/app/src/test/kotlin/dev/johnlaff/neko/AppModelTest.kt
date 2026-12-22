@@ -306,4 +306,67 @@ class AppModelTest {
         until("Hoje read") { m.today.value.view != null }
         assertFalse(m.today.value.loading)
     }
+
+    /** The fixture's Hoje with September's story waiting, and the model that would tell it. */
+    private fun withMoment(day: dev.johnlaff.neko.ui.MomentDay = dev.johnlaff.neko.ui.MomentDay.InMemory()): AppModel {
+        val stories = File("src/test/resources/stories.json").readText()
+        val mes = dev.johnlaff.neko.data.json.parseToJsonElement(stories).let { it as kotlinx.serialization.json.JsonObject }.getValue("mes")
+        val today = File("src/test/resources/today.json").readText()
+        assertTrue("\"moment\": null" in today)
+        answers["/today"] = json(200, today.replace("\"moment\": null", "\"moment\": $mes"))
+        answers["/moments/seen"] = json(200, "{}")
+        return AppModel(neko(), clock = { now }, momentDay = day) { todayChanges += it }.also { models += it }
+    }
+
+    @Test fun theFirstOpeningOfTheDayTellsTheMomentOnce() {
+        val gate = hold("/today")
+        val day = dev.johnlaff.neko.ui.MomentDay.InMemory("2026-10-01")
+        val m = withMoment(day)
+        m.arrived("2026-10-02")
+        gate.countDown()
+        until("the story open") { m.story.value?.id == "mes:2026-09" }
+        m.momentSeen("mes:2026-09")
+        until("told to the Worker") { "/moments/seen" in asked }
+        assertNull(m.today.value.view?.moment)
+        m.closeStory()
+        // The same day again: a new reading brings nothing over the screen.
+        m.arrived("2026-10-02")
+        now += FRESH_FOR + 1
+        m.show(Tab.Hoje)
+        until("read again") { reads("/today") == 2 }
+        settle()
+        assertNull(m.story.value)
+    }
+
+    @Test fun aTouchFirstLeavesTheMomentWaitingInHoje() {
+        val gate = hold("/today")
+        val m = withMoment()
+        m.arrived("2026-10-02")
+        m.touched()
+        gate.countDown()
+        until("Hoje read") { m.today.value.view != null }
+        settle()
+        assertNull(m.story.value)
+        assertEquals("mes:2026-09", m.today.value.view?.moment?.id)
+    }
+
+    @Test fun aMomentDoesNotOpenOverAnotherScreen() {
+        val gate = hold("/today")
+        val m = withMoment()
+        m.arrived("2026-10-02")
+        m.onHoje = false
+        gate.countDown()
+        until("Hoje read") { m.today.value.view != null }
+        settle()
+        assertNull(m.story.value)
+    }
+
+    @Test fun seeingAPastStoryKeepsTheOneWaiting() {
+        val m = withMoment()
+        until("Hoje read") { m.today.value.view != null }
+        m.momentSeen("mes:2026-08")
+        settle()
+        assertEquals("mes:2026-09", m.today.value.view?.moment?.id)
+        assertFalse("/moments/seen" in asked)
+    }
 }

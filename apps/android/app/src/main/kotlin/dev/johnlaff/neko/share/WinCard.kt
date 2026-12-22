@@ -12,7 +12,9 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withTranslation
 import dev.johnlaff.neko.R
+import dev.johnlaff.neko.data.StoryBar
 import java.io.File
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -27,6 +29,7 @@ object WinCard {
     private const val BG = 0xFFF6F5F1.toInt()
     private const val MUTED = 0xFF57534E.toInt()
     private const val POS = 0xFF2A7548.toInt()
+    private const val BAR = 0xFFD6D1C4.toInt()
     private const val INK = 0xFF1C1A17.toInt()
 
     /** Word-wraps `text` to `width` pixels. */
@@ -68,7 +71,30 @@ object WinCard {
         }
     }
 
-    fun draw(context: Context, title: String, wins: List<String>): Bitmap {
+    private const val BARS_H = 300f
+
+    /** Twelve bars, the largest in the brand's green; one below zero hangs under the others' line. */
+    private fun drawBars(c: Canvas, bars: List<StoryBar>, y: Float, label: Paint) {
+        val top = maxOf(0L, bars.maxOf { it.value ?: 0 })
+        val span = (top - minOf(0L, bars.minOf { it.value ?: 0 })).coerceAtLeast(1)
+        val k = BARS_H / span
+        val step = (W - 240f) / bars.size
+        val width = step * 0.62f
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        bars.forEachIndexed { i, b ->
+            val v = b.value ?: 0
+            val h = maxOf(6f, abs(v) * k)
+            val x = 120f + i * step + (step - width) / 2f
+            val zero = y + top * k
+            fill.color = if (b.lit) POS else BAR
+            c.drawRoundRect(x, if (v < 0) zero else zero - h, x + width, if (v < 0) zero + h else zero, 12f, 12f, fill)
+            label.color = if (b.lit) INK else MUTED
+            c.drawText(b.label, x + width / 2f, y + BARS_H + 48f, label)
+        }
+    }
+
+    /** `note` is a sentence under the lines, smaller; `bars`, a figure with no values under it all. */
+    fun draw(context: Context, title: String, wins: List<String>, note: String = "", bars: List<StoryBar> = emptyList()): Bitmap {
         val font = ResourcesCompat.getFont(context, R.font.geist) ?: Typeface.DEFAULT
         fun paint(size: Float, weight: Int, color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = Typeface.create(font, weight, false)
@@ -81,13 +107,17 @@ object WinCard {
         val foot = paint(36f, 500, MUTED)
         val rows = wins.flatMapIndexed { i, w -> (if (i > 0) listOf("") else emptyList()) + wrap(w, W - 160f, win::measureText) }
         val rowsH = rows.sumOf { if (it.isEmpty()) 28 else 68 }
+        val small = paint(40f, 400, MUTED)
+        val noteRows = if (note.isEmpty()) emptyList() else wrap(note, W - 200f, small::measureText)
+        val noteH = if (noteRows.isEmpty()) 0 else 12 + noteRows.size * 54
+        val figureH = if (bars.isEmpty()) 0f else 60f + BARS_H + 48f
         val markW = 200f
         val markH = markW * 52f / 80f
         val bmp = createBitmap(W, H)
         val c = Canvas(bmp)
         c.drawColor(BG)
         // Mark, title and wins as one block above the footer.
-        var y = maxOf(60f, (H - 140 - (markH + 80 + 44 + 90 + rowsH)) / 2f)
+        var y = maxOf(60f, (H - 140 - (markH + 80 + 44 + 90 + rowsH + noteH + figureH)) / 2f)
         drawMark(c, (W - markW) / 2f, y, markW)
         y += markH + 80 + 44
         c.drawText(title, W / 2f, y, head)
@@ -96,6 +126,12 @@ object WinCard {
             if (r.isNotEmpty()) c.drawText(r, W / 2f, y, win)
             y += if (r.isEmpty()) 28 else 68
         }
+        if (noteRows.isNotEmpty()) y += 12
+        for (r in noteRows) {
+            c.drawText(r, W / 2f, y, small)
+            y += 54
+        }
+        if (bars.isNotEmpty()) drawBars(c, bars, y, paint(32f, 500, MUTED))
         c.drawText("Neko · direto da minha planilha", W / 2f, H - 80f, foot)
         return bmp
     }
@@ -104,11 +140,11 @@ object WinCard {
      * Opens the share sheet with the picture, kept in the app's cache (never in the gallery). The
      * drawing and the PNG run off the main thread.
      */
-    suspend fun share(context: Context, title: String, wins: List<String>) {
+    suspend fun share(context: Context, title: String, wins: List<String>, note: String = "", bars: List<StoryBar> = emptyList()) {
         val uri = withContext(Dispatchers.Default) {
             val dir = File(context.cacheDir, "share").apply { mkdirs() }
             val file = File(dir, "neko-conquista.png")
-            val bmp = draw(context, title, wins)
+            val bmp = draw(context, title, wins, note, bars)
             try {
                 file.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             } finally {
