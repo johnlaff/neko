@@ -20,6 +20,8 @@ import dev.johnlaff.neko.data.ApiException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -32,8 +34,8 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val app = applicationContext as NekoApp
         return try {
             // Refused after signing out, so the shortcut to the sheet does not come back.
-            Shortcuts.lancar(applicationContext, app.today.refresh().todayUrl)
-            TodayWidget().updateAll(applicationContext)
+            app.today.refresh { Shortcuts.lancar(applicationContext, it.todayUrl) }
+            WidgetRefresh.now(applicationContext)
             // The phone has no push service: the server's alerts come along with this read.
             if (Reminders.enabled(applicationContext)) {
                 runCatching { Reminders.showNotices(applicationContext, app.api.notices().notices) }
@@ -59,25 +61,36 @@ object WidgetRefresh {
     }
 
     /**
-     * Hands Android 15+ the picker's preview, once per app version (the call is rate-limited and
-     * the preview only changes when the app does).
+     * Hands Android 15+ the picker's previews, once per app version: the previews only change when the
+     * app does, and Android takes about two calls an hour, one for each widget.
      */
     fun publishPreview(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
         val prefs = context.getSharedPreferences("widget", Context.MODE_PRIVATE)
-        if (prefs.getLong("preview", 0) == BuildConfig.VERSION_CODE.toLong()) return
+        val due = mapOf("preview" to TodayWidgetReceiver::class, "preview-small" to TodaySmallWidgetReceiver::class)
+            .filterKeys { prefs.getLong(it, 0) != BuildConfig.VERSION_CODE.toLong() }
+        if (due.isEmpty()) return
         CoroutineScope(Dispatchers.Default).launch {
-            val result = runCatching {
-                GlanceAppWidgetManager(context).setWidgetPreviews(TodayWidgetReceiver::class)
-            }.getOrNull()
-            if (result == GlanceAppWidgetManager.SET_WIDGET_PREVIEWS_RESULT_SUCCESS) {
-                prefs.edit { putLong("preview", BuildConfig.VERSION_CODE.toLong()) }
+            due.forEach { (key, receiver) ->
+                val result = runCatching { GlanceAppWidgetManager(context).setWidgetPreviews(receiver) }.getOrNull()
+                if (result == GlanceAppWidgetManager.SET_WIDGET_PREVIEWS_RESULT_SUCCESS) {
+                    prefs.edit { putLong(key, BuildConfig.VERSION_CODE.toLong()) }
+                }
             }
         }
     }
 
-    /** Redraws the widget from the cache after the app read the sheet or signed out. */
+    /** Goes up when the phone's copy of Hoje changes, for a widget Glance still has composed. */
+    internal val readings = MutableStateFlow(0)
+
+    /** Draws the widgets again from the phone's copy. */
+    suspend fun now(context: Context) {
+        readings.update { it + 1 }
+        TodayWidget().updateAll(context)
+    }
+
+    /** The same, after the app read the sheet or signed out. */
     fun redraw(context: Context) {
-        CoroutineScope(Dispatchers.Default).launch { TodayWidget().updateAll(context) }
+        CoroutineScope(Dispatchers.Default).launch { runCatching { now(context) } }
     }
 }

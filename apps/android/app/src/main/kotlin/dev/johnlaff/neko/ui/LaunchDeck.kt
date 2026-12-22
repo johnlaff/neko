@@ -82,6 +82,9 @@ private sealed class Entry(val key: String, val title: String) {
     class Gap(val saldo: SaldoView, val draft: JsonObject) : Entry(saldo.key, saldo.title)
 }
 
+/** How many things Para lançar asks, the Saldo that does not match included: "1 de 6" there, "6 para lançar" on the widget. */
+internal fun toLaunch(v: TodayView): Int = entriesOf(v).size
+
 private fun entriesOf(v: TodayView): List<Entry> {
     val saldo = v.saldo
     val draft = saldo?.draft

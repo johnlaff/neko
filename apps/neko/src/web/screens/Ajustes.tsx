@@ -17,6 +17,7 @@ import { MiaSettings } from "../mia/Settings.tsx";
 import { PrevistoSetting } from "../Previsto.tsx";
 import { useValuesHidden, valuesHidden } from "../privacy.ts";
 import { Reminders } from "../Reminders.tsx";
+import { signOut } from "../signedIn.ts";
 import { Usage } from "../Usage.tsx";
 import { ErrorBlock, Skeleton, useProjection } from "../useProjection.tsx";
 
@@ -345,9 +346,7 @@ export const Ajustes = () => {
                   question="Sair deste aparelho?"
                   detail="Para voltar, entre de novo com a passkey."
                   confirm="Sair"
-                  onConfirm={() =>
-                    api.logout().then(() => queryClient.invalidateQueries({ queryKey: ["me"] }))
-                  }
+                  onConfirm={() => signOut(queryClient)}
                 />
               </div>
             </section>

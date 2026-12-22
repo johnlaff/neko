@@ -587,7 +587,7 @@ test("a card's page shows whose each purchase is, and splits one with another va
   page,
 }) => {
   const errors = await open(page, "/faturas?m=2026-11");
-  await page.getByRole("link", { name: /^Cartão Azul, final 4321, .*R\$ 2\.838,07/ }).click();
+  await page.getByRole("link", { name: /^Cartão Azul, .*R\$ 2\.838,07, final 4321/ }).click();
   await expect(page.getByRole("heading", { name: "Cartão Azul", exact: true })).toBeFocused();
   await expect(page.getByText("Fatura de novembro · vence 12 nov")).toBeVisible();
   await expect(page.getByText("Sua: R$ 525,00")).toBeVisible();
@@ -725,9 +725,23 @@ test("a card's Parcelas filter adds them up and opens every parcel", async ({ pa
   await expect(page.getByRole("heading", { name: "Parcelas", exact: true })).toBeFocused();
   await page.getByRole("button", { name: "Voltar" }).click();
   await expect(page.getByRole("heading", { name: "Cartão Azul", exact: true })).toBeVisible();
+  // The filter is still the one picked, as on the way back to any list.
+  await expect(page.getByRole("radio", { name: "Parcelas" })).toBeChecked();
   // Escape is the way back too.
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "Saem da conta em novembro" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a page inside Faturas hides the values too, on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors = await open(page, "/faturas?m=2026-11&cartao=Cartão Azul");
+  const head = page.locator(".masthead.of-page");
+  await head.getByRole("button", { name: "Esconder valores" }).click();
+  await expect(head.getByRole("button", { name: "Mostrar valores" })).toBeVisible();
+  await expect(page.locator(".bank-card b")).toHaveText("R$ ••••");
+  // Reading the sheet again stays on the screens: a page's head has the room of its own name.
+  await expect(head.getByRole("button", { name: "Ler a planilha de novo" })).toBeHidden();
   expect(errors).toEqual([]);
 });
 
@@ -1058,7 +1072,7 @@ test("Hoje keeps to its fixed panels on a day with nothing special", async ({ pa
 test("a card named after a known bank shows the bank's mark", async ({ page }) => {
   const errors = await open(page, "/faturas", banked);
   // The mark alone says the bank: the name is only for screen readers, on the card's link.
-  const nubank = page.getByRole("link", { name: /^Nubank, final 4321/ });
+  const nubank = page.getByRole("link", { name: /^Nubank, .*, final 4321/ });
   await expect(nubank.locator(".bank-mark")).toBeVisible();
   await expect(nubank.getByText("Nubank", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: /^Novembro:/ }).click();
@@ -1904,7 +1918,8 @@ test("the first reading lands under the keyboard, and a read again that fails ke
   page,
 }) => {
   const errors = await open(page, "/");
-  // The reading held back: the top is already there, neutral, its head saying so.
+  // The reading held back: the top is already there, neutral, with the day in its head and a line
+  // under the bar saying what it waits for.
   let answer: () => void = () => undefined;
   const held = new Promise<void>((done) => {
     answer = done;
@@ -1916,7 +1931,8 @@ test("the first reading lands under the keyboard, and a read again that fails ke
   await page.reload();
   const top = page.locator(".state-top");
   await expect(top).toHaveAttribute("data-tone", "neutral");
-  await expect(top.getByText("Lendo a planilha…")).toBeVisible();
+  await expect(top.locator(".masthead .read")).toHaveText(/^\S+, \d+º? de \S+$/);
+  await expect(top.locator(".today").getByText("Lendo a planilha…")).toBeVisible();
   await top.getByRole("button", { name: "Esconder valores" }).focus();
   answer();
   await expect(page.locator("#h-dial")).toBeVisible();

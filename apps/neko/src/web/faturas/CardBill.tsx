@@ -6,6 +6,7 @@ import { CategoryIcon } from "../CategoryIcon.tsx";
 import { bankLineName, capitalize, money, readAtLabel, shortDate } from "../format.ts";
 import { IconAlert, IconChevron, IconMonth } from "../icons.tsx";
 import { Sheet } from "../Sheet.tsx";
+import { useKept } from "../useKept.ts";
 import { BankCard } from "./BankCard.tsx";
 import { ItemHead, OwnerForm } from "./Owner.tsx";
 import { RowBody } from "./Row.tsx";
@@ -105,7 +106,7 @@ export const CardBill = ({
   onPickMonth: (month: string) => void;
 }) => {
   const id = useId();
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useKept<Filter>("filter", "all");
   const [picked, setPicked] = useState<BankLineView | null>(null);
   const lines = c.bank?.lines ?? [];
   const persons = [...new Set(lines.flatMap((l) => (l.person ? [l.person] : [])))];

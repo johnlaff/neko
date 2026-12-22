@@ -58,6 +58,7 @@ import dev.johnlaff.neko.ui.SaveState
 import dev.johnlaff.neko.ui.StatementRead
 import dev.johnlaff.neko.ui.SimularScreen
 import dev.johnlaff.neko.ui.ScreenState
+import dev.johnlaff.neko.ui.LoginContent
 import dev.johnlaff.neko.ui.LoginScreen
 import dev.johnlaff.neko.ui.NekoTheme
 import dev.johnlaff.neko.ui.TodayState
@@ -955,11 +956,18 @@ class ScreenshotTest {
         )
     }
 
-    @Test fun loadingDark() = shot("carregando-dark", night = true) { HojeScreen(TodayState(loading = true), {}, {}, launcher = Fakes.launcher) }
+    @Test fun loadingDark() = shot("carregando-dark", night = true) { HojeScreen(TodayState(loading = true), {}, {}, launcher = Fakes.launcher, now = view.today) }
 
     @Test fun lockLight() = shot("lock-light", night = false) { LockScreen {} }
+    @Test fun lockDark() = shot("lock-dark", night = true) { LockScreen {} }
 
     @Test fun loginDark() = shot("login-dark", night = true) { LoginScreen {} }
+    @Test fun loginLight() = shot("login-light", night = false) { LoginScreen {} }
+
+    // The phone has no key yet: said over the button, with what to do.
+    @Test fun loginErroDark() = shot("login-erro-dark", night = true) {
+        LoginContent(busy = false, "Nenhuma chave de acesso do Neko neste aparelho. Crie uma no site com o convite e volte aqui.") {}
+    }
 
     private fun shot(
         name: String,

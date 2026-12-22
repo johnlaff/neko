@@ -32,8 +32,10 @@ class ViewCache<T>(
     /**
      * Reads with [fetch] and keeps the answer. When the owner signed out while it was read, it fails
      * as the Worker would answer now, so no caller (a screen, the widget, a shortcut) shows it.
+     * [then] runs before a sign-out can clear the copy: what it puts outside the app is there for the
+     * sign-out to take away, never after it.
      */
-    suspend fun keep(fetch: suspend () -> T): T {
+    suspend fun keep(then: (T) -> Unit = {}, fetch: suspend () -> T): T {
         val before = synchronized(this) { cleared }
         val view = fetch()
         return withContext(Dispatchers.IO) {
@@ -41,6 +43,7 @@ class ViewCache<T>(
             synchronized(this@ViewCache) {
                 if (cleared != before) throw ApiException(401, "unauthorized", "Você saiu da conta.")
                 file.write(text)
+                then(view)
             }
             view
         }

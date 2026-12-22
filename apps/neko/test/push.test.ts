@@ -306,6 +306,29 @@ describe("evening", () => {
     expect(eveningMessage(withQueue(["Padaria"]))?.title).toBe("1 para lançar");
   });
 
+  it("counts the Saldo that does not match, as the deck does, and not one that explains itself", () => {
+    const saldo = { date: "2026-10-05", sheet: 1_000_00, bank: 998_00, diff: -2_00 };
+    const at = (titles: string[], more: object = {}, writing = true) =>
+      eveningMessage(
+        withQueue(titles, {
+          writing,
+          bank: {
+            queue: titles.map(item),
+            saldo: { ...saldo, banks: ["Banco Azul"], waiting: [], ...more },
+          },
+        }),
+      );
+    expect(at(["Padaria"])).toMatchObject({
+      title: "2 para lançar",
+      body: "Padaria e Saldo do Banco Azul.",
+      url: PARA_LANCAR,
+    });
+    expect(at([])).toMatchObject({ title: "1 para lançar", url: PARA_LANCAR });
+    expect(at(["Padaria"], { ignored: true })?.title).toBe("1 para lançar");
+    expect(at(["Padaria"], { diff: 0 })?.title).toBe("1 para lançar");
+    expect(at([], {}, false)?.title).toBe("Lançou o dia?");
+  });
+
   it("still counts the queue once the sheet changed today: those items are not on it yet", () => {
     expect(
       eveningMessage(withQueue(["Padaria"], { habit: { editedToday: true, streak: 4 } })),

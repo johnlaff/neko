@@ -25,6 +25,8 @@ interface Screen {
   reach?: (page: Page) => Promise<unknown>;
   /** The sheet's reading never answers: the screen as it waits for the first one. */
   waiting?: true;
+  /** Nobody signed in: the login. */
+  out?: true;
   /** A window of its own size (a tablet, a short phone), drawn on the phone's projects only. */
   viewport?: { width: number; height: number };
   /** Only what the window shows: a sheet, or a page scrolled down. */
@@ -32,6 +34,9 @@ interface Screen {
   /** A state only a phone has. */
   phone?: true;
 }
+
+/** The API as a browser nobody is signed in on sees it. */
+const signedOut = { ...API, "/api/me": { email: null } };
 
 const stories = everyStory(JSON.parse(projection));
 
@@ -108,6 +113,23 @@ const SCREENS: Screen[] = [
     path: "/",
     waiting: true,
   },
+  // The login, and its two other faces: the invite that makes the access key, and a refusal.
+  { name: "entrar", path: "/", out: true },
+  { name: "entrar-convite", path: "/?convite=convite-de-teste", out: true },
+  {
+    name: "entrar-erro",
+    path: "/",
+    out: true,
+    reach: async (page) => {
+      await page.route("**/api/passkey/**", (route) =>
+        route.fulfill({ status: 503, contentType: "application/json", body: "{}" }),
+      );
+      await page.getByRole("button", { name: "Entrar com digital ou rosto" }).click();
+      await page.getByRole("alert").waitFor({ timeout: 10_000 });
+    },
+  },
+  { name: "entrar-tablet", path: "/", out: true, viewport: { width: 820, height: 1180 } },
+  { name: "entrar-celular-baixo", path: "/", out: true, viewport: { width: 360, height: 560 } },
   {
     // The Diário on pace: the top jade, the chip "No ritmo".
     name: "hoje-no-ritmo",
@@ -805,7 +827,7 @@ for (const screen of SCREENS) {
     if (screen.viewport || screen.phone)
       test.skip(!variant.startsWith("celular"), "Desenhada só nos projetos do celular.");
     if (screen.viewport) await page.setViewportSize(screen.viewport);
-    await open(page, screen.path, body, screen.answers ?? API);
+    await open(page, screen.path, body, screen.out ? signedOut : (screen.answers ?? API));
     await expect(page.locator("h1").first()).toBeAttached();
     if (screen.waiting) {
       // Registered last, it answers before open()'s: the reading never comes back.

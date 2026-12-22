@@ -1,3 +1,4 @@
+import { todayIn } from "@neko/engine";
 import { Link, useCanGoBack, useRouter, useRouterState } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ApiError, used } from "./api.ts";
@@ -138,16 +139,20 @@ export interface Page {
  * readers only and the day leads the row, as on the approved canvas: when the sheet was read is in
  * "Como é calculado", and takes the day's place when something is off, while this device's copy is
  * on screen (warm.ts), or right after a read the person asked for, so the press has its answer.
- * A `page` over a screen puts its own name there, the keys on it as it opens; its buttons show only
- * on a wide screen, and the line of the sheet only when a reading was asked for or failed.
+ * While the first reading is `opening` the screen the day is there too: the line under the bar says
+ * what is happening (Hoje.tsx TopSkeleton).
+ * A `page` over a screen puts its own name there, the keys on it as it opens; on a phone only the
+ * values button stays beside it, and the line of the sheet only when a reading was asked for or failed.
  */
 export const Masthead = ({
   screen,
   inTop = false,
+  opening = false,
   page,
 }: {
   screen?: string;
   inTop?: boolean;
+  opening?: boolean;
   page?: Page;
 }) => {
   const read = useSheetRead();
@@ -209,6 +214,8 @@ export const Masthead = ({
           {warn && !reading && <span className="read-dot" aria-hidden="true" />}
           {page && !reading && !warn ? (
             page.sub
+          ) : opening ? (
+            longDay(todayIn(new Date()))
           ) : inTop && read.quiet && read.data ? (
             <>
               {longDay(read.data.projection.today)}

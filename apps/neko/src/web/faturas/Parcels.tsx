@@ -7,6 +7,7 @@ import { BigMoney } from "../Figures.tsx";
 import { bankLineName, capitalize, money } from "../format.ts";
 import { IconAlert, IconChevron } from "../icons.tsx";
 import { Sheet } from "../Sheet.tsx";
+import { useKept } from "../useKept.ts";
 import { ItemHead, OwnerForm } from "./Owner.tsx";
 import { RowBody } from "./Row.tsx";
 import { Segments } from "./Segments.tsx";
@@ -316,7 +317,7 @@ const Side = ({
  * A plan picked opens its timeline and "De quem é?", which marks the whole plan.
  */
 export const Parcels = ({ view, people }: { view: ParcelsView; people: readonly string[] }) => {
-  const [who, setWho] = useState<string>(view.sides[0]?.person ?? "");
+  const [who, setWho] = useKept<string>("whose", view.sides[0]?.person ?? "");
   const [picked, setPicked] = useState<ParcelPlanView | null>(null);
   const side = view.sides.find((s) => (s.person ?? "") === who) ?? view.sides[0];
   if (!side) return null;

@@ -69,8 +69,18 @@ object Format {
         return "${if (r < 0) "−" else ""}R$\u00A0$reais"
     }
 
+    /**
+     * Whole reais for a small widget, never better than it is: what still fits rounds down, what went
+     * past rounds [up].
+     */
+    fun wholeMoney(cents: Long, up: Boolean): String =
+        if (cents in 1..99) money(cents) else roundMoney((if (up) (cents + 99) / 100 else cents / 100) * 100)
+
     /** `+R$ 10,00` or `−R$ 10,00`; no sign at zero. */
     fun signed(cents: Long, sign: Char): String = if (cents == 0L) money(0) else "$sign${money(abs(cents))}"
+
+    /** Today in São Paulo, whatever the phone's own time zone. */
+    fun today(): String = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).toString()
 
     fun monthName(m: Int): String = MONTHS.getOrElse(m - 1) { "" }
 
