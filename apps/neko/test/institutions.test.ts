@@ -62,8 +62,8 @@ describe("each bank's colours", () => {
     ["neutra", NEUTRAL_PAINT] as const,
   ];
 
-  it.each(paints)("%s: the words on its card hold 4.5:1", (_, paint) => {
-    for (const stop of paint.card) expect(contrast(paint.ink, stop)).toBeGreaterThanOrEqual(4.5);
+  it.each(paints)("%s: white words on its card hold 4.5:1", (_, paint) => {
+    for (const stop of paint.card) expect(contrast("#ffffff", stop)).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(paints)("%s: its bars hold 3:1 on a panel, the picked one more", (_, paint) => {

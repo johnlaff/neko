@@ -81,14 +81,23 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   num controle da tela leva o teclado ao nome da próxima tela. Numa janela muito estreita (celular
   com zoom de 200%) a barra de abas desce enquanto a página rola para baixo e volta ao rolar para
   cima ou quando o teclado chega nela; o botão da Mia já está na barra desde o primeiro quadro.
-- Mês mostra o termômetro do método como calendário: cada dia com a faixa do saldo num traço sob
-  o número. Uma marca por dia, como no seletor de data do Material: os dias são números soltos,
-  sem quadrado, o dia que o topo lê fica cheio (quando é hoje, o topo diz "Hoje"), só hoje tem
-  anel quando outro dia está aberto, e os dias à frente são previsão, com o número em tom secundário e o
-  traço tracejado no tom cheio (a legenda diz "Previsão da
-  planilha", o mesmo nome dos meses à frente no gráfico do ano).
-  Nenhuma marca é esmaecida: todas ficam em 3:1 ou mais (WCAG 1.4.11), e em cores forçadas o
-  traço, o anel e o dia lido voltam nas cores do sistema.
+- Mês (direção A, dezembro de 2026) responde uma pergunta no topo: com quanto o mês termina e se o
+  saldo aguenta até lá. O topo tem a cor do mês (`monthState`, em `month.ts`): verde quando nenhum
+  dia de hoje em diante fica abaixo de zero, âmbar quando o mês termina positivo mas algum dia não
+  ("Fica negativo em 18 out"), coral quando termina negativo, marrom num mês sem nenhum lançamento.
+  Num mês que já passou, verde e coral dizem se o saldo subiu ou caiu, e um mês que terminou
+  negativo é sempre coral. O número é o saldo da planilha no último dia ("Saldo em 31 out, pela
+  planilha"); num mês que passou, "Setembro terminou com" e "Saldo subiu R$ …" no lugar de
+  "Simular uma compra". Setas, as teclas ← e →, um deslize no topo e as colunas do ano trocam o mês.
+- Saldo dia a dia: uma linha, inteira até hoje e tracejada nos dias à frente ("Próximos dias, pela
+  planilha"), coral abaixo de zero, com até duas quedas grandes com nome (`monthFalls`: as que tomam
+  20% ou mais da altura; as faturas do dia juntas, ou a linha que mais pesou). Passar o dedo, o mouse
+  ou as setas do teclado lê um dia; soltar mostra os lançamentos dele. A linha é um controle
+  deslizante para leitor de tela, com o dia e o saldo em palavras. O extrato fica atrás de "Ver
+  extrato", no pé do mesmo cartão. O calendário de dias saiu.
+- Em volta dela: os totais do método em cartões pequenos, os avisos sobre os meses à frente ("O
+  saldo cai R$ …", com "Ver novembro"), "Para onde foi" com cada destino comparado ao mês anterior
+  e a reserva (006). Um mês fechado abre com o que conquistou e "Ver o resumo de setembro".
 - Movimento só como resposta: nada conta, cresce ou entra em cascata ao abrir uma tela (nem a
   primeira aba, nem os gráficos e sugestões de uma conversa da Mia já lida); o número, a barra e o
   resto já chegam no valor. O que o dono causa se move com quatro medidas, iguais no site
@@ -102,7 +111,9 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   8 s, uma linha oferece "Recarregar" (o app instalado não tem botão de recarregar). No Android é a
   tela de abertura do sistema com a mesma marca animada (menos de 1 s).
 - Reembolso: linha de cartão com `#reembolso` ou com Entrada de mesmo valor em até 15 dias não
-  conta como gasto seu; cartões marcados como "de outra pessoa" também ficam fora do ritmo.
+  conta como gasto seu; cartões marcados como "de outra pessoa" também ficam fora do ritmo. Em
+  Faturas, o cartão diz o dia dessa Entrada ("Reembolso dia 12"); "Reembolsada" só depois dele, e
+  "Com reembolso" quando só a `#reembolso` diz que volta.
 - Saúde: data vazia, nota que não soma com a célula, saldo que não bate, linha de nota ilegível e
   fatura vencida sem linha na nota de Saída (só a última de cada cartão com fatura nos dois meses
   anteriores; vale até 3 dias de folga em torno do vencimento, e R$ 0,00 conta como lançada).

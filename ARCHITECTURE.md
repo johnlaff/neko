@@ -40,7 +40,8 @@ into the `Projection` every screen reads. Around it:
 
 - Method rules: `balance.ts` (saldo chain), `cards.ts` (card cycles), `installments.ts` (a
   purchase in parcels and every plan on the bills, `installmentPlans`),
-  `savings.ts` (how much can be kept on payday), `reserve.ts` (the reserve in steps),
+  `savings.ts` (how much can be kept on payday), `reserve.ts` (the reserve's goals),
+  `month.ts` (the state a month's top is painted in, and the falls named on its line),
   `thermometer.ts`, `habit.ts` (the streak), `recap.ts`, `breakdown.ts` and `trend.ts`
   (where the money went), `health.ts` and `insights.ts` (what needs a look).
 - Bank side: `bank.ts` (bank vs sheet), `statement.ts` (the bank's PDF bill), `transfers.ts`,
@@ -94,7 +95,9 @@ returns the new formula and note exactly as the owner would type them.
   (`BankCard.tsx`, `Row.tsx`, `SplitBar.tsx`, `Segments.tsx`); what a tap opens over a page is a
   `Sheet.tsx` (a native `<dialog>`). The top of a screen in the colour of its state is `StateTop.tsx`,
   with the one-line strip it leaves on a phone's edge; what Hoje says in it is `Answer.tsx`, and the
-  lines under it are `SaveTip.tsx`, `Alerts.tsx` (Mês too) and `Streak.tsx`.
+  lines under it are `SaveTip.tsx`, `Alerts.tsx` and `Streak.tsx`. Mês' parts live in `web/mes/`
+  (`MonthTop.tsx`, `DayLine.tsx`, `News.tsx`, `Outflows.tsx`, `ReservePanel.tsx`), its words in
+  `mesText.ts`; Simular's sheet for one what-if is `sim/ChangeSheet.tsx`, its words in `simText.ts`.
 - `migrations/`: D1 schema, one numbered file per change.
 - `test/` (Vitest, with an in-memory D1 in `test/d1.ts`) and `e2e/` (Playwright on a projection
   built from invented data by `e2e/make-projection.ts`; `visual.spec.ts` draws every screen for
@@ -106,7 +109,8 @@ Kotlin, Jetpack Compose and Glance, package `dev.johnlaff.neko`. `data/` talks t
 keeps an encrypted cache, `ui/` has one file per screen (Faturas' pages in `CardBill.kt`,
 `PersonPage.kt`, `Subscriptions.kt`, `Review.kt`, `Parcels.kt` and `OwnerForm.kt`, over the parts
 in `BankCard.kt` and `FaturasParts.kt`; Hoje's top in `Answer.kt`, its lines in `SaveTip.kt`,
-`Alerts.kt` and `Streak.kt`; the coloured top and its strip in `Frame.kt`), and `widget/`, `tile/`, `shortcuts/`,
+`Alerts.kt` and `Streak.kt`; Mês' in `MesTop.kt`, `DayLine.kt` and `MesText.kt`; Simular's in
+`SimChart.kt`, `ChangeSheet.kt` and `SimText.kt`; the coloured top and its strip in `Frame.kt`), and `widget/`, `tile/`, `shortcuts/`,
 `reminders/`, `purchases/` (purchase notices), `security/` (app lock, hidden values) and `share/` hold the
 Android-only parts. The app formats and draws; any figure it shows comes ready from the API.
 

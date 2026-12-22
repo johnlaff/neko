@@ -459,10 +459,13 @@ borrow a status colour.
   bar, their round initial and their card. Teal apart from jade, so "Bia's part" never reads as
   "good". White holds 4.5:1 over both stops of their ground.
 - **A bank's own colours** live only on that bank's things: its bill card, its logo tile and its
-  stretch in a bar or column (`institutions.ts`, the same list on Android). Each brand ground is
-  stepped until its ink holds 4.5:1 over all of it; a bank Neko does not know gets a neutral card
-  with its name. A brand colour never means a state, and nothing is told by it alone: each card and
-  each stretch is named in words beside it or for screen readers.
+  stretch in a bar or column (`institutions.ts`, the same list on Android). On a bill card the logo
+  and the words are always white, in both themes: each brand ground is deepened until white holds
+  4.5:1 over all of it, never the words darkened instead. Banco do Brasil's yellow cannot get there,
+  so its card and bars take its blue. The logo tile keeps a pair of the brand's own colours; Mercado
+  Pago's is its blue under the white logo, because the navy one read as black. A bank Neko does not
+  know gets a neutral card with its name. A brand colour never means a state, and nothing is told by
+  it alone: each card and each stretch is named in words beside it or for screen readers.
 - **Attention (amber):** above the pace, something to check, a subscription charged after it was
   marked to cancel (the amber only on its icon). Mia's amber lives only in her eyes,
   never in a title, so it is never read as a warning.
@@ -523,7 +526,7 @@ borrow a status colour.
   name there is ink. Marks that carry meaning (strokes, outlines, rings) stay at 3:1 or
   more; nothing important is told by a pale fill.
 - Nothing essential depends on colour alone or on motion alone: a forecast is told by shape (an
-  outline in bars, a dashed stroke in the calendar), a band by its label too, and forced colours
+  outline in bars, a dashed line day by day), a band by its label too, and forced colours
   (Windows high contrast) bring every mark back in system colours: fills in CanvasText, what is
   past a mark (amber or coral) striped, the chosen chip, day, segment, current tab and the item in
   front in Highlight, a filled button filled in ButtonText (so Lançar never reads like the outlined
@@ -548,7 +551,7 @@ and never jiggle.
 
 Money (`BigMoney`) is a small `R$`, a large integer and small cents. Cents show on every value that
 decides something (what fits, what was spent, what to launch); axes, summaries, goals ("Faltam R$
-1.746") and Simular, which is an estimate, round to whole reais, but never lose the sign: a minus,
+1.746") round to whole reais, but never lose the sign: a minus,
 or a word beside the figure that says it ("Saldo desceu", "Faltam"), never both. The large figure is
 capped by the screen width so large system text cannot push it off the edge; every screen is checked
 at 200% text.
@@ -662,7 +665,7 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
   guardar R$ … hoje"), one sentence and one soft button; the form opens inside it. The
   sentence is about the amount it offers: past it, the form says so instead. Its × puts it away
   until the next payday, on that device; never a carousel.
-- **Alerts (Hoje, Mês):** one card, a row each: a neutral icon tile with the colour on the icon, the
+- **Alerts (Hoje):** one card, a row each: a neutral icon tile with the colour on the icon, the
   subject on top, the amount under it, the same words never twice. Hoje shows two and "Mais N
   avisos" opens the rest in place.
 - **Streak (Hoje):** one loose line, no card: "Planilha em dia há 12 dias" and one fact under it
@@ -671,19 +674,40 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
 - **Next 7 days (Hoje):** a day is a small heading with what leaves in it; a row is the subject over
   its kind, the amount at the right, or under the subject with large text (19rem or less of
   window: a phone at 130%). Whole days show up to about four rows, "Ver mais N dias" opens the rest.
-- **Calendar (Mês):** one mark per day; the read day is filled in ink, today is ringed only when
-  another day is open, days ahead are dashed ("Previsão da planilha").
-- **Year chart (Mês):** months ahead are outlined pills, named "Previsão da planilha" too.
-- **Simular:** the simulation is the solid line; the sheet's own line beside it is dashed, and
-  alone it is the answer, solid.
+- **Top (Mês):** the same coloured top, for the month on screen: jade when no day from today on is
+  below zero, amber when it ends above zero but some day is not ("Fica negativo em 18 out" under the
+  figure), coral when it ends below zero, neutral with no lines. A closed month is jade or coral by
+  what its balance did. The month sits between its arrows in one glass pill; the figure is the balance
+  on its last day, and says whose ("Saldo em 31 out, pela planilha"). One chip under it: "Simular uma
+  compra" on a month still open, what the balance did on a closed one, whose year chart is then in the
+  top too. On a phone it leaves the same one-line strip as Hoje's.
+- **Balance line (Mês):** the month day by day, 2 thick: solid until today, dashed ahead ("Próximos
+  dias, pela planilha"), coral and with a zero line only where it goes below. At most two falls carry a
+  name; today is a dot with its word, the last day a ring. A drag, the mouse or the arrow keys read a
+  day over the line; letting go opens that day's lines under it.
+- **Year chart (Mês):** months ahead are outlined bars ("Meses à frente: o que a planilha já tem"). In
+  the coloured top the bars are white: the open month full, the others at 50% (3:1).
+- **Totals (Mês):** small cards, a label, a value and one line at most, jade only for a goal met.
+- **Month's news (Mês):** the alerts' card with whose month it is over the title and the way there
+  under it ("Ver novembro").
+- **Goals (Reserva):** five short bars named R$ 3 mil, 1, 3, 6 and 12 months, filled up to the last one
+  met, the next one outlined; with no room for five names only the next keeps its own.
+- **Simular:** nothing here takes a coloured top, because the colour belongs to what the sheet
+  says: the answer is a card with a dashed border and the word "Simulação". The simulation is the solid
+  line; the sheet's own line beside it is dashed, and alone it is the answer, solid.
+- **What-if (Simular):** a sheet that asks one thing ("Quanto custa?") and answers under the amount as
+  it is typed: a row per effect, icon, title and one line. Its choices are chips, its one filled button
+  "Ver a simulação". A filled amount waits for a tap, so a hidden value is never shown by opening it.
 - **Para lançar:** a deck, one item in front, "5 de 6" to jump; Lançar is the filled button. When
   the bank's purchases don't add up to a bill, or a bank has not been read for days, no button is
   filled: the total to check sits outlined beside Outro valor.
 - **Bill card (Faturas):** each bill is a card in its bank's colours with the logo, when it closes
   and is due, the amount and the last four digits, in a row that moves sideways and shows the edge
   of the next one, with dots under it; on a wide window they stand side by side. The card opens its
-  bill. The name stands beside the logo only when two cards share a bank. A bill that does not
-  match the bank says so in a neutral notice under the row, with the way to Para lançar.
+  bill. The name stands beside the logo only when two cards share a bank. A bill the sheet has
+  coming back says the day ("Reembolso dia 12"), and "Reembolsada" only once that day passed. A bill
+  that does not match the bank says so in a neutral notice under the row, with the way to Para
+  lançar.
 - **Months (Faturas):** one column per month, a stretch per bank in a quieter shade of its colour,
   the open month in the full one; months ahead are dashed outlines ("Meses à frente: o que a
   planilha já tem") and a dashed line marks the average.

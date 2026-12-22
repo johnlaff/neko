@@ -16,7 +16,7 @@
       },
       {
         "title": "A cor do topo",
-        "body": "O topo de Hoje muda com o mês: verde no ritmo, âmbar acima do ritmo ou depois de 75% do teto, coral quando passa e marrom enquanto não há número. As palavras no topo dizem o mesmo."
+        "body": "O topo de Hoje muda com o mês: verde no ritmo, âmbar acima do ritmo ou depois de 75% do teto, coral quando passa e marrom enquanto não há número. No Mês, ela diz como o saldo termina. As palavras no topo dizem o mesmo."
       },
       {
         "title": "Saída ou diário",
@@ -345,6 +345,33 @@
       [
         4,
         "Fecha em 3 dias"
+      ]
+    ],
+    "paidBack": [
+      [
+        "2027-01-12",
+        "2026-12-21",
+        "Reembolso dia 12"
+      ],
+      [
+        "2027-01-12",
+        "2027-01-12",
+        "Reembolso hoje"
+      ],
+      [
+        "2027-01-12",
+        "2027-01-13",
+        "Reembolsada"
+      ],
+      [
+        "2027-02-03",
+        "2026-12-21",
+        "Reembolso 3 fev"
+      ],
+      [
+        null,
+        "2026-12-21",
+        "Com reembolso"
       ]
     ],
     "closesInEstimated": [

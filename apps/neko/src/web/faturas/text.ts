@@ -19,16 +19,28 @@ export const dueText = (due: string, today: string) => {
   return whole(d === 0 ? "vence hoje" : d === 1 ? "vence amanhã" : `vence ${shortDate(due)}`);
 };
 
+/** A bill the sheet has coming back: the day it does, and that it did only once that day passed. */
+const paidBack = ({ due, payback }: InvoiceRow, today: string) => {
+  if (payback === null) return "Com reembolso";
+  if (payback < today) return "Reembolsada";
+  if (payback === today) return "Reembolso hoje";
+  const sameMonth = payback.slice(0, 7) === due.slice(0, 7);
+  return whole(`Reembolso ${sameMonth ? `dia ${Number(payback.slice(8))}` : shortDate(payback)}`);
+};
+
 /** Whose bill it is, when not the owner's own; null for his. */
-export const billOwner = (c: InvoiceRow) =>
-  c.owner ? `De ${c.owner}` : c.others ? "De outra pessoa" : c.reimbursed ? "Reembolsada" : null;
+export const billOwner = (c: InvoiceRow, today: string) => {
+  if (c.owner) return `De ${c.owner}`;
+  if (c.others) return "De outra pessoa";
+  return c.reimbursed ? paidBack(c, today) : null;
+};
 
 /**
  * The bill in one line on its card: whose it is when not the owner's, else where it stands; then
  * the day it is due, only the day since the month is the screen's.
  */
 export const cardLine = (c: InvoiceRow, today: string) => {
-  const who = billOwner(c);
+  const who = billOwner(c, today);
   const day = Number(c.due.slice(8, 10));
   const d = daysTo(c.due, today);
   const due = whole(
@@ -64,7 +76,9 @@ export const closeText = (c: InvoiceRow, today: string) => {
 export const billTitle = (c: InvoiceRow, today: string) => {
   const due = c.state === "due" ? whole(`venceu ${shortDate(c.due)}`) : dueText(c.due, today);
   return capitalize(
-    [billOwner(c), `fatura de ${monthOf(c.due.slice(0, 7))}`, due].filter(Boolean).join(" · "),
+    [billOwner(c, today), `fatura de ${monthOf(c.due.slice(0, 7))}`, due]
+      .filter(Boolean)
+      .join(" · "),
   );
 };
 

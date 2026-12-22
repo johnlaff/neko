@@ -219,7 +219,7 @@ object Learn {
         Idea("De onde vêm os números", "Tudo vem da sua planilha. O Neko lê e faz as contas, e só escreve nela quando você escolhe Lançar."),
         Idea(
             "A cor do topo",
-            "O topo de Hoje muda com o mês: verde no ritmo, âmbar acima do ritmo ou depois de 75% do teto, coral quando passa e marrom enquanto não há número. As palavras no topo dizem o mesmo.",
+            "O topo de Hoje muda com o mês: verde no ritmo, âmbar acima do ritmo ou depois de 75% do teto, coral quando passa e marrom enquanto não há número. No Mês, ela diz como o saldo termina. As palavras no topo dizem o mesmo.",
         ),
         Idea(
             "Saída ou diário",

@@ -7,7 +7,7 @@ um freela ou um empréstimo, vê os saldos mudarem e desfaz com Ctrl+Z. No Neko 
 tela à parte, sem tocar na planilha, e responde também como os próximos meses ficam com o gasto do
 dia a dia que a planilha ainda não tem.
 
-Critério de aceite: Simular, aberto pelo link ao lado do saldo no Mês (e pelo atalho no ícone do Android), mostra
+Critério de aceite: Simular, aberto por "Simular uma compra" no topo do Mês (e pelo atalho no ícone do Android), mostra
 os saldos dos meses à frente sob um ritmo e com até 8 "e se", na web e no Android com os mesmos
 números, e nada do que se faz ali fica salvo.
 
@@ -34,18 +34,33 @@ números, e nada do que se faz ali fica salvo.
 
   Parcelas que caem dentro do ritmo saem do dia a dia, não somam a ele, como o método ensina.
 - **"E se"** (`Change`), até 8 (`MAX_CHANGES`):
-  - `compra`: hoje, no cartão principal, em N parcelas a partir da próxima fatura;
+  - `compra`: hoje, em N parcelas a partir da próxima fatura do cartão escolhido entre os do dono
+    (`cards`); sem escolha, o principal;
+  - `pix`: hoje, no Pix ou débito, sai da conta na hora;
   - `entrada` e `saida`: um valor num dia, repetido no mesmo dia por até 24 meses (`MAX_REPEAT`).
 - **Rotas** (com sessão, só leitura): `POST /api/scenario` responde um ritmo; `POST /api/scenarios`
   responde todos de uma vez, e o Android usa esta para a troca de ritmo nunca esperar a rede. O corpo
   pode vir vazio (`{}`): sem ritmo vale o padrão, sem "e se" fica a planilha sob o ritmo.
-- **Tela:** a frase de cima diz só a mudança, os números abrem já no valor (sem contar do zero), o
-  gráfico e os números trocam de ritmo com movimento (`useMorph.ts` no site), remover uma linha pode ser desfeito, e "Como é calculado" explica em frases
-  curtas. Atalhos C, E e S no site. O gráfico e a tabela "Mês a mês" chamam a linha de base de
-  "Sem simular" (a planilha como está, sem ritmo e sem mudanças), para "planilha" só nomear o ritmo;
-  ao lado da simulação essa linha é tracejada, também na legenda (forma, não só tom: DESIGN.md regra
-  9), e sozinha ela é a resposta e fica inteira; a marca tracejada diz o ritmo escolhido ("Com o
-  teto →", "Com a média →"). Os valores de Simular são em reais inteiros: é uma estimativa.
+- **O que uma mudança tira de "Ainda cabem"** (`ScenarioResult.cycle`, `onPlan`): só o que o plano
+  de Hoje mede. Com o ciclo de um cartão, as compras nesse cartão; com o teto, as faturas do mês dele
+  e o Pix; com o Diário previsto, todas. Uma compra que cai na fatura de outro mês não mexe nele e
+  a tela não diz que mexe.
+- **Tela** (direção A, dezembro de 2026): em cima, o menor saldo daqui até o fim da planilha, num
+  cartão tracejado com "Simulação". Nunca num topo colorido: a cor é do que está na planilha. Depois
+  "E se…" com Compra, Entrada e Saída (atalhos C, E e S no site), o ritmo, e o gráfico com o fim do
+  período, "Dá para guardar" e a tabela "Mês a mês".
+- **Folha da mudança:** cada "e se" abre numa folha que pergunta uma coisa ("Quanto custa?") e
+  responde embaixo enquanto a pessoa digita: o menor saldo, com ele e sem ele, o que sobra em "Ainda
+  cabem" e a última parcela. Compra escolhe o cartão ou Pix e as parcelas em botões; Entrada e
+  Saída, o dia e quantas vezes repete. As mudanças ficam empilhadas na mesma folha e fechar mantém
+  o que foi digitado; só uma mudança deixada sem valor some.
+- **Movimento e palavras:** os números abrem já no valor (sem contar do zero), o gráfico e os
+  números trocam de resposta com movimento (`useMorph.ts` no site), tirar uma mudança pode ser
+  desfeito, e "Como é calculado" explica em frases curtas. O gráfico e a tabela "Mês a mês" chamam a
+  linha de base de "Sem simular" (a planilha como está, sem ritmo e sem mudanças), para "planilha"
+  só nomear o ritmo; ao lado da simulação essa linha é tracejada, também na legenda (forma, não só
+  tom: DESIGN.md regra 9), e sozinha ela é a resposta e fica inteira; a marca tracejada diz o ritmo
+  escolhido ("Com o teto →", "Com a média →").
 - **Posso comprar?** (004) lê o mesmo cenário com e sem a compra.
 
 ## Fora do escopo

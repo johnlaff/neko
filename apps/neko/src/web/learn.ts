@@ -35,7 +35,7 @@ export const IDEAS: readonly { readonly title: string; readonly body: string }[]
   },
   {
     title: "A cor do topo",
-    body: "O topo de Hoje muda com o mês: verde no ritmo, âmbar acima do ritmo ou depois de 75% do teto, coral quando passa e marrom enquanto não há número. As palavras no topo dizem o mesmo.",
+    body: "O topo de Hoje muda com o mês: verde no ritmo, âmbar acima do ritmo ou depois de 75% do teto, coral quando passa e marrom enquanto não há número. No Mês, ela diz como o saldo termina. As palavras no topo dizem o mesmo.",
   },
   {
     title: "Saída ou diário",
