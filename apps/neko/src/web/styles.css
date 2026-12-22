@@ -1082,6 +1082,11 @@ input.switch:checked::after {
   scale: 1.25;
   background: #ffffff;
 }
+/* Not to be used now, on or off; one only waiting for its answer keeps its look. */
+input.switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 
 /* Upcoming: one block per day, the day's net on its header line */
 .days {
@@ -9920,6 +9925,7 @@ button.danger-action > svg {
   color: var(--muted);
   font-size: 0.8125rem;
 }
+.amount-form > .confirm,
 .danger-ask > .confirm {
   display: flex;
   flex-wrap: wrap;
@@ -9994,6 +10000,15 @@ fieldset.choice-cards {
   border-color: var(--accent);
   background: radial-gradient(circle, var(--accent) 0 5.5px, transparent 6px);
 }
+/* The Diário previsto goes first: picked, but not what Hoje shows. */
+.choice-cards[data-waiting] > .choice-card:has(> label > input:checked) {
+  border-color: var(--border-input);
+  background: var(--surface);
+}
+.choice-cards[data-waiting] > .choice-card > label > input:checked {
+  border-color: var(--text);
+  background: radial-gradient(circle, var(--text) 0 5.5px, transparent 6px);
+}
 .choice-card > label > span {
   display: grid;
   gap: 2px;
@@ -10013,6 +10028,10 @@ fieldset.choice-cards {
   gap: 0 8px;
   font-size: 0.875rem;
 }
+/* It has the whole line: "Automático (Cartão Azul)" is read to its end. */
+.choice-value > select.set-select {
+  max-width: 100%;
+}
 /* An amount asked for in a sheet: the figure large, what it is per beside it. */
 .amount-form {
   display: grid;
@@ -10025,8 +10044,9 @@ fieldset.choice-cards {
 }
 .amount-box {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px;
+  gap: 0 6px;
   padding: 0 14px;
   border: 1.5px solid var(--border-input);
   border-radius: var(--radius-inner);
@@ -10034,10 +10054,11 @@ fieldset.choice-cards {
   color: var(--muted);
   font-size: 1.125rem;
 }
+/* Always as wide as R$ 100.000,00: with large text the unit goes under it, never over it. */
 .amount-box > input {
   flex: 1 1 0;
   width: 0;
-  min-width: 0;
+  min-width: min(5.5em, 100%);
   min-height: 56px;
   padding: 0;
   border: 0;
@@ -10058,6 +10079,7 @@ fieldset.choice-cards {
   border-color: var(--neg);
 }
 .amount-box > span:last-child {
+  padding-block: 4px;
   font-size: 0.875rem;
 }
 /* What a write will do, before it is chosen: a line each. */
@@ -10130,6 +10152,12 @@ fieldset.choice-cards {
 .box-field + .hint {
   margin: 6px 4px 0;
 }
+/* Its line is kept when empty: words that came on leaving the field would move Salvar from under
+   the pointer, and the press would be lost. */
+.person-form .hint.kept:empty {
+  display: block;
+  min-height: 1lh;
+}
 /* Cartões: each card with when it closes and whose it is. */
 .panel.card-set,
 .panel.bank-set {
@@ -10159,6 +10187,7 @@ fieldset.choice-cards {
 .closing-ask {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 .closing-ask > .box-field {
@@ -10274,6 +10303,8 @@ fieldset.swatches {
   height: 34px;
   border-radius: 50%;
   background: var(--person-top);
+  /* The darkest ones nearly meet the dark page: this edge holds 3:1. */
+  box-shadow: 0 0 0 1px var(--border-input);
   color: #ffffff;
 }
 .swatches label > span > svg {

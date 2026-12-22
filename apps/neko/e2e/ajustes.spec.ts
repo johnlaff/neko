@@ -16,6 +16,18 @@ const noPrevisto = () => {
 };
 const change = (page: Page, path = "/api/settings") =>
   page.waitForRequest((r) => new URL(r.url()).pathname === path && r.method() !== "GET");
+/** A change to the settings waits for `answer`, as on a slow network. */
+const slow = async (page: Page) => {
+  let answer = () => {};
+  const held = new Promise<void>((done) => {
+    answer = done;
+  });
+  await page.route("**/api/settings", async (route) => {
+    if (route.request().method() === "PATCH") await held;
+    await route.fallback();
+  });
+  return () => answer();
+};
 const title = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
 
 test("each part tells how it stands, opens its page and gives the keys back", async ({ page }) => {
@@ -293,3 +305,164 @@ for (const [name, width, zoom] of [
     }
     expect(errors).toEqual([]);
   });
+
+test("the keyboard stays on a control while its change is saved, and a second press waits", async ({
+  page,
+}) => {
+  const errors = await open(page, "/ajustes?p=planilha");
+  let answer = await slow(page);
+  let changes = 0;
+  page.on("request", (r) => {
+    if (r.method() === "PATCH") changes++;
+  });
+  const writing = page.getByRole("switch", { name: /^Lançar pelo Neko/ });
+  await writing.focus();
+  await page.keyboard.press("Space");
+  await expect(writing).toHaveAttribute("aria-disabled", "true");
+  await expect(writing).toBeFocused();
+  await page.keyboard.press("Space");
+  answer();
+  await expect(writing).not.toHaveAttribute("aria-disabled");
+  await expect(writing).not.toBeChecked();
+  await expect(writing).toBeFocused();
+  expect(changes).toBe(1);
+
+  await page.goto("/ajustes?p=hoje");
+  answer = await slow(page);
+  const usual = page.getByRole("combobox", { name: "Cartão principal" });
+  await usual.focus();
+  await usual.selectOption("Cartão Verde");
+  await expect(usual).toHaveAttribute("aria-disabled", "true");
+  await expect(usual).toBeFocused();
+  answer();
+  await expect(usual).not.toHaveAttribute("aria-disabled");
+  await expect(usual).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("Automático says which card it is, on the list and on the page", async ({ page }) => {
+  const errors = await open(page, "/ajustes", noPrevisto(), withSettings({ cycleBudget: null }));
+  const row = page.getByRole("link", { name: /^Cálculo de Hoje/ });
+  await expect(row).toContainText("Fatura do cartão principal · Cartão Azul");
+  await row.click();
+  await expect(page.getByRole("option", { name: "Automático (Cartão Azul)" })).toBeAttached();
+  expect(errors).toEqual([]);
+});
+
+test("the question before leaving can be left with Esc, and a failed sign-out says so", async ({
+  page,
+}) => {
+  const errors = await open(page, "/ajustes");
+  const leave = page.getByRole("button", { name: "Sair deste aparelho" });
+  const question = page.getByRole("group", { name: "Sair deste aparelho?" });
+  await leave.click();
+  await expect(question).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(question).toHaveCount(0);
+  await expect(leave).toBeFocused();
+  await expect(page).toHaveURL(/\/ajustes$/);
+  await leave.click();
+  await question.getByRole("button", { name: "Cancelar" }).click();
+  await expect(leave).toBeFocused();
+  await page.route("**/api/auth/logout", (route) => route.abort());
+  await leave.click();
+  await question.getByRole("button", { name: "Sair", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveText("Não saiu. Confira a conexão e tente de novo");
+  await expect(title(page, "Ajustes")).toBeVisible();
+  expect(errors.filter((e) => !e.includes("ERR_FAILED"))).toEqual([]);
+});
+
+test("the keyboard stays near what was answered when its control goes away", async ({ page }) => {
+  const errors = await open(page, "/ajustes?p=cartoes");
+  const card = page.getByRole("article", { name: "Cartão Azul" });
+  await card.getByRole("textbox", { name: "Dia" }).fill("4");
+  await page.keyboard.press("Enter");
+  const change = card.getByRole("button", { name: "Trocar o dia em que o Cartão Azul fecha" });
+  await expect(change).toBeFocused();
+  await page.keyboard.press("Enter");
+  // The word on the button is in its name, for who asks for it by voice.
+  await expect(card.getByRole("button", { name: /^Fechar/ })).toHaveText("Fechar");
+
+  const add = page.getByRole("link", { name: /^Adicionar pessoa/ });
+  await page.goto("/ajustes");
+  await add.click();
+  await page.getByRole("textbox", { name: "Nome" }).fill("Caio");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await page.getByRole("link", { name: /^Caio/ }).click();
+  await page.getByRole("textbox", { name: "Nome" }).fill("Caetano");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  const renamed = page.getByRole("link", { name: /^Caetano/ });
+  await expect(renamed).toBeFocused();
+  await renamed.click();
+  await page.getByRole("button", { name: "Remover Caetano" }).click();
+  await page.getByRole("button", { name: "Remover", exact: true }).click();
+  await expect(add).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("Salvar takes the keyboard to the first field to fix", async ({ page }) => {
+  const errors = await open(page, "/ajustes?p=pessoa");
+  const name = page.getByRole("textbox", { name: "Nome" });
+  const phone = page.getByRole("textbox", { name: "Celular, para mandar a conta" });
+  await phone.fill("123");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(name).toBeFocused();
+  await name.fill("Caio");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(phone).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("a touch screen has no one-key shortcuts, which Ajustes could not turn off there", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 800 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const errors = await open(page, "/ajustes");
+  await title(page, "Ajustes").click();
+  await page.keyboard.press("2");
+  await expect(page).toHaveURL(/\/ajustes$/);
+  expect(errors).toEqual([]);
+});
+
+test("an amount is read whole with the text at 200%", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.enable");
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
+  const errors = await open(page, "/ajustes?p=hoje", noPrevisto());
+  await page.getByRole("button", { name: "Trocar o gasto por dia" }).click();
+  const amount = page.getByRole("dialog").getByRole("textbox");
+  await amount.fill("1.250,00");
+  expect(await amount.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test("the Diário previsto that did not reach the sheet is said after its sheet was closed", async ({
+  page,
+}) => {
+  const errors = await open(page, "/ajustes?p=planilha");
+  let answer = () => {};
+  const held = new Promise<void>((done) => {
+    answer = done;
+  });
+  await page.route("**/api/entries/previsto", async (route) => {
+    await held;
+    await route.fulfill({
+      status: 503,
+      json: { error: "busy", message: "A planilha está ocupada" },
+    });
+  });
+  await page.getByRole("switch", { name: /^Diário previsto/ }).click();
+  const ask = page.getByRole("alertdialog", { name: "Desligar o Diário previsto?" });
+  await ask.getByRole("button", { name: "Apagar o previsto" }).click();
+  await ask.getByRole("button", { name: "Cancelar" }).click();
+  await expect(ask).toBeHidden();
+  answer();
+  await expect(page.locator(".toast")).toContainText(/planilha|Tente/);
+  await expect(page.getByRole("switch", { name: /^Diário previsto/ })).toBeChecked();
+  expect(errors.filter((e) => !e.includes("503"))).toEqual([]);
+});

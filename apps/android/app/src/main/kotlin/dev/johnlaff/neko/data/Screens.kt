@@ -508,6 +508,8 @@ data class AjustesView(
     val people: List<PersonSetting> = emptyList(),
     /** Hoje's figure, for the picture of its top; null when Hoje has none. */
     val canSpend: CanSpend? = null,
+    /** The card Neko follows while the owner picked none; null when they did, or with no card. */
+    val autoCard: String? = null,
 )
 
 /** Someone the owner shares purchases with (shared/people.ts Person); the photo is only on the device. */

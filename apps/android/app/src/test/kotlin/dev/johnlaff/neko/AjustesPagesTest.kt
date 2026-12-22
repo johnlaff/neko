@@ -27,6 +27,18 @@ import dev.johnlaff.neko.data.PersonSetting
 import dev.johnlaff.neko.ui.AjustesActions
 import dev.johnlaff.neko.ui.AjustesPlaces
 import dev.johnlaff.neko.ui.NekoTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.performSemanticsAction
+import dev.johnlaff.neko.ui.Launcher
+import dev.johnlaff.neko.ui.RemindersSwitch
+import kotlinx.coroutines.CompletableDeferred
 import java.io.File
 import java.io.IOException
 import org.junit.Assert.assertEquals
@@ -149,7 +161,7 @@ class AjustesPagesTest {
     /** A person already on purchases keeps the name and stays; the others can go, once they have no card. */
     @Test fun aPersonOnPurchasesKeepsTheirName() {
         page("pessoa:Bia", view.copy(people = listOf(PersonSetting("Bia", cards = emptyList(), named = true))))
-        compose.onNodeWithText("O nome já está em linhas da planilha, por isso não muda.").assertExists()
+        compose.onNodeWithText("O nome já está em linhas da planilha, por isso não muda nem sai da lista.").assertExists()
         compose.onNodeWithText("Remover Bia").assertDoesNotExist()
     }
 
@@ -180,5 +192,110 @@ class AjustesPagesTest {
         compose.setContent { NekoTheme { Fakes.Ajustes(view, "seguranca", devices = dev.johnlaff.neko.ui.DevicesList(failed = true, onRetry = { again++ })) } }
         compose.onNodeWithText("Tentar de novo").performClick()
         assertEquals(1, again)
+    }
+
+    /** While a change is saved its control keeps the focus, says it is off and takes no second press. */
+    @Test fun aSwitchKeepsTheFocusWhileItSaves() {
+        compose.setContent {
+            val keys = LocalInputModeManager.current
+            LaunchedEffect(Unit) { keys.requestInputMode(InputMode.Keyboard) }
+            NekoTheme { Fakes.Ajustes(view, "planilha", actions) }
+        }
+        val row = compose.onNode(isToggleable() and hasText("Lançar pelo Neko"))
+        row.performSemanticsAction(SemanticsActions.RequestFocus)
+        compose.waitForIdle()
+        row.assertIsFocused().performClick()
+        row.assertIsFocused().assertIsNotEnabled().performClick()
+        assertEquals(1, sent.size)
+    }
+
+    /** The evening hour is shown as asked while it is saved, and goes back when it did not save. */
+    @Test fun anEveningHourThatDidNotSaveGoesBack() {
+        val asked = mutableListOf<Int>()
+        var after: ((Throwable?) -> Unit)? = null
+        val reminders = RemindersSwitch(on = true, hour = 21, onHour = { h, done ->
+            asked += h
+            after = done
+        })
+        compose.setContent { NekoTheme { Fakes.Ajustes(view, "avisos", reminders = reminders) } }
+        fun pick() {
+            compose.onNodeWithContentDescription("Lembrete da noite: 21h").performClick()
+            compose.onNodeWithText("22h").performClick()
+        }
+        pick()
+        compose.onNodeWithContentDescription("Lembrete da noite: 22h").assertIsNotEnabled()
+        compose.runOnUiThread { after!!(IOException()) }
+        compose.onNodeWithText("Não salvou. Tente de novo", useUnmergedTree = true).assertExists()
+        pick()
+        assertEquals(listOf(22, 22), asked)
+    }
+
+    /** The Diário previsto goes on when its page is left halfway, and the bar says it did not write. */
+    @Test fun aPrevistoThatDidNotWriteIsSaidOnAnotherPage() {
+        val write = CompletableDeferred<String>()
+        val launcher = object : Launcher by Fakes.launcher {
+            override suspend fun previsto(value: Long) = write.await()
+        }
+        compose.setContent { NekoTheme { Fakes.Ajustes(view, launcher = launcher) } }
+        compose.onNodeWithText("Planilha e lançamentos").performScrollTo().performClick()
+        compose.onNode(isToggleable() and hasText("Diário previsto")).performClick()
+        compose.onNodeWithText("Apagar o previsto").performClick()
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Voltar").performClick()
+        write.completeExceptionally(ApiException(422, "write", "Não gravou. A planilha ficou como estava."))
+        compose.waitForIdle()
+        compose.onNodeWithText("Não gravou. A planilha ficou como estava.").assertIsDisplayed()
+        // And on its own page too, under the switch that did not change.
+        compose.onNodeWithText("Planilha e lançamentos").performScrollTo().performClick()
+        compose.onNode(isToggleable() and hasText("Diário previsto")).assertIsOn()
+            .assert(hasText("Não gravou. A planilha ficou como estava."))
+    }
+
+    /** What the button reads is in its name, for who asks for it by voice. */
+    @Test fun aClosingDayOpenSaysFechar() {
+        page("cartoes", view.copy(cards = view.cards.take(1).map { it.copy(closingEstimated = false) }))
+        compose.onNodeWithContentDescription("Trocar o dia em que o Cartão Azul fecha").performClick()
+        compose.onNodeWithContentDescription("Fechar sem trocar o dia do Cartão Azul").assertExists()
+    }
+
+    /** Automático says which card it is, on the list and on the page, until one is picked. */
+    @Test fun automaticoSaysTheCard() {
+        compose.setContent { NekoTheme { Fakes.Ajustes(view.copy(previsto = view.previsto?.copy(on = false), settings = view.settings.copy(cycleBudget = null))) } }
+        compose.onNodeWithText("Fatura do cartão principal · Cartão Azul").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Cartão principal: Automático (Cartão Azul)").assertExists()
+    }
+
+    /** Salvar takes the keyboard to the first field to fix. */
+    @Test fun salvarGoesToTheFieldToFix() {
+        page("pessoa")
+        compose.onNode(hasSetTextAction() and hasText("Celular", substring = true)).performTextInput("123")
+        compose.onNodeWithText("Salvar").performClick()
+        val name = compose.onNode(hasSetTextAction() and hasText("Nome", substring = true))
+        name.assertIsFocused().performTextInput("Caio")
+        compose.onNodeWithText("Salvar").performClick()
+        compose.onNode(hasSetTextAction() and hasText("Celular", substring = true)).assertIsFocused()
+    }
+
+    /** Someone who has a card stays until it is off: the page says so instead of leaving the way out missing. */
+    @Test fun someoneWithACardSaysHowToGo() {
+        page("pessoa:Davi", view.copy(people = listOf(PersonSetting("Davi", cards = listOf("Cartão Verde")))))
+        compose.onNodeWithText("Remover Davi").assertDoesNotExist()
+        compose.onNodeWithText("Para remover Davi, desligue antes o cartão e salve.").assertExists()
+    }
+
+    /** Renamed, the person's row has another name: the focus goes back to it all the same. */
+    @Test fun aRenamedPersonTakesTheFocusBack() {
+        val v = mutableStateOf(view.copy(people = listOf(PersonSetting("Caio"))))
+        val actions = AjustesActions(savePerson = { _, p, _, after ->
+            v.value = v.value.copy(people = listOf(PersonSetting(p.name)))
+            after(null)
+        })
+        compose.setContent { NekoTheme { Fakes.Ajustes(v.value, actions = actions) } }
+        compose.onNodeWithText("Caio").performClick()
+        compose.onNode(hasSetTextAction() and hasText("Nome", substring = true)).performTextReplacement("Caetano")
+        compose.onNodeWithText("Salvar").performClick()
+        compose.waitForIdle()
+        compose.onNode(isFocused() and hasText("Caetano")).assertExists()
     }
 }

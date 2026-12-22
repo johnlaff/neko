@@ -59,7 +59,7 @@ private fun CardSet(c: CardConfig, v: AjustesView, a: Ajustes) {
         SetLine(
             c.name,
             if (c.closingEstimated) "Vence dia ${c.dueDay}" else "Vence dia ${c.dueDay} · fecha dia ${c.closingDay}",
-            lead = { CardMark(c.name) },
+            lead = { CardMark(c.name) }, heads = true,
         ) {
             if (c.closingEstimated) AskChip("A confirmar")
             else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -67,7 +67,7 @@ private fun CardSet(c: CardConfig, v: AjustesView, a: Ajustes) {
                 TextAction(
                     if (open) "Fechar" else "Trocar", { open = !open }, color = l.text,
                     modifier = Modifier.semantics {
-                        contentDescription = "Trocar o dia em que o ${c.name} fecha"
+                        contentDescription = if (open) "Fechar sem trocar o dia do ${c.name}" else "Trocar o dia em que o ${c.name} fecha"
                         stateDescription = if (open) "Aberto" else "Fechado"
                     },
                 )
@@ -79,7 +79,7 @@ private fun CardSet(c: CardConfig, v: AjustesView, a: Ajustes) {
             if (owner != null) "De $owner. Fica fora do teto e do Diário" else "Fica fora do teto e do Diário",
             others,
             { on -> whose.run(patch("card", buildJsonObject { put("name", c.name); put("others", on) })) },
-            enabled = !whose.busy,
+            busy = whose.busy,
             error = NOT_SAVED.takeIf { whose.failed != null },
         )
     }
@@ -144,7 +144,7 @@ internal fun SheetPage(v: AjustesView, a: Ajustes) {
             SwitchLine(
                 "Lançar pelo Neko",
                 if (on) "Grava só quando você escolhe Lançar" else "Desligado, o Neko só mostra e não grava",
-                on, { save.run(patch("writing", it)) }, enabled = !save.busy,
+                on, { save.run(patch("writing", it)) }, busy = save.busy,
                 error = NOT_SAVED.takeIf { save.failed != null },
                 lead = { SetTile(TableIcon, Tint.Amber) },
             )

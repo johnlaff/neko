@@ -22,7 +22,7 @@ internal fun todayLine(v: AjustesView): String {
     return when {
         previsto != null -> "Diário previsto de ${money(previsto.value)} por dia"
         ceiling != null -> "Teto de ${money(ceiling)} · cartões e Pix"
-        else -> "Fatura do cartão principal · ${v.settings.usualCard ?: "automático"}"
+        else -> "Fatura do cartão principal · ${v.settings.usualCard ?: v.autoCard ?: "automático"}"
     }
 }
 

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import type { SettingsPatch } from "../../shared/types.ts";
 import { api, type UserSettings } from "../api.ts";
 import { IconChevron } from "../icons.tsx";
@@ -62,7 +62,11 @@ export const Group = ({
   note?: ReactNode;
 }) => (
   <section className="set-group" aria-labelledby={title ? id : undefined}>
-    {title && <h2 id={id}>{title}</h2>}
+    {title && (
+      <h2 id={id} tabIndex={-1}>
+        {title}
+      </h2>
+    )}
     {children}
     {note && <p className="footnote">{note}</p>}
   </section>
@@ -105,6 +109,7 @@ export const SwitchLine = ({
   sub,
   error,
   on,
+  busy = false,
   disabled = false,
   onChange,
 }: {
@@ -113,6 +118,9 @@ export const SwitchLine = ({
   sub?: ReactNode;
   error?: string | null | undefined | false;
   on: boolean;
+  /** On its way: it keeps the keyboard, which a disabled control would drop, and waits. */
+  busy?: boolean;
+  /** Not to be used now; the line under its name says why. */
   disabled?: boolean;
   onChange: (on: boolean) => void;
 }) => (
@@ -125,7 +133,10 @@ export const SwitchLine = ({
         aria-checked={on}
         checked={on}
         disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
+        aria-disabled={busy || undefined}
+        onChange={(e) => {
+          if (!busy) onChange(e.target.checked);
+        }}
       />
     </Line>
   </label>
@@ -161,6 +172,7 @@ export const DangerAction = ({
   detail,
   confirm,
   busy = false,
+  error,
   onConfirm,
 }: {
   icon?: ReactNode;
@@ -169,21 +181,46 @@ export const DangerAction = ({
   detail: string;
   confirm: string;
   busy?: boolean;
+  error?: string | null | undefined | false;
   onConfirm: () => void;
 }) => {
+  const id = useId();
   const [asking, setAsking] = useState(false);
+  const cancelled = useRef(false);
+  const cancel = () => {
+    cancelled.current = true;
+    setAsking(false);
+  };
   if (!asking)
     return (
-      <button type="button" className="danger-action" onClick={() => setAsking(true)}>
+      <button
+        type="button"
+        className="danger-action"
+        // biome-ignore lint/a11y/noAutofocus: only after Cancelar, whose button is gone.
+        autoFocus={cancelled.current}
+        onClick={() => setAsking(true)}
+      >
         {icon}
         {action}
       </button>
     );
   return (
-    <div className="danger-ask">
-      <p role="status">
-        <b>{question}</b>
-        <span>{detail}</span>
+    // biome-ignore lint/a11y/useSemanticElements: a question with two answers, not a set of fields.
+    <div
+      className="danger-ask"
+      role="group"
+      aria-labelledby={`${id}-q`}
+      aria-describedby={`${id}-d`}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        // Esc answers the question; without this it would also leave the page.
+        e.preventDefault();
+        cancel();
+      }}
+    >
+      <p>
+        <b id={`${id}-q`}>{question}</b>
+        <span id={`${id}-d`}>{detail}</span>
       </p>
       <span className="confirm">
         <button
@@ -191,7 +228,7 @@ export const DangerAction = ({
           className="ghost small"
           // biome-ignore lint/a11y/noAutofocus: the button that asked is gone, and this is the safe answer.
           autoFocus
-          onClick={() => setAsking(false)}
+          onClick={cancel}
         >
           Cancelar
         </button>
@@ -206,6 +243,11 @@ export const DangerAction = ({
           {confirm}
         </button>
       </span>
+      {error && (
+        <p className="hint error" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 };

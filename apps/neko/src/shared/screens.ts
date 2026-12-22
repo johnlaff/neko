@@ -1018,6 +1018,8 @@ export interface AjustesView {
   readonly people: readonly PersonSetting[];
   /** Hoje's figure, for the picture of its top; null when Hoje has none. */
   readonly canSpend: (CanSpend & { readonly pace: Standing }) | null;
+  /** The card Neko follows while the owner picked none; null when they did, or with no card. */
+  readonly autoCard: string | null;
 }
 
 export interface PersonSetting extends Person {
@@ -1061,4 +1063,8 @@ export const ajustesView = (r: ProjectionResponse, settings: UserSettings): Ajus
     ...r.projection.canSpend,
     pace: paceOf(r.projection.canSpend),
   },
+  autoCard:
+    settings.usualCard === null
+      ? (r.projection.cards.find((c) => c.usual)?.card.name ?? null)
+      : null,
 });

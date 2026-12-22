@@ -546,6 +546,15 @@ describe("ajustes view", () => {
     expect(v.canSpend).toEqual({ ...fixture.projection.canSpend, pace: "ahead" });
   });
 
+  it("says which card Automático is, until the owner picks one", () => {
+    const { cards } = fixture.projection;
+    expect(ajustesView(fixture, UserSettings.parse({})).autoCard).toBe(
+      cards.find((c) => c.usual)?.card.name,
+    );
+    const picked = UserSettings.parse({ usualCard: "Cartão Verde" });
+    expect(ajustesView(fixture, picked).autoCard).toBeNull();
+  });
+
   it("lists the people in Ajustes, then the ones known only from a purchase", () => {
     const settings = UserSettings.parse({
       othersCards: ["Cartão Verde"],

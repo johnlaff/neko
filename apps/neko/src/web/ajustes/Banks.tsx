@@ -65,8 +65,10 @@ const AccountUse = ({ a }: { a: Account }) => {
         <select
           className="set-select"
           value={use ?? ""}
-          disabled={save.isPending}
-          onChange={(e) => save.mutate(e.target.value as "guardado" | "corrente")}
+          aria-disabled={save.isPending || undefined}
+          onChange={(e) => {
+            if (!save.isPending) save.mutate(e.target.value as "guardado" | "corrente");
+          }}
         >
           {use === null && (
             <option value="" disabled>
@@ -113,8 +115,12 @@ const CardTie = ({
         <select
           className="set-select"
           value={save.isPending ? save.variables : tiedTo(cards, a.id, number)}
-          disabled={saving}
-          onChange={(e) => save.mutate(e.target.value)}
+          // This one keeps the keyboard while it saves; the others wait for it.
+          disabled={saving && !save.isPending}
+          aria-disabled={save.isPending || undefined}
+          onChange={(e) => {
+            if (!save.isPending) save.mutate(e.target.value);
+          }}
         >
           {/* A physical card left untied counts as its card account does. */}
           <option value="">{number && account ? `Como ${account}` : "Não entra"}</option>

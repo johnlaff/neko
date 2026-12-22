@@ -104,8 +104,13 @@ export const Today = ({ v }: { v: AjustesView }) => {
           </span>
         </p>
       )}
-      <fieldset className="choice-cards">
-        <legend>O que o número grande de Hoje mostra</legend>
+      {/* With the Diário previsto on, neither is what Hoje shows now: said, and not in jade. */}
+      <fieldset className="choice-cards" data-waiting={on || undefined}>
+        <legend>
+          {on
+            ? "Com o Diário previsto desligado, Hoje mostra"
+            : "O que o número grande de Hoje mostra"}
+        </legend>
         <Choice
           name={`${id}-mode`}
           title="Quanto ainda cabe no teto"
@@ -145,10 +150,12 @@ export const Today = ({ v }: { v: AjustesView }) => {
             <select
               className="set-select"
               value={usual}
-              disabled={card.isPending}
-              onChange={(e) => card.mutate({ usualCard: e.target.value || null })}
+              aria-disabled={card.isPending || undefined}
+              onChange={(e) => {
+                if (!card.isPending) card.mutate({ usualCard: e.target.value || null });
+              }}
             >
-              <option value="">Automático</option>
+              <option value="">{v.autoCard ? `Automático (${v.autoCard})` : "Automático"}</option>
               {names.map((c) => (
                 <option key={c} value={c}>
                   {c}

@@ -43,12 +43,12 @@ const personLine = (p: PersonSetting) => {
   );
 };
 
-const todayLine = ({ previsto, settings }: AjustesView) =>
+const todayLine = ({ previsto, settings, autoCard }: AjustesView) =>
   previsto?.on
     ? `Diário previsto de ${money(previsto.value)} por dia`
     : settings.cycleBudget !== null
       ? `Teto de ${money(settings.cycleBudget)} · cartões e Pix`
-      : `Fatura do cartão principal · ${settings.usualCard ?? "automático"}`;
+      : `Fatura do cartão principal · ${settings.usualCard ?? autoCard ?? "automático"}`;
 
 const sheetLine = ({ previsto, settings }: AjustesView) =>
   [
@@ -91,7 +91,7 @@ export const Index = ({ v }: { v: AjustesView }) => {
   const hour = useQuery({ queryKey: ["evening-hour"], queryFn: api.eveningHour });
   const mia = useMiaStatus();
   const [push] = usePushState();
-  const [leaving, setLeaving] = useState(false);
+  const [leaving, setLeaving] = useState<"busy" | "failed" | null>(null);
   useEffect(focusOpened, []);
   const own = v.settings.ownName;
   const devices = Array.isArray(sessions.data) ? sessions.data.length : 0;
@@ -276,10 +276,11 @@ export const Index = ({ v }: { v: AjustesView }) => {
               question="Sair deste aparelho?"
               detail="Para voltar, entre de novo com a chave de acesso. As fotos guardadas aqui são apagadas."
               confirm="Sair"
-              busy={leaving}
+              busy={leaving === "busy"}
+              error={leaving === "failed" && "Não saiu. Confira a conexão e tente de novo"}
               onConfirm={() => {
-                setLeaving(true);
-                signOut(queryClient).catch(() => setLeaving(false));
+                setLeaving("busy");
+                signOut(queryClient).catch(() => setLeaving("failed"));
               }}
             />
           </div>

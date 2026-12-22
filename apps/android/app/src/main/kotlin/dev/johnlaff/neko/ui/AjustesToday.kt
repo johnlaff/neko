@@ -79,13 +79,22 @@ private fun Preview(cs: CanSpend?) {
 
 /** One of two ways to follow the month, with what it does and its own value under it. */
 @Composable
-private fun Way(title: String, text: String, chosen: Boolean, onChoose: () -> Unit, extra: (@Composable ColumnScope.() -> Unit)? = null) {
+private fun Way(
+    title: String,
+    text: String,
+    chosen: Boolean,
+    /** The Diário previsto goes first: picked, but not what Hoje shows. */
+    waiting: Boolean,
+    onChoose: () -> Unit,
+    extra: (@Composable ColumnScope.() -> Unit)? = null,
+) {
     val l = LocalLedger.current
+    val lit = chosen && !waiting
     val shape = RoundedCornerShape(20.dp)
     Column(
         Modifier.fillMaxWidth().clip(shape)
-            .background(if (chosen) l.accent.copy(alpha = 0.07f).compositeOver(l.surface) else l.surface)
-            .border(1.5.dp, if (chosen) l.accent else l.border, shape),
+            .background(if (lit) l.accent.copy(alpha = 0.07f).compositeOver(l.surface) else l.surface)
+            .border(1.5.dp, if (lit) l.accent else if (chosen) l.borderInput else l.border, shape),
     ) {
         Row(
             Modifier.fillMaxWidth().selectable(chosen, role = Role.RadioButton, onClick = onChoose)
@@ -93,9 +102,9 @@ private fun Way(title: String, text: String, chosen: Boolean, onChoose: () -> Un
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
-                Modifier.padding(top = 1.dp).size(22.dp).border(2.dp, if (chosen) l.accent else l.faint, CircleShape),
+                Modifier.padding(top = 1.dp).size(22.dp).border(2.dp, if (lit) l.accent else if (chosen) l.text else l.faint, CircleShape),
                 contentAlignment = Alignment.Center,
-            ) { if (chosen) Box(Modifier.size(11.dp).background(l.accent, CircleShape)) }
+            ) { if (chosen) Box(Modifier.size(11.dp).background(if (lit) l.accent else l.text, CircleShape)) }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                 Text(text, color = l.muted, style = MaterialTheme.typography.bodyMedium)
@@ -122,7 +131,7 @@ internal fun TodayPage(v: AjustesView, a: Ajustes) {
     if (on) SetNote("O Diário previsto está ligado e passa na frente do que você escolher aqui.", "Ver Planilha") { a.open("planilha") }
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            "O que o número grande de Hoje mostra",
+            if (on) "Com o Diário previsto desligado, Hoje mostra" else "O que o número grande de Hoje mostra",
             color = l.muted,
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
@@ -130,7 +139,7 @@ internal fun TodayPage(v: AjustesView, a: Ajustes) {
         Way(
             "Quanto ainda cabe no teto",
             "Conta as suas faturas do mês seguinte e os Pix e débitos do mês que não estavam na planilha, e mostra quanto falta para o teto.",
-            chosen = ceiling != null,
+            chosen = ceiling != null, waiting = on,
             onChoose = { if (!mode.busy) asking = "teto" },
             extra = ceiling?.let {
                 {
@@ -141,7 +150,7 @@ internal fun TodayPage(v: AjustesView, a: Ajustes) {
         Way(
             "A fatura do cartão principal",
             "Sem teto. Hoje acompanha só a fatura aberta de um cartão.",
-            chosen = ceiling == null,
+            chosen = ceiling == null, waiting = on,
             onChoose = {
                 if (ceiling != null && !mode.busy) {
                     a.lastCeiling.value = s.cycleBudget
@@ -151,8 +160,8 @@ internal fun TodayPage(v: AjustesView, a: Ajustes) {
         ) {
             ValueLine("Cartão principal") {
                 SelectMenu(
-                    usual, listOf("" to "Automático") + v.cards.map { it.name to it.name }, "Cartão principal",
-                    enabled = !card.busy, empty = usual,
+                    usual, listOf("" to (v.autoCard?.let { "Automático ($it)" } ?: "Automático")) + v.cards.map { it.name to it.name }, "Cartão principal",
+                    busy = card.busy, empty = usual,
                 ) { card.run(patch("usualCard", it.ifEmpty { null })) }
             }
         }

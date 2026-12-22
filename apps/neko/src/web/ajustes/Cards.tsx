@@ -1,5 +1,5 @@
 import type { CardConfig } from "@neko/engine";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ownerOfCard } from "../../shared/people.ts";
 import type { AjustesView } from "../../shared/screens.ts";
 import { Board } from "../Board.tsx";
@@ -80,8 +80,18 @@ const Card = ({ c, v }: { c: CardConfig; v: AjustesView }) => {
   const saved = v.settings.othersCards.includes(c.name);
   const others = save.isPending ? !saved : saved;
   const owner = saved ? ownerOfCard(c.name, v.people) : null;
+  const article = useRef<HTMLElement>(null);
+  const change = useRef<HTMLButtonElement>(null);
+  const drawn = useRef(false);
+  // The field that was answered is gone, and the keyboard with it: it stays on this card.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what makes the field come or go.
+  useEffect(() => {
+    if (drawn.current && (!document.activeElement || document.activeElement === document.body))
+      (change.current ?? article.current)?.focus({ preventScroll: true });
+    drawn.current = true;
+  }, [c.closingEstimated, open]);
   return (
-    <article className="panel card-set" aria-label={c.name}>
+    <article ref={article} tabIndex={-1} className="panel card-set" aria-label={c.name}>
       <div className="set-line">
         <CardAvatar name={c.name} />
         <span className="nav-row-text">
@@ -101,10 +111,15 @@ const Card = ({ c, v }: { c: CardConfig; v: AjustesView }) => {
               <span className="sr-only">Fechamento confirmado</span>
             </span>
             <button
+              ref={change}
               type="button"
               className="text-link"
               aria-expanded={open}
-              aria-label={`Trocar o dia em que o ${c.name} fecha`}
+              aria-label={
+                open
+                  ? `Fechar sem trocar o dia do ${c.name}`
+                  : `Trocar o dia em que o ${c.name} fecha`
+              }
               onClick={() => setOpen((x) => !x)}
             >
               {open ? "Fechar" : "Trocar"}
@@ -120,7 +135,7 @@ const Card = ({ c, v }: { c: CardConfig; v: AjustesView }) => {
         sub={owner ? `De ${owner}. Fica fora do teto e do Diário` : "Fica fora do teto e do Diário"}
         error={save.isError && NOT_SAVED}
         on={others}
-        disabled={save.isPending}
+        busy={save.isPending}
         onChange={(on) => save.mutate({ card: { name: c.name, others: on } })}
       />
     </article>

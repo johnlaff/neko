@@ -18,7 +18,7 @@ import { Sheet } from "./Sheet.tsx";
 
 const reais = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 
-const useSetPrevisto = (onDone: () => void) => {
+const useSetPrevisto = (onDone: () => void, seen = () => true) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (value: number) => {
@@ -36,6 +36,10 @@ const useSetPrevisto = (onDone: () => void) => {
       onDone();
       queryClient.invalidateQueries();
     },
+    // The sheet that would say it was closed halfway: the bar does.
+    onError: (e) => {
+      if (!seen()) showToast({ entryId: null, text: reasonOf(e) });
+    },
   });
 };
 
@@ -45,14 +49,22 @@ const failure = reasonOf;
 const handOff = () => requestAnimationFrame(() => document.getElementById("h-next")?.focus());
 
 /** The value per day, in a sheet: what the bank says a day costs, what will be written and where. */
-const Fill = ({ previsto: p, onDone }: { previsto: PrevistoView; onDone: () => void }) => {
+const Fill = ({
+  previsto: p,
+  onDone,
+  seen,
+}: {
+  previsto: PrevistoView;
+  onDone: () => void;
+  seen: () => boolean;
+}) => {
   const id = useId();
   const s = p.suggestion;
   const start = p.on ? p.value : (s?.perDay ?? 0);
   const [typed, setTyped] = useState(start > 0 ? reais(start) : "");
   // A wrong value is pointed out once you leave the field, not while typing.
   const [left, setLeft] = useState(false);
-  const run = useSetPrevisto(onDone);
+  const run = useSetPrevisto(onDone, seen);
   const amount = toCents(typed);
   const good = amount !== null && amount > 0;
   const bad = left && typed.trim() !== "" && !good;
@@ -143,8 +155,8 @@ const Fill = ({ previsto: p, onDone }: { previsto: PrevistoView; onDone: () => v
 };
 
 /** Turning it off takes the previsto out of the days ahead: asked first. */
-const Clear = ({ onDone }: { onDone: () => void }) => {
-  const run = useSetPrevisto(onDone);
+const Clear = ({ onDone, seen }: { onDone: () => void; seen: () => boolean }) => {
+  const run = useSetPrevisto(onDone, seen);
   const failed = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (run.isError) failed.current?.focus();
@@ -159,13 +171,19 @@ const Clear = ({ onDone }: { onDone: () => void }) => {
           {failure(run.error)}
         </p>
       )}
-      <button
-        type="button"
-        aria-disabled={run.isPending}
-        onClick={() => run.isPending || run.mutate(0)}
-      >
-        {run.isPending ? "Apagando…" : "Apagar o previsto"}
-      </button>
+      <span className="confirm">
+        <button type="button" className="ghost" onClick={onDone}>
+          Cancelar
+        </button>
+        <button
+          type="button"
+          className="ghost danger"
+          aria-disabled={run.isPending}
+          onClick={() => run.isPending || run.mutate(0)}
+        >
+          {run.isPending ? "Apagando…" : "Apagar o previsto"}
+        </button>
+      </span>
     </div>
   );
 };
@@ -180,6 +198,15 @@ export const PrevistoSetting = ({
 }) => {
   const [open, setOpen] = useState<"on" | "off" | null>(null);
   const close = () => setOpen(null);
+  /** Whether a sheet is still there to say how its write went. */
+  const asking = useRef(false);
+  useEffect(() => {
+    asking.current = open !== null;
+    return () => {
+      asking.current = false;
+    };
+  }, [open]);
+  const seen = () => asking.current;
   return (
     <>
       <li>
@@ -192,7 +219,9 @@ export const PrevistoSetting = ({
           title="Diário previsto"
           sub={
             !writing
-              ? "Ligue Lançar pelo Neko para usar"
+              ? p.on
+                ? "Ligado. Para mudar, ligue Lançar pelo Neko"
+                : "Ligue Lançar pelo Neko para usar"
               : p.on
                 ? `Preenche os dias que vêm até dezembro de ${p.lastYear}`
                 : "Preenche os dias que vêm com o que você costuma gastar"
@@ -202,7 +231,7 @@ export const PrevistoSetting = ({
           onChange={(on) => setOpen(on ? "on" : "off")}
         />
         <Sheet open={open === "on"} title="Diário previsto" onClose={close}>
-          <Fill previsto={p} onDone={close} />
+          <Fill previsto={p} onDone={close} seen={seen} />
         </Sheet>
         <Sheet
           open={open === "off"}
@@ -211,7 +240,7 @@ export const PrevistoSetting = ({
           alert
           describedBy="previsto-off"
         >
-          <Clear onDone={close} />
+          <Clear onDone={close} seen={seen} />
         </Sheet>
       </li>
       {p.on && writing && (

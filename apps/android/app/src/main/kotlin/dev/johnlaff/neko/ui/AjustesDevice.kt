@@ -100,9 +100,8 @@ internal fun NoticesPage(v: AjustesView, a: Ajustes) {
             rowIf(r.on) {
                 SetLine(
                     "Lembrete da noite", "Se o dia não fechou. Lê os bancos meia hora antes",
-                    // The phone's own reminder follows the hour at once; only the site's push waits for the Worker.
                     error = NOT_SAVED.takeIf { hour.failed != null }, lead = { SetTile(ClockIcon, Tint.Amber) },
-                ) { SelectMenu(r.hour, ReminderClock.EVENING_HOURS.map { it to "${it}h" }, "Lembrete da noite", enabled = !hour.busy) { hour.run(it) } }
+                ) { SelectMenu(hour.asked ?: r.hour, ReminderClock.EVENING_HOURS.map { it to "${it}h" }, "Lembrete da noite", busy = hour.busy) { hour.run(it) } }
             },
             { PurchasesLine(a.purchases, v.phone) },
         )
@@ -112,7 +111,7 @@ internal fun NoticesPage(v: AjustesView, a: Ajustes) {
         SetRows({
             SwitchLine(
                 "Virada do mês e conquistas", if (moments) "No máximo uma por dia" else "Os resumos continuam em Mês",
-                moments, { save.run(patch("moments", it)) }, enabled = !save.busy,
+                moments, { save.run(patch("moments", it)) }, busy = save.busy,
                 error = NOT_SAVED.takeIf { save.failed != null }, lead = { SetTile(MonthIcon, Tint.Jade) },
             )
         })
@@ -236,7 +235,7 @@ private fun Devices(d: DevicesList) {
                     lead = { PlainTile(if (MOBILE.containsMatchIn(x.device)) PhoneIcon else LaptopIcon) },
                 ) {
                     if (x.current) Text("Agora", color = l.muted, style = MaterialTheme.typography.labelLarge)
-                    else SetAction("Sair", "Sair do ${x.device}", enabled = !end.busy) { end.run(x.id) }
+                    else SetAction("Sair", "Sair do ${x.device}", busy = end.busy) { end.run(x.id) }
                 }
             }
         }.toTypedArray(),
@@ -335,7 +334,7 @@ internal fun HelpPage(s: UserSettings, a: Ajustes) {
                     if (restored) "Eles voltam em Hoje" else "${if (hidden == 1) "1 escondido" else "$hidden escondidos"} em Hoje",
                     error = NOT_SAVED.takeIf { restore.failed != null }, spoken = true,
                 ) {
-                    SetAction("Mostrar de novo", "Mostrar de novo os pontos conferidos", enabled = !restored && !restore.busy) {
+                    SetAction("Mostrar de novo", "Mostrar de novo os pontos conferidos", enabled = !restored, busy = restore.busy) {
                         restore.run(patch("reviewed", JsonArray(emptyList()))) { restored = true }
                     }
                 }

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Fragment, useEffect } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import type { UsageCount } from "../../shared/usage.ts";
 import { api, type Device, reasonOf } from "../api.ts";
 import { days } from "../format.ts";
@@ -23,6 +23,14 @@ const Devices = () => {
   const done = () => queryClient.invalidateQueries({ queryKey: ["sessions"] });
   const end = useMutation({ mutationFn: api.endSession, onSuccess: done });
   const endOthers = useMutation({ mutationFn: api.endOtherSessions, onSuccess: done });
+  const count = Array.isArray(list.data) ? list.data.length : 0;
+  const before = useRef(count);
+  // The device signed out took its button, and the keyboard, with it: it stays on the list.
+  useEffect(() => {
+    if (count < before.current && document.activeElement === document.body)
+      document.getElementById("g-devices")?.focus({ preventScroll: true });
+    before.current = count;
+  }, [count]);
   if (list.isPending) return <p className="muted">Procurando os aparelhos…</p>;
   // Parsed at the boundary: anything but a list (an old Worker, a proxy page) says it was not read.
   if (!Array.isArray(list.data))

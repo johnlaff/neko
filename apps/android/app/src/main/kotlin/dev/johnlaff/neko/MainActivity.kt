@@ -417,6 +417,8 @@ class MainActivity : ComponentActivity() {
                                             lock = lockSwitch(),
                                             banks = BanksList(banks, "banks" in closed, model::readBanks, model::saveBanks, model::saveBankCards, model::saveAccountUse),
                                             launcher = model.launcher,
+                                            launches = launches,
+                                            scope = model.viewModelScope,
                                             usage = UsageList(usage, "usage" in closed),
                                             purchases = purchasesSwitch(),
                                             onBack = { leaveAjustes() },
@@ -558,18 +560,37 @@ class MainActivity : ComponentActivity() {
         var blocked by remember { mutableStateOf(false) }
         var hour by remember { mutableIntStateOf(Reminders.eveningHour(this)) }
         val pickHour = { h: Int, after: (Throwable?) -> Unit ->
-            hour = h
-            Reminders.setEveningHour(this, h)
-            model.saveEveningHour(h, after)
+            model.saveEveningHour(h) { failed ->
+                // Only once it is saved: the phone and the account never keep two hours.
+                if (failed == null) {
+                    hour = h
+                    Reminders.setEveningHour(this, h)
+                }
+                after(failed)
+            }
         }
         val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             blocked = !granted
             on = granted
             Reminders.setEnabled(this, granted)
         }
+        // Back from that page: allowed there, what was asked for here goes on.
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            if (blocked && Reminders.permitted(this@MainActivity)) {
+                blocked = false
+                on = true
+                Reminders.setEnabled(this@MainActivity, true)
+            }
+        }
         return RemindersSwitch(on, blocked, hour = hour, onHour = pickHour) { want ->
             // Below Android 13 there is nothing to ask: permitted() is already true.
-            if (want && !Reminders.permitted(this)) {
+            if (want && blocked) {
+                // Refused, Android does not ask again: its page for the app is where to undo that.
+                startActivity(
+                    Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName),
+                )
+            } else if (want && !Reminders.permitted(this)) {
                 ask.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {
                 blocked = false

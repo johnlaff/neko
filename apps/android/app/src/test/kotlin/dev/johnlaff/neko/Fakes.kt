@@ -64,10 +64,12 @@ object Fakes {
         places: dev.johnlaff.neko.ui.AjustesPlaces = dev.johnlaff.neko.ui.rememberAjustesPlaces(page),
         banks: BanksList = Fakes.banks,
         devices: DevicesList = Fakes.devices,
+        reminders: dev.johnlaff.neko.ui.RemindersSwitch = dev.johnlaff.neko.ui.RemindersSwitch(on = true),
+        launcher: dev.johnlaff.neko.ui.Launcher = Fakes.launcher,
         onBack: () -> Unit = {},
     ) = dev.johnlaff.neko.ui.AjustesScreen(
         dev.johnlaff.neko.ui.ScreenState(v), {}, actions, places,
-        reminders = dev.johnlaff.neko.ui.RemindersSwitch(on = true),
+        reminders = reminders,
         devices = devices,
         lock = dev.johnlaff.neko.ui.LockSwitch(on = true),
         banks = banks,

@@ -23,7 +23,7 @@ export const SheetPage = ({ v }: { v: AjustesView }) => {
             }
             error={save.isError && NOT_SAVED}
             on={on}
-            disabled={save.isPending}
+            busy={save.isPending}
             onChange={(writing) => save.mutate({ writing })}
           />
         </li>

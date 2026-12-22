@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -208,6 +209,12 @@ internal fun SetRows(vararg rows: (@Composable () -> Unit)?) {
 
 internal fun rowIf(shows: Boolean, row: @Composable () -> Unit): (@Composable () -> Unit)? = row.takeIf { shows }
 
+/**
+ * On its way: said as off, but still enabled, so the keyboard stays on it. What it does ignores a
+ * press meanwhile ([Change.run]).
+ */
+private fun Modifier.waiting(busy: Boolean) = if (busy) semantics { disabled() } else this
+
 /** A row with its control at the end. A failure takes the place of the line about it. */
 @Composable
 internal fun SetLine(
@@ -218,6 +225,8 @@ internal fun SetLine(
     lead: (@Composable () -> Unit)? = null,
     /** The line changes with what was just pressed: said when it does. */
     spoken: Boolean = false,
+    /** Its title names what the rows under it are about. */
+    heads: Boolean = false,
     end: (@Composable () -> Unit)?,
 ) {
     val l = LocalLedger.current
@@ -228,7 +237,10 @@ internal fun SetLine(
     ) {
         lead?.invoke()
         WordsAndEnd(Modifier.weight(1f), end, atEnd = true) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Text(
+                title, if (heads) Modifier.semantics { heading() } else Modifier,
+                style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+            )
             (error ?: sub)?.let {
                 Text(
                     it,
@@ -250,13 +262,17 @@ internal fun SwitchLine(
     on: Boolean,
     onChange: (Boolean) -> Unit,
     enabled: Boolean = true,
+    busy: Boolean = false,
     error: String? = null,
     lead: (@Composable () -> Unit)? = null,
-) = SetLine(
-    title, sub,
-    Modifier.toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = toggled(onChange)),
-    error, lead,
-) { Switch(checked = on, onCheckedChange = null, enabled = enabled, colors = switchColors()) }
+) {
+    val change = toggled(onChange)
+    SetLine(
+        title, sub,
+        Modifier.waiting(busy).toggleable(on, enabled = enabled, role = Role.Switch) { if (!busy) change(it) },
+        error, lead,
+    ) { Switch(checked = on, onCheckedChange = null, enabled = enabled && !busy, colors = switchColors()) }
+}
 
 /** A switch's change with the system's on/off tick, as Android's own settings do. */
 @Composable
@@ -289,11 +305,11 @@ internal fun switchColors(): SwitchColors {
 
 /** What a row does at its end: "Trocar", "Sair". [about] says of what, for TalkBack. */
 @Composable
-internal fun SetAction(text: String, about: String = text, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun SetAction(text: String, about: String = text, enabled: Boolean = true, busy: Boolean = false, onClick: () -> Unit) {
     val l = LocalLedger.current
     TextAction(
-        text, onClick, color = if (enabled) l.text else l.muted, enabled = enabled,
-        modifier = Modifier.semantics { contentDescription = about },
+        text, { if (!busy) onClick() }, color = if (enabled && !busy) l.text else l.muted, enabled = enabled,
+        modifier = Modifier.waiting(busy).semantics { contentDescription = about },
     )
 }
 
@@ -304,7 +320,7 @@ internal fun <T> SelectMenu(
     options: List<Pair<T, String>>,
     /** What is chosen, for TalkBack, which reads the value after it. */
     about: String,
-    enabled: Boolean = true,
+    busy: Boolean = false,
     /** The value's words when it is none of the options: "Escolher". */
     empty: String = "",
     onPick: (T) -> Unit,
@@ -314,7 +330,7 @@ internal fun <T> SelectMenu(
     val shown = options.firstOrNull { it.first == value }?.second ?: empty
     Box {
         Row(
-            Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = enabled) { open = true }
+            Modifier.waiting(busy).clip(RoundedCornerShape(8.dp)).clickable { open = !busy }
                 .semantics {
                     role = Role.DropdownList
                     contentDescription = "$about: $shown"
@@ -324,7 +340,7 @@ internal fun <T> SelectMenu(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                shown, Modifier.widthIn(max = 172.dp), color = if (enabled) l.text else l.muted, style = MaterialTheme.typography.labelLarge,
+                shown, Modifier.widthIn(max = 172.dp), color = if (busy) l.muted else l.text, style = MaterialTheme.typography.labelLarge,
                 textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, tint = l.text, modifier = Modifier.size(16.dp))
@@ -429,7 +445,7 @@ internal fun DangerAction(
 
 /** An outlined answer, its words in [ink]: coral for the one that takes something away. */
 @Composable
-private fun Ghost(text: String, ink: Color, modifier: Modifier = Modifier, onClick: () -> Unit) = Box(
+internal fun Ghost(text: String, ink: Color, modifier: Modifier = Modifier, onClick: () -> Unit) = Box(
     modifier.clip(CircleShape).border(1.dp, LocalLedger.current.borderInput, CircleShape).clickable(role = Role.Button, onClick = onClick)
         .heightIn(min = 48.dp).padding(horizontal = 18.dp, vertical = 6.dp),
     contentAlignment = Alignment.Center,
@@ -556,5 +572,5 @@ internal fun AmountSheet(
     if (bad) Hint("Use um valor como $example", bad = true)
     if (save.failed != null) Hint(NOT_SAVED, bad = true)
     SaveButton("Salvar", save.busy, enabled = cents != null, onClick = submit)
-    clear?.let { Small(it, filled = false, enabled = !save.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), answer = true) { save.run(change(null), onClose) } }
+    clear?.let { Small(it, filled = false, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), answer = true) { save.run(change(null), onClose) } }
 }

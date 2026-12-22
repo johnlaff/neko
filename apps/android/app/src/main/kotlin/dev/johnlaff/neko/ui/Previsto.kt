@@ -39,6 +39,7 @@ import dev.johnlaff.neko.data.PrevistoView
 import dev.johnlaff.neko.ui.Format.days
 import dev.johnlaff.neko.ui.Format.fromCents
 import dev.johnlaff.neko.ui.Format.money
+import dev.johnlaff.neko.ui.Format.plainMoney
 import dev.johnlaff.neko.ui.Format.shortDate
 import dev.johnlaff.neko.ui.Format.toCents
 import kotlinx.coroutines.launch
@@ -62,14 +63,12 @@ internal class Previsto(
 @Composable
 internal fun rememberPrevisto(p: PrevistoView, writing: Boolean, a: Ajustes): Previsto {
     val open = rememberSaveable { mutableStateOf<String?>(null) }
-    // Of the page, not of the sheet: closed halfway, the write still says how it went.
-    val scope = rememberCoroutineScope()
-    val action = remember { Action(scope) }
-    return Previsto(p, writing && a.launcher != null, open, action) { value ->
+    // Not of the sheet nor of the page: closed halfway, the write goes on and the bar says how it went.
+    return Previsto(p, writing && a.launcher != null, open, a.filling) { value ->
         val go = a.launcher ?: return@Previsto
-        action.run {
+        a.filling.run(onFail = { if (open.value == null) a.say(Toast(it)) }) {
             val id = go.previsto(value)
-            a.say(Toast(if (value > 0) "Diário previsto: ${money(value)} por dia" else "Diário previsto desligado", id))
+            a.say(Toast(if (value > 0) "Diário previsto: ${plainMoney(value)} por dia" else "Diário previsto desligado", id))
             open.value = null
         }
     }
@@ -79,6 +78,7 @@ internal fun rememberPrevisto(p: PrevistoView, writing: Boolean, a: Ajustes): Pr
 internal fun PrevistoSwitch(p: Previsto) = SwitchLine(
     "Diário previsto",
     when {
+        !p.can && p.view.on -> "Ligado. Para mudar, ligue Lançar pelo Neko"
         !p.can -> "Ligue Lançar pelo Neko para usar"
         p.view.on -> "Preenche os dias que vêm até dezembro de ${p.view.lastYear}"
         else -> "Preenche os dias que vêm com o que você costuma gastar"
@@ -88,13 +88,13 @@ internal fun PrevistoSwitch(p: Previsto) = SwitchLine(
         p.action.reset()
         p.open.value = if (on) "on" else "off"
     },
-    enabled = p.can && !p.action.busy,
+    enabled = p.can, busy = p.action.busy, error = p.action.error.takeIf { p.open.value == null },
     lead = { SetTile(TodayIcon, Tint.Amber) },
 )
 
 @Composable
 internal fun PrevistoValue(p: Previsto) = SetLine("Valor por dia", money(p.view.value)) {
-    SetAction("Trocar", "Trocar o valor por dia", enabled = !p.action.busy) {
+    SetAction("Trocar", "Trocar o valor por dia", busy = p.action.busy) {
         p.action.reset()
         p.open.value = "on"
     }
@@ -107,7 +107,11 @@ internal fun PrevistoSheets(p: Previsto) {
         "off" -> Sheet("Desligar o Diário previsto?", { p.open.value = null }) {
             Text("O previsto sai dos dias que vêm. O que você escreveu no Diário fica como está.", color = LocalLedger.current.muted)
             p.action.error?.let { Failed(it) }
-            SaveButton("Apagar o previsto", p.action.busy, saving = "Apagando…") { p.set(0L) }
+            val l = LocalLedger.current
+            Answers {
+                Ghost("Cancelar", l.text) { p.open.value = null }
+                Ghost(if (p.action.busy) "Apagando…" else "Apagar o previsto", l.neg) { p.set(0L) }
+            }
         }
     }
 }

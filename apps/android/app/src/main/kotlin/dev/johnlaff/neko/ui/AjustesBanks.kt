@@ -86,7 +86,7 @@ private fun Bank(b: BankItem, view: BanksView, sheetCards: List<String>, list: B
                 else -> "Ainda sem leitura · pelo Meu Pluggy"
             },
             error = "Não leu da última vez".takeIf { b.error != null },
-            lead = { CardMark(b.label) },
+            lead = { CardMark(b.label, 44.dp) }, heads = true,
         ) {
             if (b.error != null) Icon(AlertIcon, contentDescription = null, tint = l.neg, modifier = Modifier.size(20.dp))
             else if (b.syncedAt != null) Icon(CheckIcon, contentDescription = null, tint = l.pos, modifier = Modifier.size(20.dp))
@@ -132,7 +132,7 @@ private fun AccountUse(x: BankAccount, list: BanksList) {
         x.name, if (use == "guardado") "O que vai para ela fica guardado" else "Pix e débito",
         error = save.failed?.let(::reasonOf), lead = { PlainTile(BankIcon) },
     ) {
-        SelectMenu(use, listOf("corrente" to "Diário", "guardado" to "Economia"), x.name, enabled = !save.busy, empty = "Escolher") { it?.let { u -> save.run(u) } }
+        SelectMenu(use, listOf("corrente" to "Diário", "guardado" to "Economia"), x.name, busy = save.busy, empty = "Escolher") { it?.let { u -> save.run(u) } }
     }
 }
 
@@ -157,7 +157,7 @@ private fun CardTie(
         name, if (number != null) "Titular ou adicional" else "Cartão de crédito",
         error = failed?.let(::reasonOf), lead = { PlainTile(CardIcon) },
     ) {
-        SelectMenu(tied(asked ?: view.cards, number), listOf("" to none) + sheetCards.map { it to cardText(it) }, name, enabled = !busy) { card ->
+        SelectMenu(tied(asked ?: view.cards, number), listOf("" to none) + sheetCards.map { it to cardText(it) }, name, busy = busy) { card ->
             onTie(
                 view.cards.filterNot { it.accountId == x.id && it.cardNumber == number } +
                     if (card.isEmpty()) emptyList() else listOf(BankCard(x.id, number, card)),

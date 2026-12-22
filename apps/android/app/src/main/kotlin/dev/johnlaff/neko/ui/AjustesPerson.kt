@@ -33,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -40,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -135,19 +138,25 @@ internal fun PersonForm(v: AjustesView, was: String?, a: Ajustes) {
     val nameBad = tried && who.isEmpty()
     val save = rememberChange<Person> { p, after -> a.actions.savePerson(before?.name, p, photo, after) }
     val remove = rememberChange<String> { n, after -> a.actions.removePerson(n, after) }
+    val nameField = remember { FocusRequester() }
+    val phoneField = remember { FocusRequester() }
     val submit = {
         tried = true
         phoneLeft = true
-        if (who.isNotEmpty() && !phoneBad) save.run(Person(who, color.key, digits, cards), a.back)
+        // The first one to fix takes the keyboard, and is brought into view with it.
+        if (who.isEmpty()) nameField.requestFocus()
+        else if (phoneBad) phoneField.requestFocus()
+        else save.run(Person(who, color.key, digits, cards)) { a.leave(personPage(who)) }
+        Unit
     }
     PhotoPicker(photo, { photo = it }) { PersonAvatar(who, size = 88, color = color, photo = it) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         BoxField(
-            "Nome", name, { name = it }, bad = "Falta o nome".takeIf { nameBad }, readOnly = before?.named == true,
+            "Nome", name, { name = it }, Modifier.focusRequester(nameField), bad = "Falta o nome".takeIf { nameBad }, readOnly = before?.named == true,
             keyboard = NAME_KEYS,
         )
         if (nameBad) Hint("Falta o nome", bad = true)
-        else if (before?.named == true) Hint("O nome já está em linhas da planilha, por isso não muda.")
+        else if (before?.named == true) Hint("O nome já está em linhas da planilha, por isso não muda nem sai da lista.")
     }
     Swatches(if (who.isEmpty()) "Cor" else "Cor de $who", color) { color = it }
     if (v.cards.isNotEmpty()) SetRows(
@@ -166,7 +175,7 @@ internal fun PersonForm(v: AjustesView, was: String?, a: Ajustes) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val bad = phoneLeft && phoneBad
         BoxField(
-            "Celular, para mandar a conta", phone, { phone = it }, placeholder = "Opcional",
+            "Celular, para mandar a conta", phone, { phone = it }, Modifier.focusRequester(phoneField), placeholder = "Opcional",
             bad = "Use o DDD e o número, como (11) 98765-4321".takeIf { bad },
             keyboard = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done), onLeave = { phoneLeft = true },
         )
@@ -175,11 +184,13 @@ internal fun PersonForm(v: AjustesView, was: String?, a: Ajustes) {
     }
     save.failed?.let { Hint(refusal(it, who), bad = true) }
     SaveButton("Salvar", save.busy, onClick = submit)
+    if (before != null && !before.named && before.cards.isNotEmpty())
+        Hint("Para remover ${before.name}, desligue antes ${if (before.cards.size == 1) "o cartão" else "os cartões"} e salve.")
     if (before != null && !before.named && before.cards.isEmpty()) {
         DangerAction(
             "Remover ${before.name}", "Remover ${before.name}?", "Sai da lista de pessoas. A planilha não muda.",
             "Remover", busy = remove.busy, centred = true,
-        ) { remove.run(before.name, a.back) }
+        ) { remove.run(before.name) { a.leave("pessoa") } }
         remove.failed?.let { Hint(refusal(it, before.name), bad = true) }
     }
 }
@@ -188,7 +199,10 @@ internal fun PersonForm(v: AjustesView, was: String?, a: Ajustes) {
 @Composable
 private fun Swatches(title: String, chosen: PersonColor, onPick: (PersonColor) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     val l = LocalLedger.current
-    Text(title, color = l.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 4.dp))
+    Text(
+        title, color = l.muted, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(horizontal = 4.dp),
+    )
     FlowRow(Modifier.widthIn(max = 384.dp).fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween) {
         PersonColor.entries.forEach { c ->
             val on = c == chosen
@@ -197,7 +211,9 @@ private fun Swatches(title: String, chosen: PersonColor, onPick: (PersonColor) -
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
-                    Modifier.size(38.dp).then(if (on) Modifier.border(2.dp, l.text, CircleShape) else Modifier).padding(4.dp).background(c.ground, CircleShape),
+                    Modifier.size(38.dp).then(if (on) Modifier.border(2.dp, l.text, CircleShape) else Modifier).padding(4.dp).background(c.ground, CircleShape)
+                        // The darkest ones nearly meet the dark page: this edge holds 3:1.
+                        .border(1.dp, l.borderInput, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) { if (on) Icon(CheckIcon, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp)) }
             }

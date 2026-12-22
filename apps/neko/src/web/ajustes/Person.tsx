@@ -7,6 +7,7 @@ import { CardAvatar } from "../CardAvatar.tsx";
 import { IconCamera, IconCheck } from "../icons.tsx";
 import { OwnAvatar, PersonAvatar, personStyle } from "../PersonAvatar.tsx";
 import { OWN, photoOf, setPhoto, squareOf } from "../photos.ts";
+import { moveOpened } from "./opened.ts";
 import { DangerAction, NOT_SAVED, SwitchLine, usePatch, useSaved } from "./parts.tsx";
 import { cardText } from "./text.ts";
 
@@ -155,6 +156,8 @@ export const PersonPage = ({
   const [phone, setPhone] = useState(before?.phone ? phoneText(before.phone) : "");
   const [tried, setTried] = useState(false);
   const [phoneLeft, setPhoneLeft] = useState(false);
+  const nameField = useRef<HTMLInputElement>(null);
+  const phoneField = useRef<HTMLInputElement>(null);
   const saved = useSaved();
   const who = name.trim();
   const digits = phone.trim() === "" ? null : phoneOf(phone);
@@ -164,6 +167,7 @@ export const PersonPage = ({
       api.savePerson(before?.name ?? null, { name: who, color, phone: digits, cards: [...cards] }),
     onSuccess: async (settings) => {
       setPhoto(who, photo, before?.name ?? who);
+      if (before) moveOpened(`a-p-${before.name}`, `a-p-${who}`);
       await saved(settings);
       onDone();
     },
@@ -171,12 +175,17 @@ export const PersonPage = ({
   const remove = useMutation({
     mutationFn: () => api.removePerson(before?.name ?? ""),
     onSuccess: async (settings) => {
-      if (before) setPhoto(before.name, null);
+      if (before) {
+        setPhoto(before.name, null);
+        moveOpened(`a-p-${before.name}`, "a-add");
+      }
       await saved(settings);
       onDone();
     },
   });
-  if (was !== null && !before)
+  // Just renamed or removed, the list no longer has them, and the page is on its way out.
+  const leaving = !save.isIdle || !remove.isIdle;
+  if (was !== null && !before && !leaving)
     return (
       <section className="panel">
         <p className="muted">{was} não está mais em Pessoas.</p>
@@ -191,7 +200,10 @@ export const PersonPage = ({
         e.preventDefault();
         setTried(true);
         setPhoneLeft(true);
-        if (who !== "" && !phoneBad && !save.isPending) save.mutate();
+        // The first one to fix takes the keyboard, and is brought into view with it.
+        if (who === "") nameField.current?.focus();
+        else if (phoneBad) phoneField.current?.focus();
+        else if (!save.isPending) save.mutate();
       }}
     >
       <PhotoPicker photo={photo} onPick={setTheirPhoto}>
@@ -201,6 +213,7 @@ export const PersonPage = ({
         <label className="box-field">
           <span>Nome</span>
           <input
+            ref={nameField}
             value={name}
             maxLength={40}
             autoCapitalize="words"
@@ -215,7 +228,7 @@ export const PersonPage = ({
           {nameBad
             ? "Falta o nome"
             : before?.named
-              ? "O nome já está em linhas da planilha, por isso não muda."
+              ? "O nome já está em linhas da planilha, por isso não muda nem sai da lista."
               : null}
         </p>
       </div>
@@ -267,6 +280,7 @@ export const PersonPage = ({
         <label className="box-field">
           <span>Celular, para mandar a conta</span>
           <input
+            ref={phoneField}
             type="tel"
             inputMode="tel"
             autoComplete="off"
@@ -280,7 +294,7 @@ export const PersonPage = ({
         </label>
         <p
           id={`${id}-p`}
-          className={phoneLeft && phoneBad ? "hint error" : "hint"}
+          className={phoneLeft && phoneBad ? "hint error kept" : "hint kept"}
           aria-live="polite"
         >
           {phoneLeft && phoneBad
@@ -298,6 +312,12 @@ export const PersonPage = ({
       <button type="submit" aria-disabled={save.isPending || undefined}>
         {save.isPending ? "Salvando…" : "Salvar"}
       </button>
+      {before && !before.named && before.cards.length > 0 && (
+        <p className="hint">
+          Para remover {before.name}, desligue antes{" "}
+          {before.cards.length === 1 ? "o cartão" : "os cartões"} e salve.
+        </p>
+      )}
       {before && !before.named && before.cards.length === 0 && (
         <>
           <DangerAction

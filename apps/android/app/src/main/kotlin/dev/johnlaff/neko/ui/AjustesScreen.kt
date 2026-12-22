@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import dev.johnlaff.neko.data.AjustesView
 import dev.johnlaff.neko.data.Person
 import dev.johnlaff.neko.data.UserSettings
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.JsonObject
 
 /** What Ajustes changes, each saved by itself and answered when it is (AppModel). */
@@ -81,8 +83,10 @@ class AjustesPlaces(start: List<String> = listOf("")) {
         pages += page
     }
 
-    internal fun close() {
-        returned = pages.removeAt(pages.lastIndex)
+    /** [to]: the row that takes the focus, when the one that opened the page has another name now. */
+    internal fun close(to: String? = null) {
+        val page = pages.removeAt(pages.lastIndex)
+        returned = to ?: page
     }
 }
 
@@ -95,6 +99,8 @@ internal class Ajustes(
     val actions: AjustesActions,
     val open: (String) -> Unit,
     val back: () -> Unit,
+    /** Back, with the focus on that page's row: its person was just renamed, or is gone. */
+    val leave: (String) -> Unit,
     /** The page that just closed. */
     val returned: String?,
     val reminders: RemindersSwitch,
@@ -104,6 +110,8 @@ internal class Ajustes(
     val usage: UsageList,
     val purchases: PurchasesSwitch,
     val launcher: Launcher?,
+    /** The Diário previsto on its way to the sheet, whatever page is open meanwhile. */
+    val filling: Action,
     val onMia: ((MiaPlace) -> Unit)?,
     /** The ceiling taken off in this visit, so choosing it again starts from it. */
     val lastCeiling: MutableState<Long?>,
@@ -127,6 +135,10 @@ fun AjustesScreen(
     banks: BanksList = BanksList(),
     /** The Diário previsto's fill, and its Desfazer. */
     launcher: Launcher? = null,
+    /** What the bar at the bottom says, here and on Hoje. */
+    launches: Launches = rememberLaunches(),
+    /** Where a write to the sheet runs: one that outlives Ajustes still says how it went. */
+    scope: CoroutineScope = rememberCoroutineScope(),
     usage: UsageList = UsageList(),
     purchases: PurchasesSwitch = PurchasesSwitch(),
     /** Back to where Ajustes was opened from. */
@@ -134,21 +146,23 @@ fun AjustesScreen(
     /** Opens one of Mia's pages; null while she is off, when there is nothing of hers to set. */
     onMia: ((MiaPlace) -> Unit)? = null,
 ) {
-    var undo by remember { mutableStateOf<Toast?>(null) }
     val lastCeiling = remember { mutableStateOf<Long?>(null) }
     val saved = rememberSaveableStateHolder()
     val slot = { depth: Int, page: String -> "$depth|$page" }
-    val back = {
+    val leave = { to: String? ->
         if (places.pages.size > 1) {
             // What the page kept (what was typed, its scroll) goes with it: opened again, it starts over.
             saved.removeState(slot(places.pages.lastIndex, places.now))
-            places.close()
+            places.close(to)
         } else onBack()
     }
+    val back = { leave(null) }
     BackHandler(enabled = places.pages.size > 1) { back() }
+    val filling = remember { Action(scope) }
     val a = Ajustes(
-        actions, places::open, back, places.returned, reminders, devices, lock, banks, usage, purchases, launcher, onMia, lastCeiling,
-    ) { undo = it }
+        actions, places::open, back, leave, places.returned, reminders, devices, lock, banks, usage, purchases, launcher, filling, onMia,
+        lastCeiling, launches::say,
+    )
     val shift = with(LocalDensity.current) { 24.dp.roundToPx() }
     Box(Modifier.fillMaxSize()) {
         AnimatedContent(
@@ -182,7 +196,7 @@ fun AjustesScreen(
             }
         }
         UndoBar(
-            undo, launcher, { undo = it },
+            launches.toast, launcher, launches::say,
             // No tab bar under the page on a phone: Desfazer sits at the bottom.
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
                 .padding(start = 16.dp, end = 16.dp, bottom = if (LocalRail.current) 24.dp else 16.dp),

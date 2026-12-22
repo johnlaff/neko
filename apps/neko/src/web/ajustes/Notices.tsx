@@ -42,8 +42,10 @@ const EveningHour = () => {
         <select
           className="set-select"
           value={value}
-          disabled={save.isPending}
-          onChange={(e) => save.mutate(Number(e.target.value))}
+          aria-disabled={save.isPending || undefined}
+          onChange={(e) => {
+            if (!save.isPending) save.mutate(Number(e.target.value));
+          }}
         >
           {EVENING_HOURS.map((h) => (
             <option key={h} value={h}>
@@ -113,7 +115,8 @@ const DayNotices = () => {
           }
           error={error}
           on={state === "on"}
-          disabled={state !== "on" && state !== "off"}
+          busy={state === "busy" || state === "loading"}
+          disabled={state === "unsupported" || state === "denied"}
           onChange={toggle}
         />
       </li>
@@ -152,7 +155,7 @@ export const Notices = ({ settings }: { settings: UserSettings }) => {
               sub={moments ? "No máximo uma por dia" : "Os resumos continuam em Mês"}
               error={save.isError && NOT_SAVED}
               on={moments}
-              disabled={save.isPending}
+              busy={save.isPending}
               onChange={(on) => save.mutate({ moments: on })}
             />
           </li>

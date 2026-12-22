@@ -17,7 +17,11 @@ mesmas páginas e as mesmas palavras.
 - A foto de uma pessoa, e a do dono, fica só no aparelho onde foi escolhida. O servidor nunca a recebe
   e sair da conta a apaga.
 - O que o Neko mostra como ligado é o que está gravado: se não salvou, a escolha volta e a linha diz
-  "Não salvou. Tente de novo".
+  "Não salvou. Tente de novo". O horário do lembrete no celular também só muda depois de salvo.
+- Enquanto salva, o controle continua com o foco do teclado e não aceita outra mudança. O que sai da
+  tela (um dia confirmado, uma pessoa removida) deixa o foco no lugar mais perto do que foi feito.
+- O Diário previsto que não chegou à planilha é dito mesmo depois de fechar a folha ou, no celular, de
+  sair da página.
 
 ## Decisões
 
@@ -33,14 +37,16 @@ mesmas páginas e as mesmas palavras.
   ao mesmo tempo não apagam uma a outra. `PUT /api/settings` continua para um app antigo.
 - **Cálculo de Hoje:** duas formas de acompanhar o mês, "Teto do mês" e o cartão principal, com uma
   miniatura do topo de Hoje já na cor e com os números de agora. O teto desligado é lembrado durante a
-  visita. Com o Diário previsto ligado, a página diz que é ele que Hoje mostra, com o caminho para mudar.
+  visita. "Automático" diz qual cartão o Neko está seguindo. Com o Diário previsto ligado, a página diz
+  que é ele que Hoje mostra, com o caminho para mudar, e a escolha perde o jade: ela vale quando ele for
+  desligado.
 - **Planilha e lançamentos:** Lançar pelo Neko (desligado, o Neko só mostra) e o Diário previsto (005).
-- **Cartões:** o dia do fechamento e de quem é cada um. O dia estimado aparece com "≈" e pede
-  confirmação.
+- **Cartões:** o dia do fechamento e de quem é cada um. O dia estimado já vem no campo, com
+  "A confirmar" ao lado do nome, até ser confirmado.
 - **Bancos e contas** (003): cada banco com a hora da leitura, para que serve cada conta e que cartão
   da planilha é cada cartão do banco, um salvo por vez. Desconectar pergunta antes e diz o que sai.
 - **Notificações e atalhos:** o lembrete da noite, a virada do mês (009) e, no site, os atalhos de uma
-  tecla, que dá para desligar (WCAG 2.1.4). No Android, também Avisos de compra (002) e pôr o widget e
+  tecla, que dá para desligar (WCAG 2.1.4) e não existem numa tela de toque. No Android, também Avisos de compra (002) e pôr o widget e
   o bloco Lançar no celular.
 - **Segurança e acesso:** os aparelhos com o Neko aberto, sair de um ou de todos os outros, o bloqueio
   do app (Android) e o uso do Neko.
@@ -49,6 +55,8 @@ mesmas páginas e as mesmas palavras.
   compra dividida já está na lista. O cartão marcado como dela fica fora do teto e a fatura vira
   reembolso (`othersCards`, 006); um cartão é de uma pessoa só. Um nome que já está em compras
   divididas ou em linhas da planilha não muda nem sai da lista, porque é por ele que o Neko as acha.
+  Nada na página de uma pessoa vale antes de Salvar, nem os interruptores dos cartões. Quem ainda tem
+  um cartão só pode ser removido depois de desligá-lo, e a página diz isso.
 - **Você:** o nome que o Neko mostra e que a Mia usa na conversa (004), e a foto.
 - **Links direto para a parte:** a mesma página tem endereço no site (`/ajustes?p=cartoes`), e os
   avisos das outras telas ("confirme o fechamento", "ligue Lançar pelo Neko") abrem nela, nos dois.

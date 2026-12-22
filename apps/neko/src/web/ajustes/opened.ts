@@ -8,6 +8,11 @@ export const opens = (id: string) => ({
   },
 });
 
+/** A row that is no longer there (its person has another name, or is gone): this one takes its place. */
+export const moveOpened = (from: string, to: string) => {
+  opened = opened.map((id) => (id === from ? to : id));
+};
+
 /** Back on a list: the keys return to the row that left it, unless they are already somewhere. */
 export const focusOpened = () => {
   const at = opened.findLastIndex((id) => document.getElementById(id) !== null);
