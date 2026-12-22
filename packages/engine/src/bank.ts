@@ -523,11 +523,15 @@ export const originOf = (description: string): string =>
  * seen on both sides of such a move, the account's automatic investment, card bill payments and
  * the bank giving one back never reach the sheet as such, so they are left out. A Cofrinho
  * withdrawal the bank kept part of is one such move, plus what it kept, which is a movement.
+ *
+ * Of two equal movements as near to a line, the one `launched` from Para lançar takes it: the line
+ * is its own, and the other one still has none.
  */
 export const matchMovements = (
   ledger: Ledger,
   movements: readonly BankMovement[],
   today: LocalDate,
+  launched: (m: BankMovement) => boolean = () => false,
 ): Matching => {
   const pool = ledger.flatMap((r) =>
     [
@@ -638,7 +642,7 @@ export const matchMovements = (
         )
         .map((p) => ({ m, p, distance: Math.abs(diffDays(p.line.date, m.date)) })),
     )
-    .sort((a, b) => a.distance - b.distance);
+    .sort((a, b) => a.distance - b.distance || Number(launched(b.m)) - Number(launched(a.m)));
   const pairs: { movement: BankMovement; line: SheetLine }[] = [];
   const matched = new Set<BankMovement>();
   for (const { m, p } of candidates) {

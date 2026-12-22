@@ -74,3 +74,24 @@ test("Ajustes waits for the settings of now, never this device's copy", async ({
   await page.reload();
   await expect(card).toHaveValue("Cartão Verde");
 });
+
+test("a read that lands late never takes the place of a newer copy", async ({ page, context }) => {
+  await serve(context);
+  await visitTwice(page);
+  const late: (() => Promise<void>)[] = [];
+  let reads = 0;
+  await context.route("**/api/history", (route) => {
+    const turn = ++reads;
+    const answer = () => route.fulfill({ json: { turn } });
+    if (turn > 1) return answer();
+    late.push(answer);
+  });
+  // Two reads on their way: the one asked first lands last.
+  const first = page.evaluate(async () => (await fetch("/api/history")).json());
+  await expect.poll(() => late.length).toBe(1);
+  await page.evaluate(async () => (await fetch("/api/history")).json());
+  await late[0]?.();
+  expect(await first).toEqual({ turn: 1 });
+  const copy = await page.evaluate(async () => (await caches.match("/api/history"))?.json());
+  expect(copy).toEqual({ turn: 2 });
+});

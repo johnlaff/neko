@@ -452,6 +452,21 @@ describe("Para lançar: account movements", () => {
     expect(queue({ movements, decided: new Set(["mov:2026-10-15--1890"]) })).toEqual([]);
   });
 
+  it("keeps the first of two equal Pix waiting when the second is launched before it", () => {
+    const movements = [
+      mov("2026-10-15", -1890, "PIX", { id: "a" }),
+      mov("2026-10-15", -1890, "PIX", { id: "b" }),
+    ];
+    // The one line in the sheet is the launched one's, whatever order the bank lists them in.
+    const days = ledger("2026-10-01", 92, 0, {
+      "2026-10-15": { diario: cell(1890, [item(1890, "Padaria", null)]) },
+    });
+    const left = (launched: string) =>
+      queue({ ledger: days, movements, decided: new Set([launched]) }).map((i) => i.key);
+    expect(left("mov:b")).toEqual(["mov:a"]);
+    expect(left("mov:a")).toEqual(["mov:b"]);
+  });
+
   it("proposes savings for an origin launched as savings before", () => {
     const [i] = queue({
       movements: [mov("2026-10-15", -50000, "PIX ENVIADO CORRETORA")],

@@ -72,13 +72,12 @@ export const useLaunch = (onFail?: (error: unknown) => void) => {
     }: {
       draft: Draft;
       key?: string;
-      /** An item only this device knows (the Saldo): it leaves the deck, the Worker is not told. */
-      mark?: string;
       name?: string;
       /** Outro valor: the value typed for one bill of a card item (`QueueItemView.adjust`). */
       adjust?: { due: LocalDate; amount: number };
     }) => {
-      const result = await once(`launch:${JSON.stringify({ draft, adjust })}`, (id) =>
+      // By item too: two equal Pix are two writes, even when the answer to the first is lost.
+      const result = await once(`launch:${JSON.stringify({ key, draft, adjust })}`, (id) =>
         api.launch({ id, draft, ...(key ? { key } : {}), ...(adjust ? { adjust } : {}) }),
       );
       if (result.state !== "done")
@@ -90,12 +89,12 @@ export const useLaunch = (onFail?: (error: unknown) => void) => {
       return result;
     },
     // The toast names what was written, so Desfazer says what it undoes.
-    onSuccess: (r, { key, mark = key, name }) => {
-      if (mark) answered(queryClient, mark);
+    onSuccess: (r, { key, name }) => {
+      if (key) answered(queryClient, key);
       showToast({
         entryId: r.entryId,
         text: name ? `Lançado: ${name}` : "Lançado na planilha",
-        ...(mark ? { key: mark } : {}),
+        ...(key ? { key } : {}),
       });
       queryClient.invalidateQueries({ queryKey: ["projection"] });
     },

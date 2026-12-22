@@ -16,6 +16,9 @@ class ViewCache<T>(
     private val serializer: KSerializer<T>,
     private val old: SealedFile? = null,
 ) {
+    /** How many times it was cleared: a read from before a sign-out is not kept after it. */
+    private var cleared = 0
+
     suspend fun read(): T? = withContext(Dispatchers.IO) {
         old?.delete()
         file.read()?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() }
@@ -26,7 +29,25 @@ class ViewCache<T>(
 
     suspend fun write(view: T) = withContext(Dispatchers.IO) { file.write(json.encodeToString(serializer, view)) }
 
-    fun clear() {
+    /**
+     * Reads with [fetch] and keeps the answer. When the owner signed out while it was read, it fails
+     * as the Worker would answer now, so no caller (a screen, the widget, a shortcut) shows it.
+     */
+    suspend fun keep(fetch: suspend () -> T): T {
+        val before = synchronized(this) { cleared }
+        val view = fetch()
+        return withContext(Dispatchers.IO) {
+            val text = json.encodeToString(serializer, view)
+            synchronized(this@ViewCache) {
+                if (cleared != before) throw ApiException(401, "unauthorized", "Você saiu da conta.")
+                file.write(text)
+            }
+            view
+        }
+    }
+
+    fun clear() = synchronized(this) {
+        cleared++
         file.delete()
         old?.delete()
     }

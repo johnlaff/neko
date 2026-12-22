@@ -1,12 +1,16 @@
 import { cents, type Draft, localDate } from "@neko/engine";
 import { describe, expect, it } from "vitest";
-import type { QueueItemView } from "../src/shared/queue.ts";
+import { type QueueItemView, saldoKey } from "../src/shared/queue.ts";
 import {
   adjustedLaunch,
   adjustQuiet,
   Busy,
   refuseLaunched,
+  refuseReused,
+  stillWaits,
+  WritingOff,
   withLock,
+  writeTurn,
 } from "../src/worker/entries.ts";
 import type { Env } from "../src/worker/env.ts";
 import worker from "../src/worker/index.ts";
@@ -112,7 +116,67 @@ describe("an item already launched", () => {
   });
 });
 
+describe("two items that look the same", () => {
+  it("never share an id: the second is not reported with the write of the first", async () => {
+    const { db } = await setup();
+    await db
+      .prepare(
+        "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES ('mov:a', 'launched', 'one', '2026-10-05T11:00:00.000Z')",
+      )
+      .run();
+    // The same item again, after a lost answer, is reported.
+    await expect(refuseReused(db, "mov:a", "one")).resolves.toBeUndefined();
+    await expect(refuseReused(db, "mov:b", "one")).rejects.toThrow(WriteError);
+    await expect(refuseReused(db, "mov:b", "two")).resolves.toBeUndefined();
+  });
+});
+
+describe("what a screen on an old reading asks to launch", () => {
+  const item = { key: "mov:a" } as QueueItemView;
+  const saldo = {
+    date: localDate("2026-10-04"),
+    sheet: cents(100_00),
+    bank: cents(150_00),
+    diff: cents(50_00),
+    launching: cents(0),
+    stale: [],
+    waiting: [],
+  };
+
+  it("must still wait: an item typed into the sheet by hand meanwhile does not go twice", () => {
+    expect(stillWaits({ queue: [item] }, "mov:a")).toBe(true);
+    expect(stillWaits({ queue: [] }, "mov:a")).toBe(false);
+    expect(stillWaits(null, "mov:a")).toBe(false);
+  });
+
+  it("the Saldo's difference goes once: launched on another tab, it is no longer there", () => {
+    const key = saldoKey(saldo.diff);
+    expect(stillWaits({ queue: [], saldo }, key)).toBe(true);
+    expect(stillWaits({ queue: [], saldo: { ...saldo, diff: cents(0) } }, key)).toBe(false);
+    expect(stillWaits({ queue: [], saldo: { ...saldo, diff: cents(20_00) } }, key)).toBe(false);
+    expect(stillWaits({ queue: [], saldo: { ...saldo, ignored: true } }, key)).toBe(false);
+  });
+});
+
 describe("one write at a time", () => {
+  it("does not write on its turn if writing was switched off while it waited", async () => {
+    const { db } = await setup();
+    let release = () => {};
+    const first = withLock(db, () => new Promise<void>((r) => (release = r)));
+    await new Promise((r) => setTimeout(r, 10));
+    let wrote = false;
+    const second = writeTurn(db, async () => {
+      wrote = true;
+    });
+    await saveSettings(db, { ...(await loadSettings(db)), writing: false });
+    release();
+    await first;
+    await expect(second).rejects.toBeInstanceOf(WritingOff);
+    expect(wrote).toBe(false);
+    // The lock is free again.
+    expect(await withLock(db, async () => 1, 0)).toBe(1);
+  });
+
   it("makes a second write wait for the first, then run", async () => {
     const db = sqliteD1() as unknown as D1Database;
     let release = () => {};

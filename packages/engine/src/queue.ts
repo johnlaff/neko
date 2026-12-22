@@ -531,7 +531,11 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
   const savings = (account: string | undefined) =>
     account !== undefined && use.get(account) === "guardado";
 
-  const matching = matchMovements(ledger, input.movements, today);
+  const movKey = (m: BankMovement) =>
+    `mov:${m.id ?? `${m.account}|${m.date}|${m.amount}|${m.description}`}`;
+  const matching = matchMovements(ledger, input.movements, today, (m) =>
+    input.decided.has(movKey(m)),
+  );
   // The names the owner already gives each origin in the sheet, the latest winning.
   const names = new Map<string, string>();
   for (const { movement, line } of [...matching.pairs].sort((a, b) =>
@@ -634,8 +638,6 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
       };
     });
   const inWindow = (m: BankMovement) => m.date >= input.since;
-  const movKey = (m: BankMovement) =>
-    `mov:${m.id ?? `${m.account}|${m.date}|${m.amount}|${m.description}`}`;
 
   // Moved by the bank days before the planned day, with the same value: the Saldo is off until
   // that day, so the planned line moves to the bank's day while that day is still ahead. Not a
