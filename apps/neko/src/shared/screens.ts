@@ -661,7 +661,8 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
         others: c.others,
         owner: c.others ? cardOwner(c.card, people) : null,
         reimbursed: c.reimbursed,
-        payback: c.payback,
+        // A copy of the projection kept on the device from before this field does not have it.
+        payback: c.payback ?? null,
         split: splitOf(lines),
         linked: linked.has(normalizeName(c.card)),
         bank: check
