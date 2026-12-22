@@ -1,8 +1,9 @@
-import { localDate } from "@neko/engine";
+import { cents, localDate } from "@neko/engine";
 import { describe, expect, it } from "vitest";
 import type { ProjectionResponse } from "../src/shared/types.ts";
 import {
   checkedAt,
+  forgetMovedSaldo,
   loadHabit,
   monthEndHistory,
   recordCheck,
@@ -44,6 +45,25 @@ describe("monthEndHistory", () => {
     insert("30:abc", "2026-10-05", 1150_00);
     const points = await monthEndHistory(db as unknown as D1Database, localDate("2026-10-05"));
     expect(points.map((p) => p.monthEndProjected)).toEqual([1000_00, 1150_00]);
+  });
+});
+
+describe("an answered Saldo", () => {
+  it("is forgotten once the difference moves, so the same value months later asks again", async () => {
+    const db = sqliteD1();
+    const answer = (key: string) =>
+      db.sqlite
+        .prepare(
+          "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES (?, 'ignored', NULL, '2026-10-05T11:00:00.000Z')",
+        )
+        .run(key);
+    const left = () => db.sqlite.prepare("SELECT key FROM queue_decision ORDER BY key").all();
+    answer("saldo:285");
+    answer("mov:a");
+    await forgetMovedSaldo(db as unknown as D1Database, cents(285));
+    expect(left()).toEqual([{ key: "mov:a" }, { key: "saldo:285" }]);
+    await forgetMovedSaldo(db as unknown as D1Database, cents(0));
+    expect(left()).toEqual([{ key: "mov:a" }]);
   });
 });
 

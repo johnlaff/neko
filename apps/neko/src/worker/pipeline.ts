@@ -1,5 +1,6 @@
 import {
   addDays,
+  type Cents,
   cardsBillSpend,
   cents,
   type DailySuggestion,
@@ -27,6 +28,7 @@ import {
   SHEET_FIELDS,
   yearTabRanges,
 } from "@neko/sheet-reader";
+import { SALDO_KEY, saldoKey } from "../shared/queue.ts";
 import type {
   DailyForecast,
   DailySource,
@@ -125,7 +127,19 @@ const readProjection = async (
   )
     .bind(version, today, hash, monthEnd, JSON.stringify(response))
     .run();
+  if (response.bank?.saldo) await forgetMovedSaldo(env.DB, response.bank.saldo.diff);
   return response;
+};
+
+/**
+ * Ignorar and Lançar answer the Saldo for that very difference. Once it moves, the answer goes: the
+ * same value months later is another difference, and it asks again.
+ */
+export const forgetMovedSaldo = async (db: D1Database, diff: Cents): Promise<void> => {
+  await db
+    .prepare("DELETE FROM queue_decision WHERE key GLOB ? AND key <> ?")
+    .bind(`${SALDO_KEY}*`, saldoKey(diff))
+    .run();
 };
 
 /**

@@ -89,9 +89,8 @@ internal class Deck(
     val onFocused: (took: Boolean) -> Unit,
 ) {
     /** Writes `draft` for the item `key`, says it at the bottom of Hoje, and lets the card go. */
-    suspend fun launch(draft: JsonObject, key: String, name: String, adjust: Pair<String, Long>? = null, known: Boolean = true) {
-        // An item only this phone knows (the Saldo) leaves the deck; the Worker is not told its key.
-        val id = launcher.launch(draft, key.takeIf { known }, adjust)
+    suspend fun launch(draft: JsonObject, key: String, name: String, adjust: Pair<String, Long>? = null) {
+        val id = launcher.launch(draft, key, adjust)
         launches.say(Toast("Lançado: $name", id, key))
         onGone(key)
     }
@@ -372,7 +371,7 @@ internal fun SaldoCard(saldo: SaldoView, draft: JsonObject, deck: Deck, actions:
     }
     if (open) EntrySheet(EntryUse.Saldo(draft), deck.launcher, v.today, v.entryCards, actions.launch, { open = false }) { typed ->
         actions.launch.run(stays = true) {
-            deck.launch(typed, saldo.key, named(typed), known = false)
+            deck.launch(typed, saldo.key, named(typed))
             open = false
         }
     }

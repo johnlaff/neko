@@ -16,13 +16,15 @@ import {
 } from "@neko/engine";
 import { Hono } from "hono";
 import { z } from "zod";
-import { type QueueItemView, typedLines } from "../shared/queue.ts";
+import { type QueueItemView, SALDO_KEY, saldoView, typedLines } from "../shared/queue.ts";
+import type { BankView } from "../shared/types.ts";
 import { retryD1 } from "./d1.ts";
 import type { AppEnv, Env } from "./env.ts";
 import { accessToken, WRITE_SCOPES } from "./google.ts";
 import { getProjection } from "./pipeline.ts";
 import { loadSettings, saveSettings } from "./settings.ts";
 import {
+  begunEntry,
   commitEntry,
   doneEntry,
   googleSheets,
@@ -231,6 +233,23 @@ export const withLock = async <T>(
 
 export class Busy extends Error {}
 
+/** Writing is switched off in Ajustes. */
+export class WritingOff extends Error {}
+
+/**
+ * A write to the sheet, on its turn: the switch in Ajustes is read again there, because it may have
+ * gone off while the write waited for the one before it.
+ */
+export const writeTurn = <T>(db: D1Database, run: () => Promise<T>, wait?: number): Promise<T> =>
+  withLock(
+    db,
+    async () => {
+      if (!(await loadSettings(db)).writing) throw new WritingOff();
+      return run();
+    },
+    wait,
+  );
+
 /**
  * A write keeps going when the phone loses the connection: the request would otherwise be
  * cancelled between the journal and the read back. Sending the same id again then reports it.
@@ -275,6 +294,33 @@ export const refuseLaunched = async (db: D1Database, key: string, id: string): P
   if (taken) throw new WriteError("este item já está na planilha. Leia a planilha de novo");
 };
 
+/**
+ * An id names one write of one item: sent for another item (two equal Pix, the answer to the first
+ * lost), it would report the first one's write as if the second were in the sheet.
+ */
+export const refuseReused = async (db: D1Database, key: string, id: string): Promise<void> => {
+  const other = await db
+    .prepare("SELECT 1 FROM queue_decision WHERE entry_id = ? AND state = 'launched' AND key <> ?")
+    .bind(id, key)
+    .first();
+  if (other) throw new WriteError("este lançamento é de outro item. Leia a planilha de novo");
+};
+
+/**
+ * What the screen asked to launch still waits, by the sheet and the banks as they are now: an item
+ * typed into the sheet by hand meanwhile, or a Saldo that moved, is not written a second time.
+ */
+export const stillWaits = (
+  bank: Pick<BankView, "queue" | "saldo"> | null | undefined,
+  key: string,
+): boolean => {
+  if (!key.startsWith(SALDO_KEY)) return bank?.queue?.some((i) => i.key === key) ?? false;
+  const saldo = saldoView(bank?.saldo);
+  return saldo?.key === key && saldo.draft !== null;
+};
+
+const WRITING_OFF = { error: "writing-off", message: "lançar está desligado em Ajustes" };
+
 export const entries = new Hono<AppEnv>();
 
 entries.onError((err, c) => {
@@ -284,6 +330,7 @@ entries.onError((err, c) => {
       409,
     );
   if (err instanceof WriteError) return c.json({ error: "write", message: err.message }, 422);
+  if (err instanceof WritingOff) return c.json(WRITING_OFF, 409);
   throw err;
 });
 
@@ -291,8 +338,7 @@ entries.onError((err, c) => {
 entries.use(async (c, next) => {
   if (!c.env.NEKO_WRITER_SERVICE_ACCOUNT_JSON)
     return c.json({ error: "writing-off", message: "o Neko ainda não pode gravar" }, 503);
-  if (!(await loadSettings(c.env.DB)).writing)
-    return c.json({ error: "writing-off", message: "lançar está desligado em Ajustes" }, 409);
+  if (!(await loadSettings(c.env.DB)).writing) return c.json(WRITING_OFF, 409);
   await next();
 });
 
@@ -334,45 +380,57 @@ entries.post("/lines", async (c) => {
 entries.post("/", async (c) => {
   const body = Commit.parse(await c.req.json());
   const env = c.env;
-  const [data, api] = await Promise.all([getProjection(env, todayIn(new Date())), writerApi(env)]);
-  if (!api) throw new WriteError("o Neko ainda não pode gravar");
-  // Sent again after a dropped connection, Outro valor finds its item gone from the queue: the
-  // write it already made is reported, and its decisions kept, from what the request says. An
-  // attempt cut short is not finished: it goes through the item again, as the first one did.
-  const finished = body.adjust ? await doneEntry(env.DB, body.id) : null;
-  const { draft, quiet } = !body.adjust
-    ? { draft: body.draft as Draft, quiet: null }
-    : finished
-      ? {
-          draft: body.draft as Draft,
-          quiet: adjustQuiet(body.draft as Draft, body.adjust, body.id),
-        }
-      : adjustedLaunch(data.bank?.queue ?? [], body.key, body.draft as Draft, body.adjust, body.id);
-  const placements = finished || draft.type === "forecast" ? [] : place(draft, data.cardsKnown);
+  const sent = body.draft as Draft;
   const launch = async () => {
+    // Sent again after a dropped connection, the item is gone from the queue: the write it already
+    // made is reported, and its decisions kept, from what the request says.
+    const finished = await doneEntry(env.DB, body.id);
     if (finished) {
-      if (body.key) await remember(body.key);
+      if (body.key) {
+        await refuseReused(env.DB, body.key, body.id);
+        await remember(body.key, body.adjust ? adjustQuiet(sent, body.adjust, body.id) : null);
+      }
       return finished;
     }
     // The decision is kept before the next write starts, so the same item never passes twice.
-    return withLock(env.DB, async () => {
-      if (body.key) await refuseLaunched(env.DB, body.key, body.id);
+    return writeTurn(env.DB, async () => {
+      const api = await writerApi(env);
+      if (!api) throw new WriteError("o Neko ainda não pode gravar");
       await healOrphans(env.DB, api, new Date(Date.now() - LOCK_MS).toISOString());
+      // Read on its turn, with what the write before it left in the sheet.
+      const data = await getProjection(env, todayIn(new Date()));
+      if (body.key) {
+        await refuseReused(env.DB, body.key, body.id);
+        await refuseLaunched(env.DB, body.key, body.id);
+        // An attempt cut short may have written its cells: it goes on, whatever the queue says now.
+        if (!stillWaits(data.bank, body.key) && !(await begunEntry(env.DB, body.id)))
+          throw new WriteError("este item mudou ou já está na planilha. Leia a planilha de novo");
+      }
+      const { draft, quiet } = body.adjust
+        ? adjustedLaunch(data.bank?.queue ?? [], body.key, sent, body.adjust, body.id)
+        : { draft: sent, quiet: null };
       const result = await (draft.type === "forecast"
         ? writeForecast(env.DB, api, body.id, draft.days, draft.value)
-        : commitEntry(env.DB, api, body.id, placements, body.fingerprints));
-      if (result.state === "done" && body.key) await remember(body.key);
+        : commitEntry(env.DB, api, body.id, place(draft, data.cardsKnown), body.fingerprints));
+      if (result.state === "done" && body.key) {
+        await remember(body.key, quiet);
+        await learnSavings(
+          env.DB,
+          data.bank?.queue?.find((i) => i.key === body.key),
+          draft,
+        );
+      }
       return result;
     });
   };
-  const remember = async (key: string) => {
+  /** The item leaves the queue; Desfazer takes the decision away with the launch (by entry_id). */
+  const remember = async (key: string, quiet: string | null) => {
     const at = new Date().toISOString();
     await retryD1(() =>
       env.DB.batch([
         env.DB.prepare(
           "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES (?, 'launched', ?, ?) ON CONFLICT(key) DO UPDATE SET state = 'launched', entry_id = excluded.entry_id",
         ).bind(key, body.id, at),
-        // Desfazer takes it away with the launch (by entry_id), and the bill asks again.
         ...(quiet
           ? [
               env.DB.prepare(
@@ -382,20 +440,21 @@ entries.post("/", async (c) => {
           : []),
       ]),
     );
-    // A Pix launched as savings: the next one from the same origin is proposed as savings.
-    const item = data.bank?.queue?.find((i) => i.key === key);
-    if (item?.kind === "diario" && draft.type === "new" && draft.kind === "reserva") {
-      const origin = item.origin ?? "";
-      const settings = await loadSettings(env.DB);
-      if (origin !== "" && !settings.savedOrigins.includes(origin))
-        await saveSettings(env.DB, {
-          ...settings,
-          savedOrigins: [...settings.savedOrigins, origin].slice(-100),
-        });
-    }
   };
   return c.json(await finish(c, launch()));
 });
+
+/** A Pix launched as savings: the next one from the same origin is proposed as savings. */
+const learnSavings = async (db: D1Database, item: QueueItemView | undefined, draft: Draft) => {
+  if (item?.kind !== "diario" || draft.type !== "new" || draft.kind !== "reserva") return;
+  const origin = item.origin ?? "";
+  const settings = await loadSettings(db);
+  if (origin !== "" && !settings.savedOrigins.includes(origin))
+    await saveSettings(db, {
+      ...settings,
+      savedOrigins: [...settings.savedOrigins, origin].slice(-100),
+    });
+};
 
 /**
  * The Diário previsto, from Ajustes: every day from today to the end of the last year tab gets
@@ -421,11 +480,9 @@ entries.post("/previsto", async (c) => {
   if (!api) throw new WriteError("o Neko ainda não pode gravar");
   // The app's id makes a retry after a dropped connection report the first write, not redo it.
   const entryId = id ?? crypto.randomUUID();
-  const again = await env.DB.prepare("SELECT 1 FROM entry_op WHERE entry_id = ? LIMIT 1")
-    .bind(entryId)
-    .first();
+  const again = await begunEntry(env.DB, entryId);
   const fill = async () => {
-    const result = await withLock(env.DB, () =>
+    const result = await writeTurn(env.DB, () =>
       writeForecast(env.DB, api, entryId, days, cents(value)),
     );
     if (result.state === "done" && !again) await keep(result.entryId);
@@ -455,7 +512,7 @@ entries.post("/:id/undo", async (c) => {
   const api = await writerApi(env);
   if (!api) throw new WriteError("o Neko ainda não pode gravar");
   const undo = async () => {
-    const result = await withLock(env.DB, () => undoEntry(env.DB, api, id));
+    const result = await writeTurn(env.DB, () => undoEntry(env.DB, api, id));
     await env.DB.prepare("DELETE FROM queue_decision WHERE entry_id = ?").bind(id).run();
     // Desfazer after filling or changing the Diário previsto puts its setting back too.
     const settings = await loadSettings(env.DB);

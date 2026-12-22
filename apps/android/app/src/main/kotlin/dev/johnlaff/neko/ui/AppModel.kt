@@ -331,7 +331,7 @@ class AppModel(
         override val fill: (suspend (String, List<String>) -> MiaEntry?)?
             get() = _mia.value?.takeIf { it.ligada && it.pausadaAte == null }?.let { { f, c -> neko.api.miaEntry(f, c) } }
 
-        override suspend fun launch(draft: JsonObject, key: String?, adjust: Pair<String, Long>?): String = write("launch:$draft|$adjust") { id ->
+        override suspend fun launch(draft: JsonObject, key: String?, adjust: Pair<String, Long>?): String = write("launch:$key|$draft|$adjust") { id ->
             val r = neko.api.launch(id, draft, key, adjust)
             if (r.state != "done") throw ApiException(422, "write", r.error ?: "Não gravou. A planilha ficou como estava.")
             readToday(shown = false, after = true)
@@ -477,6 +477,13 @@ class AppModel(
         viewModelScope.launch {
             val result = runCatching { read() }
             reading.remove(state)
+            // The sheet changed while it was read: those figures may predate the write, and the read
+            // that comes next brings the ones after it.
+            val late = again.remove(state)
+            if (late && result.isSuccess) {
+                load(state, read, shown = false, done = done)
+                return@launch
+            }
             result.onSuccess { v ->
                 readAt[state] = clock()
                 state.value = ScreenState(view = v)
@@ -495,7 +502,7 @@ class AppModel(
                     else it.copy(loading = false, error = error, detail = (e as? ApiException)?.message)
                 }
             }
-            if (again.remove(state)) load(state, read, shown = false, done = done)
+            if (late) load(state, read, shown = false, done = done)
         }
     }
 

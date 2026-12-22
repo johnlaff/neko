@@ -24,6 +24,11 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -31,6 +36,7 @@ import mockwebserver3.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -49,6 +55,9 @@ class AppModelTest {
     private val todayChanges: MutableList<TodayView?> = Collections.synchronizedList(mutableListOf())
     /** What each usage count sent. */
     private val counted: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
+    /** What each launch sent. */
+    private val launched: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
     /** Path → answer; anything missing is a 404. */
     private val answers = mutableMapOf<String, MockResponse>()
@@ -75,6 +84,7 @@ class AppModelTest {
                 val path = request.url.encodedPath.removePrefix("/api")
                 asked += path
                 if (path == "/usage" && request.method == "POST") counted += request.body?.utf8() ?: ""
+                if (path == "/entries") launched += request.body?.utf8() ?: ""
                 gates[path]?.await(5, TimeUnit.SECONDS)
                 return answers[path] ?: MockResponse(code = 404, body = """{"error":"not-found"}""")
             }
@@ -294,6 +304,41 @@ class AppModelTest {
         settle()
         // The refresh rode on the read already on its way.
         assertEquals(2, reads("/invoices"))
+    }
+
+    /** What the launch before it left in the sheet is not on screen until the read after it lands. */
+    @Test fun aReadFromBeforeAWriteIsNotShownOverIt() {
+        val m = model()
+        until("prefetched") { m.months.value.view != null }
+        answers["/queue/ignore"] = json(200, """{"ok":true}""")
+        val shown = m.today.value.view
+        val gate = hold("/today")
+        m.refresh(Tab.Hoje)
+        until("read on its way") { reads("/today") == 2 }
+        val told = todayChanges.size
+        runBlocking { m.launcher.ignore("mov:a") }
+        gate.countDown()
+        until("read again") { reads("/today") == 3 && !m.today.value.loading }
+        settle()
+        assertTrue(shown !== m.today.value.view)
+        // The widget heard of the reading after the write only.
+        assertEquals(told + 1, todayChanges.size)
+    }
+
+    @Test fun twoEqualPixAreTwoWritesEvenWhenTheFirstAnswerIsLost() {
+        val m = model()
+        until("prefetched") { m.months.value.view != null }
+        val draft = buildJsonObject { put("type", "new"); put("amount", 1890) }
+        answers["/entries"] = json(503, "{}")
+        runBlocking {
+            runCatching { m.launcher.launch(draft, "mov:a", null) }
+            runCatching { m.launcher.launch(draft, "mov:a", null) }
+            runCatching { m.launcher.launch(draft, "mov:b", null) }
+        }
+        val ids = launched.map { Json.parseToJsonElement(it).jsonObject.getValue("id").jsonPrimitive.content }
+        // The same item again keeps its id, so it writes once; the other has its own.
+        assertEquals(ids[0], ids[1])
+        assertNotEquals(ids[0], ids[2])
     }
 
     @Test fun withNothingToShowTheFirstReadShowsLoading() {

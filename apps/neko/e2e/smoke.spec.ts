@@ -1584,6 +1584,38 @@ test("undone from the keyboard, the notice says so and goes away by itself", asy
   await expect(said).toHaveCount(0);
 });
 
+test("two equal Pix are two writes, even when the answer to the first is lost", async ({
+  page,
+}) => {
+  const data = JSON.parse(projection);
+  const [pix] = data.bank.queue;
+  data.bank.queue = [pix, { ...pix, key: "mov:igual" }];
+  await open(page, "/", JSON.stringify(data));
+  const sent: { id: string; key: string }[] = [];
+  await page.route("**/api/entries", (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.abort("connectionreset");
+  });
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  const go = queue.getByRole("button", { name: "Lançar R$ 42,50" });
+  const launch = async (n: number) => {
+    await go.click();
+    await expect.poll(() => sent.length).toBe(n);
+    await expect(queue.getByRole("alert")).toBeVisible();
+  };
+  await launch(1);
+  await go.press("ArrowRight");
+  await expect(queue).toContainText("2 de 3");
+  await launch(2);
+  await queue.getByRole("heading", { name: "Para lançar" }).press("ArrowLeft");
+  await expect(queue).toContainText("1 de 3");
+  await launch(3);
+  expect(sent.map((s) => s.key)).toEqual([pix.key, "mov:igual", pix.key]);
+  // The same item again keeps its id, so it writes once; the other one has its own.
+  expect(sent[1]?.id).not.toBe(sent[0]?.id);
+  expect(sent[2]?.id).toBe(sent[0]?.id);
+});
+
 test("a Saldo that is not the bank's is the last card, and its entry comes filled in", async ({
   page,
 }) => {
@@ -1607,10 +1639,12 @@ test("a Saldo that is not the bank's is the last card, and its entry comes fille
   await form.getByLabel("Nome").fill("Rendimento");
   await form.getByRole("button", { name: "Lançar R$ 5.492,50" }).click();
   await expect(page.getByRole("button", { name: "Desfazer" })).toBeVisible();
-  // The Saldo is no item of the Worker's queue: no key goes with it.
+  // The difference goes along, so the Worker refuses it once the Saldo moved (launched elsewhere).
   expect(sent).toHaveLength(1);
-  expect(sent[0]).toMatchObject({ draft: { kind: "entrada", amount: 549_250 } });
-  expect(sent[0]).not.toHaveProperty("key");
+  expect(sent[0]).toMatchObject({
+    key: "saldo:549250",
+    draft: { kind: "entrada", amount: 549_250 },
+  });
   expect(errors).toEqual([]);
 });
 
