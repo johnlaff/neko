@@ -10,7 +10,6 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.edit
-import androidx.glance.appwidget.updateAll
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -27,7 +26,7 @@ import dev.johnlaff.neko.data.BankNotice
 import dev.johnlaff.neko.data.PhonePurchase
 import dev.johnlaff.neko.reminders.Reminders
 import dev.johnlaff.neko.ui.Format
-import dev.johnlaff.neko.widget.TodayWidget
+import dev.johnlaff.neko.widget.WidgetRefresh
 import java.security.MessageDigest
 import java.time.Instant
 import java.util.concurrent.TimeUnit
@@ -200,7 +199,7 @@ class PurchaseWorker(context: Context, params: WorkerParameters) : CoroutineWork
             if (Reminders.enabled(applicationContext)) Reminders.showNotices(applicationContext, notices)
             runCatching {
                 app.today.refresh()
-                TodayWidget().updateAll(applicationContext)
+                WidgetRefresh.now(applicationContext)
             }
             Result.success()
         } catch (e: Exception) {

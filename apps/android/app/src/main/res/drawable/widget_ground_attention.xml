@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hoje's top (ui/Frame.kt heroGround) as a widget's ground, stretched to its size: a wash, a glow at
+     the top right (100% by 75%, gone at 60%) and one at the top left (120% by 80%, gone at 62%). On a
+     100 by 150 grid the left one is a circle; the group stretches the right one. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="100dp"
+    android:height="150dp"
+    android:viewportWidth="100"
+    android:viewportHeight="150">
+    <path android:pathData="M0,0h100v150h-100z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="150"
+                android:startColor="@color/hero_attention_top"
+                android:endColor="@color/hero_attention_bottom" />
+        </aapt:attr>
+    </path>
+    <group android:scaleY="1.125">
+        <path android:pathData="M0,0h100v134h-100z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="radial"
+                    android:centerX="100"
+                    android:centerY="0"
+                    android:gradientRadius="60"
+                    android:startColor="@color/hero_attention_side"
+                    android:endColor="@android:color/transparent" />
+            </aapt:attr>
+        </path>
+    </group>
+    <path android:pathData="M0,0h100v150h-100z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="0"
+                android:centerY="0"
+                android:gradientRadius="74.4"
+                android:startColor="@color/hero_attention_glow"
+                android:endColor="@android:color/transparent" />
+        </aapt:attr>
+    </path>
+</vector>

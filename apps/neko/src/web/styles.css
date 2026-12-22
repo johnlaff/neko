@@ -1168,19 +1168,21 @@ input.switch:checked::after {
 }
 
 /* States */
-.center {
+/* Before the session's answer, on a device not signed in yet: the opening's own mark, in place. */
+.opening {
   min-height: 100dvh;
   display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 18px;
-  text-align: center;
-  padding: var(--gutter);
-  max-width: 26rem;
-  margin: 0 auto;
+  grid-template-rows: 1fr auto 1fr;
+  place-items: center;
 }
-.center button {
-  min-width: 14rem;
+.opening > .brand-mark {
+  grid-row: 2;
+}
+.opening > p {
+  grid-row: 3;
+  align-self: start;
+  margin-top: 24px;
+  color: var(--muted);
 }
 .notice {
   display: flex;
@@ -2001,25 +2003,113 @@ button.text-link {
   }
 }
 
-/* Login: the brand mark over the name */
-.login-mark {
-  display: grid;
-  justify-items: center;
-  gap: 20px;
-}
 .brand-mark {
   color: var(--text);
 }
 .brand-eye {
   fill: var(--accent);
 }
-/* The screen-title size, as Android's login and lock: the mark above carries the brand. */
-.login-name {
-  font: 600 1.625rem / 1.15 var(--sans);
-  letter-spacing: -0.025em;
+
+/* Login: Hoje's good top over the whole window, the mark and the name on the left and the one
+   button at the bottom, under the thumb. It scrolls when the text is large or the window short. */
+.login-page {
+  display: grid;
+  min-height: 100dvh;
 }
-.login .footnote {
-  margin-top: 12px;
+.login-page > .state-top {
+  grid-template-columns: minmax(0, 24rem);
+  grid-template-rows: 1fr;
+  justify-content: center;
+  align-content: stretch;
+  margin: 0;
+  padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 34px);
+  border-radius: 0;
+  box-shadow: none;
+}
+.login {
+  display: flex;
+  flex-direction: column;
+}
+.login::before {
+  content: "";
+  flex: 1;
+}
+.login-about {
+  display: grid;
+  justify-items: start;
+}
+/* White over the glow, so the eyes keep the jade of the mark in dark, in both themes. */
+.login .brand-eye {
+  fill: #6fcf98;
+}
+.login-about > h1 {
+  margin-top: 22px;
+  font: 600 2.75rem / 1.1 var(--sans);
+  letter-spacing: -0.04em;
+}
+.login-line {
+  margin-top: 10px;
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+.login-points {
+  display: grid;
+  gap: 12px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.login-points > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.login-points svg,
+.login-go > button svg {
+  /* It grows with the words beside it. */
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+/* It takes what is left under the words, more than what is over them; on a phone an error grows
+   into it and moves nothing. */
+.login-go {
+  flex: 1.9 0 0;
+  min-height: max-content;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: end;
+  justify-items: center;
+  gap: 14px;
+  padding-top: 40px;
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.login-go > button {
+  width: 100%;
+  min-height: 56px;
+  gap: 10px;
+  font-size: 1rem;
+}
+.login-go > button[aria-disabled] {
+  opacity: 0.75;
+}
+.login-error {
+  width: 100%;
+  font-size: 0.9375rem;
+  text-align: start;
+}
+/* A window wider than a phone: the button stays with what it answers, not at the far bottom. */
+@media (min-width: 34rem) {
+  .login::after {
+    content: "";
+    flex: 1.2;
+  }
+  .login-go {
+    flex: none;
+  }
 }
 
 /* Motion: a screen opens with its values already in place (nothing counts, grows or cascades in);
@@ -7181,7 +7271,8 @@ dialog.sheet:not([open]) {
 }
 
 /* A page over the month's bills (a card, a person, every parcel): its own head, the name of the
-   thing and a line about it, with the way back; the shared buttons only where there is room. */
+   thing and a line about it, with the way back. On a phone only the values button stays beside it:
+   what is on screen can be hidden anywhere, and reading the sheet again is on the screen under it. */
 .masthead.of-page {
   justify-content: flex-start;
   gap: 8px 12px;
@@ -7201,7 +7292,7 @@ dialog.sheet:not([open]) {
   font-size: 0.875rem;
 }
 @media (max-width: 47.99rem) {
-  .masthead.of-page > .masthead-actions {
+  .masthead.of-page .masthead-actions > :not(:first-child) {
     display: none;
   }
 }
@@ -8854,9 +8945,6 @@ button.sub-split > svg {
   width: 5.5rem;
   height: 28px;
 }
-.top-skeleton .w-short {
-  width: 6.5em;
-}
 .top-skeleton .w-figure {
   width: 3.6em;
 }
@@ -8866,12 +8954,60 @@ button.sub-split > svg {
   height: 10px;
   margin-top: 4px;
 }
-.top-skeleton .bar-ends {
+.top-skeleton .reading {
   min-height: 1lh;
+  justify-content: start;
   align-items: center;
+  gap: 8px;
+  font-size: 0.84375rem;
 }
-/* Under it, as many panels as the window has columns (Board), so a desk's does not wait on one. */
-.board-shape > .panel + .panel {
+.top-skeleton .reading > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+/* Under it Para lançar's shape (its title, a card with an item, what changes and the button), then as many
+   panels as the window has columns (Board), so a desk's does not wait on one. */
+.deck-shape {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.skeleton .deck-shape .title {
+  width: 7.5rem;
+  height: 20px;
+  margin: 6px 4px;
+}
+.deck-shape > .panel {
+  padding: 16px;
+}
+.deck-shape .who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.deck-shape .who > span {
+  flex: 1;
+  display: grid;
+  gap: 8px;
+}
+.deck-shape .who .line {
+  width: 60%;
+}
+.deck-shape .who .line + .line {
+  width: 35%;
+}
+.skeleton .deck-shape .tile {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-icon);
+}
+.skeleton .deck-shape .box {
+  height: 44px;
+  border-radius: var(--radius-inner);
+}
+.board-shape > * + .panel {
   display: none;
 }
 @media (min-width: 48rem) {

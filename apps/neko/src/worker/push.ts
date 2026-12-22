@@ -14,6 +14,7 @@ import {
 } from "@neko/engine";
 import { SheetStructureError } from "@neko/sheet-reader";
 import { watchText } from "../shared/note.ts";
+import { saldoView } from "../shared/queue.ts";
 import { sheetCellUrl } from "../shared/sheet.ts";
 import { bankText } from "../shared/text.ts";
 import type { ProjectionResponse } from "../shared/types.ts";
@@ -364,8 +365,8 @@ const mendLine = (streak: number) =>
 const NAMED = 3;
 
 /**
- * The evening, at the owner's hour: what waits in Para lançar, by count and name, opening right
- * on it. With the queue empty, a nudge to log the day, quiet once today counts (the sheet changed,
+ * The evening, at the owner's hour: what waits in Para lançar, by count and name (the Saldo that does
+ * not match included, as on the deck), opening right on it. With nothing waiting, a nudge to log the day, quiet once today counts (the sheet changed,
  * or Para lançar was checked with nothing left). With
  * writing off, nothing can be launched from Neko, so the nudge opens today's row in the sheet.
  */
@@ -376,14 +377,19 @@ export const eveningMessage = ({
   writing,
   bank,
 }: ProjectionResponse): Reminder | null => {
-  const queue = writing ? (bank?.queue ?? []) : [];
+  // As "1 de 6" on the deck counts them: the Saldo that does not match is an item too.
+  const saldo = writing && bank?.queue ? saldoView(bank.saldo) : null;
+  const waiting = [
+    ...(writing ? (bank?.queue ?? []) : []).map((i) => bankText(i.title)),
+    ...(saldo?.draft ? [saldo.title] : []),
+  ];
   const streak = habit?.streak ?? 0;
   const run = habit?.atRisk ? ` ${mendLine(streak)}` : streakLine(streak);
-  if (queue.length > 0) {
-    const names = queue.slice(0, NAMED).map((i) => bankText(i.title));
-    const more = queue.length - names.length;
+  if (waiting.length > 0) {
+    const names = waiting.slice(0, NAMED);
+    const more = waiting.length - names.length;
     return {
-      title: `${queue.length} para lançar`,
+      title: `${waiting.length} para lançar`,
       body: `${listOf(more > 0 ? [...names, `mais ${more}`] : names)}.${run}`,
       url: PARA_LANCAR,
       tag: "evening",

@@ -90,6 +90,30 @@ export const IconSheetRefresh = () => (
     </g>
   </Svg>
 );
+/** The sheet, still: what is being read, or what stays as it is. */
+export const IconSheet = () => (
+  <Svg>
+    <rect x="4" y="3.5" width="16" height="17" rx="2.5" />
+    <path d="M4 9h16M4 14.5h16M10 3.5v17" />
+  </Svg>
+);
+/** The login: how much still fits, the target's rings. */
+export const IconTarget = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="8.5" />
+    <circle cx="12" cy="12" r="4.5" />
+    <circle cx="12" cy="12" r="0.8" fill="currentColor" stroke="none" />
+  </Svg>
+);
+/** The device's own unlock, for the access key. */
+export const IconFingerprint = () => (
+  <Svg>
+    <path d="M12 11v3.5a6 6 0 0 1-1.2 3.6" />
+    <path d="M8.5 9.5a3.5 3.5 0 0 1 7 0v4a10 10 0 0 1-.8 3.9" />
+    <path d="M5.8 15.5A12 12 0 0 0 6 13V9.5a6 6 0 0 1 10.6-3.8" />
+    <path d="M18 9v3.5a14 14 0 0 1-.5 3.8" />
+  </Svg>
+);
 export const IconPlus = () => (
   <Svg>
     <path d="M12 5v14M5 12h14" />

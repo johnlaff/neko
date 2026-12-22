@@ -28,3 +28,18 @@ internal val PlayIcon = filled("play", "M8 5.5v13l10.5-6.5z")
 internal val BagIcon = stroke("bag", "M6 2.5 3.5 6v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V6L18 2.5zM3.5 6h17M16 10a4 4 0 0 1-8 0")
 internal val IncomeIcon = stroke("income", "M12 4v12M7 11l5 5 5-5M5 20h14")
 internal val OutgoIcon = stroke("outgo", "M12 20V8M7 13l5-5 5 5M5 4h14")
+
+/** The sheet, still: what is being read, or what stays as it is. */
+internal val SheetIcon = stroke("sheet", "M6.5 3.5h11a2.5 2.5 0 0 1 2.5 2.5v12a2.5 2.5 0 0 1-2.5 2.5h-11a2.5 2.5 0 0 1-2.5-2.5V6a2.5 2.5 0 0 1 2.5-2.5zM4 9h16M4 14.5h16M10 3.5v17")
+
+/** The login: how much still fits, the target's rings. */
+internal val TargetIcon = stroke(
+    "target", "M3.5 12a8.5 8.5 0 1 1 17 0a8.5 8.5 0 1 1-17 0M7.5 12a4.5 4.5 0 1 1 9 0a4.5 4.5 0 1 1-9 0",
+    dots = "M11.2 12a.8 .8 0 1 1 1.6 0a.8 .8 0 1 1-1.6 0",
+)
+
+/** The phone's own unlock, for the access key and the lock. */
+internal val FingerprintIcon = stroke(
+    "fingerprint",
+    "M12 11v3.5a6 6 0 0 1-1.2 3.6M8.5 9.5a3.5 3.5 0 0 1 7 0v4a10 10 0 0 1-.8 3.9M5.8 15.5A12 12 0 0 0 6 13V9.5a6 6 0 0 1 10.6-3.8M18 9v3.5a14 14 0 0 1-.5 3.8",
+)

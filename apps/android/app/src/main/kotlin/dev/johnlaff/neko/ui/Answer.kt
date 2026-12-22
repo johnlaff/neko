@@ -231,6 +231,37 @@ internal fun TopStrip(label: String, amount: Long, word: String?) {
     }
 }
 
+/** The bar's two parts of [of], and whether the second is what went [past] (Hoje's top and the widgets). */
+internal data class BarParts(val of: Long, val first: Long, val second: Long, val past: Boolean)
+
+internal fun barOf(cs: CanSpend): BarParts {
+    val a = answerOf(cs)
+    val (first, second) = when {
+        a.over -> cs.budget to cs.overBy
+        // An older Worker sends no parts: all of it is one.
+        cs.mode == "cards" -> (if (cs.bills + cs.pix > 0) cs.bills else cs.accumulated) to cs.pix
+        a.ahead -> cs.paceExpected to -cs.paceGap
+        else -> cs.accumulated to 0L
+    }
+    return BarParts(maxOf(cs.budget, cs.accumulated), first, second, a.over || a.ahead)
+}
+
+/**
+ * How wide each part is on a bar this wide: a part of any size shows ([least]), never a part of
+ * nothing, and when full the two give up the gap between them in their own measure.
+ */
+internal fun barWidths(first: Float, second: Float, width: Float, least: Float, gap: Float): Pair<Float, Float> {
+    var one = if (first > 0) maxOf(first * width, least) else 0f
+    var two = if (second > 0) maxOf(second * width, least) else 0f
+    val room = width - if (one > 0 && two > 0) gap else 0f
+    if (one + two > room) {
+        val k = room / (one + two)
+        one = maxOf(one * k, minOf(one, least))
+        two = minOf(maxOf(two * k, minOf(two, least)), room - one)
+    }
+    return one to two
+}
+
 /** The Pix beside the bills, in the bar and under it: 3:1 on the track in every state (ContrastTest). */
 internal val PIX_PART = Color.White.copy(alpha = 0.7f)
 
@@ -255,20 +286,10 @@ internal fun SpentBar(of: Long, first: Long, second: Long, past: Boolean, modifi
     Canvas(modifier.fillMaxWidth().height(10.dp).clearAndSetSemantics {}) {
         val round = CornerRadius(5.dp.toPx())
         val gap = 3.dp.toPx()
-        // A part of any size shows, never a part of nothing.
-        val least = 6.dp.toPx()
         val track = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, round)) }
         clipPath(track) {
             drawRect(TRACK)
-            var one = if (first > 0) maxOf(a * size.width, least) else 0f
-            var two = if (second > 0) maxOf(b * size.width, least) else 0f
-            // Full, the two give up the gap between them in their own measure.
-            val room = size.width - if (one > 0 && two > 0) gap else 0f
-            if (one + two > room) {
-                val k = room / (one + two)
-                one = maxOf(one * k, minOf(one, least))
-                two = minOf(maxOf(two * k, minOf(two, least)), room - one)
-            }
+            val (one, two) = barWidths(if (first > 0) a else 0f, if (second > 0) b else 0f, size.width, 6.dp.toPx(), gap)
             if (one > 0) drawRoundRect(Color.White, Offset.Zero, Size(one, size.height), round)
             if (two > 0) drawRoundRect(tint, Offset(if (one > 0) one + gap else 0f, 0f), Size(two, size.height), round)
         }
@@ -473,14 +494,8 @@ internal fun TopAnswer(
     }
     val rest = @Composable {
         Column(verticalArrangement = Arrangement.spacedBy(if (shortPhone()) 6.dp else 10.dp)) {
-            val (first, second) = when {
-                a.over -> cs.budget to cs.overBy
-                // An older Worker sends no parts: all of it is one.
-                cards -> (if (cs.bills + cs.pix > 0) cs.bills else cs.accumulated) to cs.pix
-                a.ahead -> cs.paceExpected to -cs.paceGap
-                else -> cs.accumulated to 0L
-            }
-            SpentBar(maxOf(cs.budget, cs.accumulated), first, second, past = a.over || a.ahead, Modifier.padding(top = 4.dp))
+            val bar = barOf(cs)
+            SpentBar(bar.of, bar.first, bar.second, bar.past, Modifier.padding(top = 4.dp))
             BarEnds(cs)
         }
         // What the ceiling adds up, so the figure is never a mystery.

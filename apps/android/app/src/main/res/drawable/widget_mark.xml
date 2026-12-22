@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The brand mark (ui/BrandMark.kt) on a widget's ground: white, with the jade eyes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="80dp"
+    android:height="52dp"
+    android:viewportWidth="80"
+    android:viewportHeight="52">
+    <group android:translateX="-14" android:translateY="-31">
+        <path
+            android:pathData="M18,78 L30,78 L35,37 L48,50 L58,50 L71,37 L76,66 L90,66"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#6FCF98"
+            android:pathData="M44.1,61.5a2.4,5.5 0 1,1 4.8,0a2.4,5.5 0 1,1 -4.8,0M57.1,61.5a2.4,5.5 0 1,1 4.8,0a2.4,5.5 0 1,1 -4.8,0" />
+    </group>
+</vector>

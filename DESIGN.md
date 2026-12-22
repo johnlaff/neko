@@ -491,12 +491,13 @@ borrow a status colour.
   however tall its text; on a narrow phone with large text (under 16rem of room) it drops the chip,
   so the amount has the line. On a desk (72rem, 1152 dp) the top takes two
   columns, the answer on the left and the bar with its words on the right, level in the middle.
-  Before the first reading the top is already there, neutral, its head saying "Lendo a planilha…"
-  (and its read button turning; past 8 seconds it says "Ainda lendo a planilha…"), and the answer's
-  own rows (title and chip, figure, bar and its two ends) are white glass shapes in lines of the
-  same height, the top as tall as the last answer on that width, so the reading brings only the
-  colour and the numbers, at once, and the keyboard stays on the head's button it was on. Under it
-  wait as many panels as the window has columns. A change of colour after a launch or
+  Before the first reading the top is already there, neutral, its head on the day (and its read
+  button turning), and the answer's own rows (title and chip, figure, bar) are white glass shapes in
+  lines of the same height; where the bar's ends will be it says what is happening, "Lendo a
+  planilha…" beside a small sheet (past 8 seconds, "Ainda lendo a planilha…"). The top is as tall as
+  the last answer on that width, so the reading brings only the colour and the numbers, at once, and
+  the keyboard stays on the head's button it was on. Under it wait as many panels as the window has
+  columns, the first in the shape of Para lançar's card. A change of colour after a launch or
   an undo travels in 250 ms and is said to screen readers in words ("Passou do teto em
   R$ …", "No ritmo"); the first colour is not. A read again that fails keeps the last reading on
   screen and says "Falha ao ler · Lida …" in the head's offline pattern; only with nothing read yet
@@ -724,7 +725,23 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
   opens something. A change in price is a small amber icon beside its words, never a tinted tag.
 - **Pages over a tab (Faturas):** a card, a person, Parcelas, Assinaturas and the review open as
   pages with the way back before their title, and each way back returns to where it was opened from,
-  with the keyboard on what opened it.
+  with the keyboard on what opened it and the filter that was picked. On a phone the values button is
+  the only one that stays beside the title.
+- **Entrar:** Hoje's top over the whole window, always jade: the mark, the name (44, 600), one line,
+  three things Neko does, each with an icon, and one white pill, "Entrar com digital ou rosto". An
+  error is a dark glass box right over the button, with what to do, and moves nothing. A device that
+  was signed in never sees it, nor a wait, on opening. The mark's eyes stay the dark theme's jade in
+  both themes.
+- **Lock (Android):** the page's ground, no colour: the mark with its eyes closed, "Seus números estão
+  protegidos" and a round 88 fingerprint button named under it, at the thumb.
+- **Widgets (Android):** Hoje's top in small, on the same four grounds (`WidgetShotTest` keeps them
+  equal to `Theme.kt`), round as the system's widgets, in the phone's font: a widget cannot carry
+  Geist. The large one (4x2) has the title, the figure with cents, the bar, how much is used with the
+  days left, and "6 para lançar"; the small one (2x2) the figure alone, in whole reais, down when it
+  fits and up when it went past. Amber always comes with words. On a short
+  widget a part goes (the bar, then what waits) before the words shrink under 12. A figure from another day says so
+  ("lido 5 out") at every size, in the caption if nowhere else ("Cabem · 5 out"); once its month is over it leaves. Where
+  one short row has no room for what the amber means, the ground goes neutral.
 - **Review (Revisar):** one subscription in front of the deck with its price a month and a year;
   Manter filled, Vou cancelar beside it, dragging left cancels and right keeps, "Pular esta"
   decides nothing. On a phone the tab bar steps aside while it lasts.
@@ -773,7 +790,8 @@ The 14 rules (December 2026). A change that breaks one updates this file in the 
 6. **One question per screen.** The answer and the start of the most used action fit in the first
    screen, in the order of real use. First-time hints close with "Entendi"; never a card in a card.
 7. **Words.** No lowercase start (a caption continuing the figure excepted), plain pt-BR, no first
-   person, no method catchphrases, no "Toque" on the web. Past the ceiling: the size and one step,
+   person, no method catchphrases, no "Toque" on the web as an instruction ("sem o seu toque", in the
+   login the owner approved, is the promise, not one). Past the ceiling: the size and one step,
    never blame.
 8. **Brand.** Mark E2.7, the balance line that becomes a cat, with jade eyes; Mia is the same mark
    with amber eyes, always with her name (her round button's label beside the tabs). No mascots. On the launcher tile the line may run past the edges, but the

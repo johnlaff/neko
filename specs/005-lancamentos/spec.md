@@ -237,7 +237,8 @@ com valores diferentes, valor negativo.
    de um item só, e a linha na planilha é do Pix que foi lançado; o outro continua na fila. Um pedido
    repetido enquanto o primeiro ainda grava espera a vez e recebe o resultado dele. Lançar à mão fica no pé da fila, em Hoje (um botão cheio quando não há
    fila nenhuma para mostrar, como sem banco ligado). O aviso da noite (na hora
-   escolhida em Ajustes, 21h por padrão) abre o Neko em Para lançar.
+   escolhida em Ajustes, 21h por padrão) abre o Neko em Para lançar; ele e o widget contam os mesmos
+   itens que a fila mostra, com o cartão do Saldo.
    - Um item por vez ("5 de 6"): cada item guarda o número com que apareceu, e o que foi
      respondido nesta visita continua na conta, mesmo quando Hoje lê de novo sem ele; só volta com
      Desfazer, que o traz de volta mesmo se a leitura seguinte for igual à anterior. O que foi

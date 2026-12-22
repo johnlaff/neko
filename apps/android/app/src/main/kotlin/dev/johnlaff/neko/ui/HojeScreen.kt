@@ -103,6 +103,8 @@ fun HojeScreen(
     onNote: (MiaNote) -> Unit = {},
     /** Mia's line set aside with its cross: its id, kept seen on every device (AppModel.seeNote). */
     onNoteGone: (String) -> Unit = {},
+    /** The day on this phone, in the head until the first reading says its own. */
+    now: String = Format.today(),
     /** The day's moment: its line opens it, or sets it aside for good (AppModel). */
     onMoment: (dev.johnlaff.neko.data.Story) -> Unit = {},
     onMomentGone: (String) -> Unit = {},
@@ -135,7 +137,7 @@ fun HojeScreen(
     val context = LocalContext.current
     // The payday whose tip this phone set aside.
     var tipGone by remember { mutableStateOf(SaveTipGone.read(context)) }
-    ScreenFrame("Hoje", state, { it.readAt }, onRefresh, onAjustes = onAjustes, loadingTop = true, day = { Format.longDay(it.today) }) { v ->
+    ScreenFrame("Hoje", state, { it.readAt }, onRefresh, onAjustes = onAjustes, loadingTop = true, openingDay = Format.longDay(now), day = { Format.longDay(it.today) }) { v ->
         val cs = v.canSpend
         val answer = cs?.let(::answerOf)
         // A visit that opens with items to launch keeps its first screen for them (latched).

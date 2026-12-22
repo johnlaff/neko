@@ -65,9 +65,9 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   a nova (o app também); sair da conta apaga essa cópia e não guarda a leitura que ainda estava a
   caminho; uma cópia pedida por outra versão do site não é usada. Ajustes espera sempre os valores
   de agora, porque o formulário salva tudo junto.
-- Antes da primeira leitura o topo já está lá, neutro, com "Lendo a planilha…" no lugar do dia
-  ("Ainda lendo a planilha…" depois de 8 segundos) e as linhas da resposta em formas de vidro da
-  mesma altura, o topo da altura da última resposta
+- Antes da primeira leitura o topo já está lá, neutro, com o dia no lugar dele, as linhas da resposta
+  em formas de vidro da mesma altura e, sob a barra, "Lendo a planilha…" ("Ainda lendo a planilha…"
+  depois de 8 segundos), que o leitor de tela também ouve; o topo tem a altura da última resposta
   nessa largura; a leitura traz só a cor (de uma vez) e os números, e o teclado fica no botão do
   topo onde estava. Quando a cor muda depois de um lançamento ou de um desfazer, ela passa em
   250 ms e o leitor de tela ouve o estado novo ("Passou do teto em R$ …", "No ritmo"). Ler de novo
@@ -141,5 +141,14 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
 - Login: começou com Google Identity Services e lista de e-mails. Hoje é passkey criada por um
   convite de uso único (002), com sessões no D1; o botão do Google só aparece com
   `GOOGLE_CLIENT_ID` configurado.
+- Entrar e abrir (dezembro de 2026, igual no site e no app): a entrada é o topo verde de Hoje na tela
+  inteira, com a marca, "Sua planilha, lida todo dia.", três linhas do que o Neko faz e um botão só,
+  "Entrar com digital ou rosto"; um erro aparece logo acima do botão, com o que fazer, e nada sai do
+  lugar. Um aparelho que já entrou abre direto na tela, sem passar pela entrada nem por uma tela de
+  espera, enquanto a sessão é conferida (o site guarda no aparelho só que já entrou, `neko.in`); se a
+  sessão acabou, a entrada toma o lugar, e entrar de novo pede a planilha outra vez. Sair apaga isso. Entrar e
+  sair largam o que foi pedido antes: uma resposta atrasada da sessão anterior não desfaz nenhum dos dois.
+  Um convite vencido ou já usado diz isso e dá lugar ao botão de entrar, para quem já tem a chave. Num
+  aparelho que nunca entrou, a marca espera a resposta e, depois de 8 segundos, oferece "Recarregar".
 - Plano Workers Paid desde 2026-10-19: a leitura completa passou do limite de CPU do plano gratuito.
 - Fora da Fase 1, e entregues depois: Android e lembretes (002), Mia (004), Simular (007).

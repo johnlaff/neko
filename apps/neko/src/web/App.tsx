@@ -9,16 +9,20 @@ import {
   RouterProvider,
   useRouterState,
 } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { UsageEvent } from "../shared/usage.ts";
 import { api, used } from "./api.ts";
+import { BrandMark } from "./BrandMark.tsx";
 import { type FaturasSearch, faturasPage, faturasSearch } from "./faturas/search.ts";
 import { IconCard, IconHome, IconMonth } from "./icons.tsx";
+import { inviteFromUrl } from "./invite.ts";
+import { LoginGround } from "./LoginGround.tsx";
 import { Masthead, TITLES } from "./Masthead.tsx";
 import { MiaScreen, MiaTab } from "./Mia.tsx";
 import { syncPush } from "./Reminders.tsx";
 import { reportError } from "./report.ts";
 import { Hoje } from "./screens/Hoje.tsx";
+import { keepSignedIn, wasSignedIn } from "./signedIn.ts";
 import { ErrorBlock, Skeleton } from "./useProjection.tsx";
 
 // Hoje is where the app opens; the other screens load on their own and are fetched while the
@@ -329,19 +333,53 @@ declare module "@tanstack/react-router" {
   }
 }
 
+/** The mark while the session is asked, on a device not known to be signed in; a long wait says so. */
+const Opening = () => {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLate(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <main className="opening" aria-label="Abrindo o Neko">
+      <BrandMark />
+      {/* The same words as the boot mark's (index.html), which this one follows. */}
+      <p role="status">
+        {late && (
+          <>
+            Está demorando.{" "}
+            <button type="button" className="text-link" onClick={() => window.location.reload()}>
+              Recarregar
+            </button>
+          </>
+        )}
+      </p>
+    </main>
+  );
+};
+
+/**
+ * Who may see the app is the Worker's to say (`/api/me`). Until it answers, a device that was signed
+ * in opens on its screen, tabs and reading already under way; any other keeps the opening's mark.
+ */
 export const App = () => {
   const me = useQuery({ queryKey: ["me"], queryFn: api.me });
-  if (me.isPending)
-    return (
-      <main className="page">
-        <Skeleton />
-      </main>
-    );
-  if (!me.data?.email)
-    return (
-      <Suspense fallback={<main className="center login" />}>
-        <Login />
-      </Suspense>
-    );
-  return <RouterProvider router={router} />;
+  // An invite in the address is for the login: it waits for the answer with the address untouched.
+  const [was] = useState(() => wasSignedIn() && inviteFromUrl() === null);
+  const answered = me.data && me.data.email !== null;
+  useEffect(() => {
+    if (answered !== undefined) keepSignedIn(answered);
+  }, [answered]);
+  if (answered ?? was) return <RouterProvider router={router} />;
+  if (me.isPending) return <Opening />;
+  return (
+    <Suspense fallback={<LoginGround />}>
+      {/* The login's button leaves with it: the keys go to the first screen's name (onRendered). */}
+      <Login
+        onEnter={() => {
+          left = "login";
+        }}
+      />
+    </Suspense>
+  );
 };

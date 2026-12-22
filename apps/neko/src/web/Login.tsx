@@ -1,8 +1,11 @@
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, api } from "./api.ts";
 import { BrandMark } from "./BrandMark.tsx";
+import { IconCard, IconFingerprint, IconSheet, IconTarget } from "./icons.tsx";
+import { inviteFromUrl } from "./invite.ts";
+import { LoginGround } from "./LoginGround.tsx";
 
 interface Gis {
   accounts: {
@@ -24,19 +27,32 @@ const loadGis = () =>
     document.head.append(s);
   });
 
-/** The invite token arrives as ?convite=… in the link sent to the owner. */
-const inviteFromUrl = () => new URLSearchParams(window.location.search).get("convite");
-
 const passkeyError = (e: unknown, creating: boolean) => {
   if (e instanceof Error && e.name === "NotAllowedError")
-    return "Cancelado. Tente de novo quando quiser.";
+    // The browser says the same for a cancel and for a device without the key.
+    return creating
+      ? "Cancelado. Tente de novo quando quiser."
+      : "Não entrou. Tente de novo ou, se este aparelho ainda não tem a chave de acesso, abra o link do convite.";
   if (e instanceof ApiError && e.code === "invite-invalid")
-    return "Este convite expirou ou já foi usado. Peça um novo.";
+    return "Este convite expirou ou já foi usado. Se este aparelho já tem a chave de acesso, é só entrar.";
   if (e instanceof ApiError && e.code === "passkey-rejected")
     return creating
       ? "Não deu para salvar a chave de acesso. Tente de novo."
       : "Esta chave de acesso não abre o Neko.";
+  if (e instanceof ApiError) return "O Neko não respondeu agora. Tente de novo daqui a pouco.";
   return "Não deu para entrar agora. Confira a conexão e tente de novo.";
+};
+
+/**
+ * Signed in: who it is, asked again. What was asked before belongs to the ended session, so its
+ * refusals, already here or still on their way, are dropped: one landing now would undo the sign-in,
+ * or show as a sheet that could not be read. Only what no screen holds goes: the question about the
+ * session itself may have failed too, and it is the one that opens the app.
+ */
+const askAgain = async (queryClient: QueryClient) => {
+  await queryClient.cancelQueries();
+  queryClient.removeQueries({ type: "inactive", predicate: (q) => q.state.status === "error" });
+  await queryClient.invalidateQueries({ queryKey: ["me"] });
 };
 
 const GoogleButton = ({
@@ -58,7 +74,7 @@ const GoogleButton = ({
           callback: ({ credential }) =>
             api
               .login(credential)
-              .then(() => queryClient.invalidateQueries({ queryKey: ["me"] }))
+              .then(() => askAgain(queryClient))
               .catch(() => onError("Essa conta não tem acesso ao Neko.")),
         });
         g.accounts.id.renderButton(el, {
@@ -76,7 +92,8 @@ const GoogleButton = ({
   return <div ref={button} />;
 };
 
-export const Login = () => {
+/** `onEnter` runs as the login gives way to the app's own screen. */
+export const Login = ({ onEnter }: { onEnter: () => void }) => {
   const config = useQuery({ queryKey: ["config"], queryFn: api.config });
   const queryClient = useQueryClient();
   const [invite, setInvite] = useState(inviteFromUrl);
@@ -84,10 +101,15 @@ export const Login = () => {
   const [error, setError] = useState<string | null>(null);
   const clientId = config.data?.googleClientId;
 
-  const signedIn = async () => {
+  const dropInvite = () => {
     window.history.replaceState(null, "", "/");
     setInvite(null);
-    await queryClient.invalidateQueries({ queryKey: ["me"] });
+  };
+
+  const signedIn = async () => {
+    dropInvite();
+    onEnter();
+    await askAgain(queryClient);
   };
 
   const run = async (creating: boolean, task: () => Promise<unknown>) => {
@@ -98,6 +120,8 @@ export const Login = () => {
       await signedIn();
     } catch (e) {
       setError(passkeyError(e, creating));
+      // A spent invite is no way in: the page goes back to the one that may be.
+      if (e instanceof ApiError && e.code === "invite-invalid") dropInvite();
     } finally {
       setBusy(false);
     }
@@ -115,39 +139,61 @@ export const Login = () => {
       await api.passkeyLogin(await startAuthentication({ optionsJSON }));
     });
 
+  const go = invite ? () => create(invite) : enter;
   return (
-    <main className="center login">
-      <div className="login-mark">
-        <BrandMark />
-        <h1 className="login-name">Neko</h1>
-      </div>
-      {invite ? (
-        <>
-          <p className="muted">
-            Crie uma passkey neste aparelho. Depois, você entra com o desbloqueio do celular, sem
+    <LoginGround>
+      <div className="login-about">
+        <BrandMark width={96} />
+        <h1>Neko</h1>
+        {invite ? (
+          <p className="login-line">
+            Crie uma chave de acesso neste aparelho. Depois, você entra com o desbloqueio dele, sem
             senha.
           </p>
-          <button type="button" disabled={busy} onClick={() => create(invite)}>
-            {busy ? "Aguardando o aparelho…" : "Criar chave de acesso"}
-          </button>
-        </>
-      ) : (
-        <>
-          <p className="muted">Sua planilha, lida todo dia.</p>
-          <button type="button" disabled={busy} onClick={enter}>
-            {busy ? "Aguardando o aparelho…" : "Entrar com chave de acesso"}
-          </button>
-          {clientId && <GoogleButton clientId={clientId} onError={setError} />}
-        </>
-      )}
-      {error && (
-        <p className="warn" role="alert">
-          {error}
-        </p>
-      )}
-      <p className="footnote">
-        O Neko só escreve na sua planilha quando você aprova um lançamento.
-      </p>
-    </main>
+        ) : (
+          <>
+            <p className="login-line">Sua planilha, lida todo dia.</p>
+            <ul className="login-points">
+              <li>
+                <IconTarget />
+                Quanto ainda cabe no mês, toda manhã
+              </li>
+              <li>
+                <IconCard />
+                Cada fatura antes de fechar
+              </li>
+              <li>
+                <IconSheet />
+                Nada muda na planilha sem o seu toque
+              </li>
+            </ul>
+          </>
+        )}
+      </div>
+      <div className="login-go">
+        {error && (
+          <p className="top-box login-error" role="alert">
+            {error}
+          </p>
+        )}
+        <button
+          type="button"
+          // Not disabled: a disabled button drops the keyboard's focus while the device asks.
+          aria-disabled={busy || undefined}
+          onClick={() => {
+            if (!busy) go();
+          }}
+        >
+          <IconFingerprint />
+          {busy
+            ? "Aguardando o aparelho…"
+            : invite
+              ? "Criar chave de acesso"
+              : "Entrar com digital ou rosto"}
+        </button>
+        {!invite && <p>Sem senha: usa a chave de acesso deste aparelho.</p>}
+        {!invite && clientId && <GoogleButton clientId={clientId} onError={setError} />}
+      </div>
+    </LoginGround>
   );
 };

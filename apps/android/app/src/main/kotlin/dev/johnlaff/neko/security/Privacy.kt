@@ -2,12 +2,8 @@ package dev.johnlaff.neko.security
 
 import android.content.Context
 import androidx.core.content.edit
-import androidx.glance.appwidget.updateAll
 import dev.johnlaff.neko.ui.Format
-import dev.johnlaff.neko.widget.TodayWidget
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import dev.johnlaff.neko.widget.WidgetRefresh
 
 /**
  * "Esconder valores", for showing the screen to someone else, as on the site: a setting of this
@@ -28,7 +24,6 @@ object Privacy {
         Format.hidden = hide
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(HIDE, hide) }
         // The widget on the home screen follows at once, not at its next read.
-        val app = context.applicationContext
-        CoroutineScope(Dispatchers.Default).launch { runCatching { TodayWidget().updateAll(app) } }
+        WidgetRefresh.redraw(context.applicationContext)
     }
 }

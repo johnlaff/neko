@@ -143,7 +143,7 @@ const Wallet = ({ m, today }: { m: InvoiceMonthView; today: string }) => {
               onFocus={(e) =>
                 e.currentTarget.scrollIntoView({ inline: "nearest", block: "nearest" })
               }
-              aria-label={`${c.card}${c.last4 ? `, final ${c.last4}` : ""}, ${cardLine(c, today)}, ${money(c.amount)}: abrir a fatura`}
+              aria-label={`${c.card}, ${cardLine(c, today)}, ${money(c.amount)}${c.last4 ? `, final ${c.last4}` : ""}: abrir a fatura`}
             >
               <BankCard c={c} line={cardLine(c, today)} />
             </Link>
