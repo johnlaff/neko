@@ -1,9 +1,9 @@
 import { cents, normalizeName, type OwnerMark } from "@neko/engine";
 import { z } from "zod";
 import { allPeople, ownerOfCard, Person, PersonName } from "../shared/people.ts";
-import { UserSettings } from "../shared/types.ts";
+import { SettingsPatch, UserSettings } from "../shared/types.ts";
 
-export { UserSettings };
+export { SettingsPatch, UserSettings };
 
 const KEY = "user";
 
@@ -111,33 +111,6 @@ export const keepBankCards = (body: unknown, current: UserSettings): UserSetting
     ...(current.previstoSince !== null ? { dailyForecast: current.dailyForecast } : {}),
   };
 };
-
-const Day = z.number().int().min(1).max(31);
-
-/**
- * What a page of Ajustes changes: only the fields it sends, over the settings as they are now. A
- * card's closing day goes with its due day (null takes the owner's answer back); `others` says
- * whether someone else pays it.
- */
-export const SettingsPatch = z
-  .object({
-    dailyForecast: UserSettings.shape.dailyForecast.unwrap(),
-    usualCard: UserSettings.shape.usualCard.unwrap(),
-    cycleBudget: UserSettings.shape.cycleBudget.unwrap(),
-    reviewed: UserSettings.shape.reviewed.unwrap(),
-    writing: z.boolean(),
-    moments: z.boolean(),
-    ownName: UserSettings.shape.ownName.unwrap(),
-    card: z.object({
-      name: z.string().min(1).max(60),
-      dueDay: Day.optional(),
-      closingDay: Day.nullable().optional(),
-      others: z.boolean().optional(),
-    }),
-  })
-  .partial()
-  .strict();
-export type SettingsPatch = z.infer<typeof SettingsPatch>;
 
 const same = (a: string, b: string) => normalizeName(a) === normalizeName(b);
 

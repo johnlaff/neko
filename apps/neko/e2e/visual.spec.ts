@@ -57,6 +57,17 @@ const moment = (name: string, story: string, pages = 0, more: Partial<Screen> = 
   },
 });
 
+/** One page of Ajustes, which the base of the PR that brings the pages does not have. */
+const ajustes = (p: string, title: string, more: Partial<Screen> = {}): Screen => ({
+  name: `ajustes-${p}`,
+  path: `/ajustes?p=${p}`,
+  ...more,
+  reach: async (page) => {
+    await page.getByRole("heading", { level: 1, name: title }).waitFor({ timeout: 5_000 });
+    await more.reach?.(page);
+  },
+});
+
 /** The balances from this month on lower by the same amount, as if it had never come in. */
 const belowFrom = (d: ReturnType<typeof JSON.parse>, by: number) => {
   for (const m of d.projection.months) {
@@ -693,6 +704,36 @@ const SCREENS: Screen[] = [
     },
   },
   { name: "ajustes", path: "/ajustes" },
+  ajustes("voce", "Você"),
+  ajustes("pessoa&nome=Bia", "Bia", { name: "ajustes-pessoa" }),
+  ajustes("pessoa", "Adicionar pessoa", { name: "ajustes-pessoa-nova" }),
+  ajustes("hoje", "Cálculo de Hoje"),
+  // With a ceiling: the top follows it, and choosing shows what is chosen.
+  ajustes("hoje", "Cálculo de Hoje", { name: "ajustes-hoje-teto", data: ceiling(60_000) }),
+  ajustes("hoje", "Cálculo de Hoje", {
+    name: "ajustes-hoje-trocar-teto",
+    data: ceiling(60_000),
+    window: true,
+    reach: async (page) => {
+      await page.getByRole("radio", { name: "Quanto ainda cabe no teto" }).click();
+      await page.getByRole("dialog", { name: "Teto do mês" }).waitFor();
+    },
+  }),
+  ajustes("planilha", "Planilha e lançamentos"),
+  ajustes("planilha", "Planilha e lançamentos", {
+    name: "ajustes-previsto-desligar",
+    window: true,
+    reach: async (page) => {
+      await page.getByRole("switch", { name: /Diário previsto/ }).click();
+      await page.getByRole("alertdialog").waitFor();
+    },
+  }),
+  ajustes("cartoes", "Cartões"),
+  ajustes("bancos", "Bancos e contas"),
+  ajustes("avisos", "Notificações e atalhos"),
+  ajustes("seguranca", "Segurança e acesso"),
+  ajustes("uso", "Uso do Neko"),
+  ajustes("ajuda", "Ajuda"),
   { name: "mia", path: "/mia" },
   {
     name: "mia-resposta",

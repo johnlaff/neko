@@ -5,6 +5,7 @@ import type {
   PublicKeyCredentialRequestOptionsJSON,
   RegistrationResponseJSON,
 } from "@simplewebauthn/browser";
+import type { Person } from "../shared/people.ts";
 import type {
   BanksResponse,
   DailySource,
@@ -15,6 +16,7 @@ import type {
   MiaReply,
   MiaStatus,
   ProjectionResponse,
+  SettingsPatch,
   StatementAnswer,
   UserSettings,
 } from "../shared/types.ts";
@@ -46,22 +48,6 @@ export interface Device {
   current: boolean;
 }
 
-/** Settings the Ajustes form does not send; the Worker keeps them. */
-export type KeptSetting =
-  | "bankCards"
-  | "accountUse"
-  | "savedOrigins"
-  | "writing"
-  | "cancel"
-  | "cancelOn"
-  | "kept"
-  | "notSubs"
-  | "owners"
-  | "onArrival"
-  | "moments"
-  | "previstoSince"
-  | "previstoUndo";
-
 /** What a launch or an undo did; `error` says why a part failed. */
 export interface LaunchResult {
   entryId: string;
@@ -74,6 +60,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** Where to fix it: the sheet, when its format is what failed. */
+    readonly url: string | null = null,
   ) {
     super(message);
   }
@@ -106,9 +94,18 @@ const request = async <T>(path: string, init?: RequestInit, wait = WAIT): Promis
     credentials: "same-origin",
     signal: AbortSignal.timeout(wait),
   });
-  const body = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+  const body = (await res.json().catch(() => ({}))) as {
+    error?: string;
+    message?: string;
+    url?: string;
+  };
   if (!res.ok)
-    throw new ApiError(res.status, body.error ?? "unknown", body.message ?? res.statusText);
+    throw new ApiError(
+      res.status,
+      body.error ?? "unknown",
+      body.message ?? res.statusText,
+      body.url ?? null,
+    );
   // The service worker answers with the last good copy when the network is down.
   if (res.headers.get("x-neko-offline")) Object.assign(body, { offline: true });
   return body as T;
@@ -197,9 +194,17 @@ export const api = {
   // A Worker older than the screen (mid-deploy, or a stale cache) can leave out a newer field.
   settings: () =>
     request<UserSettings>("/settings").then((s) => ({ ...s, reviewed: s.reviewed ?? [] })),
-  /** Fields set elsewhere (Bancos, Para lançar) are kept by the Worker when left out. */
-  saveSettings: (s: Omit<UserSettings, KeptSetting> & Partial<Pick<UserSettings, KeptSetting>>) =>
-    request<UserSettings>("/settings", { method: "PUT", body: JSON.stringify(s) }),
+  /** One change at a time, over what the Worker has now: nothing changed elsewhere is lost. */
+  patchSettings: (change: SettingsPatch) =>
+    request<UserSettings>("/settings", { method: "PATCH", body: JSON.stringify(change) }),
+  /** Someone the owner splits with: `was` is the name they had, null for a new one. */
+  savePerson: (was: string | null, person: Person) =>
+    request<UserSettings>("/settings/person", {
+      method: "PUT",
+      body: JSON.stringify({ was, person }),
+    }),
+  removePerson: (name: string) =>
+    request<UserSettings>(`/settings/person/${encodeURIComponent(name)}`, { method: "DELETE" }),
   banks: () => request<BanksResponse>("/banks"),
   /** A subscription's marks: `mark` and `hidden` left out keep that side as it is. */
   markSubscription: (key: string, marks: { mark?: "cancel" | "keep" | null; hidden?: boolean }) =>

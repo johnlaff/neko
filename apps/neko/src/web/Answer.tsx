@@ -62,6 +62,22 @@ export const answerOf = (cs: CanSpend) => {
   } as const;
 };
 
+/** The bar under the figure: the whole of it, its two parts, and whether the second went past. */
+export const barOf = (cs: CanSpend): Parameters<typeof Bar>[0] => {
+  const a = answerOf(cs);
+  return {
+    of: Math.max(cs.budget, cs.accumulated),
+    parts: a.over
+      ? [cs.budget, cs.overBy]
+      : cs.mode === "cards"
+        ? [cs.bills ?? cs.accumulated, cs.pix ?? 0]
+        : a.ahead
+          ? [cs.paceExpected, -cs.paceGap]
+          : [cs.accumulated, 0],
+    past: a.over || a.ahead,
+  };
+};
+
 /** What the top's own box says under the bar: a line in bold and one sentence; null for none. */
 export const boxOf = (cs: CanSpend, daily: number): { title: string; text: string } | null => {
   const a = answerOf(cs);
@@ -270,19 +286,7 @@ export const Answer = ({
         <BigMoney cents={a.amount} tone="plain" />
       </div>
       <div className="today-bar">
-        <Bar
-          of={Math.max(cs.budget, cs.accumulated)}
-          parts={
-            a.over
-              ? [cs.budget, cs.overBy]
-              : cards
-                ? [cs.bills ?? cs.accumulated, cs.pix ?? 0]
-                : a.ahead
-                  ? [cs.paceExpected, -cs.paceGap]
-                  : [cs.accumulated, 0]
-          }
-          past={a.over || a.ahead}
-        />
+        <Bar {...barOf(cs)} />
         <p className="bar-ends">
           <span>
             {cards ? "Usado" : "Gasto"} <strong>{money(cs.accumulated)}</strong>

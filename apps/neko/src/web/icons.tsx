@@ -252,3 +252,58 @@ export const IconPix = () => (
     <path d="M8.5 9.5 12 13l3.5-3.5" />
   </Svg>
 );
+export const IconBell = () => (
+  <Svg>
+    <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4" />
+  </Svg>
+);
+export const IconLock = () => (
+  <Svg>
+    <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" />
+    <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+  </Svg>
+);
+export const IconBank = () => (
+  <Svg>
+    <path d="M3.5 9.5 12 4.5l8.5 5zM6 12.5v4.5M10 12.5v4.5M14 12.5v4.5M18 12.5v4.5M4 20h16" />
+  </Svg>
+);
+export const IconHelp = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M9.7 9.6a2.4 2.4 0 1 1 3.5 2.3c-.8.4-1.2.9-1.2 1.7M12 16.6v.1" />
+  </Svg>
+);
+export const IconInfo = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 11v5M12 7.9v.1" />
+  </Svg>
+);
+export const IconLogout = () => (
+  <Svg>
+    <path d="M10 5.5h6.5a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10M13.5 12H4.5M7.5 8.8 4.3 12l3.2 3.2" />
+  </Svg>
+);
+export const IconUnlink = () => (
+  <Svg>
+    <path d="m9.5 7 1.8-1.8a4 4 0 0 1 5.6 0l1.9 1.9a4 4 0 0 1 0 5.6L17 14.5M14.5 17l-1.8 1.8a4 4 0 0 1-5.6 0l-1.9-1.9a4 4 0 0 1 0-5.6L7 9.5M4.5 4.5l15 15" />
+  </Svg>
+);
+export const IconBars = () => (
+  <Svg>
+    <path d="M5 19.5v-6M12 19.5v-15M19 19.5V10" />
+  </Svg>
+);
+export const IconCamera = () => (
+  <Svg>
+    <path d="M4.5 8h3l1.5-2.5h6L16.5 8h3a1 1 0 0 1 1 1v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V9a1 1 0 0 1 1-1z" />
+    <circle cx="12" cy="13.25" r="3.25" />
+  </Svg>
+);
+export const IconTable = () => (
+  <Svg>
+    <rect x="4" y="4.5" width="16" height="15" rx="2.5" />
+    <path d="M4 9.5h16M4 14.5h16M10 4.5v15" />
+  </Svg>
+);

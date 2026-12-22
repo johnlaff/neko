@@ -66,8 +66,8 @@ test("Ajustes waits for the settings of now, never this device's copy", async ({
 }) => {
   const net = await serve(context);
   await visitTwice(page);
-  await page.goto("/ajustes");
-  const card = page.getByLabel("Cartão principal");
+  await page.goto("/ajustes?p=hoje");
+  const card = page.getByRole("combobox", { name: "Cartão principal" });
   await expect(card).toHaveValue("");
   // Changed on the phone since: the form saves whole, so opening on the copy would undo it.
   net.settings = { ...settings, usualCard: "Cartão Verde" };

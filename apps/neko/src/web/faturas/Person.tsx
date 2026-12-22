@@ -8,12 +8,13 @@ import { CardAvatar } from "../CardAvatar.tsx";
 import { BigMoney } from "../Figures.tsx";
 import { bankLineName, capitalize, money, plainMoney, shortDate } from "../format.ts";
 import { IconShare } from "../icons.tsx";
+import { PersonAvatar, personStyle, usePerson } from "../PersonAvatar.tsx";
 import { useValuesHidden } from "../privacy.ts";
 import { Sheet } from "../Sheet.tsx";
 import { ItemHead, OwnerForm } from "./Owner.tsx";
 import { RowBody } from "./Row.tsx";
 import { Segments } from "./Segments.tsx";
-import { monthOf, monthYear, personInitial, plural } from "./text.ts";
+import { monthOf, monthYear, plural } from "./text.ts";
 
 type Item = OwedView["items"][number];
 
@@ -86,6 +87,7 @@ export const Person = ({
   // Its amounts in the open: with the values hidden, only once asked for.
   const [shown, setShown] = useState(false);
   const hidden = useValuesHidden();
+  const who = usePerson(o.person);
   const when = useMutation({
     mutationFn: (onArrival: boolean) => api.markPerson(o.person, onArrival),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["projection"] }),
@@ -108,11 +110,9 @@ export const Person = ({
     }
   };
   const top = (
-    <section className="person-card">
+    <section className="person-card" style={personStyle(who?.color ?? "teal")}>
       <div className="person-card-head">
-        <span className="avatar person" aria-hidden="true">
-          {personInitial(o.person)}
-        </span>
+        <PersonAvatar name={o.person} />
         <h2>Nas faturas de {monthOf(month)}</h2>
       </div>
       <BigMoney cents={o.total} tone="plain" />
@@ -122,10 +122,23 @@ export const Person = ({
           {o.until ? `, até ${monthYear(o.until)}` : ""}.
         </p>
       )}
-      <button type="button" className="send" onClick={send}>
-        <IconShare />
-        Mandar a conta para {o.person}
-      </button>
+      {who?.phone ? (
+        // Their own conversation, with the message written and nothing sent.
+        <a
+          className="button send"
+          href={`https://wa.me/${who.phone}?text=${encodeURIComponent(messageOf(o, month))}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <IconShare />
+          Mandar a conta para {o.person}
+        </a>
+      ) : (
+        <button type="button" className="send" onClick={send}>
+          <IconShare />
+          Mandar a conta para {o.person}
+        </button>
+      )}
       <div aria-live="polite">
         {sent && (
           <p>

@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 
 /**
  * One-time tips that teach the idea behind a number the first time it shows up, then leave for
- * good. At most one per visit, so the screen never turns into a manual; Ajustes › Como funciona
+ * good. At most one per visit, so the screen never turns into a manual; Ajustes › Ajuda
  * keeps every idea for later.
  */
 const KEY = "neko.hintsSeen";
@@ -56,7 +56,7 @@ export const busyVisit = (waiting: boolean) => {
   return busy;
 };
 
-/** Ajustes › Rever dicas: every tip comes back, one per visit as before. */
+/** Ajustes › Ajuda, Rever dicas: every tip comes back, one per visit as before. */
 export const resetHints = () => {
   seen = new Set();
   current = null;

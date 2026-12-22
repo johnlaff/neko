@@ -3,10 +3,12 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import type { PrevistoView } from "../shared/types.ts";
 import { AmountInput } from "./AmountInput.tsx";
+import { Line, SwitchLine, Tile } from "./ajustes/parts.tsx";
 import { ApiError, api, once, reasonOf } from "./api.ts";
 import { money, shortDate, toCents } from "./format.ts";
-import { IconChevron, IconToday } from "./icons.tsx";
+import { IconCheck, IconChevron, IconMonth, IconToday } from "./icons.tsx";
 import { showToast } from "./lancar/launch.tsx";
+import { Sheet } from "./Sheet.tsx";
 
 /**
  * The Diário previsto (specs/005-lancamentos, Fase 3): a switch in Ajustes that fills the days
@@ -15,8 +17,6 @@ import { showToast } from "./lancar/launch.tsx";
  */
 
 const reais = (c: number) => (c / 100).toFixed(2).replace(".", ",");
-
-const nearest = (el: Element | null) => el?.scrollIntoView({ block: "nearest" });
 
 const useSetPrevisto = (onDone: () => void) => {
   const queryClient = useQueryClient();
@@ -44,7 +44,133 @@ const failure = reasonOf;
 /** The review leaves once answered: the keyboard goes on to the next days, not back to the top. */
 const handOff = () => requestAnimationFrame(() => document.getElementById("h-next")?.focus());
 
-/** Ajustes › Planilha: on, off, and the value per day. */
+/** The value per day, in a sheet: what the bank says a day costs, what will be written and where. */
+const Fill = ({ previsto: p, onDone }: { previsto: PrevistoView; onDone: () => void }) => {
+  const id = useId();
+  const s = p.suggestion;
+  const start = p.on ? p.value : (s?.perDay ?? 0);
+  const [typed, setTyped] = useState(start > 0 ? reais(start) : "");
+  // A wrong value is pointed out once you leave the field, not while typing.
+  const [left, setLeft] = useState(false);
+  const run = useSetPrevisto(onDone);
+  const amount = toCents(typed);
+  const good = amount !== null && amount > 0;
+  const bad = left && typed.trim() !== "" && !good;
+  // On a failure, focus goes to the reason.
+  const failed = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (run.isError) failed.current?.focus();
+  }, [run.isError]);
+  return (
+    <form
+      className="amount-form"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        setLeft(true);
+        if (good && !run.isPending) run.mutate(amount);
+      }}
+    >
+      <p className="muted">
+        {s
+          ? `Pelo banco, você gastou em média ${money(s.perDay)} por dia.`
+          : "A sugestão aparece quando o Neko tiver 4 semanas dos seus bancos. Até lá, digite o valor."}
+      </p>
+      <span className="amount-box">
+        <span aria-hidden="true">R$</span>
+        <AmountInput
+          aria-label="Valor por dia"
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="0,00"
+          value={typed}
+          aria-invalid={bad}
+          aria-describedby={bad ? `${id}-e` : undefined}
+          onChange={(e) => setTyped(e.target.value)}
+          onBlur={() => setLeft(true)}
+        />
+        <span>por dia</span>
+      </span>
+      {bad && (
+        <p id={`${id}-e`} className="hint error" role="alert">
+          Use um valor como 95,00
+        </p>
+      )}
+      {s && (
+        <details className="formula">
+          <summary>
+            <IconChevron />
+            Como é calculado
+          </summary>
+          <p>
+            Desde {shortDate(s.from)}: {money(s.cards)} em compras nos seus cartões e {money(s.pix)}{" "}
+            em Pix e débito, sem o que a planilha já planeja, divididos por {s.days} dias. Compra
+            parcelada conta inteira no dia em que foi feita.
+          </p>
+        </details>
+      )}
+      <ul className="what-happens">
+        <li>
+          <IconMonth />
+          <span>
+            <b>De hoje até dezembro de {p.lastYear}</b>
+            <span>
+              {p.on ? "Os dias com a nota Previsto passam a" : "Os dias vazios do Diário recebem"}{" "}
+              {good ? money(amount) : "esse valor"}
+              {p.on ? "" : ", com a nota Previsto"}
+            </span>
+          </span>
+        </li>
+        <li>
+          <IconCheck />
+          <span>
+            <b>O que você já escreveu fica</b>
+            <span>{p.on ? "Só o previsto muda" : "Só os dias vazios são preenchidos"}</span>
+          </span>
+        </li>
+      </ul>
+      {run.isError && (
+        <p className="setting-error" role="alert" tabIndex={-1} ref={failed}>
+          {failure(run.error)}
+        </p>
+      )}
+      {/* aria-disabled while writing keeps focus on the button, so Gravando… is read */}
+      <button type="submit" disabled={!good} aria-disabled={run.isPending}>
+        {run.isPending ? "Gravando…" : p.on ? "Trocar o valor" : "Preencher os dias vazios"}
+      </button>
+    </form>
+  );
+};
+
+/** Turning it off takes the previsto out of the days ahead: asked first. */
+const Clear = ({ onDone }: { onDone: () => void }) => {
+  const run = useSetPrevisto(onDone);
+  const failed = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (run.isError) failed.current?.focus();
+  }, [run.isError]);
+  return (
+    <div className="amount-form">
+      <p id="previsto-off" className="muted">
+        O previsto sai dos dias que vêm. O que você escreveu no Diário fica como está.
+      </p>
+      {run.isError && (
+        <p className="setting-error" role="alert" tabIndex={-1} ref={failed}>
+          {failure(run.error)}
+        </p>
+      )}
+      <button
+        type="button"
+        aria-disabled={run.isPending}
+        onClick={() => run.isPending || run.mutate(0)}
+      >
+        {run.isPending ? "Apagando…" : "Apagar o previsto"}
+      </button>
+    </div>
+  );
+};
+
+/** Ajustes › Planilha e lançamentos: on, off, and the value per day. */
 export const PrevistoSetting = ({
   previsto: p,
   writing,
@@ -52,216 +178,56 @@ export const PrevistoSetting = ({
   previsto: PrevistoView;
   writing: boolean;
 }) => {
-  const id = useId();
   const [open, setOpen] = useState<"on" | "off" | null>(null);
-  const [typed, setTyped] = useState("");
-  const run = useSetPrevisto(() => close());
-  const amount = toCents(typed);
-  // As in Ritmo, a wrong value is pointed out once you leave the field, not while typing.
-  const [left, setLeft] = useState(false);
-  const bad = left && typed.trim() !== "" && (amount === null || amount <= 0);
-  const actions = useRef<HTMLDivElement>(null);
-  // The form or the off confirmation opens below the switch and grows (Como é calculado opening, a
-  // wrong value, a failure): whenever its size changes, keep its buttons above the dock.
-  const form = useRef<HTMLFormElement>(null);
-  const off = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const el = open === "on" ? form.current : open === "off" ? off.current : null;
-    if (!el) return;
-    const keep = new ResizeObserver(() => nearest(actions.current));
-    keep.observe(el);
-    return () => keep.disconnect();
-  }, [open]);
-  useEffect(() => {
-    if (open === "off") {
-      off.current?.focus({ preventScroll: true });
-      nearest(off.current);
-    }
-  }, [open]);
-  // On a failure, focus goes to the reason.
-  const failed = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    if (run.isError) failed.current?.focus({ preventScroll: true });
-  }, [run.isError]);
-  // Closing puts focus back on the switch, not on the page, once the switch takes it again.
-  const toggle = useRef<HTMLInputElement>(null);
-  const refocus = useRef(false);
-  const close = () => {
-    refocus.current = true;
-    setOpen(null);
-  };
-  useEffect(() => {
-    if (open !== null || run.isPending || !refocus.current) return;
-    refocus.current = false;
-    toggle.current?.focus({ preventScroll: true });
-  }, [open, run.isPending]);
-  const start = () => {
-    const value = p.on ? p.value : (p.suggestion?.perDay ?? 0);
-    setTyped(value > 0 ? reais(value) : "");
-    setLeft(false);
-    run.reset();
-    setOpen("on");
-  };
-  const s = p.suggestion;
+  const close = () => setOpen(null);
   return (
     <>
-      <label className="setting">
-        <span className="label">
-          Diário previsto
-          <span className="sub" aria-live="polite">
-            {!writing
+      <li>
+        <SwitchLine
+          lead={
+            <Tile tint="amber">
+              <IconToday />
+            </Tile>
+          }
+          title="Diário previsto"
+          sub={
+            !writing
               ? "Ligue Lançar pelo Neko para usar"
-              : open === "off"
-                ? "Confirme abaixo para desligar"
-                : p.on
-                  ? `${money(p.value)} por dia nos dias que vêm`
-                  : "Desligado"}
-          </span>
-        </span>
-        <input
-          type="checkbox"
-          ref={toggle}
-          role="switch"
-          className="switch"
-          aria-checked={p.on}
-          checked={p.on}
-          disabled={!writing || run.isPending}
-          onChange={(e) => {
-            if (e.target.checked) start();
-            else {
-              run.reset();
-              setOpen("off");
-            }
-          }}
+              : p.on
+                ? `Preenche os dias que vêm até dezembro de ${p.lastYear}`
+                : "Preenche os dias que vêm com o que você costuma gastar"
+          }
+          on={p.on}
+          disabled={!writing}
+          onChange={(on) => setOpen(on ? "on" : "off")}
         />
-      </label>
-      {p.on && writing && open === null && (
-        <button type="button" className="setting quiet" onClick={start}>
-          Trocar o valor
-        </button>
-      )}
-      {open === "on" && (
-        <form
-          ref={form}
-          className="sim entry previsto"
-          aria-label="Diário previsto"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setLeft(true);
-            if (amount !== null && amount > 0 && !run.isPending) run.mutate(amount);
-          }}
+        <Sheet open={open === "on"} title="Diário previsto" onClose={close}>
+          <Fill previsto={p} onDone={close} />
+        </Sheet>
+        <Sheet
+          open={open === "off"}
+          title="Desligar o Diário previsto?"
+          onClose={close}
+          alert
+          describedBy="previsto-off"
         >
-          {!s && (
-            <p className="q-lines">
-              <span>
-                A sugestão aparece quando o Neko tiver 4 semanas dos seus bancos. Até lá, digite o
-                valor.
-              </span>
-            </p>
-          )}
-          {s && (
-            <>
-              <p className="q-lines">
-                <span>Pelo banco, um dia seu custa {money(s.perDay)}.</span>
-              </p>
-              <details className="formula">
-                <summary>
-                  <IconChevron />
-                  Como é calculado
-                </summary>
-                <p>
-                  Desde {shortDate(s.from)}: {money(s.cards)} em compras nos seus cartões e{" "}
-                  {money(s.pix)} em Pix e débito, sem o que a planilha já planeja, divididos por{" "}
-                  {s.days} dias. Compra parcelada conta inteira no dia em que foi feita.
-                </p>
-              </details>
-            </>
-          )}
-          <label className="field" htmlFor={`${id}-v`}>
-            Valor por dia
-          </label>
-          <span className="affix big">
-            <span aria-hidden="true">R$</span>
-            <AmountInput
-              id={`${id}-v`}
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="0,00"
-              value={typed}
-              aria-invalid={bad}
-              aria-describedby={bad ? `${id}-e` : undefined}
-              onChange={(e) => setTyped(e.target.value)}
-              onBlur={() => setLeft(true)}
-            />
-          </span>
-          {bad && (
-            <p id={`${id}-e`} className="hint error">
-              Use um valor como 95,00
-            </p>
-          )}
-          <p className="hint">
-            Cada dia de hoje até dezembro de {p.lastYear} recebe esse valor no Diário, com a nota
-            Previsto. O que você escreveu no Diário fica como está.
-          </p>
-          {run.isError && (
-            <p className="setting-error" role="alert" tabIndex={-1} ref={failed}>
-              {failure(run.error)}
-            </p>
-          )}
-          <div className="actions" ref={actions}>
-            {/* aria-disabled while writing keeps focus on the button, so Gravando… is read */}
-            <button
-              type="submit"
-              disabled={amount === null || amount <= 0}
-              aria-disabled={run.isPending}
-            >
-              {run.isPending ? "Gravando…" : p.on ? "Trocar" : "Preencher"}
-            </button>
+          <Clear onDone={close} />
+        </Sheet>
+      </li>
+      {p.on && writing && (
+        <li>
+          <Line title="Valor por dia" sub={money(p.value)}>
             <button
               type="button"
-              className="ghost"
-              aria-disabled={run.isPending}
-              onClick={() => run.isPending || close()}
+              className="text-link"
+              aria-haspopup="dialog"
+              aria-label="Trocar o valor por dia"
+              onClick={() => setOpen("on")}
             >
-              Cancelar
+              Trocar
             </button>
-          </div>
-        </form>
-      )}
-      {open === "off" && (
-        <section
-          className="sim entry previsto"
-          aria-label="Desligar o Diário previsto"
-          tabIndex={-1}
-          // Focused on open: a screen reader reads what turning it off does, not just the switch.
-          ref={off}
-        >
-          <p className="hint">
-            O previsto sai dos dias que vêm. O que você escreveu no Diário fica como está.
-          </p>
-          {run.isError && (
-            <p className="setting-error" role="alert" tabIndex={-1} ref={failed}>
-              {failure(run.error)}
-            </p>
-          )}
-          <div className="actions" ref={actions}>
-            <button
-              type="button"
-              aria-disabled={run.isPending}
-              onClick={() => run.isPending || run.mutate(0)}
-            >
-              {run.isPending ? "Apagando…" : "Apagar o previsto"}
-            </button>
-            <button
-              type="button"
-              className="ghost"
-              aria-disabled={run.isPending}
-              onClick={() => run.isPending || close()}
-            >
-              Cancelar
-            </button>
-          </div>
-        </section>
+          </Line>
+        </li>
       )}
     </>
   );
@@ -314,7 +280,10 @@ export const PrevistoReview = ({
                 ) : (
                   <>
                     Para usar o gasto real, ligue{" "}
-                    <Link to="/ajustes">Lançar pelo Neko em Ajustes</Link>.
+                    <Link to="/ajustes" search={{ p: "planilha" }}>
+                      Lançar pelo Neko em Ajustes
+                    </Link>
+                    .
                   </>
                 )}
               </>

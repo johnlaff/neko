@@ -11,7 +11,7 @@ import { money, roundMoney, waitingText } from "./format.ts";
 
 /**
  * What Neko teaches, in its own words: one tip per screen the first time it has data, and the
- * full list in Ajustes › Como funciona. The Android app (ui/Learn.kt) says the same, word for word.
+ * full list in Ajustes › Ajuda. The Android app (ui/Learn.kt) says the same, word for word.
  */
 export const HINTS = {
   mes: "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista.",
@@ -23,7 +23,7 @@ export const TOP_COLOUR = {
   ceiling: "A cor do topo diz o mesmo: verde até 75% do teto, âmbar depois, coral quando passa.",
 } as const;
 
-/** Opens Ajustes › Como funciona. */
+/** Opens Ajustes › Ajuda. */
 export const LEARN_INTRO = "Todas as dicas do app, num lugar só.";
 
 /** Where cards come from, when the sheet has none: Hoje and Faturas say it the same way. */
@@ -67,7 +67,8 @@ export const IDEAS: readonly { readonly title: string; readonly body: string }[]
 /** Para lançar's fixed sentences, in the same words on the site and the app (ui/Learn.kt). */
 export const LAUNCH = {
   /** Writing is off in Ajustes. */
-  off: "Para lançar daqui, ligue Lançar pelo Neko em Ajustes.",
+  off: "Para lançar daqui, ligue Lançar pelo Neko.",
+  offLink: "Abrir Ajustes",
   /** The Saldo that is not the bank's: which way, over the figure, and the question under it. */
   bankMore: ["O banco tem a mais", "Entrou algo que não está na planilha?"],
   bankLess: ["O banco tem a menos", "Saiu algo que não está na planilha?"],

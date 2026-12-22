@@ -22,6 +22,7 @@ import {
   type MonthFall,
   type MonthState,
   markOf,
+  mergeCards,
   monthFalls,
   monthState,
   monthWins,
@@ -1050,7 +1051,8 @@ export const peopleSettings = (
 
 export const ajustesView = (r: ProjectionResponse, settings: UserSettings): AjustesView => ({
   settings,
-  cards: r.cardsKnown,
+  // A closing day just confirmed shows before the sheet is read again.
+  cards: mergeCards(r.cardsKnown, settings.cards),
   dailyAuto: r.projection.dailyForecast,
   previsto: r.previsto ?? null,
   phone: r.bank?.phone ?? [],

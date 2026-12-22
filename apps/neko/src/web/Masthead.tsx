@@ -180,7 +180,7 @@ export const Masthead = ({
           <IconChevronLeft />
         </button>
       )}
-      {path === "/ajustes" && (
+      {!page && path === "/ajustes" && (
         <Link
           to="/"
           replace

@@ -27,6 +27,7 @@ import {
   scenarioViews,
   simulateView,
 } from "../shared/screens.ts";
+import { sheetUrl } from "../shared/sheet.ts";
 import { todayView } from "../shared/today.ts";
 import type { BanksResponse, Mia2Line, MiaStatus, ProjectionResponse } from "../shared/types.ts";
 import { assetLinks } from "./android.ts";
@@ -141,7 +142,10 @@ app.onError((err, c) => {
   if (err instanceof HTTPException) return err.getResponse();
   console.error(err);
   if (err instanceof SheetStructureError)
-    return c.json({ error: "sheet-structure", message: err.message }, 422);
+    return c.json(
+      { error: "sheet-structure", message: err.message, url: sheetUrl(c.env.SHEET_ID) },
+      422,
+    );
   if (err instanceof PersonRefused) return c.json({ error: `person-${err.reason}` }, 409);
   if (err instanceof z.ZodError) return c.json({ error: "invalid", issues: err.issues }, 400);
   Sentry.captureException(err);

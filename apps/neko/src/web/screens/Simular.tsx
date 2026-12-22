@@ -697,7 +697,11 @@ const PacePicker = ({
         teto === null &&
         r.canSpend?.mode !== "month" && (
           <p className="hint">
-            Defina um teto em <Link to="/ajustes">Ajustes</Link> para simular com ele.
+            Defina um teto em{" "}
+            <Link to="/ajustes" search={{ p: "hoje" }}>
+              Ajustes
+            </Link>{" "}
+            para simular com ele.
           </p>
         )
       )}

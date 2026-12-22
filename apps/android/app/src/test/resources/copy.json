@@ -95,7 +95,8 @@
       "costNote": "Custo de vida é o que saiu sem contar o que foi guardado. A reserva de emergência do método cobre de 6 a 12 meses desse custo."
     },
     "launch": {
-      "off": "Para lançar daqui, ligue Lançar pelo Neko em Ajustes.",
+      "off": "Para lançar daqui, ligue Lançar pelo Neko.",
+      "offLink": "Abrir Ajustes",
       "bankMore": [
         "O banco tem a mais",
         "Entrou algo que não está na planilha?"

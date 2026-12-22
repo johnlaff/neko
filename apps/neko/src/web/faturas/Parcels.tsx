@@ -6,21 +6,13 @@ import { CategoryIcon } from "../CategoryIcon.tsx";
 import { BigMoney } from "../Figures.tsx";
 import { bankLineName, capitalize, money } from "../format.ts";
 import { IconAlert, IconChevron } from "../icons.tsx";
+import { PersonAvatar } from "../PersonAvatar.tsx";
 import { Sheet } from "../Sheet.tsx";
 import { useKept } from "../useKept.ts";
 import { ItemHead, OwnerForm } from "./Owner.tsx";
 import { RowBody } from "./Row.tsx";
 import { Segments } from "./Segments.tsx";
-import {
-  initialOf,
-  listed,
-  monthAfter,
-  monthOf,
-  monthYear,
-  personInitial,
-  plural,
-  shortMonth,
-} from "./text.ts";
+import { initialOf, listed, monthAfter, monthOf, monthYear, plural, shortMonth } from "./text.ts";
 
 /** A plan's name, without the bank's "05/10". */
 const planName = (p: Pick<ParcelPlanView, "description" | "installments">) =>
@@ -331,11 +323,7 @@ export const Parcels = ({ view, people }: { view: ParcelsView; people: readonly 
           options={view.sides.map((s) => ({
             key: s.person ?? "",
             label: s.person === null ? `Suas · ${s.count}` : `De ${s.person} · ${s.count}`,
-            icon: s.person !== null && (
-              <span className="avatar person" aria-hidden="true">
-                {personInitial(s.person)}
-              </span>
-            ),
+            icon: s.person !== null && <PersonAvatar name={s.person} />,
           }))}
         />
       )}

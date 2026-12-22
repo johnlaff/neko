@@ -236,7 +236,7 @@ test("the picture is seen before it goes, with no amount unless asked", async ({
 test("one switch in Ajustes turns them all off", async ({ page }) => {
   // Settings kept from before the switch existed do not have it: on is where it starts.
   expect(API["/api/settings"]).not.toHaveProperty("moments");
-  const errors = await open(page, "/ajustes");
+  const errors = await open(page, "/ajustes?p=avisos");
   const toggle = page.getByRole("switch", { name: /Virada do mês e conquistas/ });
   await expect(toggle).toBeChecked();
   const saved = page.waitForRequest(

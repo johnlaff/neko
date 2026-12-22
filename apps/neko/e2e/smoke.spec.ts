@@ -191,7 +191,8 @@ test("a card's own chart opens its months, and Ajustes knows the banks", async (
   // Ajustes is reached from Hoje's top, not from the tabs.
   await page.getByRole("link", { name: "Hoje", exact: true }).click();
   await page.getByRole("link", { name: "Ajustes", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Bancos" })).toBeVisible();
+  await page.getByRole("link", { name: /^Bancos e contas/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Bancos e contas" })).toBeFocused();
   await expect(page.getByRole("combobox", { name: /Azul Platinum/ })).toHaveValue("Cartão Azul");
   await expect(page.getByRole("combobox", { name: /Conta corrente/ })).toHaveValue("corrente");
   expect(errors).toEqual([]);
@@ -235,10 +236,11 @@ test("the Diário previsto paces the month, closes the day and asks for its revi
   // The keyboard goes on to the next days, not back to the top of the page.
   await expect(page.getByRole("heading", { name: "Próximos 7 dias" })).toBeFocused();
   await page.getByRole("link", { name: "Ajustes", exact: true }).click();
+  await page.getByRole("link", { name: /^Planilha e lançamentos/ }).click();
   await expect(page.getByRole("switch", { name: /Diário previsto/ })).toBeChecked();
-  await page.getByRole("button", { name: "Trocar o valor" }).click();
-  await expect(page.getByRole("form", { name: "Diário previsto" })).toContainText(
-    "um dia seu custa R$ 100,00",
+  await page.getByRole("button", { name: "Trocar o valor por dia" }).click();
+  await expect(page.getByRole("dialog", { name: "Diário previsto" })).toContainText(
+    "você gastou em média R$ 100,00 por dia",
   );
   expect(errors).toEqual([]);
 });
@@ -2109,10 +2111,13 @@ test("a sheet out of its format stays so until it is read: a later failure bring
       route.fulfill({ status, contentType: "application/json", body }),
     );
   const message = "Falta a coluna Saldo.";
-  await answer(422, JSON.stringify({ error: "sheet-structure", message }));
+  const url = "https://docs.google.com/spreadsheets/d/planilha-de-teste/edit";
+  await answer(422, JSON.stringify({ error: "sheet-structure", message, url }));
   await page.keyboard.press("r");
   const failed = page.getByRole("alert").filter({ hasText: "A planilha mudou de formato" });
   await expect(failed).toContainText(message);
+  // Fixed in the sheet, one tap away.
+  await expect(failed.getByRole("link", { name: "Abrir a planilha" })).toHaveAttribute("href", url);
   await page.unroute("**/api/projection");
   await answer(503, "{}");
   await failed.getByRole("button", { name: "Tentar de novo" }).focus();
@@ -2684,13 +2689,15 @@ test("Neko counts the screens it shows, and Ajustes tells what was used", async 
   const errors = await open(page, "/");
   await page.getByRole("link", { name: "Ajustes", exact: true }).click();
   await expect.poll(() => counted).toEqual(["hoje", "ajustes"]);
-  const usage = page.getByRole("region", { name: "Uso do Neko" });
-  await usage.getByText("Aberto em 12 dos últimos 30 dias").click();
-  await expect(usage).toContainText("OndeNo app Android10 dias");
+  await page.getByRole("link", { name: /^Segurança e acesso/ }).click();
+  await page.getByRole("link", { name: /^Aberto em 12 dos últimos 30 dias/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Uso do Neko" })).toBeFocused();
+  const usage = page.locator("main");
+  await expect(usage).toContainText("Aberto em 12 dos últimos 30 diasNo app Android10 dias");
   await expect(usage).toContainText("TelasHoje31 vezes");
   await expect(usage).toContainText("BotõesSimularNunca");
   await expect(usage).toContainText(
-    "Notificações tocadasContas e teto3 vezesLançar o dia8 vezesAvisosNunca",
+    "Notificações abertasContas e teto3 vezesLançar o dia8 vezesAvisosNunca",
   );
   await expect(usage).toContainText("Nenhum valor da planilha");
   expect(errors).toEqual([]);

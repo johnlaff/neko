@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { api } from "./api.ts";
+import { clearPhotos } from "./photos.ts";
 
 /**
  * Whether this device was signed in the last time the Worker said so. With it the app opens on its
@@ -18,6 +19,8 @@ export const wasSignedIn = () => {
 };
 
 export const keepSignedIn = (on: boolean) => {
+  // The people's photos live on this device only as long as the session does.
+  if (!on) clearPhotos();
   try {
     if (on) localStorage.setItem(KEY, "1");
     else localStorage.removeItem(KEY);

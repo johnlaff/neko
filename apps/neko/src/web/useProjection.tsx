@@ -75,11 +75,14 @@ export const ErrorBlock = ({
   text,
   retry,
   busy = false,
+  sheet = null,
 }: {
   title: string;
   text: string;
   retry: () => void;
   busy?: boolean;
+  /** The sheet's address, when that is where it gets fixed. */
+  sheet?: string | null;
 }) => {
   const again = useRef<HTMLButtonElement>(null);
   // The answer takes the error's place, button and all: the keys go to the figure that came, or to
@@ -101,6 +104,11 @@ export const ErrorBlock = ({
       <BrandMark width={64} className="quiet-mark" />
       <h2>{title}</h2>
       <p className="muted">{text}</p>
+      {sheet && (
+        <a className="button" href={sheet} target="_blank" rel="noreferrer">
+          Abrir a planilha
+        </a>
+      )}
       <button
         ref={again}
         type="button"
@@ -153,6 +161,7 @@ export const WithProjection = ({
           q.refetch();
         }}
         busy={q.isFetching}
+        sheet={structure ? error.url : null}
       />,
     );
   }

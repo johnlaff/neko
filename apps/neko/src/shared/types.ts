@@ -283,6 +283,8 @@ export interface HistoryResponse {
 
 const CentsSchema = z.number().int().nonnegative();
 
+const Day = z.number().int().min(1).max(31);
+
 export const UserSettings = z.object({
   /** Planned diário per day, in cents. Null: the sheet's diário plan note, then the past average. */
   dailyForecast: CentsSchema.nullable().default(null),
@@ -292,8 +294,8 @@ export const UserSettings = z.object({
     .array(
       z.object({
         name: z.string().min(1),
-        closingDay: z.number().int().min(1).max(31),
-        dueDay: z.number().int().min(1).max(31),
+        closingDay: Day,
+        dueDay: Day,
       }),
     )
     .default([]),
@@ -376,6 +378,31 @@ export const UserSettings = z.object({
     .default(null),
 });
 export type UserSettings = z.infer<typeof UserSettings>;
+
+/**
+ * What a page of Ajustes changes: only the fields it sends, over the settings as they are now. A
+ * card's closing day goes with its due day (null takes the owner's answer back); `others` says
+ * whether someone else pays it.
+ */
+export const SettingsPatch = z
+  .object({
+    dailyForecast: UserSettings.shape.dailyForecast.unwrap(),
+    usualCard: UserSettings.shape.usualCard.unwrap(),
+    cycleBudget: UserSettings.shape.cycleBudget.unwrap(),
+    reviewed: UserSettings.shape.reviewed.unwrap(),
+    writing: z.boolean(),
+    moments: z.boolean(),
+    ownName: UserSettings.shape.ownName.unwrap(),
+    card: z.object({
+      name: z.string().min(1).max(60),
+      dueDay: Day.optional(),
+      closingDay: Day.nullable().optional(),
+      others: z.boolean().optional(),
+    }),
+  })
+  .partial()
+  .strict();
+export type SettingsPatch = z.infer<typeof SettingsPatch>;
 
 /** Ajustes › Bancos: the linked banks, what each one has, and how its cards map to the sheet. */
 export interface BanksResponse {

@@ -11,6 +11,8 @@ import {
 } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { UsageEvent } from "../shared/usage.ts";
+import { syncPush } from "./ajustes/push.ts";
+import { type AjustesSearch, ajustesSearch } from "./ajustes/search.ts";
 import { api, used } from "./api.ts";
 import { BrandMark } from "./BrandMark.tsx";
 import { type FaturasSearch, faturasPage, faturasSearch } from "./faturas/search.ts";
@@ -19,9 +21,9 @@ import { inviteFromUrl } from "./invite.ts";
 import { LoginGround } from "./LoginGround.tsx";
 import { Masthead, TITLES } from "./Masthead.tsx";
 import { MiaScreen, MiaTab } from "./Mia.tsx";
-import { syncPush } from "./Reminders.tsx";
 import { reportError } from "./report.ts";
 import { Hoje } from "./screens/Hoje.tsx";
+import { shortcutsOn } from "./shortcuts.ts";
 import { keepSignedIn, wasSignedIn } from "./signedIn.ts";
 import { ErrorBlock, Skeleton } from "./useProjection.tsx";
 
@@ -77,6 +79,8 @@ const onShortcut = (e: KeyboardEvent) => {
   )
     return;
   if (document.querySelector("dialog[open]")) return;
+  // Turned off in Ajustes: one key alone presses nothing; Esc and the arrows still do.
+  if (e.key.length === 1 && !shortcutsOn()) return;
   const key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
   const target = document.querySelector<HTMLElement>(`[aria-keyshortcuts="${CSS.escape(key)}"]`);
   // Only what is on screen answers: Mia's rail is hidden on a phone, and so are its digits.
@@ -157,6 +161,7 @@ const Shell = () => {
   const page = useRouterState({
     select: (s) => {
       const m = s.matches.at(-1);
+      if (m?.routeId === "/ajustes") return (m.search as AjustesSearch).p ? "page" : null;
       const search: FaturasSearch = m?.routeId === "/faturas" ? m.search : {};
       return faturasPage(search) ? (search.revisar ? "review" : "page") : null;
     },
@@ -207,7 +212,11 @@ const Shell = () => {
         Pular para a tela
       </a>
       <Tabs wide={pushed} />
-      <main id="tela" tabIndex={-1} className={pushed ? "page pushed" : "page"}>
+      <main
+        id="tela"
+        tabIndex={-1}
+        className={path === "/ajustes" ? "page pushed settings" : pushed ? "page pushed" : "page"}
+      >
         {/* Hoje and Mês draw their heads inside their tops, in the colour of the month's state (neutral while
         the sheet is first read, and over the error when nothing could be read). */}
         {path !== "/" && path !== "/mes" && !over && <Masthead />}
@@ -246,6 +255,8 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/ajustes",
+    // ?p=cartoes opens that page of it (ajustes/search.ts), so a warning can point straight at it.
+    validateSearch: ajustesSearch,
     component: lazyRouteComponent(screens.ajustes, "Ajustes"),
   }),
   miaRoute,
@@ -303,7 +314,11 @@ router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation, pathChanged })
   };
   const from = place(fromLocation.pathname);
   const to = place(toLocation.pathname);
-  document.documentElement.dataset.nav = to >= from ? "forward" : "back";
+  // A page of the same screen: back is a step back in the history.
+  const back = pathChanged
+    ? to < from
+    : toLocation.state.__TSR_index < fromLocation.state.__TSR_index;
+  document.documentElement.dataset.nav = back ? "back" : "forward";
 });
 
 /**

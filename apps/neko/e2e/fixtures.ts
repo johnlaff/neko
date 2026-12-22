@@ -75,6 +75,15 @@ export const API: Record<string, unknown> = {
     othersCards: ["Cartão Verde"],
     writing: true,
     previstoSince: "2026-07-01",
+    reviewed: [],
+    // Someone invented, on two purchases of the projection.
+    ownName: "",
+    people: [{ name: "Bia", color: "teal", phone: null, cards: ["Cartão Verde"] }],
+    owners: [
+      { key: "cartao azul|musica|2190|mensal", person: "Bia", share: 1095 },
+      { key: "cartao azul|livraria|8000", person: "Bia", share: null },
+    ],
+    onArrival: [],
   },
   "/api/usage": {
     window: 30,
@@ -145,6 +154,7 @@ export const open = async (
   answers: Record<string, unknown> = API,
 ) => {
   const errors: string[] = [];
+  let settings = answers["/api/settings"] as object;
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
@@ -181,6 +191,44 @@ export const open = async (
       return route.fulfill({ json: { ok: true } });
     if (pathname === "/api/projection")
       return route.fulfill({ contentType: "application/json", body });
+    // A change to the settings answers with them as they stay, as the Worker does.
+    if (pathname === "/api/settings" && route.request().method() === "PATCH") {
+      const { card, ...change } = route.request().postDataJSON() as {
+        card?: { name: string; dueDay: number; closingDay?: number | null; others?: boolean };
+      };
+      const was = settings as { cards: { name: string }[]; othersCards: string[] };
+      settings = {
+        ...was,
+        ...change,
+        ...(card?.closingDay !== undefined && {
+          cards: [
+            ...was.cards.filter((c) => c.name !== card.name),
+            ...(card.closingDay === null ? [] : [card]),
+          ],
+        }),
+        ...(card?.others !== undefined && {
+          othersCards: [
+            ...was.othersCards.filter((c) => c !== card.name),
+            ...(card.others ? [card.name] : []),
+          ],
+        }),
+      };
+    }
+    if (pathname.startsWith("/api/settings/person")) {
+      const was = settings as { people: { name: string }[]; othersCards: string[] };
+      const put = route.request().method() === "PUT";
+      const { was: before, person } = put
+        ? route.request().postDataJSON()
+        : { was: decodeURIComponent(pathname.split("/")[4] ?? ""), person: null };
+      const cards: string[] = person?.cards ?? [];
+      settings = {
+        ...was,
+        people: [...was.people.filter((p) => p.name !== before), ...(person ? [person] : [])],
+        othersCards: [...was.othersCards.filter((c) => !cards.includes(c)), ...cards],
+      };
+      return route.fulfill({ json: settings });
+    }
+    if (pathname === "/api/settings") return route.fulfill({ json: settings });
     if (pathname in answers) return route.fulfill({ json: answers[pathname] });
     return route.fulfill({ status: 204 });
   });
