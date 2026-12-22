@@ -85,7 +85,7 @@ on 2026-12-21, and `SHEET_ID` and `ALLOWED_EMAILS` were lost.
 ### User settings
 
 Everything the owner can change (teto do mês, cards and closing days, cards paid by someone else,
-banks, Diário previsto, evening hour, writing on/off) lives in D1 and is edited in Ajustes. There
+people and their cards, banks, Diário previsto, evening hour, writing on/off) lives in D1 and is edited in Ajustes. There
 is no config file for it.
 
 ## Deploying
@@ -152,7 +152,7 @@ Crons run in UTC; São Paulo is UTC−3 all year.
   on the new host and update the privacy policy URL in Play Console. Then, once the owner signs in
   there on every device, turn the old address off (`workers_dev: false`).
 - **Open Finance.** Owner steps in `specs/003-open-finance/spec.md` ("Passos do dono"). Each
-  bank's `itemId` goes in Ajustes › Bancos. The webhook address is registered from `SITE_URL`;
+  bank's `itemId` goes in Ajustes › Bancos e contas. The webhook address is registered from `SITE_URL`;
   the Neko's webhook at an older address is removed.
 - **E-mail.** Cloudflare Email Routing sends `fatura@` on the Neko domain to the Worker. Gmail
   filters on the owner's account forward the banks' bills, billers' e-mails and Meu Pluggy's
@@ -172,5 +172,5 @@ Crons run in UTC; São Paulo is UTC−3 all year.
   (`notice` table) and clears it once the problem is gone.
 - Costs: Cloudflare usage on the account dashboard. Mia's spending is booked in `mia_usage`
   against a monthly cap; once it is reached she pauses until the next month and says so.
-- Usage: Ajustes › Uso do Neko shows how often each screen and button was used in the last 30
+- Usage: Ajustes › Segurança e acesso › Uso do Neko shows how often each screen and button was used in the last 30
   days (counts only).

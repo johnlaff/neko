@@ -18,8 +18,17 @@
     "notSubs": [],
     "onArrival": [],
     "owners": [],
-    "people": [],
-    "ownName": "",
+    "people": [
+      {
+        "name": "Bia",
+        "color": "rose",
+        "phone": "5511987654321",
+        "cards": [
+          "Cartão Verde"
+        ]
+      }
+    ],
+    "ownName": "Rafa",
     "savedOrigins": [],
     "previstoSince": null,
     "previstoUndo": null
@@ -58,7 +67,18 @@
     "lastYear": 2026
   },
   "phone": [],
-  "people": [],
+  "people": [
+    {
+      "name": "Bia",
+      "color": "rose",
+      "phone": "5511987654321",
+      "cards": [
+        "Cartão Verde"
+      ],
+      "splits": 0,
+      "named": false
+    }
+  ],
   "canSpend": {
     "mode": "month",
     "card": "Cartão Azul",
@@ -75,6 +95,7 @@
     "cycleDays": 31,
     "paceExpected": 38000,
     "paceGap": -35220,
-    "daysBehind": 4
+    "daysBehind": 4,
+    "pace": "ahead"
   }
 }

@@ -282,7 +282,7 @@ com valores diferentes, valor negativo.
      inteira no dia da compra; parcelas seguintes, pagamentos e o cartão de outra pessoa ficam de
      fora) mais Pix e débito que a planilha não planejou (sem contas de guardar). Dividido pelos
      dias e arredondado para cima em reais (`suggestDaily`). O dono aprova ou troca o valor.
-   - **Preencher:** em Ajustes › Planilha, cada dia de hoje até dezembro da última aba de ano
+   - **Preencher:** em Ajustes › Planilha e lançamentos, cada dia de hoje até dezembro da última aba de ano
      recebe uma linha `R$ X - Previsto` no Diário (`=SUM(X)`), só onde o Diário está vazio ou só
      com a previsão. Uma gravação por aba (`writeForecast`): lê a aba, grava tudo num
      `batchUpdate`, relê e confere cada célula e o Saldo; se algo não bate, a aba volta como era.

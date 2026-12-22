@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { API, open, projection } from "./fixtures.ts";
 
-// Ajustes: the list with how each part stands, and a page for each (specs/001-visao-financeira).
+// Ajustes: the list with how each part stands, and a page for each (specs/010-ajustes).
 
 const settings = API["/api/settings"] as Record<string, unknown>;
 const withSettings = (more: Record<string, unknown>) => ({
@@ -118,6 +118,28 @@ test("a card's closing day is confirmed on its own card", async ({ page }) => {
     card: { name: "Cartão Azul", dueDay: 12, closingDay: 4 },
   });
   await expect(card).toContainText("Vence dia 12 · fecha dia 4");
+  expect(errors).toEqual([]);
+});
+
+test("one card of the bank is tied at a time, since each tie sends the whole list", async ({
+  page,
+}) => {
+  const errors = await open(page, "/ajustes?p=bancos");
+  let answer = () => {};
+  const held = new Promise<void>((done) => {
+    answer = done;
+  });
+  await page.route("**/api/banks/cards", async (route) => {
+    await held;
+    await route.fulfill({ json: { ok: true } });
+  });
+  const first = page.getByRole("combobox", { name: /^Final 4321/ });
+  const second = page.getByRole("combobox", { name: /^Final 8765/ });
+  await expect(second).toBeEnabled();
+  await first.selectOption({ index: 2 });
+  await expect(second).toBeDisabled();
+  answer();
+  await expect(second).toBeEnabled();
   expect(errors).toEqual([]);
 });
 

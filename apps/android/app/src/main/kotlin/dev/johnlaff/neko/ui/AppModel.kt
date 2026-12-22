@@ -242,7 +242,7 @@ class AppModel(
         }
     }
 
-    /** The evening message's hour, for the account (Ajustes › Neste aparelho). */
+    /** The evening message's hour, for the account (Ajustes › Notificações e atalhos). */
     fun saveEveningHour(hour: Int, after: (Throwable?) -> Unit) = alter(after) { neko.api.saveEveningHour(hour) }
 
     /**

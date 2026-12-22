@@ -1,6 +1,7 @@
 package dev.johnlaff.neko
 
 import dev.johnlaff.neko.data.AjustesView
+import dev.johnlaff.neko.data.PersonSetting
 import dev.johnlaff.neko.data.InstallmentSimulation
 import dev.johnlaff.neko.data.ScenarioView
 import dev.johnlaff.neko.data.InvoicesView
@@ -232,6 +233,9 @@ class ScreensContractTest {
         assertEquals(15_000L, v.settings.dailyForecast)
         assertEquals(listOf("Cartão Verde"), v.settings.othersCards)
         assertEquals(2, v.cards.size)
+        assertEquals("Rafa", v.settings.ownName)
+        assertEquals(PersonSetting("Bia", "rose", "5511987654321", listOf("Cartão Verde")), v.people.single())
+        assertEquals(true, v.canSpend != null)
     }
 
     @Test fun usage() {

@@ -40,10 +40,9 @@ internal fun Panels.cards(v: AjustesView, a: Ajustes) {
     if (v.cards.isEmpty()) return page {
         Panel { Text("Nenhum cartão na planilha. Eles aparecem aqui quando uma nota de Saída tiver uma fatura.", color = LocalLedger.current.muted) }
     }
-    val half = (v.cards.size + 1) / 2
-    item { GroupTitle("Seus cartões") }
+    lead { GroupTitle("Seus cartões") }
     v.cards.forEachIndexed { i, c ->
-        if (i == half) column()
+        if (i == (v.cards.size + 1) / 2) column()
         item(key = c.name) { CardSet(c, v, a) }
     }
 }

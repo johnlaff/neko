@@ -137,12 +137,13 @@ export const Cards = ({ v }: { v: AjustesView }) => {
       </section>
     );
   const names = v.cards.map((c) => c.name);
+  const half = Math.ceil(names.length / 2);
   return (
     <section className="set-group" aria-labelledby="g-cards">
       <h2 id="g-cards">Seus cartões</h2>
       <Board
         panels={Object.fromEntries(v.cards.map((c) => [c.name, <Card key={c.name} c={c} v={v} />]))}
-        two={[names.filter((_, i) => i % 2 === 0), names.filter((_, i) => i % 2 === 1)]}
+        two={[names.slice(0, half), names.slice(half)]}
       />
     </section>
   );

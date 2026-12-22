@@ -269,7 +269,7 @@ export const readStatement = async (deps: ReaderDeps, pdf: string): Promise<Read
 const last4 = (s: string | null) => (s ? s.replace(/\D/g, "").slice(-4) : "");
 
 /**
- * The card account a bill belongs to: the one whose cards (in Ajustes › Bancos) or own number
+ * The card account a bill belongs to: the one whose cards (in Ajustes › Bancos e contas) or own number
  * share the most numbers with the bill. None, or a tie, is not guessed.
  */
 export const statementAccount = (

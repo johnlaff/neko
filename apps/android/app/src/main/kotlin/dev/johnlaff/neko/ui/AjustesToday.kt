@@ -134,7 +134,7 @@ internal fun TodayPage(v: AjustesView, a: Ajustes) {
             onChoose = { if (!mode.busy) asking = "teto" },
             extra = ceiling?.let {
                 {
-                    ValueLine("Teto de ${money(it)}", strong = true) { RowAction("Trocar", "Trocar o teto") { asking = "teto" } }
+                    ValueLine("Teto de ${money(it)}", strong = true) { SetAction("Trocar", "Trocar o teto") { asking = "teto" } }
                 }
             },
         )
@@ -163,7 +163,7 @@ internal fun TodayPage(v: AjustesView, a: Ajustes) {
             SetLine(
                 "Gasto por dia",
                 "${money(s.dailyForecast ?: v.dailyAuto)}, ${if (s.dailyForecast == null) "da planilha" else "escolhido por você"}. É o ritmo do cartão principal",
-            ) { RowAction("Trocar", "Trocar o gasto por dia") { asking = "diario" } }
+            ) { SetAction("Trocar", "Trocar o gasto por dia") { asking = "diario" } }
         })
         SetNote("Se você ligar o Diário previsto, ele passa na frente do teto.", "Ver Planilha") { a.open("planilha") }
     }

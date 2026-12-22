@@ -13,7 +13,7 @@ export interface Outflow {
   readonly change: Cents | null;
   /** How many lines it had the month before; null when it did not appear then. */
   readonly countBefore: number | null;
-  /** A card bill of someone else's card (Ajustes › Outra pessoa): money that comes back. */
+  /** A card bill of someone else's card (Ajustes › Pessoas): money that comes back. */
   readonly others: boolean;
 }
 

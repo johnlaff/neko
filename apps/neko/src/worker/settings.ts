@@ -77,7 +77,7 @@ export const settingsHash = async ({
 };
 
 /**
- * Fields set elsewhere than the Ajustes form (Ajustes › Bancos, Para lançar, Assinaturas, De quem é, a página de cada pessoa): a settings body that
+ * Fields set elsewhere than the Ajustes form (Ajustes › Bancos e contas, Para lançar, Assinaturas, De quem é, a página de cada pessoa): a settings body that
  * does not send them (Ajustes itself, or an older app) keeps the ones saved.
  */
 const KEPT = [

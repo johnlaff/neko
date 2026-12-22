@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -74,8 +75,8 @@ private fun PhotoPicker(photo: String?, onPick: (String?) -> Unit, face: @Compos
     val choose = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         // The words under it do the same, so TalkBack is not told twice.
-        Box(Modifier.clip(CircleShape).clickable(onClick = choose).clearAndSetSemantics {}.size(96.dp), contentAlignment = Alignment.Center) {
-            face(remember(photo) { photo?.let(::photoOf) })
+        Box(Modifier.clearAndSetSemantics {}.size(94.dp)) {
+            Box(Modifier.clip(CircleShape).clickable(onClick = choose)) { face(remember(photo) { photo?.let(::photoOf) }) }
             Box(
                 Modifier.align(Alignment.BottomEnd).background(l.bg, CircleShape).padding(3.dp).size(32.dp).background(l.text, CircleShape),
                 contentAlignment = Alignment.Center,
@@ -188,7 +189,7 @@ internal fun PersonForm(v: AjustesView, was: String?, a: Ajustes) {
 private fun Swatches(title: String, chosen: PersonColor, onPick: (PersonColor) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     val l = LocalLedger.current
     Text(title, color = l.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 4.dp))
-    FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    FlowRow(Modifier.widthIn(max = 384.dp).fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween) {
         PersonColor.entries.forEach { c ->
             val on = c == chosen
             Box(

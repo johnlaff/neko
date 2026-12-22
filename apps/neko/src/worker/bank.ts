@@ -317,7 +317,7 @@ export const bankInput = (
   const all = withStatements(lines, [...statements.values()]);
   // A purchase the phone read lands on its card's bill like any other, by the same cycle, and is
   // checked against the bank's charges (engine phoneReads). Its card account: the one its last
-  // digits are known on (Ajustes › Bancos, or a charge the bank brought before), else the only
+  // digits are known on (Ajustes › Bancos e contas, or a charge the bank brought before), else the only
   // card account of the linked bank whose label names it.
   const seen: PhoneRead[] = [];
   const credit = rows.accounts.filter((a) => a.type === "CREDIT");

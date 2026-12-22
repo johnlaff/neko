@@ -64,7 +64,7 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
 - O site abre com a última leitura guardada no aparelho e a hora dela no lugar do dia, enquanto pede
   a nova (o app também); sair da conta apaga essa cópia e não guarda a leitura que ainda estava a
   caminho; uma cópia pedida por outra versão do site não é usada. Ajustes espera sempre os valores
-  de agora, porque o formulário salva tudo junto.
+  de agora, porque cada mudança é salva sobre eles.
 - Antes da primeira leitura o topo já está lá, neutro, com o dia no lugar dele, as linhas da resposta
   em formas de vidro da mesma altura e, sob a barra, "Lendo a planilha…" ("Ainda lendo a planilha…"
   depois de 8 segundos), que o leitor de tela também ouve; o topo tem a altura da última resposta

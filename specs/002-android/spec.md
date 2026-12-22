@@ -19,7 +19,7 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
   certificado do app e aceita a origem `android:apk-key-hash:…` desse certificado.
 - Sessão: o mesmo cookie `__Host-` do site, guardado no armazenamento privado do app e fora do
   backup do Android, cifrado com AES-GCM por uma chave do Android Keystore (o cache do Hoje também).
-- Bloqueio opcional (Ajustes › Neste aparelho): digital forte ou a senha do celular ao abrir o app e
+- Bloqueio opcional (Ajustes › Segurança e acesso): digital forte ou a senha do celular ao abrir o app e
   ao voltar depois de 5 minutos fora. A tela bloqueada diz "Seus números estão protegidos", com a
   marca de olhos fechados e o botão redondo da digital ao alcance do polegar. Ligado, a prévia em Recentes some. Os lembretes mostram só o
   título na tela bloqueada.
@@ -31,7 +31,8 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
   de 1 s, sem fundo de ícone) e parada no 9 a 11 (`splash_mark_still.xml`); `SplashTest` cobra isso;
   atalhos no ícone (Simular, Faturas, Mês e "Lançar", que abre a linha de hoje na planilha e muda
   todo dia); o bloco "Lançar" nas Configurações rápidas, aceso até o dia ser lançado, que abre a
-  mesma linha; prévia gerada do widget no seletor (Android 15+, com números inventados); toques
+  mesma linha (o bloco e o widget também se põem por Ajustes › Notificações e atalhos, onde o Android
+  deixa pedir); prévia gerada do widget no seletor (Android 15+, com números inventados); toques
   hápticos do sistema na barra de abas, nos interruptores e ao puxar para atualizar.
 - Navegação igual à do site (direção A, dezembro de 2026): barra de abas flutuante com Hoje,
   Faturas e Mês (a atual com o nome num realce, as outras pelo ícone) e o botão redondo da Mia ao
@@ -88,7 +89,7 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
   agrupados com o saldo de cada dia, pontos de conferência abertos, avisos, link da linha de hoje).
 - `GET /api/invoices`, `GET /api/months` e `GET /api/ajustes` (`apps/neko/src/shared/screens.ts`):
   Faturas, Mês e Ajustes prontos para desenhar, com as mesmas regras das telas do site. Ajustes
-  salva pelo mesmo `PUT /api/settings` do site, inteiro, sem perder os pontos já conferidos.
+  salva pelo mesmo `PATCH /api/settings` do site, só o que mudou (010).
 - Chave de assinatura (upload key) fora do Git: um repositório público com a chave permitiria
   assinar outro app que o `assetlinks.json` aceitaria, e esse app poderia pedir a passkey do dono.
   O CI dos PRs compila e testa sem assinar; o envio à Play (`play.yml`) assina com a chave guardada
@@ -98,7 +99,7 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
 - Aprender sem manual: uma dica curta em Faturas e no Mês na primeira vez que a tela tem dados,
   no máximo uma por visita, que some de vez com "Entendi". Hoje não tem: "24% usado" abre a
   explicação, sempre à mão. Ajustes ›
-  Como funciona guarda as ideias do método nas palavras do Neko, uma por toque, e "Rever dicas" traz
+  Ajuda guarda as ideias do método nas palavras do Neko, uma por toque, e "Rever dicas" traz
   as dicas de volta. Site e app dizem o mesmo (web/learn.ts e ui/Learn.kt).
 - Tela larga (a partir de 840dp: tablet, celular dobrável aberto): a barra de abas vira um trilho
   à esquerda. Colunas do ano no Mês: a faixa inteira de cada mês é o alvo, sem vãos, e dá para deslizar o
@@ -133,7 +134,7 @@ ação clara, só com números da planilha e do banco (nada de previsão, nada d
   Pluggy, um toque em "Bancos lidos às …"), se Cartões e Pix passaram de 75% ou de 100% do teto, sai um aviso (uma vez no
   mês cada marca, guardado em `setting.ceiling_said`; tabela `notice`, `teto-75`/`teto-100`). O
   navegador recebe por push na hora; o celular, na próxima busca, no canal Contas e teto.
-- **Avisos de compra** (só no app, Ajustes › Neste aparelho): com a permissão de ler notificações do
+- **Avisos de compra** (só no app, Ajustes › Notificações e atalhos): com a permissão de ler notificações do
   Android, o app olha só os avisos dos apps do Bradesco, Itaú, Inter e Mercado Pago (bancos ligados
   por Open Finance; um cartão fora dele contaria duas vezes ao lado da fatura por e-mail). De uma
   compra aprovada à vista e em reais que não fale de débito, Pix nem cashback (`PurchaseText`; no

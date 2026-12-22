@@ -111,7 +111,7 @@ private fun Bank(b: BankItem, view: BanksView, sheetCards: List<String>, list: B
             }
         }
         HorizontalDivider(color = l.border)
-        Column(Modifier.padding(vertical = 8.dp)) {
+        Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             DangerAction(
                 "Desconectar o ${b.label}", "Desconectar o ${b.label}?",
                 "Para ligar de novo, é preciso o código da conexão no Meu Pluggy.",

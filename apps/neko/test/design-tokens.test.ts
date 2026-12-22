@@ -38,6 +38,10 @@ const CSS_VAR: Record<string, string> = {
   person: "--person",
   "person-top": "--person-top",
   "person-bottom": "--person-bottom",
+  "own-top": "--own-top",
+  "own-bottom": "--own-bottom",
+  "tint-purple": "--tint-purple",
+  "tint-blue": "--tint-blue",
   "series-1": "--series-1",
   "series-2": "--series-2",
   "series-3": "--series-3",
@@ -53,7 +57,10 @@ for (const state of STATES) {
 const PAST = ["attention", "negative"] as const;
 for (const state of PAST) CSS_VAR[`hero-${state}-past`] = `--hero-${state}-past`;
 
-/** Token name → the Android Ledger field (series are one list, in order). */
+/**
+ * Token name → the Android Ledger field (series are one list, in order). A person's ground is one of
+ * PERSON_COLORS there, checked by the copy contract.
+ */
 const LEDGER: Record<string, string> = {
   primary: "text",
   page: "bg",
@@ -69,8 +76,10 @@ const LEDGER: Record<string, string> = {
   negative: "neg",
   "mia-eyes": "mia",
   person: "person",
-  "person-top": "personTop",
-  "person-bottom": "personBottom",
+  "own-top": "ownTop",
+  "own-bottom": "ownBottom",
+  "tint-purple": "tintPurple",
+  "tint-blue": "tintBlue",
 };
 
 const cssBlock = (mode: "dark" | "light") =>

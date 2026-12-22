@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { api, type BanksResponse, reasonOf, type UserSettings } from "../api.ts";
 import { Board } from "../Board.tsx";
@@ -95,9 +95,12 @@ const CardTie = ({
 }) => {
   const queryClient = useQueryClient();
   const save = useMutation({
+    mutationKey: ["bank-cards"],
     mutationFn: (card: string) => api.saveBankCards(tie(cards, a.id, number, card)),
     onSuccess: () => queryClient.invalidateQueries(),
   });
+  // Each one sends the whole list as it reads it, so a second one waits for the first.
+  const saving = useIsMutating({ mutationKey: ["bank-cards"] }) > 0;
   const account = tiedTo(cards, a.id, null);
   return (
     <label className="set-label">
@@ -110,7 +113,7 @@ const CardTie = ({
         <select
           className="set-select"
           value={save.isPending ? save.variables : tiedTo(cards, a.id, number)}
-          disabled={save.isPending}
+          disabled={saving}
           onChange={(e) => save.mutate(e.target.value)}
         >
           {/* A physical card left untied counts as its card account does. */}

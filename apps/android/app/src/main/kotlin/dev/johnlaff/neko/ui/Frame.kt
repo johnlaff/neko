@@ -136,6 +136,9 @@ class Panels {
     internal class Panel(val key: String?, val content: @Composable () -> Unit)
 
     internal val columns = mutableListOf(mutableListOf<Panel>())
+    internal var leadPanel: Panel? = null
+    /** Every panel in order, as one column reads them. */
+    internal val all get() = listOfNotNull(leadPanel) + columns.flatten()
     internal var heroState: HeroState? = null
     internal var heroStrip: (@Composable () -> Unit)? = null
     internal var heroContent: (@Composable () -> Unit)? = null
@@ -151,6 +154,11 @@ class Panels {
         heroState = state
         heroStrip = strip
         heroContent = content
+    }
+
+    /** What names all the columns (Cartões' "Seus cartões"): above them on a wide window. */
+    fun lead(content: @Composable () -> Unit) {
+        leadPanel = Panel(null, content)
     }
 
     /** `key` names a panel that holds state (what is being typed): it keeps it when others come or go. */
@@ -454,6 +462,7 @@ fun <T> ScreenFrame(
                     val scope = rememberCoroutineScope()
                     val places = remember { mutableMapOf<String, androidx.compose.foundation.relocation.BringIntoViewRequester>() }
                     CompositionLocalProvider(LocalShowPanel provides { key -> places[key]?.let { scope.launch { it.bringIntoView() } } }) {
+                        panels.leadPanel?.content()
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
                             panels.columns.forEach { col ->
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -486,7 +495,7 @@ fun <T> ScreenFrame(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         head(false)
-                        panels.columns.flatten().forEach { it.content() }
+                        panels.all.forEach { it.content() }
                     }
                     Box(Modifier.padding(top = 16.dp)) { foot() }
                 }
@@ -536,7 +545,7 @@ fun <T> ScreenFrame(
         val scope = rememberCoroutineScope()
         val show = { key: String ->
             // The head (or the top) is the list's first item; the panel lands clear of the strip.
-            val at = panels?.columns?.flatten()?.indexOfFirst { it.key == key } ?: -1
+            val at = panels?.all?.indexOfFirst { it.key == key } ?: -1
             if (at >= 0) scope.launch { list.animateScrollToItem(at + 1, -(clear + topGap).toInt()) }
             Unit
         }
@@ -568,7 +577,7 @@ fun <T> ScreenFrame(
             when {
                 v == null && state.error != null -> item { Box(side) { ErrorPanel(state, onRefresh) } }
                 v == null -> item { Box(side) { if (opening != null) DeckSkeleton() else Skeleton(figure = !firstRead) } }
-                else -> panels?.columns?.flatten()?.forEach { panel ->
+                else -> panels?.all?.forEach { panel ->
                     item(key = panel.key) { CompositionLocalProvider(LocalShowPanel provides show) { Box(side) { panel.content() } } }
                 }
             }

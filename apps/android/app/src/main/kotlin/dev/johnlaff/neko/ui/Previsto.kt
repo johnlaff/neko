@@ -94,7 +94,7 @@ internal fun PrevistoSwitch(p: Previsto) = SwitchLine(
 
 @Composable
 internal fun PrevistoValue(p: Previsto) = SetLine("Valor por dia", money(p.view.value)) {
-    RowAction("Trocar", "Trocar o valor por dia", enabled = !p.action.busy) {
+    SetAction("Trocar", "Trocar o valor por dia", enabled = !p.action.busy) {
         p.action.reset()
         p.open.value = "on"
     }

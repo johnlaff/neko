@@ -60,7 +60,7 @@ import {
 import { monthPlus, plansOf } from "./parcels.ts";
 import { allPeople, ownerOfCard, type Person, peopleOf } from "./people.ts";
 import { monthStory } from "./stories.ts";
-import { inMes, legacyPerDay } from "./today.ts";
+import { inMes, legacyPerDay, paceOf, type Pace as Standing } from "./today.ts";
 import type {
   PrevistoView,
   ProjectionResponse,
@@ -891,7 +891,7 @@ export interface ScenarioView extends ScenarioResult {
   readonly canSpend: Pick<CanSpend, "mode" | "left" | "overBy" | "due"> | null;
 }
 
-/** The ceiling needs Ajustes › Teto do mês; the average needs a full month before today. */
+/** The ceiling needs Ajustes › Cálculo de Hoje; the average needs a full month before today. */
 const paceSpends = (r: ProjectionResponse, ceiling: Cents | null) => {
   const p = r.projection;
   let media: Cents | null = null;
@@ -1017,7 +1017,7 @@ export interface AjustesView {
   /** Everyone the owner splits with, the ones named only on a purchase included. */
   readonly people: readonly PersonSetting[];
   /** Hoje's figure, for the picture of its top; null when Hoje has none. */
-  readonly canSpend: CanSpend | null;
+  readonly canSpend: (CanSpend & { readonly pace: Standing }) | null;
 }
 
 export interface PersonSetting extends Person {
@@ -1057,5 +1057,8 @@ export const ajustesView = (r: ProjectionResponse, settings: UserSettings): Ajus
   previsto: r.previsto ?? null,
   phone: r.bank?.phone ?? [],
   people: peopleSettings(settings, r.cardsKnown),
-  canSpend: r.projection.canSpend,
+  canSpend: r.projection.canSpend && {
+    ...r.projection.canSpend,
+    pace: paceOf(r.projection.canSpend),
+  },
 });

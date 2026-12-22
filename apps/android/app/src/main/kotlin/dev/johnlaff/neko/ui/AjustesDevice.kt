@@ -178,12 +178,12 @@ private fun Shortcuts() {
         SetRows(
             rowIf(LancarTile.canAsk) {
                 SetLine("Lançar nas configurações rápidas", "Um botão na barra de notificações", lead = { SetTile(PlusIcon, Tint.Neutral) }) {
-                    RowAction("Adicionar", "Adicionar Lançar nas configurações rápidas") { LancarTile.ask(context) }
+                    SetAction("Adicionar", "Adicionar Lançar nas configurações rápidas") { LancarTile.ask(context) }
                 }
             },
             rowIf(pins) {
                 SetLine("Widget na tela inicial", "Quanto cabe, sem abrir o app", lead = { SetTile(HomeIcon, Tint.Neutral) }) {
-                    RowAction("Adicionar", "Adicionar o widget na tela inicial") { pin(context) }
+                    SetAction("Adicionar", "Adicionar o widget na tela inicial") { pin(context) }
                 }
             },
         )
@@ -236,7 +236,7 @@ private fun Devices(d: DevicesList) {
                     lead = { PlainTile(if (MOBILE.containsMatchIn(x.device)) PhoneIcon else LaptopIcon) },
                 ) {
                     if (x.current) Text("Agora", color = l.muted, style = MaterialTheme.typography.labelLarge)
-                    else RowAction("Sair", "Sair do ${x.device}", enabled = !end.busy) { end.run(x.id) }
+                    else SetAction("Sair", "Sair do ${x.device}", enabled = !end.busy) { end.run(x.id) }
                 }
             }
         }.toTypedArray(),
@@ -323,7 +323,7 @@ internal fun HelpPage(s: UserSettings, a: Ajustes) {
         SetRows(
             {
                 SetLine("Dicas nas telas", if (reset) "Elas voltam, uma por visita" else "Aparecem uma vez e somem", spoken = true) {
-                    RowAction("Rever dicas", enabled = !reset) {
+                    SetAction("Rever dicas", enabled = !reset) {
                         Hints.reset(context)
                         reset = true
                     }
@@ -335,7 +335,7 @@ internal fun HelpPage(s: UserSettings, a: Ajustes) {
                     if (restored) "Eles voltam em Hoje" else "${if (hidden == 1) "1 escondido" else "$hidden escondidos"} em Hoje",
                     error = NOT_SAVED.takeIf { restore.failed != null }, spoken = true,
                 ) {
-                    RowAction("Mostrar de novo", "Mostrar de novo os pontos conferidos", enabled = !restored && !restore.busy) {
+                    SetAction("Mostrar de novo", "Mostrar de novo os pontos conferidos", enabled = !restored && !restore.busy) {
                         restore.run(patch("reviewed", JsonArray(emptyList()))) { restored = true }
                     }
                 }

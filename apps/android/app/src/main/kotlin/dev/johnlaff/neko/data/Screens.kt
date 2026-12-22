@@ -317,7 +317,7 @@ data class CardLimit(val limit: Long, val available: Long)
 @Serializable
 data class MonthAmount(val month: String, val amount: Long)
 
-/** GET /api/banks (shared/types.ts BanksResponse): Ajustes › Bancos. */
+/** GET /api/banks (shared/types.ts BanksResponse): Ajustes › Bancos e contas. */
 @Serializable
 data class BanksView(
     val configured: Boolean = false,

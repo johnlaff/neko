@@ -543,7 +543,7 @@ describe("ajustes view", () => {
     expect(v.settings).toBe(settings);
     expect(v.cards.map((c) => c.name)).toEqual(["Cartão Azul", "Cartão Verde"]);
     expect(v.dailyAuto).toBe(fixture.projection.dailyForecast);
-    expect(v.canSpend).toBe(fixture.projection.canSpend);
+    expect(v.canSpend).toEqual({ ...fixture.projection.canSpend, pace: "ahead" });
   });
 
   it("lists the people in Ajustes, then the ones known only from a purchase", () => {
@@ -594,7 +594,12 @@ describe("screen routes", () => {
  * UPDATE_CONTRACT=1 rewrites them after an intended change to a view.
  */
 describe("android screen contracts", () => {
-  const settings = UserSettings.parse({ othersCards: ["Cartão Verde"], dailyForecast: 150_00 });
+  const settings = UserSettings.parse({
+    othersCards: ["Cartão Verde"],
+    dailyForecast: 150_00,
+    ownName: "Rafa",
+    people: [{ name: "Bia", color: "rose", phone: "5511987654321", cards: ["Cartão Verde"] }],
+  });
   it.each([
     ["invoices.json", invoicesView(fixture)],
     ["months.json", monthsView(fixture)],

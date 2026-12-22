@@ -216,7 +216,7 @@ custa nada e nunca erra um valor.
   a Anthropic recusar, nada some da tela e o erro aparece.
 - **Antes de conversar com a Mia:** antes da primeira conversa, uma tela diz o que ela lê, quem
   recebe, o que fica guardado e o que o Neko confere, com o link da política de privacidade. Começar
-  grava `mia_sobre` em `setting`. Volta em Ajustes › Como a Mia usa seus dados.
+  grava `mia_sobre` em `setting`. Volta em Ajustes › Mia › Como a Mia usa seus dados.
 
 ## Mia 1
 
@@ -244,7 +244,7 @@ acima do teclado, quatro perguntas prontas na primeira vez e sugestões de pergu
 `?de=mes`; atalho M no site). Voltar retorna à tela anterior e a conversa continua até "Nova
 conversa"; a que ficou para trás está em Conversas. Conversas, O que a Mia lembra e Como a Mia usa
 seus dados são páginas dela (`/mia/conversas`, `/mia/lembrancas`, `/mia/sobre`): Conversas abre do topo da
-conversa, e as três do grupo Mia em Ajustes. O campo cresce com a pergunta, até quatro linhas. O microfone do campo usa o ditado do navegador ou do celular: as
+conversa, e as três de Ajustes › Mia. O campo cresce com a pergunta, até quatro linhas. O microfone do campo usa o ditado do navegador ou do celular: as
 palavras vão para o campo, depois do que já estava escrito, e só saem quando o dono envia. No computador, a Mia vira um chat de tela larga, com o campo já focado e o atalho "/".
 Sem a chave, o botão não aparece.
 

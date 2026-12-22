@@ -289,7 +289,7 @@ internal fun switchColors(): SwitchColors {
 
 /** What a row does at its end: "Trocar", "Sair". [about] says of what, for TalkBack. */
 @Composable
-internal fun RowAction(text: String, about: String = text, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun SetAction(text: String, about: String = text, enabled: Boolean = true, onClick: () -> Unit) {
     val l = LocalLedger.current
     TextAction(
         text, onClick, color = if (enabled) l.text else l.muted, enabled = enabled,
@@ -325,7 +325,7 @@ internal fun <T> SelectMenu(
         ) {
             Text(
                 shown, Modifier.widthIn(max = 172.dp), color = if (enabled) l.text else l.muted, style = MaterialTheme.typography.labelLarge,
-                textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, tint = l.text, modifier = Modifier.size(16.dp))
         }

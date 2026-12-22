@@ -459,7 +459,7 @@ private fun Conference(v: TodayView, review: Review?, justHid: List<String>?, se
     // Which save is on its way (hide or undo), so the button says so; and whether the last one failed.
     var busy by remember { mutableStateOf<Boolean?>(null) }
     var failed by remember { mutableStateOf(false) }
-    // Points brought back (Ajustes › Como funciona) come in a newer Hoje: the last hide is then over.
+    // Points brought back (Ajustes › Ajuda) come in a newer Hoje: the last hide is then over.
     var seen by remember { mutableStateOf(v.issues) }
     LaunchedEffect(v.issues) {
         if (v.issues != seen) {

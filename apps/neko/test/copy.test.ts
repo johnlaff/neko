@@ -15,11 +15,13 @@ import {
   type Win,
 } from "@neko/engine";
 import { describe, expect, it } from "vitest";
+import { PERSON_COLORS, phoneOf, phoneText } from "../src/shared/people.ts";
 import type { InvoiceRow, MonthItem } from "../src/shared/screens.ts";
 import type { Mia2Fonte } from "../src/shared/types.ts";
 import { winText } from "../src/shared/wins.ts";
 import { insightView, issueText } from "../src/web/Alerts.tsx";
 import { answerOf, boxOf, howOf } from "../src/web/Answer.tsx";
+import { cardText } from "../src/web/ajustes/text.ts";
 import { billOwner } from "../src/web/faturas/text.ts";
 import {
   banksRead,
@@ -490,6 +492,22 @@ const SOURCES: Mia2Fonte[] = [
  * way the category icons are kept equal. UPDATE_CONTRACT=1 rewrites it after a copy change.
  */
 const contract = () => ({
+  people: {
+    colors: PERSON_COLORS,
+    phones: [
+      "(11) 98765-4321",
+      "011 98765 4321",
+      "1133334444",
+      "+351 912 345 678",
+      "5511987654321",
+      "98765-4321",
+      "",
+    ].map((t) => {
+      const digits = phoneOf(t);
+      return [t, digits, digits && phoneText(digits)];
+    }),
+    cards: ["Nubank", "Cartão Azul", "cartao verde", "Cartões"].map((n) => [n, cardText(n)]),
+  },
   learn: {
     hints: HINTS,
     intro: LEARN_INTRO,

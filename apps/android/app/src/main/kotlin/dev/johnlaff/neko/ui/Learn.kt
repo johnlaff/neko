@@ -31,7 +31,7 @@ import dev.johnlaff.neko.data.SavingStep
 
 /**
  * What Neko teaches, in its own words, word for word with the site (web/learn.ts): one tip per
- * screen the first time it has data, and the full list in Ajustes › Como funciona.
+ * screen the first time it has data, and the full list in Ajustes › Ajuda.
  */
 object Learn {
     const val MES = "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista."
@@ -252,7 +252,7 @@ object Learn {
 
     data class Idea(val title: String, val body: String)
 
-    /** Opens Ajustes › Como funciona. */
+    /** Opens Ajustes › Ajuda. */
     const val INTRO = "Todas as dicas do app, num lugar só."
 
     /** Where cards come from, when the sheet has none: Hoje and Faturas say it the same way. */
@@ -322,7 +322,7 @@ object Hints {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putStringSet(SEEN, seen) }
     }
 
-    /** Ajustes › Rever dicas: every tip comes back, one per visit as before. */
+    /** Ajustes › Ajuda, Rever dicas: every tip comes back, one per visit as before. */
     fun reset(context: Context) {
         seen = emptySet()
         current = null

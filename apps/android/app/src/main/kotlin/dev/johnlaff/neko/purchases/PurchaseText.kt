@@ -9,7 +9,7 @@ package dev.johnlaff.neko.purchases
  */
 object PurchaseText {
     /**
-     * The bank apps read, by package, with the bank's name as its link in Ajustes › Bancos carries
+     * The bank apps read, by package, with the bank's name as its link in Ajustes › Bancos e contas carries
      * it (worker/phone.ts PHONE_BANKS). Cards outside Open Finance are left out: the bank would
      * never bring their charge, and the phone's line would count twice next to the e-mailed bill.
      */

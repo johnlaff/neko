@@ -92,6 +92,7 @@ returns the new formula and note exactly as the owner would type them.
   `stories.ts` writes every page of a moment (words, values and figures), so the clients only draw;
   `types.ts` holds the response types. `institutions.ts` has each bank's name, logo and colours and
   `categories.ts` the icon a purchase gets from its text; Android draws both from the same lists.
+  `people.ts` has who the owner splits with: the six colours, whose a card is, and the phone.
 - `src/web/`: React 19 SPA with TanStack Router and Query. Screens in `web/screens/` (Hoje,
   Faturas, Mês, Simular, Ajustes) plus Mia: `Mia.tsx` (Mia 1 and what
   both share) and `web/mia/` (the conversation, its cards, Conversas, O que a Mia lembra, and every
@@ -103,7 +104,9 @@ returns the new formula and note exactly as the owner would type them.
   `Sheet.tsx` (a native `<dialog>`). Para lançar lives in `web/lancar/`: the deck (`Deck.tsx`), a
   card per kind of item (`Item.tsx`, `Bill.tsx`, `Saldo.tsx`), the entry form behind Lançar à mão,
   Ajustar and the payday's tip (`EntryForm.tsx`), what was answered today (`History.tsx`) and the
-  reading of the banks (`Refresh.tsx`). The top of a screen in the colour of its state is
+  reading of the banks (`Refresh.tsx`). Ajustes is a list (`web/ajustes/Index.tsx`) and a page per
+  part beside it, opened through `?p=`; each change goes alone to `PATCH /api/settings`, which applies
+  it over the settings as they are then (`updateSettings`), so two devices never undo each other. The top of a screen in the colour of its state is
   `StateTop.tsx`, with the one-line strip it leaves on a phone's edge; what Hoje says in it is
   `Answer.tsx`, and the lines under it are `SaveTip.tsx`, `Alerts.tsx` and `Streak.tsx`.
   Mês' parts live in `web/mes/` (`MonthTop.tsx`, `DayLine.tsx`, `News.tsx`, `Outflows.tsx`,
@@ -228,7 +231,7 @@ These are mostly things that are absent, so they are easy to break without notic
 | Store | What |
 |---|---|
 | Google Sheet | The money. Everything else can be rebuilt from it and the banks. |
-| D1 `snapshot`, `setting` | Cached projections and month-end history; settings edited in Ajustes, and the moments already seen. |
+| D1 `snapshot`, `setting` | Cached projections and month-end history; settings edited in Ajustes (the people among them, never their photos: those stay on each device), and the moments already seen. |
 | D1 `session`, `passkey`, `passkey_invite`, `webauthn_challenge`, `push_subscription` | Devices and sign-in. Tokens are stored only as SHA-256. |
 | D1 `bank_*`, `meu_pluggy`, `statement*`, `mailed_*` | What banks and e-mails said. Only fields a screen uses. |
 | D1 `entry_op`, `queue_decision`, `mia_proposal` | The write journal and what the owner decided in Para lançar. |

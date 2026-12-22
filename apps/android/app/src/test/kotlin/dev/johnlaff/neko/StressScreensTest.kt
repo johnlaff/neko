@@ -11,15 +11,12 @@ import dev.johnlaff.neko.data.InvoicesView
 import dev.johnlaff.neko.data.MonthsView
 import dev.johnlaff.neko.data.StalledBank
 import dev.johnlaff.neko.data.TodayView
-import dev.johnlaff.neko.ui.AjustesScreen
-import dev.johnlaff.neko.ui.PurchasesSwitch
+import dev.johnlaff.neko.data.PersonSetting
 import dev.johnlaff.neko.data.PhoneTrust
-import dev.johnlaff.neko.ui.RemindersSwitch
 import dev.johnlaff.neko.ui.FaturasScreen
 import dev.johnlaff.neko.ui.HojeScreen
 import dev.johnlaff.neko.ui.MesScreen
 import dev.johnlaff.neko.ui.ParaLancar
-import dev.johnlaff.neko.ui.SaveState
 import dev.johnlaff.neko.ui.SimularScreen
 import dev.johnlaff.neko.ui.ScreenState
 import dev.johnlaff.neko.ui.Tab
@@ -121,9 +118,31 @@ class StressScreensTest {
         HojeScreen(ScreenState(today), {}, {}, launcher = Fakes.launcher)
     }
 
-    @Test fun ajustesHugeText() = compose.shot(path("ajustes-200"), night = true, Device.HugeText, Tab.Ajustes) {
-        AjustesScreen(ScreenState(ajustes.copy(phone = listOf(PhoneTrust("Mercado Pago", judged = 2, matched = 1), PhoneTrust("Bradesco", judged = 4, matched = 4)))), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices, launcher = Fakes.launcher, usage = Fakes.usage, purchases = PurchasesSwitch(on = true, last = "R$ 1.234,56 em Supermercado Bom Preço da Esquina"), onBack = {}, onMia = {})
-    }
+    /** Long names, everything on: what each page has to hold. */
+    private val full = ajustes.copy(
+        settings = ajustes.settings.copy(cycleBudget = 1_234_567, ownName = "Maria Fernanda de Albuquerque", reviewed = listOf("a", "b")),
+        previsto = ajustes.previsto?.copy(on = false),
+        people = listOf(PersonSetting("Maria Eduarda Cavalcanti", "rose", "5511987654321", listOf("Cartão Verde"), splits = 12, named = true), PersonSetting("Davi")),
+        phone = listOf(PhoneTrust("Mercado Pago", judged = 2, matched = 1), PhoneTrust("Bradesco", judged = 4, matched = 4)),
+    )
+
+    private fun ajustesPage(page: String, device: Device, name: String = page.ifEmpty { "lista" }) =
+        compose.shot(path("ajustes-$name-${if (device == Device.HugeText) "200" else if (device == Device.Tablet) "tablet" else "small"}"), night = device == Device.HugeText, device, Tab.Ajustes) {
+            Fakes.Ajustes(full, page)
+        }
+
+    @Test fun ajustesHugeText() = ajustesPage("", Device.HugeText)
+    @Test fun ajustesHojeHugeText() = ajustesPage("hoje", Device.HugeText)
+    @Test fun ajustesPlanilhaHugeText() = ajustesPage("planilha", Device.HugeText)
+    @Test fun ajustesCartoesHugeText() = ajustesPage("cartoes", Device.HugeText)
+    @Test fun ajustesBancosHugeText() = ajustesPage("bancos", Device.HugeText)
+    @Test fun ajustesAvisosHugeText() = ajustesPage("avisos", Device.HugeText)
+    @Test fun ajustesSegurancaHugeText() = ajustesPage("seguranca", Device.HugeText)
+    @Test fun ajustesPessoaHugeText() = ajustesPage("pessoa:Maria Eduarda Cavalcanti", Device.HugeText, "pessoa")
+    @Test fun ajustesTablet() = ajustesPage("", Device.Tablet)
+    @Test fun ajustesCartoesTablet() = ajustesPage("cartoes", Device.Tablet)
+    @Test fun ajustesBancosSmall() = ajustesPage("bancos", Device.SmallLargeText)
+    @Test fun ajustesPessoaSmall() = ajustesPage("pessoa:Maria Eduarda Cavalcanti", Device.SmallLargeText, "pessoa")
 
     @Test fun simular() = compose.shot(path("simular"), night = true, Device.SmallLargeText) {
         SimularScreen(Fakes.askScenarios, {}, start = Fakes.scenario, startRows = Fakes.scenarioRows)
@@ -221,9 +240,7 @@ class StressScreensTest {
         MesScreen(ScreenState(months), Fakes.history, onSimular = {}) {}
     }
 
-    @Test fun ajustes() = compose.shot(path("ajustes"), night = false, Device.SmallLargeText, Tab.Ajustes) {
-        AjustesScreen(ScreenState(ajustes.copy(phone = listOf(PhoneTrust("Mercado Pago", judged = 2, matched = 1), PhoneTrust("Bradesco", judged = 4, matched = 4)))), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices, launcher = Fakes.launcher, usage = Fakes.usage, purchases = PurchasesSwitch(on = true, last = "R$ 1.234,56 em Supermercado Bom Preço da Esquina"), onBack = {}, onMia = {})
-    }
+    @Test fun ajustesSmall() = ajustesPage("", Device.SmallLargeText)
 
     // Hoje with Mia on: her round button beside the tabs.
     @Test fun hojeMia() = compose.shot(path("hoje-mia"), night = false, Device.SmallLargeText, Tab.Hoje) {

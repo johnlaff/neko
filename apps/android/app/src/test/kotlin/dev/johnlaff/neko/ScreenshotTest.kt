@@ -40,12 +40,9 @@ import dev.johnlaff.neko.data.InvoicesView
 import dev.johnlaff.neko.data.MonthsView
 import dev.johnlaff.neko.data.StatementAnswer
 import dev.johnlaff.neko.data.StatementLine
-import dev.johnlaff.neko.ui.AjustesScreen
-import dev.johnlaff.neko.ui.PurchasesSwitch
+import dev.johnlaff.neko.data.PersonSetting
 import dev.johnlaff.neko.data.PhoneTrust
-import dev.johnlaff.neko.ui.RemindersSwitch
 import dev.johnlaff.neko.ui.LockScreen
-import dev.johnlaff.neko.ui.LockSwitch
 import dev.johnlaff.neko.ui.BankCard
 import dev.johnlaff.neko.ui.CardMark
 import dev.johnlaff.neko.ui.cardLine
@@ -55,7 +52,6 @@ import dev.johnlaff.neko.ui.HojeScreen
 import dev.johnlaff.neko.ui.MesScreen
 import dev.johnlaff.neko.ui.MiaChat
 import dev.johnlaff.neko.ui.MiaScreen
-import dev.johnlaff.neko.ui.SaveState
 import dev.johnlaff.neko.ui.StatementRead
 import dev.johnlaff.neko.ui.SimularScreen
 import dev.johnlaff.neko.ui.ScreenState
@@ -390,15 +386,37 @@ class ScreenshotTest {
         )
     }
 
-    @Test fun ajustesDark() = shot("ajustes-dark", night = true) {
-        AjustesScreen(ScreenState(ajustes.copy(phone = listOf(PhoneTrust("Bradesco", judged = 3, matched = 3), PhoneTrust("Inter")))), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices, LockSwitch(on = true), launcher = Fakes.launcher, purchases = PurchasesSwitch(on = true, last = "R$ 45,90 em Livraria Central"), onBack = {}, onMia = {})
-    }
+    /** The list and each of its pages (specs/002-telas), Hoje's ceiling chosen and two people to split with. */
+    private val set = ajustes.copy(
+        settings = ajustes.settings.copy(cycleBudget = 300_000, dailyForecast = null, reviewed = listOf("a", "b", "c")),
+        previsto = ajustes.previsto?.copy(on = false),
+        cards = ajustes.cards.mapIndexed { i, c -> c.copy(closingEstimated = i > 0) },
+        people = listOf(PersonSetting("Bia", "rose", "5511987654321", listOf("Cartão Verde"), splits = 2, named = true), PersonSetting("Davi", "olive")),
+        phone = listOf(PhoneTrust("Bradesco", judged = 3, matched = 3), PhoneTrust("Inter")),
+    )
 
-    // The Diário previsto (specs/005-lancamentos, Fase 3): the value with the bank's suggestion,
-    // the review every 3 months, and the card's cycle when it is off.
-    @Test fun previstoAjustesDark() = shot("previsto-ajustes-dark", night = true) {
-        dev.johnlaff.neko.ui.Panel { dev.johnlaff.neko.ui.PrevistoForm(ajustes.previsto!!.copy(on = false), false, {}) {} }
-    }
+    private fun ajustesPage(page: String, night: Boolean, name: String = page, tall: Int? = null, tap: String? = null, v: AjustesView = set, screen: Boolean = false) =
+        shot("ajustes-$name-${if (night) "dark" else "light"}", night, tall = tall, tap = tap, screen = screen) { Fakes.Ajustes(v, page) }
+
+    @Test fun ajustesDark() = ajustesPage("", night = true, name = "lista", tall = 1500)
+    @Test fun ajustesLight() = ajustesPage("", night = false, name = "lista", tall = 1500)
+    @Test fun ajustesHojeDark() = ajustesPage("hoje", night = true)
+    @Test fun ajustesHojePrevistoLight() = ajustesPage("hoje", night = false, name = "hoje-previsto", v = ajustes)
+    @Test fun ajustesTetoDark() = ajustesPage("hoje", night = true, name = "teto", tap = "Trocar o teto", screen = true)
+    @Test fun ajustesPlanilhaDark() = ajustesPage("planilha", night = true, v = ajustes)
+    @Test fun ajustesPrevistoLight() = ajustesPage("planilha", night = false, name = "previsto", tap = "Diário previsto", screen = true)
+    @Test fun ajustesCartoesDark() = ajustesPage("cartoes", night = true)
+    @Test fun ajustesBancosLight() = ajustesPage("bancos", night = false)
+    @Test fun ajustesBancosDark() = ajustesPage("bancos", night = true, name = "bancos-desconectar", tap = "Desconectar o Banco Azul")
+    @Test fun ajustesLigarDark() = ajustesPage("bancos", night = true, name = "ligar", tap = "Ligar outro banco", screen = true)
+    @Test fun ajustesAvisosDark() = ajustesPage("avisos", night = true)
+    @Test fun ajustesSegurancaDark() = ajustesPage("seguranca", night = true)
+    @Test fun ajustesUsoLight() = ajustesPage("uso", night = false, tall = 1100)
+    @Test fun ajustesAjudaDark() = ajustesPage("ajuda", night = true, tall = 1100)
+    @Test fun ajustesMiaDark() = ajustesPage("mia", night = true)
+    @Test fun ajustesVoceDark() = ajustesPage("voce", night = true)
+    @Test fun ajustesPessoaDark() = ajustesPage("pessoa:Bia", night = true, name = "pessoa")
+    @Test fun ajustesPessoaNovaLight() = ajustesPage("pessoa", night = false, name = "pessoa-nova")
 
     @Test fun previstoHojeLight() = shot("previsto-hoje-light", night = false, scrollTo = "Diário previsto · a cada 3 meses") {
         HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher)
@@ -854,21 +872,6 @@ class ScreenshotTest {
 
     @Test fun cartaoParcelasLight() = shot("cartao-parcelas-light", night = false, scrollTo = "Compras no banco", tap = "Parcelas") {
         FaturasScreen(ScreenState(bankedInvoices), {}, {}, startMonth = "2026-11", startPage = "cartao:Nubank")
-    }
-
-    @Test fun bancoAjustesLight() = shot("banco-ajustes-light", night = false, scrollTo = "Bancos") {
-        AjustesScreen(
-            ScreenState(ajustes), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices,
-            LockSwitch(on = true), Fakes.banks,
-        )
-    }
-
-    /** Ajustes › Uso do Neko opened: what was used in the last 30 days, and what never was. */
-    @Test fun usoAjustesDark() = shot("uso-ajustes-dark", night = true, scrollTo = "Uso do Neko", tap = "Aberto em 12 dos últimos 30 dias") {
-        AjustesScreen(
-            ScreenState(ajustes), SaveState.Saved, {}, {}, {}, RemindersSwitch(on = true), Fakes.devices,
-            LockSwitch(on = true), usage = Fakes.usage,
-        )
     }
 
     @Test fun loadingDark() = shot("carregando-dark", night = true) { HojeScreen(TodayState(loading = true), {}, {}, launcher = Fakes.launcher, now = view.today) }
