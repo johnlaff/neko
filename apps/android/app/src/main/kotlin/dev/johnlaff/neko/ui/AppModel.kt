@@ -37,6 +37,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.async
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
 sealed interface Session {
@@ -104,6 +108,9 @@ class AppModel(
     val usage: StateFlow<UsageSummary?> = _usage
     private val _save = MutableStateFlow(SaveState.Idle)
     val save: StateFlow<SaveState> = _save
+
+    /** Every read runs under it, so signing out stops the ones on their way. */
+    private val reads = SupervisorJob(viewModelScope.coroutineContext.job)
 
     init {
         viewModelScope.launch {
@@ -202,13 +209,13 @@ class AppModel(
 
     private fun read(tab: Tab, shown: Boolean, after: Boolean = false) = when (tab) {
         Tab.Hoje -> readToday(shown, after)
-        Tab.Faturas -> load(_invoices, { neko.api.invoices().also { neko.caches.invoices.write(it) } }, shown, after)
+        Tab.Faturas -> load(_invoices, { neko.caches.invoices.keep { neko.api.invoices() } }, shown, after)
         Tab.Mes -> {
-            load(_months, { neko.api.months().also { neko.caches.months.write(it) } }, shown, after)
-            side { _history.value = neko.api.history().also { neko.caches.history.write(it) } }
+            load(_months, { neko.caches.months.keep { neko.api.months() } }, shown, after)
+            side { _history.value = neko.caches.history.keep { neko.api.history() } }
         }
         Tab.Ajustes -> {
-            load(_ajustes, { neko.api.ajustes().also { neko.caches.ajustes.write(it) } }, shown, after)
+            load(_ajustes, { neko.caches.ajustes.keep { neko.api.ajustes() } }, shown, after)
             readDevices()
             side { _banks.value = neko.api.banks() }
             side { _usage.value = neko.api.usage() }
@@ -217,7 +224,7 @@ class AppModel(
 
     /** A read that only adds to a screen: when it fails, the screen just goes without it. */
     private fun side(read: suspend () -> Unit) {
-        viewModelScope.launch {
+        viewModelScope.launch(reads) {
             runCatching { read() }.onFailure { e ->
                 if (e is ApiException && e.status == 401) signedOut()
             }
@@ -474,8 +481,10 @@ class AppModel(
             return
         }
         if (spin) state.update { it.copy(loading = true) }
-        viewModelScope.launch {
+        viewModelScope.launch(reads) {
             val result = runCatching { read() }
+            // Signed out while it was read: nothing of it goes on screen.
+            ensureActive()
             reading.remove(state)
             // The sheet changed while it was read: those figures may predate the write, and the read
             // that comes next brings the ones after it.
@@ -492,7 +501,7 @@ class AppModel(
             result.onFailure { e ->
                 if (e is ApiException && e.status == 401) {
                     signedOut()
-                    return@onFailure
+                    return@launch
                 }
                 val error = readError(e)
                 state.update {
@@ -579,6 +588,9 @@ class AppModel(
     }
 
     private fun signedOut() {
+        reads.cancelChildren()
+        reading.clear()
+        again.clear()
         neko.today.clear()
         neko.caches.clear()
         neko.cookies.clear()

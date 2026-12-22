@@ -216,7 +216,8 @@ com valores diferentes, valor negativo.
      saldos e o que os itens à frente ainda vão mover ("Ainda em Para lançar"), para a conta fechar à
      vista. "Conferir e lançar" abre Lançar à mão preenchido com a diferença; nada é gravado antes.
      Ignorar vale enquanto a diferença for a mesma: quando ela muda, a decisão sai, e o mesmo valor
-     meses depois pergunta de novo.
+     meses depois pergunta de novo. Lançar vale até a próxima leitura da planilha: se a diferença
+     continua lá (o lançamento foi para outro dia), o cartão volta, para lançar ou ignorar.
    - Banco parado: um banco que o Meu Pluggy não lê há 2 dias ou mais ganha um cartão só dele, acima
      de Para lançar ("O Nubank não atualiza desde 2 out", `stalledBanks`), que diz o que falta por
      causa disso e dá as duas saídas: "Tentar agora" e "Ver no Meu Pluggy". Com banco parado,
@@ -233,7 +234,8 @@ com valores diferentes, valor negativo.
    desligado no meio da espera, nada é gravado; um item que já não está na fila (digitado à mão, ou
    lançado em outra aba) é recusado, e o Saldo só vai enquanto a diferença ainda é a mesma. Dois
    Pix iguais são dois lançamentos, mesmo quando a resposta do primeiro se perde: o identificador é
-   de um item só. Lançar à mão fica no pé da fila, em Hoje (um botão cheio quando não há
+   de um item só, e a linha na planilha é do Pix que foi lançado; o outro continua na fila. Um pedido
+   repetido enquanto o primeiro ainda grava espera a vez e recebe o resultado dele. Lançar à mão fica no pé da fila, em Hoje (um botão cheio quando não há
    fila nenhuma para mostrar, como sem banco ligado). O aviso da noite (na hora
    escolhida em Ajustes, 21h por padrão) abre o Neko em Para lançar.
    - Um item por vez ("5 de 6"): cada item guarda o número com que apareceu, e o que foi

@@ -193,6 +193,29 @@ class AppModelTest {
         assertFalse(File(dir, "today.json").exists())
     }
 
+    @Test fun aReadThatLandsAfterSigningOutLeavesNothingBehind() {
+        val m = model()
+        until("prefetched") { m.invoices.value.view != null && m.months.value.view != null }
+        val gates = listOf(hold("/today"), hold("/invoices"))
+        m.refresh(Tab.Hoje)
+        m.refresh(Tab.Faturas)
+        until("both on their way") { reads("/today") == 2 && reads("/invoices") == 2 }
+        m.logout()
+        until("signed out") { m.session.value == Session.SignedOut }
+        gates.forEach { it.countDown() }
+        settle()
+        assertNull(m.today.value.view)
+        assertNull(m.invoices.value.view)
+        // The widget goes blank and stays so.
+        assertNull(todayChanges.last())
+        assertFalse(File(dir, "today.json").exists())
+        assertFalse(File(dir, "invoices.json").exists())
+        // Signing in again reads again: nothing waits for the reads that were dropped.
+        m.signedIn()
+        until("read again") { m.today.value.view != null && m.invoices.value.view != null }
+        assertTrue(File(dir, "today.json").exists())
+    }
+
     @Test fun aScreenOrATapCountsWithOnlyItsNameAndAFailedCountChangesNothing() {
         val m = model()
         until("Hoje read") { m.today.value.view != null }

@@ -381,31 +381,33 @@ entries.post("/", async (c) => {
   const body = Commit.parse(await c.req.json());
   const env = c.env;
   const sent = body.draft as Draft;
-  const launch = async () => {
-    // Sent again after a dropped connection, the item is gone from the queue: the write it already
-    // made is reported, and its decisions kept, from what the request says.
-    const finished = await doneEntry(env.DB, body.id);
-    if (finished) {
-      if (body.key) {
-        await refuseReused(env.DB, body.key, body.id);
-        await remember(body.key, body.adjust ? adjustQuiet(sent, body.adjust, body.id) : null);
+  // Everything is checked on its turn, and the decision kept before the next write starts, so the
+  // same item never passes twice.
+  const launch = () =>
+    writeTurn(env.DB, async () => {
+      // Sent again after a dropped connection (the first one may have been writing until now), the
+      // item is gone from the queue: the write it already made is reported, and its decisions kept,
+      // from what the request says.
+      const finished = await doneEntry(env.DB, body.id);
+      if (finished) {
+        if (body.key) {
+          await refuseReused(env.DB, body.key, body.id);
+          await remember(body.key, body.adjust ? adjustQuiet(sent, body.adjust, body.id) : null);
+        }
+        return finished;
       }
-      return finished;
-    }
-    // The decision is kept before the next write starts, so the same item never passes twice.
-    return writeTurn(env.DB, async () => {
       const api = await writerApi(env);
       if (!api) throw new WriteError("o Neko ainda não pode gravar");
       await healOrphans(env.DB, api, new Date(Date.now() - LOCK_MS).toISOString());
-      // Read on its turn, with what the write before it left in the sheet.
-      const data = await getProjection(env, todayIn(new Date()));
       if (body.key) {
         await refuseReused(env.DB, body.key, body.id);
         await refuseLaunched(env.DB, body.key, body.id);
-        // An attempt cut short may have written its cells: it goes on, whatever the queue says now.
-        if (!stillWaits(data.bank, body.key) && !(await begunEntry(env.DB, body.id)))
-          throw new WriteError("este item mudou ou já está na planilha. Leia a planilha de novo");
       }
+      // Read on its turn, with what the write before it left in the sheet.
+      const data = await getProjection(env, todayIn(new Date()));
+      // An attempt cut short may have written its cells: it goes on, whatever the queue says now.
+      if (body.key && !stillWaits(data.bank, body.key) && !(await begunEntry(env.DB, body.id)))
+        throw new WriteError("este item mudou ou já está na planilha. Leia a planilha de novo");
       const { draft, quiet } = body.adjust
         ? adjustedLaunch(data.bank?.queue ?? [], body.key, sent, body.adjust, body.id)
         : { draft: sent, quiet: null };
@@ -422,14 +424,13 @@ entries.post("/", async (c) => {
       }
       return result;
     });
-  };
   /** The item leaves the queue; Desfazer takes the decision away with the launch (by entry_id). */
   const remember = async (key: string, quiet: string | null) => {
     const at = new Date().toISOString();
     await retryD1(() =>
       env.DB.batch([
         env.DB.prepare(
-          "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES (?, 'launched', ?, ?) ON CONFLICT(key) DO UPDATE SET state = 'launched', entry_id = excluded.entry_id",
+          "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES (?, 'launched', ?, ?) ON CONFLICT(key) DO UPDATE SET state = 'launched', entry_id = excluded.entry_id, created_at = excluded.created_at",
         ).bind(key, body.id, at),
         ...(quiet
           ? [
@@ -480,14 +481,13 @@ entries.post("/previsto", async (c) => {
   if (!api) throw new WriteError("o Neko ainda não pode gravar");
   // The app's id makes a retry after a dropped connection report the first write, not redo it.
   const entryId = id ?? crypto.randomUUID();
-  const again = await begunEntry(env.DB, entryId);
-  const fill = async () => {
-    const result = await writeTurn(env.DB, () =>
-      writeForecast(env.DB, api, entryId, days, cents(value)),
-    );
-    if (result.state === "done" && !again) await keep(result.entryId);
-    return result;
-  };
+  const fill = () =>
+    writeTurn(env.DB, async () => {
+      const again = await begunEntry(env.DB, entryId);
+      const result = await writeForecast(env.DB, api, entryId, days, cents(value));
+      if (result.state === "done" && !again) await keep(result.entryId);
+      return result;
+    });
   const keep = async (entry: string) => {
     const settings = await loadSettings(env.DB);
     const undo = {
@@ -512,8 +512,11 @@ entries.post("/:id/undo", async (c) => {
   const api = await writerApi(env);
   if (!api) throw new WriteError("o Neko ainda não pode gravar");
   const undo = async () => {
-    const result = await writeTurn(env.DB, () => undoEntry(env.DB, api, id));
-    await env.DB.prepare("DELETE FROM queue_decision WHERE entry_id = ?").bind(id).run();
+    const result = await writeTurn(env.DB, async () => {
+      const undone = await undoEntry(env.DB, api, id);
+      await env.DB.prepare("DELETE FROM queue_decision WHERE entry_id = ?").bind(id).run();
+      return undone;
+    });
     // Desfazer after filling or changing the Diário previsto puts its setting back too.
     const settings = await loadSettings(env.DB);
     const before = settings.previstoUndo;

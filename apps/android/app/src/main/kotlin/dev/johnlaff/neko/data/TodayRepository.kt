@@ -10,7 +10,7 @@ class TodayRepository(private val api: Api, private val cache: ViewCache<TodayVi
     /** The widget's read: Glance calls it on a background thread. */
     fun cachedNow(): TodayView? = cache.readNow()
 
-    suspend fun refresh(): TodayView = api.today().also { cache.write(it) }
+    suspend fun refresh(): TodayView = cache.keep { api.today() }
 
     fun clear() = cache.clear()
 }

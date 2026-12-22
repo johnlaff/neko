@@ -9,6 +9,9 @@ import kotlinx.serialization.KSerializer
  * fresh read is on the way. Every read and write runs off the main thread.
  */
 class ViewCache<T>(private val file: SealedFile, private val serializer: KSerializer<T>) {
+    /** How many times it was cleared: a read from before a sign-out is not kept after it. */
+    private var cleared = 0
+
     suspend fun read(): T? = withContext(Dispatchers.IO) {
         file.read()?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() }
     }
@@ -18,7 +21,21 @@ class ViewCache<T>(private val file: SealedFile, private val serializer: KSerial
 
     suspend fun write(view: T) = withContext(Dispatchers.IO) { file.write(json.encodeToString(serializer, view)) }
 
-    fun clear() = file.delete()
+    /** Reads with [fetch] and keeps the answer, unless the owner signed out while it was read. */
+    suspend fun keep(fetch: suspend () -> T): T {
+        val before = synchronized(this) { cleared }
+        val view = fetch()
+        withContext(Dispatchers.IO) {
+            val text = json.encodeToString(serializer, view)
+            synchronized(this@ViewCache) { if (cleared == before) file.write(text) }
+        }
+        return view
+    }
+
+    fun clear() = synchronized(this) {
+        cleared++
+        file.delete()
+    }
 }
 
 /** The other screens' last readings, cleared together on sign-out. */

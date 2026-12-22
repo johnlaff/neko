@@ -62,8 +62,9 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   sequência numa linha, Próximos 7 dias (dias inteiros até umas quatro linhas, "Ver mais N dias") e
   a revisão do Diário previsto a cada 3 meses.
 - O site abre com a última leitura guardada no aparelho e a hora dela no lugar do dia, enquanto pede
-  a nova (o app também); sair da conta apaga essa cópia, e uma cópia pedida por outra versão do site
-  não é usada. Ajustes espera sempre os valores de agora, porque o formulário salva tudo junto.
+  a nova (o app também); sair da conta apaga essa cópia e não guarda a leitura que ainda estava a
+  caminho; uma cópia pedida por outra versão do site não é usada. Ajustes espera sempre os valores
+  de agora, porque o formulário salva tudo junto.
 - Antes da primeira leitura o topo já está lá, neutro, com "Lendo a planilha…" no lugar do dia
   ("Ainda lendo a planilha…" depois de 8 segundos) e as linhas da resposta em formas de vidro da
   mesma altura, o topo da altura da última resposta
