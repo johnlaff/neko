@@ -34,22 +34,39 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   que vem mais o Pix contra o teto (006).
 - Hoje mostra a resposta primeiro, num topo na cor do estado do mês (verde no ritmo, âmbar acima
   dele ou de 75% do teto em diante, coral depois de passar, marrom sem cartão), tudo em branco
-  sobre a cor, com a hora em que a planilha foi lida, o olho, ler de novo e a engrenagem de Ajustes
-  (o nome da tela fica para leitores de tela) (quanto ainda cabe, ou quanto passou, e os dias que faltam; no
-  ciclo do cartão, o dia em que ele fecha, com "≈" quando o fechamento é estimado) e, embaixo, uma
-  régua com legenda: branco até o gasto e um branco mais claro onde passou do ritmo ou do teto, com um
-  traço no ritmo (no previsto até ontem com o Diário) ou no teto (com o teto do mês, que não tem
-  ritmo igual, e depois de passar). Depois de passar: só branco até o teto e o mais claro do que
-  passou. A escala cresce além do teto, então o que passou aparece no tamanho real. Com o teto
-  do mês, uma linha diz quanto é de cartões e quanto de Pix, e um chip avisa de 75% em diante e em
-  100%. Passou do teto: só o quanto e "Ver as faturas", onde estão as compras, sem meta por dia, e
-  uma dica própria explica o que passou. Depois do número vem Para lançar, com Lançar à mão no pé
-  (um botão cheio quando não há fila nenhuma para mostrar); Simular fica no Mês.
-  O site abre com a última leitura guardada no aparelho e a hora dela no topo, enquanto pede a nova;
-  sair da conta apaga essa cópia, e uma cópia pedida por outra versão do site não é usada. Ajustes
-  espera sempre os valores de agora, porque o formulário salva tudo junto.
-  Antes da primeira leitura o topo já está lá, neutro, com "Lendo a planilha…" na linha da hora e
-  as linhas da resposta em formas de vidro da mesma altura, o topo da altura da última resposta
+  sobre a cor. A cabeça traz o dia ("Segunda, 5 de outubro"), o olho, ler de novo e a engrenagem de
+  Ajustes; a hora da leitura toma o lugar do dia quando alguém pediu para ler de novo, quando a
+  leitura falhou ou quando a tela ainda mostra a cópia do aparelho, e fica sempre em "Como é calculado" (o nome da tela fica para
+  leitores de tela). A resposta diz o quê ("Ainda cabem no Diário", "Ainda cabem no teto", "Ainda
+  cabem no Nubank" ou "Passou do …") e o número, com "24% usado" ao lado
+  (`CanSpend.usedPercent`: arredondado para baixo, e nunca abaixo de 101% depois de passar).
+  Embaixo, uma barra lisa: branco até o gasto e, depois do ritmo ou do teto, o que passou no tom
+  claro do estado; a escala cresce além do teto, então o que passou aparece no tamanho real. As duas
+  pontas dizem em palavras o gasto e o todo. Com o teto do mês, a barra e duas linhas separam as
+  faturas do mês que vem do Pix e débito do mês.
+- Uma caixa por vez no topo, embaixo da barra: com o Diário acima do previsto, quanto dá por dia
+  até o fim do mês e quanto era (`CanSpend.perDay`: o que falta do Diário dividido pelos dias que
+  faltam, com hoje; é o Diário do método recalculado, não uma meta nova, e só aparece aí); com o
+  ciclo do cartão, o dia em que ele fecha ("≈" quando é estimado) e em que fatura cai o que comprar,
+  um toque para Faturas; sem nenhuma das duas, a linha da Mia (004).
+- "24% usado" abre "Como é calculado" numa folha: a conta em palavras, o que a barra e a cor dizem e
+  a hora da leitura. Depois de passar, traz também "Ver as faturas", onde estão as compras.
+- Ao rolar no celular, a resposta fica numa faixa de uma linha na borda da tela, na mesma cor (o
+  quê, o número e o quanto foi usado). Ela só repete o topo: o leitor de tela a pula, e um
+  toque nela volta para o topo, nunca passa para um botão escondido atrás. Janela com menos de 480 de altura não tem faixa.
+- Depois do topo vem Para lançar, com Lançar à mão no pé (um botão cheio quando não há fila nenhuma
+  para mostrar); Simular fica no Mês. Em seguida, só o que importa no dia: a dica do
+  dia do salário ("Dá pra guardar R$ … hoje", uma por vez, com o formulário dentro dela; o que ela diz vale para
+  o valor que ela sugere, e um valor maior vira "Passa do que dá pra guardar hoje"; o × a tira até o
+  próximo salário, naquele aparelho), os avisos numa lista (dois à vista, "Mais N avisos"), a
+  sequência numa linha, Próximos 7 dias (dias inteiros até umas quatro linhas, "Ver mais N dias") e
+  a revisão do Diário previsto a cada 3 meses.
+- O site abre com a última leitura guardada no aparelho e a hora dela no lugar do dia, enquanto pede
+  a nova (o app também); sair da conta apaga essa cópia, e uma cópia pedida por outra versão do site
+  não é usada. Ajustes espera sempre os valores de agora, porque o formulário salva tudo junto.
+- Antes da primeira leitura o topo já está lá, neutro, com "Lendo a planilha…" no lugar do dia
+  ("Ainda lendo a planilha…" depois de 8 segundos) e as linhas da resposta em formas de vidro da
+  mesma altura, o topo da altura da última resposta
   nessa largura; a leitura traz só a cor (de uma vez) e os números, e o teclado fica no botão do
   topo onde estava. Quando a cor muda depois de um lançamento ou de um desfazer, ela passa em
   250 ms e o leitor de tela ouve o estado novo ("Passou do teto em R$ …", "No ritmo"). Ler de novo
@@ -73,7 +90,7 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   Nenhuma marca é esmaecida: todas ficam em 3:1 ou mais (WCAG 1.4.11), e em cores forçadas o
   traço, o anel e o dia lido voltam nas cores do sistema.
 - Movimento só como resposta: nada conta, cresce ou entra em cascata ao abrir uma tela (nem a
-  primeira aba, nem os gráficos e sugestões de uma conversa da Mia já lida); o número, a régua e o
+  primeira aba, nem os gráficos e sugestões de uma conversa da Mia já lida); o número, a barra e o
   resto já chegam no valor. O que o dono causa se move com quatro medidas, iguais no site
   (`--t-*` e `--ease-*` em `styles.css`) e no Android (`Motion.kt`): um valor que muda (lançar,
   desfazer, ou dado novo chegando com a tela aberta) anda em 250 ms; o que abre ou chega (folha,
@@ -98,7 +115,9 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   o que já está na planilha.
 - Sequência (`habit.ts`): um dia conta quando a planilha mudou nele, ou quando o dono conferiu Para
   lançar e não havia nada a lançar (005). Uma falta isolada é perdoada quando o dia seguinte é
-  lançado; duas seguidas quebram a sequência.
+  lançado; duas seguidas quebram a sequência. Em Hoje ela é uma linha ("Planilha em dia há 12
+  dias" e um fato: o recorde, um marco de 7, 21, 66, 100, 200 ou 365 dias, ou o que falta para continuar), que abre
+  uma folha com os últimos 7 dias (`Habit.recent`), a legenda e a regra.
 - "Dia passado sem diário" não vira item de saúde: no modo crédito o diário fica vazio de
   propósito, porque o gasto vai para a fatura. O alerta marcaria todos os dias.
 

@@ -9,7 +9,7 @@ import {
   type MiaEntry,
 } from "@neko/engine";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 import { typedLines } from "../../shared/queue.ts";
 import { AmountInput } from "../AmountInput.tsx";
 import { ApiError, api, type ProjectionResponse, reasonOf, used } from "../api.ts";
@@ -85,31 +85,47 @@ export type EntryUse =
   /** An item of Para lançar (Ajustar): its value, day and name. */
   | { readonly by: "adjust"; readonly draft: Editable; readonly key: string }
   /** The Saldo's difference, as an entry by hand already filled in. */
-  | { readonly by: "saldo"; readonly draft: Editable; readonly key: string };
+  | { readonly by: "saldo"; readonly draft: Editable; readonly key: string }
+  /** The payday's tip, which opens it inside itself: a value for the reserve, ready to confirm. */
+  | { readonly by: "save"; readonly draft: Editable };
 
 /**
  * An entry before it is written: the value big, as on a calculator, how it was paid, the name and
  * the day, and what goes to the sheet, before → after, while it is filled in.
  */
-const EntryForm = ({
+export const EntryForm = ({
   use,
   data,
   today,
   launch,
   first,
+  onAmount,
   onDone,
+  onCancel,
 }: {
   use: EntryUse;
   data: Pick<ProjectionResponse, "projection" | "cardsKnown">;
   today: LocalDate;
   launch: ReturnType<typeof useLaunch>;
   /** The field that takes the keyboard when the sheet opens. */
-  first: RefObject<HTMLInputElement | null>;
+  first?: RefObject<HTMLInputElement | null>;
+  /** Told the amount as it is typed, null while the field has none. */
+  onAmount?: (amount: Cents | null) => void;
   onDone: () => void;
+  /** Outside a sheet, which has its ×: the way out, next to Lançar. */
+  onCancel?: () => void;
 }) => {
   const id = useId();
   const draft = use.by === "hand" ? null : use.draft;
-  const adjusting = use.by === "adjust";
+  /** The entry is known, and only its value, day and name can change. */
+  const adjusting = use.by === "adjust" || use.by === "save";
+  // Inside the tip the keyboard starts on the form: on Valor it would show an amount kept hidden,
+  // and an Enter still held would launch it unread.
+  const form = useRef<HTMLFormElement>(null);
+  const inside = use.by === "save";
+  useEffect(() => {
+    if (inside) form.current?.focus({ preventScroll: true });
+  }, [inside]);
   // A card takes purchases once its closing day is set: before that the bill would be a guess.
   const cards = data.cardsKnown.filter((c) => !c.closingEstimated);
   const [typed, setTyped] = useState(draft ? reais(draft.amount) : "");
@@ -177,6 +193,8 @@ const EntryForm = ({
 
   return (
     <form
+      ref={form}
+      tabIndex={inside ? -1 : undefined}
       className="q-entry"
       aria-label={adjusting ? "Ajustar antes de lançar" : "Lançar à mão"}
       onSubmit={(e) => {
@@ -193,7 +211,7 @@ const EntryForm = ({
         );
       }}
     >
-      {say && (
+      {say && first && (
         <SaySentence
           field={first}
           cards={cards}
@@ -219,7 +237,10 @@ const EntryForm = ({
           autoComplete="off"
           placeholder="0,00"
           value={typed}
-          onChange={(e) => setTyped(e.target.value)}
+          onChange={(e) => {
+            setTyped(e.target.value);
+            onAmount?.(toCents(e.target.value) as Cents | null);
+          }}
         />
       </label>
       {!adjusting && (
@@ -315,18 +336,25 @@ const EntryForm = ({
         {note}
       </p>
       {/* The figure as read, so "1950.00" can't go in as R$ 195.000,00 unseen */}
-      <button
-        type="submit"
-        className="wide"
-        disabled={(missing !== null || noDay) && !pending}
-        aria-disabled={pending || undefined}
-        aria-busy={pending || undefined}
-      >
-        {pending && <Spinner />}
-        {pending
-          ? "Lançando…"
-          : goText({ text: "Lançar", amount: missing === null ? amount : null })}
-      </button>
+      <div className="q-actions">
+        <button
+          type="submit"
+          className="q-go"
+          disabled={(missing !== null || noDay) && !pending}
+          aria-disabled={pending || undefined}
+          aria-busy={pending || undefined}
+        >
+          {pending && <Spinner />}
+          {pending
+            ? "Lançando…"
+            : goText({ text: "Lançar", amount: missing === null ? amount : null })}
+        </button>
+        {onCancel && (
+          <button type="button" className="soft" disabled={pending} onClick={onCancel}>
+            Cancelar
+          </button>
+        )}
+      </div>
     </form>
   );
 };

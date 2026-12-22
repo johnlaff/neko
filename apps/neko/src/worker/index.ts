@@ -871,7 +871,7 @@ app.post("/mia/nota", async (c) => {
 });
 
 /**
- * Hoje on screen with Para lançar saying "Tudo lançado": the day counts in the streak. Only the
+ * Hoje on screen with Para lançar saying "Dia fechado": the day counts in the streak. Only the
  * open screen sends it (never a widget or a background refresh), and the Worker checks the queue
  * again itself; nothing is written to the sheet.
  */

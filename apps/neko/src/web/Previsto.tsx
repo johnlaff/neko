@@ -5,7 +5,7 @@ import type { PrevistoView } from "../shared/types.ts";
 import { AmountInput } from "./AmountInput.tsx";
 import { ApiError, api, once, reasonOf } from "./api.ts";
 import { money, shortDate, toCents } from "./format.ts";
-import { IconChevron } from "./icons.tsx";
+import { IconChevron, IconToday } from "./icons.tsx";
 import { showToast } from "./lancar/launch.tsx";
 
 /**
@@ -295,38 +295,36 @@ export const PrevistoReview = ({
   const error = change.error ?? keep.error;
   return (
     <section className="panel" aria-labelledby="h-previsto">
-      <div className="panel-head">
-        <h2 id="h-previsto">Diário previsto</h2>
-        <span className="meta">A cada 3 meses</span>
+      {/* The fact first, then why it asks and what Usar does before it is chosen (as on Android). */}
+      <div className="review-head">
+        <span className="row-icon" aria-hidden="true">
+          <IconToday />
+        </span>
+        <div>
+          <p className="meta">Diário previsto · a cada 3 meses</p>
+          <h2 id="h-previsto">Seu dia tem custado {money(r.real)}</h2>
+          <p className="muted">
+            {r.real === p.value ? (
+              `Desde ${shortDate(r.from)}, igual ao previsto.`
+            ) : (
+              <>
+                Desde {shortDate(r.from)}. O previsto é {money(p.value)}.{" "}
+                {writing ? (
+                  `Usar grava o novo valor nos dias que vêm${p.lastYear > 0 ? `, até dezembro de ${p.lastYear}` : ""}.`
+                ) : (
+                  <>
+                    Para usar o gasto real, ligue{" "}
+                    <Link to="/ajustes">Lançar pelo Neko em Ajustes</Link>.
+                  </>
+                )}
+              </>
+            )}
+          </p>
+        </div>
       </div>
-      {/* Why it asks, and what Usar does before it is tapped (as on Android). */}
-      <p className="muted">
-        Hora de ver se o valor ainda serve.
-        {r.real !== p.value &&
-          (writing ? (
-            ` Usar grava o novo valor nos dias que vêm${p.lastYear > 0 ? `, até dezembro de ${p.lastYear}` : ""}.`
-          ) : (
-            <>
-              {" "}
-              Para usar o gasto real, ligue <Link to="/ajustes">Lançar pelo Neko em Ajustes</Link>.
-            </>
-          ))}
-      </p>
-      <dl className="ledger">
-        <dt>Previsto por dia</dt>
-        <dd>{money(p.value)}</dd>
-        <dt>Gasto por dia desde {shortDate(r.from)}</dt>
-        <dd>{money(r.real)}</dd>
-      </dl>
-      {/* Two even choices: Neko suggests no value, and Lançar keeps the one fill (as on Android). */}
-      <div className="q-actions">
+      <div className="review-actions">
         {writing && r.real !== p.value && (
-          <button
-            type="button"
-            className="soft"
-            aria-disabled={busy}
-            onClick={() => busy || change.mutate(r.real)}
-          >
+          <button type="button" aria-disabled={busy} onClick={() => busy || change.mutate(r.real)}>
             {change.isPending ? "Trocando…" : `Usar ${money(r.real)}`}
           </button>
         )}
@@ -336,7 +334,7 @@ export const PrevistoReview = ({
           aria-disabled={busy}
           onClick={() => busy || keep.mutate()}
         >
-          Manter {money(p.value)}
+          Manter
         </button>
       </div>
       {error && (

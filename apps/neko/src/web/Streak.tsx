@@ -1,90 +1,81 @@
-import type { Habit } from "@neko/engine";
+import type { Habit, HabitDayState } from "@neko/engine";
 import { useState } from "react";
-import { capitalize } from "./format.ts";
-import { dismissHint, hintSeen } from "./Hint.tsx";
-import { IconChevron } from "./icons.tsx";
-import { HABIT, streakLabel } from "./learn.ts";
+import { IconCheck, IconChevron, IconStreak } from "./icons.tsx";
+import { HABIT, streakLabel, streakNote } from "./learn.ts";
+import { Sheet } from "./Sheet.tsx";
 
 const WEEKDAYS = ["D", "S", "T", "Q", "Q", "S", "S"] as const;
 const WEEKDAY_NAMES = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const dayOfWeek = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay();
 
-/** The marks explained once, in the marks themselves, so the row needs no memory. */
-const LEGEND = [
-  ["edited", HABIT.done],
-  ["rest", capitalize(HABIT.days.rest)],
-  ["missed", capitalize(HABIT.days.missed)],
-] as const;
+/** A day checked with nothing to launch is in order too, so it draws as a day the sheet changed. */
+const drawn = (s: HabitDayState) => (s === "checked" ? "edited" : s);
+
+/** The marks the seven days use, in the legend's order: nothing explained that is not there. */
+const LEGEND = ["edited", "rest", "missed", "today"] as const;
+
+const Mark = ({ state }: { state: string }) => (
+  <span className={`mark ${state}`} aria-hidden="true">
+    {(state === "edited" || state === "rest") && <IconCheck />}
+  </span>
+);
 
 /**
- * The habit the method asks for, in one quiet line under Lançar: this week as seven marks and
- * the run in words. The rule, the legend and the best run sit behind a tap.
+ * The habit the method asks for, in one loose line outside the cards (nothing here asks for
+ * attention): the run and, under it, what is worth saying of it today. The last seven days, their
+ * marks and the rule open in a sheet.
  */
 export const Streak = ({ habit }: { habit: Habit }) => {
-  // Open on the first visit, so the marks are read once with their legend; closed from then on.
-  const [open, setOpen] = useState(() => !hintSeen("streak"));
+  const [open, setOpen] = useState(false);
+  const title = streakLabel(habit.streak, habit.atRisk === true);
+  const note = streakNote(habit);
+  // Missing on a copy kept before it existed: then the sheet has only the words.
+  const recent = habit.recent ?? [];
+  const states = new Set(recent.map((d) => drawn(d.state)));
   return (
-    <details
-      className="streak"
-      open={open}
-      onToggle={(e) => {
-        setOpen(e.currentTarget.open);
-        if (!e.currentTarget.open) dismissHint("streak");
-      }}
-    >
-      <summary>
-        <ol className="week" aria-label="Esta semana">
-          {habit.week.map((d, i) => (
-            <li
-              key={d.date}
-              className={d.state}
-              title={`${WEEKDAY_NAMES[i]}: ${HABIT.days[d.state]}`}
-            >
-              <span className="mark" aria-hidden="true" />
-              <span aria-hidden="true">{WEEKDAYS[i]}</span>
-              <span className="sr-only">
-                {WEEKDAY_NAMES[i]}: {HABIT.days[d.state]}
-              </span>
-            </li>
-          ))}
-        </ol>
-        <span className="streak-text">
-          <strong>{streakLabel(habit.streak, habit.atRisk === true)}</strong>
-          {/* A mark or a new best run is a word on this line, not a card of its own. */}
-          {habit.milestone != null ? (
-            <span>{milestoneText(habit.milestone)}</span>
-          ) : habit.record != null ? (
-            <span>Novo recorde</span>
-          ) : habit.mended ? (
-            <span>{HABIT.mended}</span>
-          ) : habit.editedToday ? (
-            <span>Hoje já lançado</span>
-          ) : habit.checkedToday ? (
-            <span>{HABIT.checkedToday}</span>
-          ) : (
-            // Missing on projections cached before it existed.
-            habit.atRisk && <span>{HABIT.atRisk}</span>
-          )}
+    <>
+      <button
+        type="button"
+        className="streak-line"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        <span className="row-icon pos" aria-hidden="true">
+          <IconStreak />
+        </span>
+        <span className="alert-text">
+          <strong>{title}</strong>
+          {note && <span>{note}</span>}
         </span>
         <IconChevron />
-      </summary>
-      <p>{HABIT.rule}</p>
-      <ul className="week-legend" aria-hidden="true">
-        {LEGEND.map(([state, label]) => (
-          <li key={state} className={state}>
-            <span className="mark" />
-            {label}
-          </li>
-        ))}
-      </ul>
-      <p className="meta">
-        {/* Missing on projections cached before it existed. */}
-        {habit.lastWeek != null ? `Semana passada: ${habit.lastWeek} de 7 dias lançados. ` : ""}
-        {habit.best > habit.streak ? `Melhor sequência: ${habit.best} dias. ` : ""}
-        {habit.next !== null ? `Próxima marca: ${habit.next} dias.` : ""}
-      </p>
-    </details>
+      </button>
+      <Sheet open={open} title={title} named onClose={() => setOpen(false)}>
+        <div className="streak-sheet">
+          {note && <p className="muted">{note}</p>}
+          {recent.length > 0 && (
+            <ol className="week" aria-label="Últimos 7 dias">
+              {recent.map((d) => (
+                <li key={d.date} className={d === recent.at(-1) ? "now" : undefined}>
+                  <Mark state={drawn(d.state)} />
+                  <span aria-hidden="true">{WEEKDAYS[dayOfWeek(d.date)]}</span>
+                  <span className="sr-only">
+                    {WEEKDAY_NAMES[dayOfWeek(d.date)]}: {HABIT.days[d.state]}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+          <ul className="week-legend" aria-hidden="true">
+            {LEGEND.filter((s) => states.has(s)).map((s) => (
+              <li key={s}>
+                <Mark state={s} />
+                {HABIT.legend[s]}
+              </li>
+            ))}
+          </ul>
+          <p className="box">{HABIT.rule}</p>
+        </div>
+      </Sheet>
+    </>
   );
 };
-
-/** What a mark means, on the habit line the day it lands and the day after. */
-export const milestoneText = (m: number) => HABIT.milestones[m] ?? `${m} dias de planilha em dia.`;

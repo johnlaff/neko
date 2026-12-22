@@ -6,6 +6,53 @@ import type { Page } from "@playwright/test";
 
 export const projection = readFileSync(join(import.meta.dirname, "projection.json"), "utf8");
 
+type Data = ReturnType<typeof JSON.parse>;
+
+/**
+ * Hoje with the month's ceiling for cards and Pix: R$ 2.500, of which `spent` is used, three
+ * quarters on next month's bills and the rest in this month's Pix.
+ */
+export const ceiling = (spent: number) => (d: Data) => {
+  const budget = 250_000;
+  const share = Math.floor((spent * 100) / budget);
+  const over = Math.max(0, spent - budget);
+  d.previsto.on = false;
+  d.projection.canSpend = {
+    ...d.projection.canSpend,
+    mode: "cards",
+    card: "",
+    budget,
+    budgetSource: "configured",
+    accumulated: spent,
+    bills: Math.round(spent * 0.75),
+    pix: spent - Math.round(spent * 0.75),
+    left: Math.max(0, budget - spent),
+    overBy: over,
+    perDay: over ? 0 : Math.floor((budget - spent) / 27),
+    usedPercent: over ? Math.max(101, share) : share,
+    used: [100, 75, 50].find((mark) => share >= mark) ?? 0,
+    daysLeft: 27,
+    closing: "2026-10-31",
+    due: "2026-11-30",
+    cycleDays: 31,
+    paceExpected: spent,
+    paceGap: 0,
+    daysBehind: 0,
+  };
+};
+
+/** The same figures as the usual card's plan for its cycle, which closes on 31 out. */
+export const cycle = (spent: number) => (d: Data) => {
+  ceiling(spent)(d);
+  Object.assign(d.projection.canSpend, { mode: "cycle", card: "Cartão Azul", used: undefined });
+};
+
+/** The invented projection with changes, as the API's answer. */
+export const changed = (...changes: ((d: Data) => void)[]) => {
+  const d = JSON.parse(projection);
+  for (const change of changes) change(d);
+  return JSON.stringify(d);
+};
 /** The invented cards renamed to banks the app knows, marks included: the bill cards in colour. */
 export const banked = projection
   .replaceAll("Cartão Azul", "Nubank")

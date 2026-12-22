@@ -213,6 +213,12 @@ object Format {
         }
     }
 
+    /** Hoje's day at the head of its top: `2026-10-05` → `Segunda, 5 de outubro`. */
+    fun longDay(iso: String): String {
+        val d = LocalDate.parse(iso)
+        return "${capitalize(WEEKDAYS[d.dayOfWeek.value - 1])}, ${d.dayOfMonth} de ${monthName(d.monthValue)}"
+    }
+
     fun capitalize(s: String): String = s.replaceFirstChar { it.uppercase() }
 
     /** What a toast is about: "Lançado: Sorveteria, R$ 23,50" → "Sorveteria, R$ 23,50". */

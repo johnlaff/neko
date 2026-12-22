@@ -173,6 +173,12 @@ export const relativeDay = (iso: string, today: string) => {
   return `${name.charAt(0).toUpperCase()}${name.slice(1)}, ${shortDate(iso)}`;
 };
 
+/** `Segunda, 5 de outubro`: the day Hoje opens on, in its top. */
+export const longDay = (iso: string) => {
+  const name = LONG_WEEKDAYS[new Date(`${iso}T12:00:00Z`).getUTCDay()] ?? "";
+  return `${capitalize(name)}, ${Number(iso.slice(8, 10))} de ${monthName(Number(iso.slice(5, 7)))}`;
+};
+
 /** What a toast is about: "Lançado: Sorveteria, R$ 23,50" → "Sorveteria, R$ 23,50". */
 const toastSubject = (said: string) => /^(?:Lançado|Ignorado|Não desfez): (.+)$/.exec(said)?.[1];
 

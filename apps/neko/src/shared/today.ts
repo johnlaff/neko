@@ -14,7 +14,6 @@ import {
   type SavingStep,
   type StalledBank,
   savingStep,
-  sub,
   type UpcomingDay,
 } from "@neko/engine";
 import {
@@ -39,15 +38,14 @@ export const saveStep = (save: Saving | null, reserve: Reserve | null | undefine
   save && reserve ? savingStep(reserve, save.amount) : null;
 
 /**
- * Warnings that live in Mês, not on Hoje: a fixed bill that went up (Para onde foi shows it all
- * month) and a month ahead that spends more than comes in, has its income taken or no spending
- * yet. Hoje keeps what matters now.
+ * Warnings that show on Hoje: all but the ones Mês says better, a fixed bill that went up (Para onde
+ * foi shows it all month), next month's income already taken and a month ahead with no spending yet.
  */
-export const inMes = (i: Insight): boolean =>
-  i.kind === "fixed-up" ||
-  i.kind === "month-negative" ||
-  i.kind === "income-committed" ||
-  i.kind === "no-spending-ahead";
+export const inHoje = (i: Insight): boolean =>
+  i.kind !== "fixed-up" && i.kind !== "income-committed" && i.kind !== "no-spending-ahead";
+
+/** Warnings that show on Mês: those, and a month ahead that spends more than comes in. */
+export const inMes = (i: Insight): boolean => !inHoje(i) || i.kind === "month-negative";
 
 /** The month a Mês warning is about, as "2026-11"; a fixed bill that went up, today's. */
 export const warningMonth = (i: Insight, today: string): string =>
@@ -63,8 +61,8 @@ export const paceOf = (cs: CanSpend): Pace =>
   cs.overBy > 0 ? "over" : cs.paceGap >= 0 ? "on-pace" : "ahead";
 
 /**
- * The amount per day Neko no longer shows: Android 0.73 and older cannot read Hoje or the simulator
- * without it. The one money division outside the engine, for those builds only: drop it once
+ * The simulator's amount per day, which Neko no longer shows: Android 0.73 and older cannot read it
+ * without one. The one money division outside the engine, for those builds only: drop it once
  * they are gone.
  */
 export const legacyPerDay = (left: Cents, daysLeft: number): Cents =>
@@ -102,7 +100,7 @@ export interface TodayView {
   readonly todayLogged: boolean;
   /** Opens the sheet on today's row; null when the sheet has no row for today. */
   readonly todayUrl: string | null;
-  readonly canSpend: (CanSpend & { readonly pace: Pace; readonly perDay: Cents }) | null;
+  readonly canSpend: (CanSpend & { readonly pace: Pace }) | null;
   readonly dailyForecast: number;
   readonly dailySource: DailySource;
   readonly upcoming: readonly UpcomingDay[];
@@ -161,18 +159,12 @@ export const todayView = (r: ProjectionResponse, reviewed: readonly string[]): T
     balanceToday: p.balanceToday,
     todayLogged: p.todayLogged,
     todayUrl: p.todayRef ? cellUrl(p.todayRef.tab, p.todayRef.a1) : null,
-    canSpend: p.canSpend
-      ? {
-          ...p.canSpend,
-          pace: paceOf(p.canSpend),
-          perDay: legacyPerDay(sub(p.canSpend.budget, p.canSpend.accumulated), p.canSpend.daysLeft),
-        }
-      : null,
+    canSpend: p.canSpend ? { ...p.canSpend, pace: paceOf(p.canSpend) } : null,
     dailyForecast: p.dailyForecast,
     dailySource: r.daily.source,
     upcoming: groupUpcomingByDay(p.upcoming),
     upcomingCount: p.upcoming.length,
-    insights: (p.insights ?? []).filter((i) => !inMes(i)),
+    insights: (p.insights ?? []).filter(inHoje),
     saving: save,
     savingStep: saveStep(save, p.reserve),
     issues: inWindow

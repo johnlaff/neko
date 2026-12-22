@@ -85,12 +85,16 @@ export interface CanSpend {
   readonly budget: Cents;
   readonly budgetSource: "configured" | "diario";
   readonly accumulated: Cents;
-  /**
-   * What still fits: the budget minus what was spent, zero once past it. Never split by the days
-   * left: the diário is the method's average, and spending more one day does not lower the next
-   * ones (Breno, "ajuste automático do diário").
-   */
+  /** What still fits: the budget minus what was spent, zero once past it. */
   readonly left: Cents;
+  /**
+   * `left` over the days left, today included: "R$ 81,95 por dia até o fim do mês", said on Hoje
+   * only while the month is ahead of the Diário. A reading of what is left, not a new Diário: the
+   * value on the sheet does not change with a day above it (Breno, "ajuste automático do diário").
+   */
+  readonly perDay: Cents;
+  /** How much of the budget is used, as a whole percent (`usedPercent`); null without a budget. */
+  readonly usedPercent: number | null;
   readonly daysLeft: number;
   readonly closing: LocalDate;
   /** When this bill leaves the account. */
@@ -113,9 +117,14 @@ export interface CanSpend {
   readonly closingEstimated?: boolean;
 }
 
-/** The last of 50%, 75% and 100% of the ceiling that the spending reached; 0 below half. */
-export const ceilingMark = (spent: Cents, budget: Cents): 0 | 50 | 75 | 100 =>
-  spent >= budget ? 100 : spent * 4 >= budget * 3 ? 75 : spent * 2 >= budget ? 50 : 0;
+/**
+ * The last of 50%, 75% and 100% of the ceiling that the spending reached; 0 below half, and with
+ * nothing spent (a ceiling of zero is not reached before the first purchase).
+ */
+export const ceilingMark = (spent: Cents, budget: Cents): 0 | 50 | 75 | 100 => {
+  if (spent <= 0) return 0;
+  return spent >= budget ? 100 : spent * 4 >= budget * 3 ? 75 : spent * 2 >= budget ? 50 : 0;
+};
 
 export interface Simulation {
   /** Budget left for the cycle after the purchase; below zero when it goes past it. */
@@ -129,11 +138,26 @@ export const simulatePurchase = (cs: CanSpend, amount: Cents): Simulation => ({
   due: cs.due,
 });
 
+/**
+ * The budget used, as a whole percent, rounded down so it never says 75% before the top turns amber
+ * nor 100% while something still fits; past the budget it is at least 101. Null without a budget.
+ */
+export const usedPercent = (spent: Cents, budget: Cents): number | null => {
+  if (budget <= 0) return null;
+  const share = Math.max(0, Math.floor((spent * 100) / budget));
+  return spent > budget ? Math.max(101, share) : share;
+};
+
 /** Where spending stands against a budget: what still fits, or by how much it went past. */
-const standing = (budget: Cents, spent: Cents) => ({
-  left: spent < budget ? sub(budget, spent) : ZERO,
-  overBy: spent > budget ? sub(spent, budget) : ZERO,
-});
+const standing = (budget: Cents, spent: Cents, daysLeft: number) => {
+  const left = spent < budget ? sub(budget, spent) : ZERO;
+  return {
+    left,
+    overBy: spent > budget ? sub(spent, budget) : ZERO,
+    perDay: divFloor(left, Math.max(1, daysLeft)),
+    usedPercent: usedPercent(spent, budget),
+  };
+};
 
 /** A closed bill of the usual card, as the sheet holds it. */
 export interface PastBill {
@@ -551,7 +575,7 @@ export const project = (ledger: Ledger, today: LocalDate, settings: Settings): P
       budget,
       budgetSource: "diario",
       accumulated: previsto.spent,
-      ...standing(budget, previsto.spent),
+      ...standing(budget, previsto.spent, daysLeft),
       daysLeft,
       closing,
       due: usualView?.cycle.due ?? closing,
@@ -578,7 +602,7 @@ export const project = (ledger: Ledger, today: LocalDate, settings: Settings): P
       budget,
       budgetSource: "configured",
       accumulated: spent,
-      ...standing(budget, spent),
+      ...standing(budget, spent, daysLeft),
       daysLeft,
       closing,
       due: ymd(next.year, next.month, daysInMonth(next.year, next.month)),
@@ -601,7 +625,7 @@ export const project = (ledger: Ledger, today: LocalDate, settings: Settings): P
       budget,
       budgetSource: settings.cycleBudget === null ? "diario" : "configured",
       accumulated: usualView.onSheet,
-      ...standing(budget, usualView.onSheet),
+      ...standing(budget, usualView.onSheet, daysLeft),
       daysLeft,
       closing: usualView.cycle.closing,
       closingEstimated: usualView.card.closingEstimated,

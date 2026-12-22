@@ -281,12 +281,13 @@ com valores diferentes, valor negativo.
      troca a previsão pelo que foi gasto: 0 quando tudo foi no cartão. Um Pix lançado no Diário
      tira a previsão do dia na mesma edição (`dropForecast`). Dias vazios à frente (uma aba de ano
      nova) voltam como item para preencher. Nenhum banco casa com uma linha Previsto.
-   - **Bem ou mal:** com a previsão ligada, "Hoje cabem" é o mês: o Diário × dias do mês menos o
-     que o banco mostra gasto antes de hoje, dividido pelos dias que faltam, e "R$ X acima do
-     previsto, uns N dias sem gastar" quando o mês passou do ritmo. Hoje, o widget, o aviso das 8h
-     e a Mia mudam juntos.
-   - **A cada 3 meses:** Hoje mostra o gasto real por dia ao lado do valor, com "Trocar para" e
-     "Manter" (que conta mais 3 meses).
+   - **Bem ou mal:** com a previsão ligada, "Ainda cabem no Diário" é o mês: o Diário × dias do mês
+     menos o que o banco mostra gasto antes de hoje. Quando o mês passou do ritmo, Hoje diz quanto dá
+     por dia até o fim do mês, quanto era e quanto saiu a mais até ontem ("R$ 81,95 por dia até o fim
+     do mês. Eram R$ 95,00. Até ontem, saíram R$ 352,20 a mais."). Hoje, o widget, o aviso das 8h e a
+     Mia mudam juntos.
+   - **A cada 3 meses:** Hoje mostra o gasto real por dia ("Seu dia tem custado R$ X") ao lado do
+     previsto, com "Usar R$ X" e "Manter" (que conta mais 3 meses).
    - **Desligar:** apaga só as linhas Previsto dos dias que vêm; o que o dono escreveu fica.
 4. **Mia.** Uma frase vira um item da fila, com o mesmo toque para aprovar. Em Lançar à mão, com a Mia
    ligada, um campo recebe a frase ("farmácia 120 no azul em 3x ontem"), que preenche valor, como pagou, parcelas,

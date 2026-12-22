@@ -17,7 +17,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.isSpecified
 import dev.johnlaff.neko.R
 
 /**
@@ -65,20 +64,19 @@ data class Ledger(
     val heroNegative: HeroTone,
     val heroNeutral: HeroTone,
     /**
-     * Inside the top only: the ruler's stretch past the pace or the ceiling, a lighter white (the
-     * site's --past). Unspecified elsewhere, where that stretch is amber or coral.
+     * Inside the top only: the bar's part past the pace or the ceiling, in the state's light tint
+     * (the site's --past). Unspecified elsewhere.
      */
     val past: Color = Color.Unspecified,
-    /** Inside the top only: the ring around the ruler's tick, the wash's colour where the ruler sits. */
-    val tickRing: Color = Color.Unspecified,
 )
 
 /**
  * One state's top, as the site's: a [glow] at the top left and a [side] glow at the top right over
  * a wash from [top] to [bottom]. White text holds 4.5:1 on the brightest stop (ContrastTest).
+ * [past] is the state's light tint, on the bar's part past the pace or the ceiling.
  */
 @Immutable
-data class HeroTone(val glow: Color, val side: Color, val top: Color, val bottom: Color)
+data class HeroTone(val glow: Color, val side: Color, val top: Color, val bottom: Color, val past: Color)
 
 /** What Hoje's top says, by its colour: room left, ahead of the pace, past it, or no figure. */
 enum class HeroState { Good, Attention, Negative, Neutral }
@@ -93,7 +91,7 @@ fun Ledger.tone(state: HeroState) = when (state) {
 /**
  * The palette inside a top: all white (the top itself says the state, so status colours turn white
  * too), boxes with words on a darker glass (white on a white glass over the brightest glow is under
- * 4.5:1), and the stretch past the pace or the ceiling a lighter white, named in the legend.
+ * 4.5:1), and the bar's part past the pace or the ceiling in the state's light tint.
  */
 fun Ledger.onHero(t: HeroTone): Ledger {
     val white = Color.White
@@ -102,10 +100,7 @@ fun Ledger.onHero(t: HeroTone): Ledger {
         border = white.copy(alpha = 0.14f), borderInput = white.copy(alpha = 0.5f), text = white,
         muted = white.copy(alpha = 0.88f), faint = white.copy(alpha = 0.88f),
         accent = white, pos = white, warn = white, neg = white,
-        // Past the tick: 50% white, 3:1 against the track; the tick and its ring stand between it
-        // and the white spent stretch.
-        pill = white.copy(alpha = 0.14f), past = white.copy(alpha = 0.5f),
-        tickRing = androidx.compose.ui.graphics.lerp(t.top, t.bottom, 0.6f),
+        pill = white.copy(alpha = 0.14f), past = t.past,
     )
 }
 
@@ -118,9 +113,6 @@ fun androidx.compose.material3.Typography.inColor(c: Color) = copy(
     labelLarge = labelLarge.copy(color = c), labelMedium = labelMedium.copy(color = c), labelSmall = labelSmall.copy(color = c),
 )
 
-/** The stretch past the pace or the ceiling: amber or coral on a panel, a lighter white in the top. */
-fun Ledger.pastOr(c: Color) = if (past.isSpecified) past else c
-
 val DarkLedger = Ledger(
     bg = Color(0xFF0B0A09), surface = Color(0xFF171513), surface2 = Color(0xFF211F1C), surface3 = Color(0xFF2D2A26),
     border = Color(0xFF24211E), borderInput = Color(0xFF736E67), text = Color(0xFFF7F5F0), muted = Color(0xFFA49E95),
@@ -129,10 +121,10 @@ val DarkLedger = Ledger(
     person = Color(0xFF7FD6CB), personTop = Color(0xFF1D6A63), personBottom = Color(0xFF11433F),
     series = listOf(Color(0xFF3F9E6A), Color(0xFF7B8AE6), Color(0xFFD26A2E)),
     pill = Color(0xFFF7F5F0).copy(alpha = 0.13f), segOn = Color(0xFF4D4B48), segEdge = Color(0xFF878582),
-    heroGood = HeroTone(Color(0xFF1F7A50), Color(0xFF146B5E), Color(0xFF10402B), Color(0xFF0C1F16)),
-    heroAttention = HeroTone(Color(0xFF8A5A16), Color(0xFF7F421B), Color(0xFF34230C), Color(0xFF1D1409)),
-    heroNegative = HeroTone(Color(0xFFA3402C), Color(0xFF87293A), Color(0xFF3D1712), Color(0xFF21100C)),
-    heroNeutral = HeroTone(Color(0xFF4A3A24), Color(0xFF3A322A), Color(0xFF1E1A15), Color(0xFF141210)),
+    heroGood = HeroTone(Color(0xFF1F7A50), Color(0xFF146B5E), Color(0xFF10402B), Color(0xFF0C1F16), Color.White),
+    heroAttention = HeroTone(Color(0xFF8A5A16), Color(0xFF7F421B), Color(0xFF34230C), Color(0xFF1D1409), Color(0xFFFFCF7A)),
+    heroNegative = HeroTone(Color(0xFFA3402C), Color(0xFF87293A), Color(0xFF3D1712), Color(0xFF21100C), Color(0xFFFFB4A3)),
+    heroNeutral = HeroTone(Color(0xFF4A3A24), Color(0xFF3A322A), Color(0xFF1E1A15), Color(0xFF141210), Color.White),
 )
 
 val LightLedger = Ledger(
@@ -143,10 +135,10 @@ val LightLedger = Ledger(
     person = Color(0xFF1D6A63), personTop = Color(0xFF1D6A63), personBottom = Color(0xFF11433F),
     series = listOf(Color(0xFF2E8B57), Color(0xFF4A63C9), Color(0xFFC4571C)),
     pill = Color(0xFF191714).copy(alpha = 0.09f), segOn = Color(0xFFF0EDE7), segEdge = Color(0xFF757472),
-    heroGood = HeroTone(Color(0xFF20774D), Color(0xFF1C6C47), Color(0xFF1C6C47), Color(0xFF14543A)),
-    heroAttention = HeroTone(Color(0xFF8F5D13), Color(0xFF7F5214), Color(0xFF7F5214), Color(0xFF5E3C0E)),
-    heroNegative = HeroTone(Color(0xFFA33F2B), Color(0xFF93351F), Color(0xFF93351F), Color(0xFF722316)),
-    heroNeutral = HeroTone(Color(0xFF5E4C35), Color(0xFF4D4134), Color(0xFF4D4134), Color(0xFF3A3129)),
+    heroGood = HeroTone(Color(0xFF20774D), Color(0xFF1C6C47), Color(0xFF1C6C47), Color(0xFF14543A), Color.White),
+    heroAttention = HeroTone(Color(0xFF8F5D13), Color(0xFF7F5214), Color(0xFF7F5214), Color(0xFF5E3C0E), Color(0xFFFFCF7A)),
+    heroNegative = HeroTone(Color(0xFFA33F2B), Color(0xFF93351F), Color(0xFF93351F), Color(0xFF722316), Color(0xFFFFB4A3)),
+    heroNeutral = HeroTone(Color(0xFF5E4C35), Color(0xFF4D4134), Color(0xFF4D4134), Color(0xFF3A3129), Color.White),
 )
 
 /**

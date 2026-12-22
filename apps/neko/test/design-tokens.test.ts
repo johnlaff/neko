@@ -49,6 +49,9 @@ const STOPS = ["glow", "side", "top", "bottom"] as const;
 for (const state of STATES) {
   for (const stop of STOPS) CSS_VAR[`hero-${state}-${stop}`] = `--hero-${state}-${stop}`;
 }
+/** The light tint of what went past, only where something can: the fifth of HeroTone, else white. */
+const PAST = ["attention", "negative"] as const;
+for (const state of PAST) CSS_VAR[`hero-${state}-past`] = `--hero-${state}-past`;
 
 /** Token name → the Android Ledger field (series are one list, in order). */
 const LEDGER: Record<string, string> = {
@@ -107,7 +110,10 @@ describe("DESIGN.md tokens", () => {
       for (const state of STATES) {
         const field = `hero${state[0]?.toUpperCase()}${state.slice(1)}`;
         const stops = STOPS.map((stop) => argb(tokens[`hero-${state}-${stop}`] ?? "")).join(", ");
-        expect(block, field).toContain(`${field} = HeroTone(${stops})`);
+        const past = tokens[`hero-${state}-past`];
+        expect(block, field).toContain(
+          `${field} = HeroTone(${stops}, ${past ? argb(past) : "Color.White"})`,
+        );
       }
     });
   }

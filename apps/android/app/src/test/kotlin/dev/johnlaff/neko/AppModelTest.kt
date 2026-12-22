@@ -121,6 +121,7 @@ class AppModelTest {
         until("Faturas and Mês prefetched") { m.invoices.value.view != null && m.months.value.view != null }
         assertEquals(Session.SignedIn, m.session.value)
         assertEquals(1, asked.count { it == "/invoices" })
+        assertFalse(m.today.value.kept)
         // The widget and the shortcut follow the new Hoje.
         assertNotNull(todayChanges.single())
     }
@@ -132,6 +133,7 @@ class AppModelTest {
 
         val again = model(neko())
         until("cached Hoje") { again.today.value.view != null }
+        assertTrue(again.today.value.kept)
         until("offline noticed") { again.today.value.error == ReadError.Offline }
         assertEquals(Session.SignedIn, again.session.value)
         assertNotNull(again.invoices.value.view)

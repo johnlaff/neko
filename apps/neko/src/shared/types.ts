@@ -80,6 +80,8 @@ export interface MiaNote {
   readonly titulo: string;
   /** One plain sentence, numbers as the bank and the sheet have them. */
   readonly texto: string;
+  /** The fact alone, enough while a tap brings what to do from Mia; null: `texto` says it all. */
+  readonly curto?: string | null;
   /** What a tap asks Mia; null when the tap only opens her screen (her routine waits there). */
   readonly pergunta: string | null;
   /** Where a tap goes: her screen, or Faturas while Mia is off. */

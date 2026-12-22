@@ -1,6 +1,8 @@
 package dev.johnlaff.neko
 
 import dev.johnlaff.neko.data.BillAsk
+import dev.johnlaff.neko.data.CanSpend
+import dev.johnlaff.neko.data.Habit
 import dev.johnlaff.neko.data.HealthIssue
 import dev.johnlaff.neko.data.QueueGo
 import dev.johnlaff.neko.data.ReserveSteps
@@ -13,6 +15,9 @@ import dev.johnlaff.neko.data.json
 import dev.johnlaff.neko.ui.Copy
 import dev.johnlaff.neko.ui.Format
 import dev.johnlaff.neko.ui.Learn
+import dev.johnlaff.neko.ui.answerOf
+import dev.johnlaff.neko.ui.boxOf
+import dev.johnlaff.neko.ui.howOf
 import dev.johnlaff.neko.ui.readAtText
 import dev.johnlaff.neko.ui.readDayText
 import java.io.File
@@ -29,6 +34,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.long
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -46,10 +52,6 @@ class CopyContractTest {
     @Test fun learn() {
         val l = c.obj("learn")
         val hints = l.obj("hints")
-        assertEquals(hints.str("hoje"), Learn.HOJE)
-        assertEquals(hints.str("hojeMes"), Learn.HOJE_MES)
-        assertEquals(hints.str("hojeCartoes"), Learn.HOJE_CARTOES)
-        assertEquals(hints.str("hojePassou"), Learn.HOJE_PASSOU)
         assertEquals(hints.str("mes"), Learn.MES)
         assertEquals(l.obj("topColour").str("pace"), Learn.TOP_COLOUR_PACE)
         assertEquals(l.obj("topColour").str("ceiling"), Learn.TOP_COLOUR_CEILING)
@@ -65,7 +67,9 @@ class CopyContractTest {
         assertEquals(habit.str("atRisk"), Learn.HABIT_AT_RISK)
         assertEquals(habit.str("mended"), Learn.HABIT_MENDED)
         assertEquals(habit.str("checkedToday"), Learn.HABIT_CHECKED_TODAY)
-        assertEquals(habit.str("done"), Learn.HABIT_DONE)
+        assertEquals(habit.str("editedToday"), Learn.HABIT_EDITED_TODAY)
+        assertEquals(habit.str("best"), Learn.HABIT_BEST)
+        assertEquals(habit.obj("legend").mapValues { it.value.s }.toList(), Learn.HABIT_LEGEND.toList())
         assertEquals(habit.obj("days").mapValues { it.value.s }, Learn.HABIT_DAYS)
         habit.obj("milestones").forEach { (m, text) -> assertEquals(text.s, Learn.milestone(m.toInt())) }
 
@@ -114,6 +118,7 @@ class CopyContractTest {
             assertEquals(want.s, Format.signed(cents.jsonPrimitive.long, sign.s.single()))
         }
         f.cases("shortDate").forEach { (d, want) -> assertEquals(want.s, Format.shortDate(d.s)) }
+        f.cases("longDay").forEach { (d, want) -> assertEquals(want.s, Format.longDay(d.s)) }
         f.cases("relativeDay").forEach { (d, today, want) -> assertEquals(want.s, Format.relativeDay(d.s, today.s)) }
         f.cases("days").forEach { (n, want) -> assertEquals(want.s, Format.days(n.jsonPrimitive.int)) }
         f.cases("waiting").forEach { (w, want) ->
@@ -165,7 +170,11 @@ class CopyContractTest {
         l.cases("streak").forEach { (n, atRisk, want) ->
             assertEquals(want.s, Learn.streakLabel(n.jsonPrimitive.int, atRisk.jsonPrimitive.boolean))
         }
-        l.cases("milestone").forEach { (m, want) -> assertEquals(want.s, Learn.milestone(m.jsonPrimitive.int)) }
+        l.cases("streakNote").forEach { (h, want) ->
+            // The case carries only what the line reads: this week's marks are not among it.
+            val habit = json.decodeFromJsonElement(Habit.serializer(), JsonObject(h.jsonObject + ("week" to JsonArray(emptyList()))))
+            assertEquals(h.toString(), want.jsonPrimitive.contentOrNull, Learn.streakNote(habit))
+        }
         l.cases("steps").forEach { c ->
             val s = json.decodeFromJsonElement(ReserveSteps.serializer(), c[0])
             val k = c[1].jsonPrimitive.long
@@ -180,6 +189,25 @@ class CopyContractTest {
         l.cases("cost").forEach { (m, want) -> assertEquals(want.s, Learn.costLabel(m.jsonPrimitive.int)) }
         l.cases("result").forEach { (down, want) -> assertEquals(want.s, Learn.resultNote(down.jsonPrimitive.boolean)) }
         l.cases("dailySource").forEach { (s, want) -> assertEquals(want.s, Copy.dailySource(s.s)) }
+    }
+
+    /** Hoje's top in every way of following the month: its words, its colour, its box and how it is counted. */
+    @Test fun answers() {
+        val cases = c.getValue("answers").jsonArray.map { it.jsonObject }
+        assertTrue(cases.size > 10)
+        cases.forEach { o ->
+            val cs = json.decodeFromJsonElement(CanSpend.serializer(), o.getValue("canSpend"))
+            val a = answerOf(cs)
+            assertEquals(o.getValue("over").jsonPrimitive.boolean, a.over)
+            assertEquals(o.getValue("ahead").jsonPrimitive.boolean, a.ahead)
+            assertEquals(o.str("title"), a.title)
+            assertEquals(o.getValue("amount").jsonPrimitive.long, a.amount)
+            assertEquals(o.getValue("used").jsonPrimitive.contentOrNull, a.used)
+            assertEquals(o.str("tone"), a.tone.name.lowercase())
+            assertEquals(o.str("said"), a.said)
+            assertEquals((o.getValue("box") as? JsonObject)?.let { it.str("title") to it.str("text") }, boxOf(cs, 95_00)?.let { it.title to it.text })
+            assertEquals(o.getValue("how").jsonArray.map { it.s }, howOf(cs, 95_00, "inferred"))
+        }
     }
 
     @Test fun warnings() {

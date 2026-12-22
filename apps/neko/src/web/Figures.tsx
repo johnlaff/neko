@@ -40,10 +40,11 @@ export const BigMoney = ({
 }) => {
   const text = money(cents);
   const m = /^(−?)R\$\s?([\d.]+|•+)(,\d{2})?$/.exec(text);
+  const hidden = text === HIDDEN_MONEY;
   return (
-    <span className={`big-money${tone ? ` ${tone}` : ""}`}>
+    <span className={`big-money${tone ? ` ${tone}` : ""}${hidden ? " dots" : ""}`}>
       {/* Hidden, a screen reader says so instead of reading the dots. */}
-      <span className="sr-only">{text === HIDDEN_MONEY ? "valor escondido" : text}</span>
+      <span className="sr-only">{hidden ? "valor escondido" : text}</span>
       {m ? (
         <>
           <span className="cur" aria-hidden="true">
@@ -62,46 +63,34 @@ export const BigMoney = ({
 };
 
 /**
- * What was spent against the plan, on one line: length reads truer than an arc's angle. Ink up to
- * what was spent, amber where it ran ahead of the pace, coral past the ceiling; a tick marks the
- * pace, or the ceiling where there is no pace or once over. The scale grows past the ceiling, so the
- * overflow keeps its true size instead of stopping at 100%; a tiny overflow still shows a sliver.
- * Over, there is no amber: only the part past the ceiling counts, and the legend names it. `pace`
- * only where the method has an even pace (Diário, the card cycle): with the month's ceiling, parcels
- * and subscriptions sit on the bill from the first day. The legend under it says the same in words,
- * so the ruler is hidden from screen readers.
+ * What was spent, on one line: length reads truer than an arc's angle. Two parts at most, with a gap
+ * between them: next month's bills and this month's Pix, or what the plan allowed and what went past
+ * it (`past`, in the state's light tint). `of` is the whole bar: the budget, or all that was spent
+ * once over, so the overflow keeps its true size. The words under it say the same, so it is hidden
+ * from screen readers.
  */
-export const Ruler = ({
-  spent,
-  budget,
-  pace,
+export const Bar = ({
+  of,
+  parts,
+  past = false,
 }: {
-  spent: number;
-  budget: number;
-  pace?: number | undefined;
-}) => {
-  const over = spent > budget;
-  const scale = Math.max(budget, spent, 1);
-  const pct = (n: number) => (Math.max(0, Math.min(n, scale)) / scale) * 100;
-  // Past the ceiling, its mark stops 8px short of the end, so the overflow never hides under it.
-  const cap = over ? `min(${pct(budget)}%, calc(100% - 8px))` : `${pct(budget)}%`;
-  const kept = pace === undefined || over ? Math.min(spent, budget) : Math.min(spent, pace);
-  const ahead = pace !== undefined && !over && spent > pace;
-  const mark = over || pace === undefined ? null : pct(pace);
-  return (
-    <div className="ruler" aria-hidden="true">
-      <span className="ruler-fill" style={{ width: over ? cap : `${pct(kept)}%` }} />
-      {ahead && (
-        <span
-          className="ruler-ahead"
-          style={{ left: `${pct(pace)}%`, width: `${pct(spent) - pct(pace)}%` }}
-        />
-      )}
-      {over && <span className="ruler-over" style={{ left: cap, right: 0 }} />}
-      <span className="ruler-tick" style={{ left: mark === null ? cap : `${mark}%` }} />
-    </div>
-  );
-};
+  of: number;
+  parts: readonly [number, number];
+  past?: boolean;
+}) => (
+  <div className="bar-line" aria-hidden="true">
+    {parts.map((n, i) => (
+      <span
+        // biome-ignore lint/suspicious/noArrayIndexKey: the two parts keep their place
+        key={i}
+        className={i === 0 ? "first" : past ? "past" : "second"}
+        style={{ width: `${of > 0 ? (Math.max(0, Math.min(n, of)) / of) * 100 : 0}%` }}
+        // A part of any size shows, never a part of nothing.
+        data-some={n > 0 || undefined}
+      />
+    ))}
+  </div>
+);
 
 export interface Column {
   key: string;

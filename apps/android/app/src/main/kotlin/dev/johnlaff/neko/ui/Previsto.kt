@@ -4,11 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardActions
@@ -31,11 +29,13 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
@@ -172,6 +172,7 @@ internal fun PrevistoForm(
  * Hoje, every 3 months: what a day really cost beside the value, and whether to change it. Using
  * the real cost writes the days ahead, so it needs writing on; keeping writes nothing (as on the site).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PrevistoReview(
     p: PrevistoView?,
@@ -201,53 +202,52 @@ internal fun PrevistoReview(
     }
 
     Panel {
-        PanelHead("Diário previsto") {
-            Text("A cada 3 meses", color = l.faint, style = MaterialTheme.typography.labelMedium)
+        // The fact first, then why it asks and what Usar does before it is tapped (as on the site).
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FactTile(TodayIcon, l.text, l.surface2)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Diário previsto · a cada 3 meses", color = l.muted, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    "Seu dia tem custado ${money(r.real)}",
+                    Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                )
+                val link = TextLinkStyles(SpanStyle(color = l.text, textDecoration = TextDecoration.Underline))
+                Text(
+                    buildAnnotatedString {
+                        if (r.real == p.value) append("Desde ${shortDate(r.from)}, igual ao previsto.")
+                        else {
+                            append("Desde ${shortDate(r.from)}. O previsto é ${money(p.value)}. ")
+                            if (writing) append("Usar grava o novo valor nos dias que vêm${if (p.lastYear > 0) ", até dezembro de ${p.lastYear}" else ""}.")
+                            else {
+                                append("Para usar o gasto real, ligue ")
+                                withLink(LinkAnnotation.Clickable("ajustes", link) { onAjustes() }) { append("Lançar pelo Neko em Ajustes") }
+                                append(".")
+                            }
+                        }
+                    },
+                    color = l.muted,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
-        // Why it asks, and what Usar does before it is tapped (as on the site).
-        val link = TextLinkStyles(SpanStyle(color = l.text, textDecoration = TextDecoration.Underline))
-        Text(
-            buildAnnotatedString {
-                append("Hora de ver se o valor ainda serve.")
-                when {
-                    r.real == p.value -> Unit
-                    writing -> append(" Usar grava o novo valor nos dias que vêm${if (p.lastYear > 0) ", até dezembro de ${p.lastYear}" else ""}.")
-                    else -> {
-                        append(" Para usar o gasto real, ligue ")
-                        withLink(LinkAnnotation.Clickable("ajustes", link) { onAjustes() }) { append("Lançar pelo Neko em Ajustes") }
-                        append(".")
-                    }
-                }
-            },
-            color = l.muted,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ReviewLine("Previsto por dia", money(p.value))
-            ReviewLine("Gasto por dia desde ${shortDate(r.from)}", money(r.real))
-        }
-        // Two even choices sharing the row, as on the site: Neko suggests no value, and Lançar keeps the one fill.
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (writing && r.real != p.value)
-                Answer(if (busy == "change") "Trocando…" else "Usar ${money(r.real)}", Modifier.weight(1f).fillMaxHeight(), enabled = busy == null) {
-                    act("change") { onLaunched(it.previsto(r.real)) }
-                }
-            Answer("Manter ${money(p.value)}", Modifier.weight(1f).fillMaxHeight(), enabled = busy == null) {
+        // With large text the two take a line each, as on the site.
+        val large = largeText()
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val keep: () -> Unit = {
                 act("keep") {
                     it.keepPrevisto()
                     onKept()
                 }
             }
+            if (writing && r.real != p.value) {
+                val wide = if (large) Modifier.fillMaxWidth() else Modifier.weight(1f)
+                Answer(if (busy == "change") "Trocando…" else "Usar ${money(r.real)}", wide, filled = true, enabled = busy == null) {
+                    act("change") { onLaunched(it.previsto(r.real)) }
+                }
+                SoftButton("Manter", if (large) Modifier.fillMaxWidth() else Modifier, enabled = busy == null, onClick = keep)
+            } else SoftButton("Manter", Modifier.weight(1f), enabled = busy == null, onClick = keep)
         }
         error?.let { Failed(it) }
-    }
-}
-
-@Composable
-private fun ReviewLine(label: String, value: String) {
-    val l = LocalLedger.current
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(label, Modifier.weight(1f), color = l.muted)
-        Text(value)
     }
 }

@@ -205,6 +205,8 @@ internal sealed interface EntryUse {
     data class Adjust(val draft: JsonObject, val key: String, val lines: List<QueueLine>) : EntryUse
     /** The Saldo's difference, as an entry by hand already filled in. */
     data class Saldo(val draft: JsonObject) : EntryUse
+    /** The payday's tip, which opens it inside itself: a value for the reserve, ready to confirm. */
+    data class Save(val draft: JsonObject) : EntryUse
 }
 
 /** How it was paid: each kind of the method with its own icon, always the same one. */
@@ -248,7 +250,7 @@ internal fun EntrySheet(
     /** The draft as it is on screen, to be written by whoever opened the sheet. */
     onLaunch: (JsonObject) -> Unit,
 ) = Sheet(if (use is EntryUse.Adjust) "Ajustar" else "Lançar à mão", onClose, named = true) {
-    EntryForm(use, launcher, today, cards, launch, onLaunch)
+    EntryForm(use, launcher, today, cards, launch, onLaunch = onLaunch)
 }
 
 /**
@@ -256,14 +258,27 @@ internal fun EntrySheet(
  * sheet, before → after, while it is filled in.
  */
 @Composable
-private fun EntryForm(use: EntryUse, launcher: Launcher, today: String, cards: List<String>, launch: Action, onLaunch: (JsonObject) -> Unit) {
+internal fun EntryForm(
+    use: EntryUse,
+    launcher: Launcher,
+    today: String,
+    cards: List<String>,
+    launch: Action,
+    /** Told the amount as it is typed, null while the field has none. */
+    onAmount: (Long?) -> Unit = {},
+    /** Outside a sheet, which has its Fechar: the way out, next to Lançar. */
+    onCancel: (() -> Unit)? = null,
+    onLaunch: (JsonObject) -> Unit,
+) {
     val l = LocalLedger.current
     val draft = when (use) {
         EntryUse.Hand -> null
         is EntryUse.Adjust -> use.draft
         is EntryUse.Saldo -> use.draft
+        is EntryUse.Save -> use.draft
     }
-    val adjusting = use is EntryUse.Adjust
+    // The entry is known, and only its value, day and name can change.
+    val adjusting = use is EntryUse.Adjust || use is EntryUse.Save
     fun held(name: String) = draft?.get(name)?.jsonPrimitive
     val drafted = draft != null && held("type")?.content == "new"
     var typed by rememberSaveable { mutableStateOf(fromCents(held("amount")?.longOrNull)) }
@@ -276,8 +291,9 @@ private fun EntryForm(use: EntryUse, launcher: Launcher, today: String, cards: L
     val amount = toCents(typed)?.takeIf { it > 0 }
     val first = remember { FocusRequester() }
     // With values hidden, a value brought from the item stays under its dots until the owner goes
-    // into the field: opening the sheet does not do it for them.
-    LaunchedEffect(Unit) { if (use == EntryUse.Hand || !Format.hidden) runCatching { first.requestFocus() } }
+    // into the field: opening the sheet does not do it for them. The tip's value comes to be
+    // confirmed, so its keyboard waits too.
+    LaunchedEffect(Unit) { if (use == EntryUse.Hand || (use !is EntryUse.Save && !Format.hidden)) runCatching { first.requestFocus() } }
 
     val built = if (amount == null || (!adjusting && how.isEmpty()) || (how == "cartao" && card == null)) null
     else if (adjusting && draft != null) JsonObject(
@@ -327,7 +343,10 @@ private fun EntryForm(use: EntryUse, launcher: Launcher, today: String, cards: L
         val big = minOf(44f, width.value * 0.12f)
         PlainField(
             value = typed,
-            onValueChange = { typed = it },
+            onValueChange = {
+                typed = it
+                onAmount(toCents(it))
+            },
             style = LaunchType.amount.copy(fontSize = big.sp, lineHeight = (big * 1.1f).sp, letterSpacing = (-0.045).em),
             placeholder = "0,00",
             covers = true,
@@ -378,10 +397,13 @@ private fun EntryForm(use: EntryUse, launcher: Launcher, today: String, cards: L
                 note?.let { Text(it, Modifier.padding(bottom = 16.dp), color = l.faint, style = LaunchType.sub) }
             }
             // The figure as read, so "1950.00" can't go in as R$ 195.000,00 unseen.
-            Answer(
-                if (launch.busy) "Lançando…" else Format.goText("Lançar", amount.takeIf { missing == null }), Modifier.fillMaxWidth(),
-                filled = true, enabled = ready || launch.busy, busy = launch.busy,
-            ) { if (built != null && ready) onLaunch(built) }
+            Answers {
+                Answer(
+                    if (launch.busy) "Lançando…" else Format.goText("Lançar", amount.takeIf { missing == null }), Modifier.weight(1f),
+                    filled = true, enabled = ready || launch.busy, busy = launch.busy,
+                ) { if (built != null && ready) onLaunch(built) }
+                if (onCancel != null) Answer("Cancelar", enabled = !launch.busy, onClick = onCancel)
+            }
         }
     }
 }

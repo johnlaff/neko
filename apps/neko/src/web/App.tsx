@@ -310,7 +310,9 @@ router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation, pathChanged })
 let left: string | null = null;
 router.subscribe("onBeforeNavigate", ({ fromLocation, pathChanged }) => {
   // A key pressed again mid-way finds the keys already dropped: the first screen left still counts.
-  if (pathChanged && document.activeElement?.closest("main")) left ??= fromLocation?.pathname ?? "";
+  // A sheet opened from the coloured top stands outside main (Answer.tsx) and leaves with it too.
+  if (pathChanged && document.activeElement?.closest("main, dialog"))
+    left ??= fromLocation?.pathname ?? "";
 });
 router.subscribe("onRendered", () => {
   const from = left;

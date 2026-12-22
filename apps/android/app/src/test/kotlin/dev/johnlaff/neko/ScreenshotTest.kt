@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -72,6 +73,21 @@ class ScreenshotTest {
 
     private val view: TodayView = json.decodeFromString(File("src/test/resources/today.json").readText())
 
+    /** The title of the payday's tip, as the fixture fills it. */
+    private val tip = "Dá pra guardar ${dev.johnlaff.neko.ui.Format.money(view.saving!!.amount)} hoje"
+
+    /** The month's ceiling, a quarter used. */
+    private val ceiling = view.canSpend!!.copy(
+        mode = "cards", pace = "on-pace", budget = 250_000, budgetSource = "configured", paceExpected = 0, paceGap = 0, daysBehind = 0,
+        accumulated = 60_000, bills = 45_000, pix = 15_000, left = 190_000, overBy = 0, used = 0, usedPercent = 24, due = "2026-11-30",
+    )
+
+    /** The usual card's cycle, under its pace. */
+    private val cycle = view.canSpend!!.copy(
+        mode = "cycle", pace = "on-pace", budget = 300_000, budgetSource = "configured", accumulated = 120_000, left = 180_000,
+        paceExpected = 150_000, paceGap = 30_000, daysBehind = 0, usedPercent = 40, daysLeft = 16, closing = "2026-10-20", due = "2026-10-27",
+    )
+
     @Test fun hojeDark() = shot("hoje-dark", night = true) { HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher) }
 
     @Test fun hojeLight() = shot("hoje-light", night = false) { HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher) }
@@ -85,13 +101,44 @@ class ScreenshotTest {
         HojeScreen(TodayState(view.copy(nota = rotina)), {}, {}, launcher = Fakes.launcher)
     }
 
-    /** Payday: what saving it all does to the reserve's steps. */
-    @Test fun hojeGuardar() = shot("hoje-guardar-dark", night = true, scrollTo = "Dia de guardar") {
+    /** Payday: how much fits, with the way to launch it. */
+    @Test fun hojeGuardar() = shot("hoje-guardar-dark", night = true, scrollTo = tip) {
         HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher)
     }
 
-    /** The day the run reaches 21: the week's marks and the one card that celebrates it. */
-    @Test fun hojeMarco() = shot("hoje-marco-dark", night = true, scrollTo = "Planilha em dia · 21 dias") {
+    /** Lançar na Economia opens the form in the tip, filled, with what the reserve gets to. */
+    @Test fun hojeGuardarLancar() = shot("hoje-guardar-lancar-light", night = false, scrollTo = "Mais 1 aviso", tap = "Lançar na Economia") {
+        HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher)
+    }
+
+    /** The top scrolled away: its answer stays in one line on the edge, in the same colour. */
+    @Test fun hojeFaixaDark() = shot("hoje-faixa-dark", night = true, scrollTo = "Próximos 7 dias") {
+        HojeScreen(TodayState(view.copy(canSpend = ceiling, previsto = null)), {}, {}, launcher = Fakes.launcher)
+    }
+
+    /** "24% usado" opens how it is counted, in a sheet. */
+    @Test fun hojeCalculoLight() = shot("hoje-calculo-light", night = false, tap = "24% usado, como é calculado", screen = true) {
+        HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher)
+    }
+
+    /** The streak's line opens its last seven days, their marks and the rule. */
+    @Test fun hojeSequenciaDark() = shot("hoje-sequencia-dark", night = true, scrollTo = "Planilha em dia há 12 dias", tap = "Planilha em dia há 12 dias", screen = true) {
+        HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher)
+    }
+
+    /** A short phone: the figure and the gaps give way, so Para lançar's button stays over the tabs. */
+    @Test fun hojeCelularBaixoLight() {
+        org.robolectric.RuntimeEnvironment.setQualifiers("+w360dp-h664dp")
+        shot("hoje-celular-baixo-light", night = false) {
+            Box {
+                HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher)
+                dev.johnlaff.neko.ui.Dock(dev.johnlaff.neko.ui.Tab.Hoje, {}, Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
+            }
+        }
+    }
+
+    /** The day the run reaches 21: the mark, said under the run. */
+    @Test fun hojeMarco() = shot("hoje-marco-dark", night = true, scrollTo = "Planilha em dia há 21 dias") {
         val h = view.habit!!
         val reached = h.copy(streak = 21, milestone = 21, next = 66, editedToday = true, week = h.week.mapIndexed { i, d -> if (i == 1) d.copy(state = "edited") else d })
         HojeScreen(TodayState(view.copy(habit = reached)), {}, {}, launcher = Fakes.launcher)
@@ -104,8 +151,8 @@ class ScreenshotTest {
         HojeScreen(TodayState(view.copy(habit = waiting)), {}, {}, launcher = Fakes.launcher)
     }
 
-    /** The day the run passes its best before: the same card, a new best instead of a mark. */
-    @Test fun hojeRecorde() = shot("hoje-recorde-light", night = false, scrollTo = "Planilha em dia · 11 dias") {
+    /** The day the run passes its best before: the longest so far, said under it. */
+    @Test fun hojeRecorde() = shot("hoje-recorde-light", night = false, scrollTo = "Planilha em dia há 11 dias") {
         val h = view.habit!!
         HojeScreen(TodayState(view.copy(habit = h.copy(streak = 11, best = 11, milestone = null, record = 10, editedToday = true))), {}, {}, launcher = Fakes.launcher)
     }
@@ -231,37 +278,45 @@ class ScreenshotTest {
         dev.johnlaff.neko.ui.Panel { dev.johnlaff.neko.ui.PrevistoForm(ajustes.previsto!!.copy(on = false), false, {}) {} }
     }
 
-    @Test fun previstoHojeLight() = shot("previsto-hoje-light", night = false, scrollTo = "A cada 3 meses") {
+    @Test fun previstoHojeLight() = shot("previsto-hoje-light", night = false, scrollTo = "Diário previsto · a cada 3 meses") {
         HojeScreen(TodayState(view), {}, {}, launcher = Fakes.launcher)
     }
 
+    /** The month past its Diário previsto: the bar's second part is what went past it. */
+    @Test fun diarioPassouHojeDark() = shot("diario-passou-hoje-dark", night = true) {
+        val cs = view.canSpend!!
+        val spent = cs.budget + 5_500
+        val past = cs.copy(pace = "over", accumulated = spent, left = 0, overBy = 5_500, paceGap = cs.paceExpected - spent, usedPercent = 101, perDay = 0)
+        HojeScreen(TodayState(view.copy(canSpend = past, previsto = null)), {}, {}, launcher = Fakes.launcher)
+    }
+
+    /** The usual card's cycle on its pace: when it closes and which bill it goes to, a tap to Faturas. */
+    @Test fun cicloHojeLight() = shot("ciclo-hoje-light", night = false) {
+        HojeScreen(TodayState(view.copy(canSpend = cycle.copy(card = "Nubank"), previsto = null)), {}, {}, launcher = Fakes.launcher)
+    }
+
+    /** The open bill past its plan: what goes past from here lands on that bill. */
     @Test fun cicloHojeDark() = shot("ciclo-hoje-dark", night = true) {
-        // The open bill R$ 300 past its plan: the ruler runs past the plan in coral, the figure in red.
-        val plan = view.canSpend!!.budget
-        val cycle = view.canSpend!!.copy(
-            mode = "cycle", pace = "over", accumulated = plan + 30_000, left = 0, overBy = 30_000,
-            paceGap = -(plan + 30_000 - view.canSpend!!.paceExpected), budgetSource = "configured",
-        )
-        HojeScreen(TodayState(view.copy(canSpend = cycle, previsto = null)), {}, {}, launcher = Fakes.launcher)
+        val spent = cycle.budget + 30_000
+        val past = cycle.copy(pace = "over", accumulated = spent, left = 0, overBy = 30_000, paceGap = cycle.paceExpected - spent, usedPercent = 110)
+        HojeScreen(TodayState(view.copy(canSpend = past, previsto = null)), {}, {}, launcher = Fakes.launcher)
     }
 
+    /** Past the month's ceiling: by how much, and what it adds up. */
     @Test fun tetoPassouHojeDark() = shot("teto-passou-hoje-dark", night = true) {
-        // Past the month's ceiling: the overflow in coral at its true size, the tick on the ceiling,
-        // and one next step instead of a daily goal.
-        val teto = view.canSpend!!.copy(
-            mode = "cards", pace = "over", budget = 250_000, budgetSource = "configured",
-            accumulated = 290_000, bills = 230_000, pix = 60_000, left = 0, overBy = 40_000, used = 100, due = "2026-11-30",
-        )
-        HojeScreen(TodayState(view.copy(canSpend = teto, previsto = null)), {}, {}, launcher = Fakes.launcher)
+        val past = ceiling.copy(pace = "over", accumulated = 290_000, bills = 230_000, pix = 60_000, left = 0, overBy = 40_000, used = 100, usedPercent = 116)
+        HojeScreen(TodayState(view.copy(canSpend = past, previsto = null)), {}, {}, launcher = Fakes.launcher)
     }
 
+    /** Most of the month's ceiling used: the top turns amber from 75%. */
+    @Test fun teto75HojeDark() = shot("teto-75-hoje-dark", night = true) {
+        val most = ceiling.copy(accumulated = 200_000, bills = 150_000, pix = 50_000, left = 50_000, used = 75, usedPercent = 80)
+        HojeScreen(TodayState(view.copy(canSpend = most, previsto = null)), {}, {}, launcher = Fakes.launcher)
+    }
+
+    /** The month's ceiling: next month's bills and this month's Pix under the bar, and Mia's line in the top. */
     @Test fun tetoHojeLight() = shot("teto-hoje-light", night = false) {
-        // The month's ceiling: next month's bills and this month's Pix under it.
-        val teto = view.canSpend!!.copy(
-            mode = "cards", pace = "on-pace", budget = 250_000, budgetSource = "configured",
-            accumulated = 60_000, bills = 45_000, pix = 15_000, left = 190_000, overBy = 0, used = 0, due = "2026-11-30",
-        )
-        HojeScreen(TodayState(view.copy(canSpend = teto, previsto = null)), {}, {}, launcher = Fakes.launcher)
+        HojeScreen(TodayState(view.copy(canSpend = ceiling, previsto = null)), {}, {}, launcher = Fakes.launcher)
     }
 
     // No figure for the month yet (no ceiling or plan): the top in the neutral colour.
@@ -805,7 +860,7 @@ class ScreenshotTest {
         // The screen's list, not a row that slides sideways inside it (Mia's suggestions).
         scrollTo?.let { compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(it)) }
         // The first one on screen, when a name shows twice (a list and the sheet it opens).
-        tap?.let { repeat(taps) { _ -> compose.onAllNodesWithText(it).onFirst().performClick() } }
+        tap?.let { repeat(taps) { _ -> compose.onAllNodes(hasText(it) or hasContentDescription(it)).onFirst().performClick() } }
         then?.invoke()
         if (screen) {
             compose.waitForIdle()

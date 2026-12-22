@@ -1,10 +1,6 @@
 {
   "learn": {
     "hints": {
-      "hoje": "A régua enche com a fatura aberta. O traço é o ritmo de hoje.",
-      "hojeMes": "A régua enche com o gasto do mês. O traço é o previsto até ontem.",
-      "hojeCartoes": "A régua enche com os cartões e o Pix do mês. O traço é o teto.",
-      "hojePassou": "A parte depois do traço é o quanto passou.",
       "mes": "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista."
     },
     "intro": "Todas as dicas do app, num lugar só.",
@@ -48,15 +44,22 @@
       }
     ],
     "habit": {
-      "rule": "Conta os dias em que a planilha mudou e os dias em que você abriu o Neko com tudo lançado. Um dia sem lançar não quebra a sequência se o dia seguinte contar.",
+      "rule": "Conta quando a planilha muda ou você abre o Neko com tudo lançado. Se esquecer um dia e acertar no seguinte, a sequência continua.",
       "atRisk": "Lance hoje para continuar",
-      "mended": "Ontem recuperado",
+      "mended": "Ontem acertado",
       "checkedToday": "Hoje conferido",
-      "done": "Lançado ou conferido",
+      "editedToday": "Hoje já lançado",
+      "best": "É o seu recorde",
+      "legend": {
+        "edited": "Em dia",
+        "rest": "Acertado no dia seguinte",
+        "missed": "Sem lançar",
+        "today": "Hoje"
+      },
       "days": {
         "edited": "lançado",
         "checked": "conferido",
-        "rest": "recuperado",
+        "rest": "acertado no dia seguinte",
         "missed": "sem lançar",
         "today": "hoje, em aberto",
         "future": "ainda não chegou"
@@ -157,6 +160,20 @@
       [
         "2027-01-01",
         "1 jan"
+      ]
+    ],
+    "longDay": [
+      [
+        "2026-10-05",
+        "Segunda, 5 de outubro"
+      ],
+      [
+        "2026-10-10",
+        "Sábado, 10 de outubro"
+      ],
+      [
+        "2027-01-01",
+        "Sexta, 1 de janeiro"
       ]
     ],
     "relativeDay": [
@@ -708,12 +725,12 @@
       [
         1,
         false,
-        "Planilha em dia · 1 dia"
+        "Planilha em dia há 1 dia"
       ],
       [
         12,
         false,
-        "Planilha em dia · 12 dias"
+        "Planilha em dia há 12 dias"
       ],
       [
         12,
@@ -721,18 +738,102 @@
         "Sequência de 12 dias"
       ]
     ],
-    "milestone": [
+    "streakNote": [
       [
-        7,
-        "Uma semana inteira com a planilha em dia."
+        {
+          "editedToday": false,
+          "checkedToday": false,
+          "streak": 12,
+          "best": 12,
+          "atRisk": true,
+          "mended": false,
+          "milestone": 7
+        },
+        "Lance hoje para continuar"
       ],
       [
-        66,
-        "66 dias é o tempo médio para um hábito se firmar."
+        {
+          "editedToday": false,
+          "checkedToday": false,
+          "streak": 21,
+          "best": 30,
+          "atRisk": false,
+          "mended": false,
+          "milestone": 21
+        },
+        "Três semanas: lançar já faz parte do seu dia."
       ],
       [
-        500,
-        "500 dias de planilha em dia."
+        {
+          "editedToday": false,
+          "checkedToday": false,
+          "streak": 12,
+          "best": 12,
+          "atRisk": false,
+          "mended": true,
+          "milestone": null
+        },
+        "Ontem acertado"
+      ],
+      [
+        {
+          "editedToday": false,
+          "checkedToday": false,
+          "streak": 12,
+          "best": 12,
+          "atRisk": false,
+          "mended": false,
+          "milestone": null
+        },
+        "É o seu recorde"
+      ],
+      [
+        {
+          "editedToday": true,
+          "checkedToday": false,
+          "streak": 12,
+          "best": 30,
+          "atRisk": false,
+          "mended": false,
+          "milestone": null
+        },
+        "Hoje já lançado"
+      ],
+      [
+        {
+          "editedToday": false,
+          "checkedToday": true,
+          "streak": 12,
+          "best": 30,
+          "atRisk": false,
+          "mended": false,
+          "milestone": null
+        },
+        "Hoje conferido"
+      ],
+      [
+        {
+          "editedToday": false,
+          "checkedToday": false,
+          "streak": 12,
+          "best": 30,
+          "atRisk": false,
+          "mended": false,
+          "milestone": null
+        },
+        "Recorde: 30 dias"
+      ],
+      [
+        {
+          "editedToday": false,
+          "checkedToday": false,
+          "streak": 2,
+          "best": 2,
+          "atRisk": false,
+          "mended": false,
+          "milestone": null
+        },
+        null
       ]
     ],
     "steps": [
@@ -1033,6 +1134,483 @@
       ]
     ]
   },
+  "answers": [
+    {
+      "canSpend": {
+        "card": "",
+        "budgetSource": "configured",
+        "left": 190000,
+        "overBy": 0,
+        "perDay": 0,
+        "daysLeft": 27,
+        "closing": "2026-10-31",
+        "due": "2026-11-30",
+        "paceExpected": 0,
+        "paceGap": 0,
+        "daysBehind": 0,
+        "pace": "on-pace",
+        "cycleDays": 31,
+        "mode": "cards",
+        "budget": 250000,
+        "accumulated": 60000,
+        "usedPercent": 24,
+        "used": 0,
+        "bills": 45000,
+        "pix": 15000
+      },
+      "over": false,
+      "ahead": false,
+      "title": "Ainda cabem no teto",
+      "amount": 190000,
+      "used": "24% usado",
+      "tone": "good",
+      "said": "Abaixo de 75% do teto",
+      "box": null,
+      "how": [
+        "R$ 2.500,00 de teto no mês menos R$ 450,00 que o banco já mostra nas faturas de novembro dos seus cartões (compras, parcelas e assinaturas) e R$ 150,00 de Pix e débito de outubro que a planilha não planejou.",
+        "O cartão e as compras de outra pessoa, as contas da planilha e o que vai para a reserva ficam de fora.",
+        "Na barra, a primeira parte são as faturas e a segunda, o Pix e o débito. A cor do topo diz o mesmo: verde até 75% do teto, âmbar depois, coral quando passa."
+      ]
+    },
+    {
+      "canSpend": {
+        "card": "",
+        "budgetSource": "configured",
+        "left": 50000,
+        "overBy": 0,
+        "perDay": 0,
+        "daysLeft": 27,
+        "closing": "2026-10-31",
+        "due": "2026-11-30",
+        "paceExpected": 0,
+        "paceGap": 0,
+        "daysBehind": 0,
+        "pace": "on-pace",
+        "cycleDays": 31,
+        "mode": "cards",
+        "budget": 250000,
+        "accumulated": 200000,
+        "usedPercent": 80,
+        "used": 75,
+        "bills": 150000,
+        "pix": 50000
+      },
+      "over": false,
+      "ahead": false,
+      "title": "Ainda cabem no teto",
+      "amount": 50000,
+      "used": "80% usado",
+      "tone": "attention",
+      "said": "75% ou mais do teto",
+      "box": null,
+      "how": [
+        "R$ 2.500,00 de teto no mês menos R$ 1.500,00 que o banco já mostra nas faturas de novembro dos seus cartões (compras, parcelas e assinaturas) e R$ 500,00 de Pix e débito de outubro que a planilha não planejou.",
+        "O cartão e as compras de outra pessoa, as contas da planilha e o que vai para a reserva ficam de fora.",
+        "Na barra, a primeira parte são as faturas e a segunda, o Pix e o débito. A cor do topo diz o mesmo: verde até 75% do teto, âmbar depois, coral quando passa."
+      ]
+    },
+    {
+      "canSpend": {
+        "card": "",
+        "budgetSource": "configured",
+        "left": 0,
+        "overBy": 0,
+        "perDay": 0,
+        "daysLeft": 27,
+        "closing": "2026-10-31",
+        "due": "2026-11-30",
+        "paceExpected": 0,
+        "paceGap": 0,
+        "daysBehind": 0,
+        "pace": "on-pace",
+        "cycleDays": 31,
+        "mode": "cards",
+        "budget": 250000,
+        "accumulated": 250000,
+        "usedPercent": 100,
+        "used": 100,
+        "bills": 250000,
+        "pix": 0
+      },
+      "over": false,
+      "ahead": false,
+      "title": "Ainda cabem no teto",
+      "amount": 0,
+      "used": "100% usado",
+      "tone": "attention",
+      "said": "No teto",
+      "box": null,
+      "how": [
+        "R$ 2.500,00 de teto no mês menos R$ 2.500,00 que o banco já mostra nas faturas de novembro dos seus cartões (compras, parcelas e assinaturas) e R$ 0,00 de Pix e débito de outubro que a planilha não planejou.",
+        "O cartão e as compras de outra pessoa, as contas da planilha e o que vai para a reserva ficam de fora.",
+        "Na barra, a primeira parte são as faturas e a segunda, o Pix e o débito. A cor do topo diz o mesmo: verde até 75% do teto, âmbar depois, coral quando passa."
+      ]
+    },
+    {
+      "canSpend": {
+        "card": "",
+        "budgetSource": "configured",
+        "left": 0,
+        "overBy": 40000,
+        "perDay": 0,
+        "daysLeft": 27,
+        "closing": "2026-10-31",
+        "due": "2026-11-30",
+        "paceExpected": 0,
+        "paceGap": 0,
+        "daysBehind": 0,
+        "pace": "on-pace",
+        "cycleDays": 31,
+        "mode": "cards",
+        "budget": 250000,
+        "accumulated": 290000,
+        "usedPercent": 116,
+        "used": 100,
+        "bills": 217500,
+        "pix": 72500
+      },
+      "over": true,
+      "ahead": false,
+      "title": "Passou do teto",
+      "amount": 40000,
+      "used": "116% usado",
+      "tone": "negative",
+      "said": "Passou do teto em R$ 400,00",
+      "box": null,
+      "how": [
+        "R$ 2.500,00 de teto no mês menos R$ 2.175,00 que o banco já mostra nas faturas de novembro dos seus cartões (compras, parcelas e assinaturas) e R$ 725,00 de Pix e débito de outubro que a planilha não planejou.",
+        "O cartão e as compras de outra pessoa, as contas da planilha e o que vai para a reserva ficam de fora.",
+        "Na barra, a segunda parte é o quanto passou. A cor do topo diz o mesmo: verde até 75% do teto, âmbar depois, coral quando passa."
+      ]
+    },
+    {
+      "canSpend": {
+        "card": "",
+        "budgetSource": "diario",
+        "left": 264500,
+        "overBy": 0,
+        "perDay": 9796,
+        "daysLeft": 27,
+        "closing": "2026-10-31",
+        "due": "2026-11-30",
+        "paceExpected": 38000,
+        "paceGap": 8000,
+        "daysBehind": 0,
+        "pace": "on-pace",
+        "cycleDays": 31,
+        "mode": "month",
+        "budget": 294500,
+        "accumulated": 30000,
+        "usedPercent": 10
+      },
+      "over": false,
+      "ahead": false,
+      "title": "Ainda cabem no Diário",
+      "amount": 264500,
+      "used": "10% usado",
+      "tone": "good",
+      "said": "No ritmo",
+      "box": null,
+      "how": [
+        "R$ 2.945,00 de Diário previsto no mês (R$ 95,00 por dia) menos R$ 300,00 gastos até ontem nos seus cartões e no Pix, como o banco mostra.",
+        "O previsto até ontem era R$ 380,00: o mês está R$ 80,00 abaixo dele.",
+        "A barra enche com o que já foi gasto. A cor do topo diz o mesmo: verde no ritmo, âmbar acima dele, coral quando passa."
+      ]
+    },
+    {
+      "canSpend": {
+        "card": "",
+        "budgetSource": "diario",
+        "left": 221280,
+        "overBy": 0,
+        "perDay": 8195,
+        "daysLeft": 27,
+        "closing": "2026-10-31",
+        "due": "2026-11-30",
+        "paceExpected": 38000,
+        "paceGap": -35220,
+        "daysBehind": 0,
+        "pace": "on-pace",
+        "cycleDays": 31,
+        "mode": "month",
+        "budget": 294500,
+        "accumulated": 73220,
+        "usedPercent": 24
+      },
+      "over": false,
+      "ahead": true,
+      "title": "Ainda cabem no Diário",
+      "amount": 221280,
+      "used": "24% usado",
+      "tone": "attention",
+      "said": "Acima do previsto até ontem",
+      "box": {
+        "title": "R$ 81,95 por dia até o fim do mês",
+        "text": "Eram R$ 95,00. Até ontem, saíram R$ 352,20 a mais."
+      },
+      "how": [
+        "R$ 2.945,00 de Diário previsto no mês (R$ 95,00 por dia) menos R$ 732,20 gastos até ontem nos seus cartões e no Pix, como o banco mostra.",
+        "O previsto até ontem era R$ 380,00: o mês está R$ 352,20 acima dele.",
+        "Na barra, a segunda parte é o que passou do ritmo. A cor do topo diz o mesmo: verde no ritmo, âmbar acima dele, coral quando passa."
+      ]
+    },
+    {
+      "canSpend": {
+        "card": "",
+        "budgetSource": "diario",
+        "left": 4500,
+        "overBy": 0,
+        "perDay": 4500,
+        "daysLeft": 1,
+        "closing": "2026-10-31",
+        "due": "2026-11-30",
+        "paceExpected": 285000,
+        "paceGap": -5000,
+        "daysBehind": 0,
+        "pace": "on-pace",
+        "cycleDays": 31,
+        "mode": "month",
+        "budget": 294500,
+        "accumulated": 290000,
+        "usedPercent": 98
+      },
+      "over": false,
+      "ahead": true,
+      "title": "Ainda cabem no Diário",
+      "amount": 4500,
+      "used": "98% usado",
+      "tone": "attention",
+      "said": "Acima do previsto até ontem",
+      "box": {
+        "title": "R$ 45,00 hoje, último dia do mês",
+        "text": "Eram R$ 95,00. Até ontem, saíram R$ 50,00 a mais."
+      },
+      "how": [
+        "R$ 2.945,00 de Diário previsto no mês (R$ 95,00 por dia) menos R$ 2.900,00 gastos até ontem nos seus cartões e no Pix, como o banco mostra.",
+        "O previsto até ontem era R$ 2.850,00: o mês está R$ 50,00 acima dele.",
+        "Na barra, a segunda parte é o que passou do ritmo. A cor do topo diz o mesmo: verde no ritmo, âmbar acima dele, coral quando passa."
+      ]
+    },
+    {
+      "canSpend": {
+        "card": "",
+        "budgetSource": "diario",
+        "left": 0,
+        "overBy": 5500,
+        "perDay": 0,
+        "daysLeft": 27,
+        "closing": "2026-10-31",
+        "due": "2026-11-30",
+        "paceExpected": 38000,
+        "paceGap": -262000,
+        "daysBehind": 0,
+        "pace": "on-pace",
+        "cycleDays": 31,
+        "mode": "month",
+        "budget": 294500,
+        "accumulated": 300000,
+        "usedPercent": 101
+      },
+      "over": true,
+      "ahead": false,
+      "title": "Passou do previsto",
+      "amount": 5500,
+      "used": "101% usado",
+      "tone": "negative",
+      "said": "Passou do previsto em R$ 55,00",
+      "box": null,
+      "how": [
+        "R$ 2.945,00 de Diário previsto no mês (R$ 95,00 por dia) menos R$ 3.000,00 gastos até ontem nos seus cartões e no Pix, como o banco mostra.",
+        "Na barra, a segunda parte é o quanto passou. A cor do topo diz o mesmo: verde no ritmo, âmbar acima dele, coral quando passa."
+      ]
+    },
+    {
+      "canSpend": {
+        "card": "Nubank",
+        "budgetSource": "configured",
+        "left": 234500,
+        "overBy": 0,
+        "perDay": 0,
+        "daysLeft": 27,
+        "closing": "2026-10-31",
+        "due": "2026-11-30",
+        "paceExpected": 100000,
+        "paceGap": 40000,
+        "daysBehind": 0,
+        "pace": "on-pace",
+        "cycleDays": 31,
+        "mode": "cycle",
+        "budget": 294500,
+        "accumulated": 60000,
+        "usedPercent": 20
+      },
+      "over": false,
+      "ahead": false,
+      "title": "Ainda cabem no Nubank",
+      "amount": 234500,
+      "used": "20% usado",
+      "tone": "good",
+      "said": "No ritmo",
+      "box": {
+        "title": "O ciclo fecha em 31 out",
+        "text": "Faltam 26 dias. O que comprar até lá entra na fatura de novembro."
+      },
+      "how": [
+        "R$ 2.945,00 de teto para o ciclo menos R$ 600,00 na fatura.",
+        "O ritmo de hoje é R$ 1.000,00: a fatura está R$ 400,00 abaixo dele.",
+        "A barra enche com o que já foi gasto. A cor do topo diz o mesmo: verde no ritmo, âmbar acima dele, coral quando passa."
+      ]
+    },
+    {
+      "canSpend": {
+        "card": "Nubank",
+        "budgetSource": "configured",
+        "left": 144500,
+        "overBy": 0,
+        "perDay": 0,
+        "daysLeft": 2,
+        "closing": "2026-10-31",
+        "due": "2026-11-30",
+        "paceExpected": 100000,
+        "paceGap": -50000,
+        "daysBehind": 0,
+        "pace": "on-pace",
+        "cycleDays": 31,
+        "mode": "cycle",
+        "budget": 294500,
+        "accumulated": 150000,
+        "usedPercent": 50,
+        "closingEstimated": true
+      },
+      "over": false,
+      "ahead": true,
+      "title": "Ainda cabem no Nubank",
+      "amount": 144500,
+      "used": "50% usado",
+      "tone": "attention",
+      "said": "Acima do ritmo",
+      "box": {
+        "title": "O ciclo deve fechar amanhã",
+        "text": "A fatura está R$ 500,00 acima do ritmo."
+      },
+      "how": [
+        "R$ 2.945,00 de teto para o ciclo menos R$ 1.500,00 na fatura.",
+        "O ritmo de hoje é R$ 1.000,00: a fatura está R$ 500,00 acima dele.",
+        "Na barra, a segunda parte é o que passou do ritmo. A cor do topo diz o mesmo: verde no ritmo, âmbar acima dele, coral quando passa."
+      ]
+    },
+    {
+      "canSpend": {
+        "card": "Nubank",
+        "budgetSource": "diario",
+        "left": 144500,
+        "overBy": 0,
+        "perDay": 0,
+        "daysLeft": 9,
+        "closing": "2026-10-13",
+        "due": "2026-11-30",
+        "paceExpected": 100000,
+        "paceGap": -50000,
+        "daysBehind": 0,
+        "pace": "on-pace",
+        "cycleDays": 31,
+        "mode": "cycle",
+        "budget": 294500,
+        "accumulated": 150000,
+        "usedPercent": 50,
+        "closingEstimated": true
+      },
+      "over": false,
+      "ahead": true,
+      "title": "Ainda cabem no Nubank",
+      "amount": 144500,
+      "used": "50% usado",
+      "tone": "attention",
+      "said": "Acima do ritmo",
+      "box": {
+        "title": "O ciclo deve fechar perto de 13 out",
+        "text": "Faltam 8 dias. A fatura está R$ 500,00 acima do ritmo."
+      },
+      "how": [
+        "R$ 2.945,00 de Diário no ciclo (R$ 95,00 por dia, média dos últimos 3 meses) menos R$ 1.500,00 na fatura.",
+        "O ritmo de hoje é R$ 1.000,00: a fatura está R$ 500,00 acima dele.",
+        "Na barra, a segunda parte é o que passou do ritmo. A cor do topo diz o mesmo: verde no ritmo, âmbar acima dele, coral quando passa."
+      ]
+    },
+    {
+      "canSpend": {
+        "card": "Nubank",
+        "budgetSource": "configured",
+        "left": 0,
+        "overBy": 30000,
+        "perDay": 0,
+        "daysLeft": 1,
+        "closing": "2026-10-31",
+        "due": "2026-11-30",
+        "paceExpected": 100000,
+        "paceGap": 0,
+        "daysBehind": 0,
+        "pace": "on-pace",
+        "cycleDays": 31,
+        "mode": "cycle",
+        "budget": 294500,
+        "accumulated": 324500,
+        "usedPercent": 110
+      },
+      "over": true,
+      "ahead": false,
+      "title": "Nubank passou do plano",
+      "amount": 30000,
+      "used": "110%",
+      "tone": "negative",
+      "said": "Nubank passou do plano em R$ 300,00",
+      "box": {
+        "title": "O ciclo fecha hoje",
+        "text": "O que passar entra na fatura de novembro."
+      },
+      "how": [
+        "R$ 2.945,00 de teto para o ciclo menos R$ 3.245,00 na fatura.",
+        "Na barra, a segunda parte é o quanto passou. A cor do topo diz o mesmo: verde no ritmo, âmbar acima dele, coral quando passa."
+      ]
+    },
+    {
+      "canSpend": {
+        "card": "",
+        "budgetSource": "configured",
+        "left": 0,
+        "overBy": 0,
+        "perDay": 0,
+        "daysLeft": 27,
+        "closing": "2026-10-31",
+        "due": "2026-11-30",
+        "paceExpected": 0,
+        "paceGap": 0,
+        "daysBehind": 0,
+        "pace": "on-pace",
+        "cycleDays": 31,
+        "mode": "cards",
+        "budget": 0,
+        "usedPercent": null,
+        "used": 0,
+        "bills": 0,
+        "pix": 0,
+        "accumulated": 0
+      },
+      "over": false,
+      "ahead": false,
+      "title": "Ainda cabem no teto",
+      "amount": 0,
+      "used": null,
+      "tone": "good",
+      "said": "Abaixo de 75% do teto",
+      "box": null,
+      "how": [
+        "R$ 0,00 de teto no mês menos R$ 0,00 que o banco já mostra nas faturas de novembro dos seus cartões (compras, parcelas e assinaturas) e R$ 0,00 de Pix e débito de outubro que a planilha não planejou.",
+        "O cartão e as compras de outra pessoa, as contas da planilha e o que vai para a reserva ficam de fora.",
+        "Na barra, a primeira parte são as faturas e a segunda, o Pix e o débito. A cor do topo diz o mesmo: verde até 75% do teto, âmbar depois, coral quando passa."
+      ]
+    }
+  ],
   "insights": [
     {
       "insight": {
@@ -1104,8 +1682,8 @@
         "card": "Cartão Azul",
         "over": 31040
       },
-      "title": "Fatura acima do normal",
-      "detail": "Cartão Azul: R$ 310,40 acima da média"
+      "title": "Fatura do Cartão Azul acima da média",
+      "detail": "R$ 310,40 a mais"
     },
     {
       "insight": {

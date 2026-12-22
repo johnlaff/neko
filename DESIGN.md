@@ -37,10 +37,12 @@ colors:
     hero-attention-side: "#7f421b"
     hero-attention-top: "#34230c"
     hero-attention-bottom: "#1d1409"
+    hero-attention-past: "#ffcf7a"
     hero-negative-glow: "#a3402c"
     hero-negative-side: "#87293a"
     hero-negative-top: "#3d1712"
     hero-negative-bottom: "#21100c"
+    hero-negative-past: "#ffb4a3"
     hero-neutral-glow: "#4a3a24"
     hero-neutral-side: "#3a322a"
     hero-neutral-top: "#1e1a15"
@@ -73,10 +75,12 @@ colors:
     hero-attention-side: "#7f5214"
     hero-attention-top: "#7f5214"
     hero-attention-bottom: "#5e3c0e"
+    hero-attention-past: "#ffcf7a"
     hero-negative-glow: "#a33f2b"
     hero-negative-side: "#93351f"
     hero-negative-top: "#93351f"
     hero-negative-bottom: "#722316"
+    hero-negative-past: "#ffb4a3"
     hero-neutral-glow: "#5e4c35"
     hero-neutral-side: "#4d4134"
     hero-neutral-top: "#4d4134"
@@ -312,6 +316,9 @@ components:
   top-attention-bottom-dark:
     backgroundColor: "{colors.dark.hero-attention-bottom}"
     textColor: "#ffffff"
+  top-attention-past-dark:
+    backgroundColor: "{colors.dark.hero-attention-bottom}"
+    textColor: "{colors.dark.hero-attention-past}"
   top-negative-glow-dark:
     backgroundColor: "{colors.dark.hero-negative-glow}"
     textColor: "#ffffff"
@@ -325,6 +332,9 @@ components:
   top-negative-bottom-dark:
     backgroundColor: "{colors.dark.hero-negative-bottom}"
     textColor: "#ffffff"
+  top-negative-past-dark:
+    backgroundColor: "{colors.dark.hero-negative-bottom}"
+    textColor: "{colors.dark.hero-negative-past}"
   top-neutral-glow-dark:
     backgroundColor: "{colors.dark.hero-neutral-glow}"
     textColor: "#ffffff"
@@ -364,6 +374,9 @@ components:
   top-attention-bottom-light:
     backgroundColor: "{colors.light.hero-attention-bottom}"
     textColor: "#ffffff"
+  top-attention-past-light:
+    backgroundColor: "{colors.light.hero-attention-bottom}"
+    textColor: "{colors.light.hero-attention-past}"
   top-negative-glow-light:
     backgroundColor: "{colors.light.hero-negative-glow}"
     textColor: "#ffffff"
@@ -377,6 +390,9 @@ components:
   top-negative-bottom-light:
     backgroundColor: "{colors.light.hero-negative-bottom}"
     textColor: "#ffffff"
+  top-negative-past-light:
+    backgroundColor: "{colors.light.hero-negative-bottom}"
+    textColor: "{colors.light.hero-negative-past}"
   top-neutral-glow-light:
     backgroundColor: "{colors.light.hero-neutral-glow}"
     textColor: "#ffffff"
@@ -462,18 +478,23 @@ borrow a status colour.
   (`glow`), a second at the top right (`side`), over a wash from `top` to `bottom`; it bleeds to
   the screen's edges and under the status bar on a phone, round 32 at its free edge (the status
   bar's icons turn white while it is under them, and the browser's own bar takes the top's colour
-  there; once it scrolls away the page's ground guards the status bar again), and stands as a round
-  card once the column no longer reaches the screen's edges (from 34rem on the site, past 640 on
-  Android) and on a desk. Its answer keeps a reading measure (40rem, 640 dp) on a wide top; on a
-  desk (72rem, 1152 dp) it takes two columns, the answer on the left and the ruler with its words on
-  the right, level in the middle, with "Como é calculado" under both so it opens downward. From
-  28rem (448 dp) of answer the ruler's words sit one after another instead of spread across. Before
-  the first reading the top is already there, neutral, its head saying "Lendo a planilha…" (and
-  its read button turning), and the answer's own rows (title, figure between its two lines, ruler
-  and legend, "Como é calculado") are white glass shapes in lines of the same height, the top as
-  tall as the last answer on that width, so the reading brings only the colour and the numbers, at
-  once, and the keyboard stays on the head's button it was on. A change of colour after a launch or
-  an undo travels in 250 ms and is said to screen readers in the chip's words ("Passou do teto em
+  there), and stands as a round card once the column no longer reaches the screen's edges (from
+  34rem on the site, past 640 on Android) and on a desk. As it scrolls up, the ground behind the
+  status bar is the top's own, moving with it: no band of another colour, and its words fade out in
+  the 16 before the clock. Once it is gone, a phone at least 480 tall keeps the answer in one line
+  on the edge, the **strip**: the words, the figure and "24% usado" on the same ground, with the
+  same round corners. Screen readers skip it, because it only repeats the top, and a tap on it goes
+  back up there: never through to what passes under it. What the keyboard reaches stops under it,
+  however tall its text; on a narrow phone with large text (under 16rem of room) it drops the chip,
+  so the amount has the line. On a desk (72rem, 1152 dp) the top takes two
+  columns, the answer on the left and the bar with its words on the right, level in the middle.
+  Before the first reading the top is already there, neutral, its head saying "Lendo a planilha…"
+  (and its read button turning; past 8 seconds it says "Ainda lendo a planilha…"), and the answer's
+  own rows (title and chip, figure, bar and its two ends) are white glass shapes in lines of the
+  same height, the top as tall as the last answer on that width, so the reading brings only the
+  colour and the numbers, at once, and the keyboard stays on the head's button it was on. Under it
+  wait as many panels as the window has columns. A change of colour after a launch or
+  an undo travels in 250 ms and is said to screen readers in words ("Passou do teto em
   R$ …", "No ritmo"); the first colour is not. A read again that fails keeps the last reading on
   screen and says "Falha ao ler · Lida …" in the head's offline pattern; only with nothing read yet
   (or a sheet out of its format) the error takes the answer's place, under the neutral top and its
@@ -489,8 +510,9 @@ borrow a status colour.
   turns into a black slab on a light page. Everything inside is white, secondary text white at 88%; status colours
   turn white too, because the ground already says the state. A box with words inside it is a dark
   glass (black at 18%, 28% raised): white on a white glass over the brightest glow is under 4.5:1.
-  The ruler's stretch past the pace or the ceiling is white at 50% there, 3:1 against the track;
-  the tick and its ring stand between it and the white spent stretch, and its legend names it.
+  The one colour inside it is `past`, the state's light tint (amber or coral): the bar's part past
+  the pace or the ceiling, and the icon of the box that says what to do about it. It holds 3:1 on
+  the track, a gap of 3 parts it from the white one, and the title says it in words.
 - **No tinted boxes or badges.** A notice is a neutral surface (`surface-2`) or a hairline, with the
   colour only on its icon or a small dot; a chip is a neutral pill with a dot. A check that needs an
   answer becomes a question whose answers are the buttons. Tinted grounds stay only inside charts
@@ -570,7 +592,7 @@ underlined like links ("Entendi" too).
 Motion only shows cause and continuity. A screen opens with its values in place: nothing counts up,
 grows or cascades on open, not the first tab, not an answer already read. After a tap of yours:
 
-- `change` (250 ms): a value you changed moves to its new place (the odometer figure, the ruler).
+- `change` (250 ms): a value you changed moves to its new place (the odometer figure, the bar).
 - `enter` (280 ms, slowing down): what you open or bring comes in (a sheet, the next item to launch,
   a tab).
 - `exit` (200 ms, speeding up): what you dismiss leaves, quicker than it came.
@@ -592,7 +614,9 @@ stays lowercase ("em 5 nov"). A source's time reads the same everywhere: "Planil
 08:00", "Bancos lidos …". A hint names a place or a shape, never only a colour. Numbers, charts and
 chips before sentences; never a wall of text. A first-time hint closes with "Entendi" and does not
 come back. Past the ceiling the app shows how much and offers one step ("Ver as faturas"); it never
-scolds and never invents a daily target. "≈" marks an estimated date.
+scolds and never invents a daily target. The one amount per day it shows is the method's own: with
+the Diário previsto on and the month above it, what is left of the Diário over the days left, beside
+what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks an estimated date.
 
 ## Components
 
@@ -602,8 +626,17 @@ scolds and never invents a daily target. "≈" marks an estimated date.
   only; under 96 of room for its words, or under its longest word with large text, the buttons
   take a row of their own, together (on Android they stay beside the words, which wrap); there a reading keeps room for the second line its day and
   time will take; the read button turns and says "Lendo a planilha" while it reads, on Android's
-  wide window too) and the answer on the ground of the month's state, all white; Mia's
-  line and the cards follow under it.
+  wide window too) and the answer on the ground of the month's state, all white. The head leads with
+  the day ("Segunda, 5 de outubro"); the time of the reading takes its place when a reading was
+  asked for or failed, or while the copy kept on the device is on screen, and is always in "Como é calculado". The answer is four things: what
+  still fits or by how much it went past ("Ainda cabem no Diário"), the figure, the bar with its two
+  ends in words (with the ceiling, also the two sums it adds up, bills and Pix), and one box at
+  most: with the Diário above its pace the amount per day until the month ends, with a card's cycle
+  the day it closes, a press to Faturas, otherwise Mia's line. On a phone under 704 tall the figure takes 48 and the
+  gaps 10, so Lançar stays above the tab bar.
+- **"24% usado" (Hoje):** a neutral chip at the answer's right, 28 tall in a full target. It opens
+  "Como é calculado" in a sheet: the sum in words, what the bar and the colour say, when the sheet
+  was read, and past the ceiling the one next step ("Ver as faturas").
 - **Tab bar:** three tabs and Mia's round button, floating; on a wide window, a rail 72 wide whose
   tabs are pills 60 by 68, 8 apart (the name on their straight sides, so a ring never crosses it)
   and whose names grow with the text up to 108% (2 clear of the ring). In a very narrow window (a phone at 200% zoom) the
@@ -619,9 +652,24 @@ scolds and never invents a daily target. "≈" marks an estimated date.
   are still holds 3:1, and the name for screen readers; the rail rings its current tab (and Mia's
   button on her screen) the same way. On Mia's own screen her button only marks
   where you are: it says "Mia", has no shortcut and does nothing.
-- **Ruler (Hoje):** spent in ink, the stretch above the pace in amber, the overflow in coral past
-  the ceiling tick (white at 50% inside the top, and the tick's ring in the wash's colour there);
-  its legend is always visible, and its words say "a parte depois dele", never a colour.
+- **Bar (Hoje):** smooth, 10 tall, no ticks: white is what was spent, white at 70% the Pix beside
+  the bills (3:1 on the track; the same order and shades as the two sums under it, which wear one
+  shade past the ceiling, where the bar splits another way), `past` what went past the pace or the
+  ceiling. A part of any size shows at least 6 wide. Its ends are words: "Gasto" or "Usado" on
+  the left, the whole ("Teto", "Mês", "Plano do ciclo") on the right.
+- **Tip (Hoje):** at most one at a time, a card with an icon, a title with the value ("Dá pra
+  guardar R$ … hoje"), one sentence and one soft button; the form opens inside it. The
+  sentence is about the amount it offers: past it, the form says so instead. Its × puts it away
+  until the next payday, on that device; never a carousel.
+- **Alerts (Hoje, Mês):** one card, a row each: a neutral icon tile with the colour on the icon, the
+  subject on top, the amount under it, the same words never twice. Hoje shows two and "Mais N
+  avisos" opens the rest in place.
+- **Streak (Hoje):** one loose line, no card: "Planilha em dia há 12 dias" and one fact under it
+  (the best, a mark reached, or what keeps it going). It opens a sheet with the last seven days,
+  their marks named, and the rule.
+- **Next 7 days (Hoje):** a day is a small heading with what leaves in it; a row is the subject over
+  its kind, the amount at the right, or under the subject with large text (19rem or less of
+  window: a phone at 130%). Whole days show up to about four rows, "Ver mais N dias" opens the rest.
 - **Calendar (Mês):** one mark per day; the read day is filled in ink, today is ringed only when
   another day is open, days ahead are dashed ("Previsão da planilha").
 - **Year chart (Mês):** months ahead are outlined pills, named "Previsão da planilha" too.
@@ -666,9 +714,11 @@ scolds and never invents a daily target. "≈" marks an estimated date.
 - **Sheet:** one per task, enters from its edge, leaves quicker, keeps its content while leaving. A
   title stays on top as the content scrolls; the head of a sheet about one purchase, plan or
   subscription goes up with it, and only Fechar stays, so it never covers what has the focus.
-- **Mia's line (Hoje):** her mark, "Mia ·" and her title in ink, at most three lines. First under
-  the top; on a visit that opens with something to launch it waits under Para lançar, so Lançar
-  fits the first screen.
+- **Mia's line (Hoje):** her mark (which says who speaks), the title in semibold and what she found
+  in at most three lines (all of it with large text); the row opens it in Mia, the × puts it away.
+  It is the top's one box when the month has none of its own and the window has room (760 tall, or
+  nothing to launch). Otherwise it is a card: first under the top, or under Para lançar on a visit
+  that opens with something to launch, so Lançar fits the first screen.
 
 ## Do's and Don'ts
 
