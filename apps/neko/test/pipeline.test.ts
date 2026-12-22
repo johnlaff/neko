@@ -1,8 +1,9 @@
-import { localDate } from "@neko/engine";
+import { cents, localDate } from "@neko/engine";
 import { describe, expect, it } from "vitest";
 import type { ProjectionResponse } from "../src/shared/types.ts";
 import {
   checkedAt,
+  forgetSaldo,
   loadHabit,
   monthEndHistory,
   recordCheck,
@@ -44,6 +45,46 @@ describe("monthEndHistory", () => {
     insert("30:abc", "2026-10-05", 1150_00);
     const points = await monthEndHistory(db as unknown as D1Database, localDate("2026-10-05"));
     expect(points.map((p) => p.monthEndProjected)).toEqual([1000_00, 1150_00]);
+  });
+});
+
+describe("an answered Saldo", () => {
+  const setup = () => {
+    const db = sqliteD1();
+    const answer = (key: string, state: string, at: string) =>
+      db.sqlite
+        .prepare(
+          "INSERT INTO queue_decision (key, state, entry_id, created_at) VALUES (?, ?, NULL, ?)",
+        )
+        .run(key, state, at);
+    const forget = (diff: number, asked: string) =>
+      forgetSaldo(db as unknown as D1Database, cents(diff), new Date(asked));
+    const left = () =>
+      db.sqlite
+        .prepare("SELECT key FROM queue_decision ORDER BY key")
+        .all()
+        .map((r) => r.key);
+    return { answer, forget, left };
+  };
+
+  it("is forgotten once the difference moves, so the same value months later asks again", async () => {
+    const { answer, forget, left } = setup();
+    answer("saldo:285", "ignored", "2026-10-05T11:00:00.000Z");
+    answer("mov:a", "launched", "2026-10-05T11:00:00.000Z");
+    await forget(285, "2026-10-06T11:00:00.000Z");
+    expect(left()).toEqual(["mov:a", "saldo:285"]);
+    await forget(0, "2026-10-07T11:00:00.000Z");
+    expect(left()).toEqual(["mov:a"]);
+  });
+
+  it("launched, asks again when the sheet read after it still has the difference", async () => {
+    const { answer, forget, left } = setup();
+    answer("saldo:285", "launched", "2026-10-05T11:00:00.000Z");
+    // A reading that left before the launch does not know what it wrote.
+    await forget(285, "2026-10-05T10:59:59.000Z");
+    expect(left()).toEqual(["saldo:285"]);
+    await forget(285, "2026-10-05T11:00:01.000Z");
+    expect(left()).toEqual([]);
   });
 });
 

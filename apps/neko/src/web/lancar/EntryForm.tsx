@@ -204,8 +204,7 @@ export const EntryForm = ({
           {
             draft: built,
             name: `${built.description}, ${money(built.amount)}`,
-            ...(use.by === "adjust" ? { key: use.key } : {}),
-            ...(use.by === "saldo" ? { mark: use.key } : {}),
+            ...(use.by === "adjust" || use.by === "saldo" ? { key: use.key } : {}),
           },
           { onSuccess: onDone },
         );

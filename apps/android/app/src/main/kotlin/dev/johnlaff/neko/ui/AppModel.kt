@@ -37,6 +37,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.async
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
 sealed interface Session {
@@ -105,26 +109,8 @@ class AppModel(
     private val _save = MutableStateFlow(SaveState.Idle)
     val save: StateFlow<SaveState> = _save
 
-    init {
-        viewModelScope.launch {
-            // Every screen opens with its last reading, read off the main thread while the splash shows.
-            _today.value = TodayState(view = neko.today.cached(), kept = true)
-            _invoices.value = ScreenState(view = neko.caches.invoices.read())
-            _months.value = ScreenState(view = neko.caches.months.read())
-            _ajustes.value = ScreenState(view = neko.caches.ajustes.read())
-            _history.value = neko.caches.history.read()
-            // A cached Hoje means this phone signed in before: show it while the session is checked.
-            if (_today.value.view != null) _session.value = Session.SignedIn
-            val signedIn = runCatching { neko.api.me().email != null }
-            _session.value = when {
-                signedIn.getOrNull() == true -> Session.SignedIn
-                // Offline: keep what was shown; the next refresh will tell.
-                signedIn.isFailure && _today.value.view != null -> Session.SignedIn
-                else -> Session.SignedOut
-            }
-            if (_session.value == Session.SignedIn) readToday(shown = false)
-        }
-    }
+    /** Every read runs under it, so signing out stops the ones on their way. */
+    private val reads = SupervisorJob(viewModelScope.coroutineContext.job)
 
     /** Hoje read now, as asked (the refresh button, a pull, "Tentar de novo"). */
     fun refresh() {
@@ -202,13 +188,13 @@ class AppModel(
 
     private fun read(tab: Tab, shown: Boolean, after: Boolean = false) = when (tab) {
         Tab.Hoje -> readToday(shown, after)
-        Tab.Faturas -> load(_invoices, { neko.api.invoices().also { neko.caches.invoices.write(it) } }, shown, after)
+        Tab.Faturas -> load(_invoices, { neko.caches.invoices.keep { neko.api.invoices() } }, shown, after)
         Tab.Mes -> {
-            load(_months, { neko.api.months().also { neko.caches.months.write(it) } }, shown, after)
-            side { _history.value = neko.api.history().also { neko.caches.history.write(it) } }
+            load(_months, { neko.caches.months.keep { neko.api.months() } }, shown, after)
+            side { _history.value = neko.caches.history.keep { neko.api.history() } }
         }
         Tab.Ajustes -> {
-            load(_ajustes, { neko.api.ajustes().also { neko.caches.ajustes.write(it) } }, shown, after)
+            load(_ajustes, { neko.caches.ajustes.keep { neko.api.ajustes() } }, shown, after)
             readDevices()
             side { _banks.value = neko.api.banks() }
             side { _usage.value = neko.api.usage() }
@@ -217,7 +203,7 @@ class AppModel(
 
     /** A read that only adds to a screen: when it fails, the screen just goes without it. */
     private fun side(read: suspend () -> Unit) {
-        viewModelScope.launch {
+        viewModelScope.launch(reads) {
             runCatching { read() }.onFailure { e ->
                 if (e is ApiException && e.status == 401) signedOut()
             }
@@ -331,7 +317,7 @@ class AppModel(
         override val fill: (suspend (String, List<String>) -> MiaEntry?)?
             get() = _mia.value?.takeIf { it.ligada && it.pausadaAte == null }?.let { { f, c -> neko.api.miaEntry(f, c) } }
 
-        override suspend fun launch(draft: JsonObject, key: String?, adjust: Pair<String, Long>?): String = write("launch:$draft|$adjust") { id ->
+        override suspend fun launch(draft: JsonObject, key: String?, adjust: Pair<String, Long>?): String = write("launch:$key|$draft|$adjust") { id ->
             val r = neko.api.launch(id, draft, key, adjust)
             if (r.state != "done") throw ApiException(422, "write", r.error ?: "Não gravou. A planilha ficou como estava.")
             readToday(shown = false, after = true)
@@ -474,9 +460,18 @@ class AppModel(
             return
         }
         if (spin) state.update { it.copy(loading = true) }
-        viewModelScope.launch {
+        viewModelScope.launch(reads) {
             val result = runCatching { read() }
+            // Signed out while it was read: nothing of it goes on screen.
+            ensureActive()
             reading.remove(state)
+            // The sheet changed while it was read: those figures may predate the write, and the read
+            // that comes next brings the ones after it.
+            val late = again.remove(state)
+            if (late && result.isSuccess) {
+                load(state, read, shown = false, done = done)
+                return@launch
+            }
             result.onSuccess { v ->
                 readAt[state] = clock()
                 state.value = ScreenState(view = v)
@@ -485,7 +480,7 @@ class AppModel(
             result.onFailure { e ->
                 if (e is ApiException && e.status == 401) {
                     signedOut()
-                    return@onFailure
+                    return@launch
                 }
                 val error = readError(e)
                 state.update {
@@ -495,7 +490,7 @@ class AppModel(
                     else it.copy(loading = false, error = error, detail = (e as? ApiException)?.message)
                 }
             }
-            if (again.remove(state)) load(state, read, shown = false, done = done)
+            if (late) load(state, read, shown = false, done = done)
         }
     }
 
@@ -572,6 +567,9 @@ class AppModel(
     }
 
     private fun signedOut() {
+        reads.cancelChildren()
+        reading.clear()
+        again.clear()
         neko.today.clear()
         neko.caches.clear()
         neko.cookies.clear()
@@ -592,6 +590,29 @@ class AppModel(
         saved = null
         _session.value = Session.SignedOut
         effects.todayChanged(null)
+    }
+
+    // Last in the class: it starts reading at once, and a read uses the properties above. Off the main
+    // thread (the tests), it could get there before they were set, and Hoje was never read.
+    init {
+        viewModelScope.launch {
+            // Every screen opens with its last reading, read off the main thread while the splash shows.
+            _today.value = TodayState(view = neko.today.cached(), kept = true)
+            _invoices.value = ScreenState(view = neko.caches.invoices.read())
+            _months.value = ScreenState(view = neko.caches.months.read())
+            _ajustes.value = ScreenState(view = neko.caches.ajustes.read())
+            _history.value = neko.caches.history.read()
+            // A cached Hoje means this phone signed in before: show it while the session is checked.
+            if (_today.value.view != null) _session.value = Session.SignedIn
+            val signedIn = runCatching { neko.api.me().email != null }
+            _session.value = when {
+                signedIn.getOrNull() == true -> Session.SignedIn
+                // Offline: keep what was shown; the next refresh will tell.
+                signedIn.isFailure && _today.value.view != null -> Session.SignedIn
+                else -> Session.SignedOut
+            }
+            if (_session.value == Session.SignedIn) readToday(shown = false)
+        }
     }
 }
 

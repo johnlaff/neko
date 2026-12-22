@@ -465,6 +465,11 @@ export const doneEntry = async (db: D1Database, entryId: string): Promise<Commit
   return ops.length > 0 && ops.every((o) => o.state === "done") ? result(db, entryId) : null;
 };
 
+/** Whether anything of this launch reached the journal, written whole or cut short. */
+export const begunEntry = async (db: D1Database, entryId: string): Promise<boolean> =>
+  (await db.prepare("SELECT 1 FROM entry_op WHERE entry_id = ? LIMIT 1").bind(entryId).first()) !==
+  null;
+
 const setAll = (
   db: D1Database,
   entryId: string,
