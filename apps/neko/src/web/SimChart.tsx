@@ -92,6 +92,7 @@ export const SimChart = ({
   fit = false,
   from = null,
   fromText = "Com o dia a dia →",
+  simName = "Simulação",
 }: {
   days: readonly ScenarioDay[];
   /** What the chart says, for screen readers. */
@@ -109,6 +110,8 @@ export const SimChart = ({
   from?: string | null;
   /** Beside the dashed rule, named as the chip picked: from there on, that spending is assumed. */
   fromText?: string;
+  /** The simulation's line, named as the pace picked: "Com o teto". */
+  simName?: string;
 }) => {
   const id = useId();
   // useId's colons are not welcome in a url(#…) reference.
@@ -203,8 +206,8 @@ export const SimChart = ({
       {/* Always in its place, only fading, so the plot never slides while the line moves. */}
       <figcaption className="sim-legend" aria-hidden={same || undefined}>
         <span className="sim-legend-in">
-          <span className="sheet">Sem simular</span>
-          <span className="sim">Simulação</span>
+          <span className="sim">{simName}</span>
+          <span className="sheet">Só a planilha</span>
         </span>
       </figcaption>
       {/* biome-ignore lint/a11y/useSemanticElements: a chart read by pointer and keys, not a form; the table says it all without it */}

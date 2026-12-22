@@ -6,7 +6,7 @@ import {
   type SavingStep,
 } from "@neko/engine";
 import type { DailySource } from "../shared/types.ts";
-import { roundMoney } from "./format.ts";
+import { money, roundMoney } from "./format.ts";
 
 /**
  * What Neko teaches, in its own words: one tip per screen the first time it has data, and the
@@ -133,10 +133,8 @@ export const TOTALS = {
   saved: "Guardado",
   /** The month still has Reserva lines ahead of today. */
   toSave: "A guardar",
-  // "20% a 30%" never breaks across lines.
-  goal: "Meta de 20%\u00a0a\u00a030% das entradas",
-  daily: "Gasto médio por dia",
-  dailyCaption: "O Diário médio do método: Diário e faturas do mês",
+  daily: "Por dia",
+  dailyCaption: "Diário e faturas",
   cost: "Custo de vida",
   costNote:
     "Custo de vida é o que saiu sem contar o que foi guardado. A reserva de emergência do método cobre de 6 a 12 meses desse custo.",
@@ -144,7 +142,7 @@ export const TOTALS = {
 
 /** Under Ver extrato, why a month that kept money can show the balance going down. */
 export const resultNote = (down: boolean) =>
-  `O saldo ${down ? "desceu" : "subiu"} é a diferença entre o começo e o fim do mês, e o que foi guardado também sai da conta.`;
+  `O saldo ${down ? "caiu" : "subiu"} é a diferença entre o começo e o fim do mês, e o que foi guardado também sai da conta.`;
 
 /** Where the diário in use comes from, after its value. */
 export const dailySourceText = (source: DailySource) =>
@@ -159,11 +157,15 @@ export const RESERVE = {
   title: "Reserva de emergência",
   more: "Como funciona",
   rule: "O método pede de 6 a 12 meses, guardados onde dá para sacar na hora.",
+  /** What it is, for who has none yet; the first goal follows. */
+  what: "Dinheiro guardado para imprevistos, como um conserto ou um mês sem salário.",
+  start: "Para começar, crie na planilha uma linha chamada Reserva.",
   empty: "Para contar aqui, lance o valor como Saída sob o título Reserva, nas notas.",
   nothing: "Nada guardado ainda",
-  done: "Reserva completa",
-  last: "Último degrau",
-  minimum: "Já tem os 6 meses que o método pede",
+  kept: "guardados na planilha",
+  done: "Todas as metas cumpridas",
+  minimum: "Já tem os 6 meses que o método pede.",
+  cost: "Custo de vida por mês",
 } as const;
 
 /** A goal's distance in whole reais, rounded up: the goal is a multiple of an average. */
@@ -175,44 +177,55 @@ const months = (n: number) => `${n} ${n === 1 ? "mês" : "meses"} de custo de vi
 export const stepGoal = (s: ReserveStep) =>
   s.months === null ? `os primeiros ${roundMoney(s.amount)}` : months(s.months);
 
-/** Over the meter: which step is being climbed, out of all of them; the last one by name. */
+/**
+ * A goal's short name, under its part of the bar. The first one is the method's own round number,
+ * the same for everyone: it stays in words while the values are hidden.
+ */
+export const goalName = (s: ReserveStep) =>
+  s.months === null
+    ? `R$ ${s.amount / 100_000} mil`
+    : `${s.months} ${s.months === 1 ? "mês" : "meses"}`;
+
+/** Under the panel's title: the goal being climbed to. */
 export const stepsMeta = (s: ReserveSteps, kept: number) =>
   !s.next
     ? RESERVE.done
     : kept <= 0
       ? RESERVE.nothing
-      : s.reached + 1 === s.steps.length
-        ? RESERVE.last
-        : `Degrau ${s.reached + 1} de ${s.steps.length}`;
+      : `${s.reached + 1 === s.steps.length ? "Última meta" : "Próxima meta"}: ${goalName(s.next)}`;
 
 /** True once the method's minimum of 6 months is kept: from there on 12 is his call. */
 const minimumKept = (s: ReserveSteps) => s.steps[s.reached - 1]?.months === 6;
 
-/** Under the meter, in bold: how far the next step is. */
-export const stepLine = (s: ReserveSteps, kept: number) => {
+/** In the panel's box: how far the next goal is, the amount in bold between the two halves. */
+export const stepLeft = (
+  s: ReserveSteps,
+  kept: number,
+): { readonly before: string; readonly amount: string; readonly after: string } => {
   const last = s.steps.at(-1);
-  if (!s.next) return `Já passou de ${last ? stepGoal(last) : ""}`;
-  if (minimumKept(s)) return RESERVE.minimum;
-  if (kept > 0) return `Faltam ${upToReal(s.missing)} para ${stepGoal(s.next)}`;
-  return `Primeiro degrau: ${s.next.months === null ? roundMoney(s.next.amount) : stepGoal(s.next)}`;
+  if (!s.next)
+    return { before: `Já passou de ${last ? stepGoal(last) : ""}.`, amount: "", after: "" };
+  if (kept <= 0)
+    return {
+      before: `${RESERVE.what} A primeira meta é `,
+      amount: s.next.months === null ? money(s.next.amount) : stepGoal(s.next),
+      after: ".",
+    };
+  return {
+    before: minimumKept(s) ? `${RESERVE.minimum} Para 12 meses, faltam ` : "Faltam ",
+    amount: money(s.missing),
+    after: minimumKept(s) ? "." : ` para ${stepGoal(s.next)}.`,
+  };
 };
 
-/** Under that, muted, when there is one: how to start, or what 12 months would still need. */
-export const stepHint = (s: ReserveSteps, kept: number) =>
-  kept <= 0
-    ? RESERVE.empty
-    : s.next && minimumKept(s)
-      ? `Para 12 meses, faltam ${upToReal(s.missing)}`
-      : null;
-
-/** The steps in one line, before the method's rule. */
+/** The goals in one line, before the method's rule. */
 export const stepsRule = (s: ReserveSteps) => {
   const n = s.steps.flatMap((x) => (x.months === null ? [] : [x.months]));
   const list = `${n.slice(0, -1).join(", ")} e ${n.at(-1)} meses de custo de vida`;
   const first = s.steps[0];
   return first?.months === null
-    ? `Degraus: ${roundMoney(first.amount)}, depois ${list}.`
-    : `Degraus: ${list}.`;
+    ? `Metas: ${roundMoney(first.amount)}, depois ${list}.`
+    : `Metas: ${list}.`;
 };
 
 /** Hoje's payday card: what saving it all does to the reserve. */

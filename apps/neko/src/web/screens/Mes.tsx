@@ -1,573 +1,344 @@
-import {
-  daysInMonth,
-  type Fixed,
-  fixedOf,
-  type Insight,
-  KEPT_GOAL,
-  type MonthView,
-  monthWins,
-  type Outflow,
-  outflowTrend,
-  type Reserve,
-  reserveSteps,
-  type TrendPoint,
-  type YearTotals,
-} from "@neko/engine";
+import { KEPT_GOAL } from "@neko/engine";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useRef, useState } from "react";
-import { inMes, warningMonth } from "../../shared/today.ts";
-import { AlertList } from "../Alerts.tsx";
-import { api, used } from "../api.ts";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { type ReactNode, useMemo, useState } from "react";
+import { type MonthItem, type MonthsView, monthsView } from "../../shared/screens.ts";
+import { warningMonth } from "../../shared/today.ts";
+import { api, type ProjectionResponse } from "../api.ts";
 import { Board } from "../Board.tsx";
 import { BrandMark } from "../BrandMark.tsx";
-import { RowAvatar } from "../CardAvatar.tsx";
-import { CategoryIcon } from "../CategoryIcon.tsx";
-import { BigMoney, Columns, ItemName } from "../Figures.tsx";
-import { capitalize, money, monthName, shortDate, signed } from "../format.ts";
-import { IconCard, IconChevron, IconChevronLeft, IconReceipt, IconRepeat } from "../icons.tsx";
+import { money, monthName, readAtLabel, shortDate, signed } from "../format.ts";
+import { IconChevron, IconPiggy, IconPlay } from "../icons.tsx";
+import { resultNote, TOTALS } from "../learn.ts";
+import { DayLine } from "../mes/DayLine.tsx";
 import {
-  costLabel,
-  RESERVE,
-  resultNote,
-  stepHint,
-  stepLine,
-  stepsMeta,
-  stepsRule,
-  TOTALS,
-} from "../learn.ts";
-import { Thermo } from "../Thermo.tsx";
+  MesFrame,
+  MonthAnswer,
+  MonthNav,
+  MonthStrip,
+  monthSaid,
+  ResultChip,
+  SimulateChip,
+  YearBars,
+} from "../mes/MonthTop.tsx";
+import { News } from "../mes/News.tsx";
+import { Outflows } from "../mes/Outflows.tsx";
+import { ReservePanel } from "../mes/ReservePanel.tsx";
+import { blueRun, keptNote, reserveReached, resultLabel, topLabel } from "../mesText.ts";
+import { Sheet } from "../Sheet.tsx";
 import { WithProjection } from "../useProjection.tsx";
 import { Wins } from "../Wins.tsx";
 
-const key = (y: number, m: number) => `${y}-${String(m).padStart(2, "0")}`;
-
-/** How the current month's end moved since the first reading of the month, under the figure. */
+/** How the current month's end moved since the first reading of the month. */
 const Evolution = () => {
   const history = useQuery({ queryKey: ["history"], queryFn: api.history });
   const first = history.data?.points[0];
   const delta = history.data?.delta ?? null;
   if (!first || delta === null) return null;
-  // Against the month's end as the sheet showed it on the first reading, so it never reads as
-  // money the balance gained this month (that is "Saldo subiu" or "desceu" below).
+  // Against the month's end as the sheet showed it on the first reading, and saying so: it never
+  // reads as money the balance gained this month (that is "Saldo subiu" or "caiu").
   const day = shortDate(first.today);
   return (
-    // Neutral, and naming the forecast: it is a change in the projection, not a result, so it
-    // never competes with the colored "Saldo desceu" below.
-    <p className="delta muted">
+    <p>
       {delta === 0
-        ? `Igual ao previsto em ${day}`
-        : `${money(Math.abs(delta))} ${delta > 0 ? "a mais" : "a menos"} que o previsto em ${day}`}
+        ? `O fim do mês é igual ao previsto em ${day}.`
+        : `O fim do mês está ${money(Math.abs(delta))} ${delta > 0 ? "acima" : "abaixo"} do previsto em ${day}.`}
     </p>
   );
 };
 
-/** Lines shown before "Ver todas". */
-const OUTFLOWS_SHOWN = 5;
+const Stat = ({
+  label,
+  value,
+  note,
+  tone,
+}: {
+  label: string;
+  value: string;
+  note?: string | undefined;
+  tone?: "pos" | "neg" | undefined;
+}) => (
+  <div>
+    <dt>{label}</dt>
+    <dd className={tone}>{value}</dd>
+    {note && <dd className="note">{note}</dd>}
+  </div>
+);
 
-/** Where one destination went over the last months: tap a column to read it. */
-const Trend = ({ points, label }: { points: readonly TrendPoint[]; label: string }) => {
-  const last = points.at(-1);
-  const [picked, setPicked] = useState(last ? key(last.year, last.month) : "");
-  const shown = points.find((p) => key(p.year, p.month) === picked) ?? last;
-  return (
-    <div className="trend">
-      <Columns
-        label={`${label} nos últimos meses`}
-        selected={picked}
-        onSelect={setPicked}
-        items={points.map((p) => ({
-          key: key(p.year, p.month),
-          label: capitalize(monthName(p.month).slice(0, 3)),
-          value: p.amount,
-          description: `${capitalize(monthName(p.month))}: ${money(p.amount)}`,
-          tone: key(p.year, p.month) === picked ? "ink" : undefined,
-        }))}
+/** The method's totals, one card each: what the balance did, what was kept, what a day cost. */
+const Stats = ({ m }: { m: MonthItem }) => {
+  // Reserva lines still ahead of today are to keep, not kept yet.
+  const toSave = !m.past && m.savedToDate < m.saved;
+  // On a month that came, or one with something planned to keep.
+  const kept = m.savedShare !== null && (!m.future || m.saved > 0);
+  const blue = m.wins.find((w) => w.kind === "blue");
+  const run = blue && blueRun(blue.months);
+  const items = [
+    // A closed month's top already says it.
+    !m.past && m.result !== null && (
+      <Stat
+        key="result"
+        label={resultLabel(m.result)}
+        value={money(Math.abs(m.result))}
+        tone={m.result < 0 ? "neg" : m.result > 0 ? "pos" : undefined}
       />
-      {shown && (
-        <p className="meta">
-          {capitalize(monthName(shown.month))} de {shown.year}:{" "}
-          {shown.amount > 0 ? money(shown.amount) : "não apareceu"}
-        </p>
+    ),
+    kept && (
+      <Stat
+        key="kept"
+        label={toSave ? TOTALS.toSave : TOTALS.saved}
+        value={money(m.saved)}
+        note={keptNote(m.savedShare)}
+        // Jade for a goal met, not for one only planned.
+        tone={!toSave && (m.savedShare ?? 0) >= KEPT_GOAL ? "pos" : undefined}
+      />
+    ),
+    m.result !== null && m.dailyAverage !== null && (
+      <Stat
+        key="daily"
+        label={TOTALS.daily}
+        value={money(m.dailyAverage)}
+        note={m.past ? TOTALS.dailyCaption : undefined}
+      />
+    ),
+    run && <Stat key="blue" label="No azul" value={run.value} note={run.note} />,
+  ].filter(Boolean);
+  return items.length > 0 ? <dl className="stat-cards">{items}</dl> : null;
+};
+
+/** The month line by line, closing on the same number as the top. */
+const Extrato = ({ m, now, readAt }: { m: MonthItem; now: boolean; readAt: string }) => (
+  <details className="formula">
+    <summary>
+      <IconChevron />
+      Ver extrato
+    </summary>
+    <dl className="ledger">
+      <dt>Começou com</dt>
+      <dd>{money(m.startBalance)}</dd>
+      <dt>Entradas</dt>
+      <dd className="pos">{signed(m.entrada, "+")}</dd>
+      <dt>Saídas</dt>
+      <dd>{signed(m.saida, "−")}</dd>
+      {/* Zero when the diário goes on the card: it is in the bills, under Saídas. */}
+      {m.diario !== 0 && (
+        <>
+          <dt>Diário</dt>
+          <dd>{signed(m.diario, "−")}</dd>
+        </>
       )}
+      <dt className="total">{topLabel(m)}</dt>
+      <dd className={`total${m.endSheet < 0 ? " neg" : ""}`}>{money(m.endSheet)}</dd>
+    </dl>
+    {now && <Evolution />}
+    {m.result !== null && m.result !== 0 && <p>{resultNote(m.result < 0)}</p>}
+    {m.saved > 0 && (
+      <>
+        <dl className="ledger">
+          <dt className="total">{TOTALS.cost}</dt>
+          <dd className="total">{money(m.livingCost)}</dd>
+        </dl>
+        <p>{TOTALS.costNote}</p>
+      </>
+    )}
+    <p className="read-foot">Planilha lida {readAtLabel(readAt)}</p>
+  </details>
+);
+
+/** Down to the reserve's card, keys and all. */
+const toReserve = () => {
+  const card = document.getElementById("h-reserve");
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  card?.closest(".panel")?.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+  card?.focus({ preventScroll: true });
+};
+
+/** What a closed month leaves to celebrate: the reserve's new goal, and its recap. */
+const Closed = ({ m, reserve }: { m: MonthItem; reserve: boolean }) => {
+  const [open, setOpen] = useState(false);
+  const goal = m.wins.find((w) => w.kind === "reserve");
+  const reached = goal && reserveReached(goal.months, m);
+  const words = reached && (
+    <>
+      <span className="row-icon" aria-hidden="true">
+        <IconPiggy />
+      </span>
+      <span className="alert-text">
+        <strong>{reached.title}</strong>
+        <span>{reached.detail}</span>
+      </span>
+    </>
+  );
+  return (
+    <div className="closed-month">
+      {words &&
+        (reserve ? (
+          <button type="button" className="panel reached" onClick={toReserve}>
+            {words}
+            <IconChevron />
+          </button>
+        ) : (
+          <div className="panel reached">{words}</div>
+        ))}
+      <button type="button" className="soft wide" onClick={() => setOpen(true)}>
+        <IconPlay />
+        Ver o resumo de {monthName(m.month)}
+      </button>
+      <Sheet open={open} title={`Resumo de ${monthName(m.month)}`} onClose={() => setOpen(false)}>
+        <Wins wins={m.wins} year={m.year} month={m.month} />
+      </Sheet>
     </div>
   );
 };
 
-/** "7 de 48 · Faltam R$ 36.490,00 até mar 2030", under an installment's name. */
-const installmentLine = (i: NonNullable<Fixed["installment"]>) =>
-  `${i.paid} de ${i.total}` +
-  (i.left > 0
-    ? ` · Faltam ${money(i.left)} até ${monthName(i.ends.month).slice(0, 3)} ${i.ends.year}`
-    : "");
-
-const OutflowRow = ({
-  o,
-  fixed,
-  top,
-  trend,
-}: {
-  o: Outflow;
-  /** The line's fixed bill or installment, when it has one. */
-  fixed: Fixed | null;
-  top: number;
-  trend: () => readonly TrendPoint[];
-}) => {
-  const [open, setOpen] = useState(false);
-  return (
-    <li className={open ? "open" : undefined}>
-      {/* The whole line opens its last months; the button sits under the line's content. */}
-      <button
-        type="button"
-        className="row-toggle"
-        aria-expanded={open}
-        aria-label={`${o.label}: ver os últimos meses`}
-        onClick={() => setOpen(!open)}
-      />
-      <RowAvatar card={o.kind === "card" ? o.label : null}>
-        {o.kind === "card" ? (
-          <IconCard />
-        ) : (
-          <CategoryIcon text={o.label} fallback={fixed ? <IconRepeat /> : <IconReceipt />} />
-        )}
-      </RowAvatar>
-      <span className="name">
-        <ItemName text={o.label} />
-        {fixed && <span className="sr-only">, fixo</span>}
-        {o.others && <span className="chip plain">De outra pessoa</span>}
-        {fixed?.installment && <small className="meta">{installmentLine(fixed.installment)}</small>}
-        {/* Display only: the bar is the line's amount scaled to the month's largest line. */}
-        <span className="meter" aria-hidden="true">
-          <span style={{ width: `${top <= 0 ? 0 : (o.amount / top) * 100}%` }} />
-        </span>
-      </span>
-      <span className="value">
-        {/* The chevron says the line opens, as every other disclosure does. */}
-        <span className="opens">
-          {money(o.amount)}
-          <IconChevron />
-        </span>
-        {o.change != null && o.change !== 0 && (
-          <small className={o.change > 0 ? "neg" : undefined}>
-            <span aria-hidden="true">{o.change > 0 ? "▲" : "▼"} </span>
-            {money(Math.abs(o.change))}
-            <span className="sr-only">
-              {o.change > 0 ? " a mais" : " a menos"} que no mês anterior
-            </span>
-          </small>
-        )}
-      </span>
-      {open && <Trend points={trend()} label={o.label} />}
-    </li>
-  );
-};
-
-const OutflowRows = ({
-  items,
-  fixed,
-  top,
-  trend,
-}: {
-  items: readonly Outflow[];
-  fixed: readonly Fixed[];
-  top: number;
-  trend: (label: string) => readonly TrendPoint[];
-}) => (
-  <ul className="rows lead outflows">
-    {items.map((o) => (
-      <OutflowRow
-        key={o.label}
-        o={o}
-        fixed={fixedOf(o, fixed)}
-        top={top}
-        trend={() => trend(o.label)}
-      />
+/** One panel's shape while the sheet is first read. */
+const PanelShape = () => (
+  <div className="panel">
+    <i className="line short" />
+    {[0, 1, 2].map((n) => (
+      <div key={n} className="sk-item">
+        <i className="dot" />
+        <i className="line" />
+      </div>
     ))}
-  </ul>
+  </div>
 );
 
-/** Where the month's Saída went, by description: the engine groups, the screen lists. */
-const Outflows = ({
-  items,
-  fixed,
-  fixedTotal,
-  before,
-  trend,
-}: {
-  items: readonly Outflow[];
-  /** Bills that come back every month and installments: marked on their lines, summed below. */
-  fixed: readonly Fixed[];
-  fixedTotal: number;
-  before: string;
-  trend: (label: string) => readonly TrendPoint[];
-}) => {
-  const top = items[0]?.amount ?? 0;
-  const shown = items.slice(0, OUTFLOWS_SHOWN);
-  const rest = items.slice(OUTFLOWS_SHOWN);
-  const compared = items.some((o) => o.change != null && o.change !== 0);
-  return (
-    <section className="panel">
-      <div className="panel-head">
-        <h2>Para onde foi</h2>
-        <span className="meta">
-          {/* The arrows' legend lives here, not in a line of its own under the list. */}
-          {compared ? (
-            <>
-              <span aria-hidden="true">▲▼ </span>
-              Comparado a {before}
-            </>
-          ) : items.length === 1 ? (
-            "1 destino"
-          ) : (
-            `${items.length} destinos`
-          )}
+const mesLoading = (
+  <MesFrame
+    tone="neutral"
+    stage="reading"
+    nav={<i className="sk pill-shape" aria-hidden="true" />}
+    answer={
+      <div className="month-answer" aria-hidden="true">
+        <p className="month-label">
+          <i className="sk w-title" />
+        </p>
+        <span className="big-money">
+          <span className="int">
+            <i className="sk w-figure" />
+          </span>
         </span>
       </div>
-      <OutflowRows items={shown} fixed={fixed} top={top} trend={trend} />
-      {rest.length > 0 && (
-        <details className="formula">
-          <summary>
-            <IconChevron />
-            Ver mais {rest.length}
-          </summary>
-          <OutflowRows items={rest} fixed={fixed} top={top} trend={trend} />
-        </details>
-      )}
-      {fixed.length > 0 && (
-        <p className="hint fixed-sum">
-          <IconRepeat />
-          Fixos somam {money(fixedTotal)} no mês
-        </p>
-      )}
-    </section>
-  );
-};
+    }
+  >
+    <div className="skeleton board-shape" aria-hidden="true">
+      <PanelShape />
+      <PanelShape />
+      <PanelShape />
+    </div>
+  </MesFrame>
+);
 
-/**
- * The method's emergency reserve, climbed in steps. At a glance: what the sheet shows as kept and
- * how far the next step is. Behind "Como funciona": how to start, the steps, the cost of living
- * behind them, the year's Economia (the sheet's tab) and the method's rule.
- */
-const ReservePanel = ({ r, year }: { r: Reserve; year: YearTotals | undefined }) => {
-  const s = reserveSteps(r);
-  const hint = stepHint(s, r.kept);
-  // Shown only when it adds something: with everything kept this year it repeats the total.
-  const yearSaved = year && year.saved > 0 && year.saved !== r.kept ? year : null;
-  return (
-    <section className="panel reserve" aria-labelledby="h-reserve">
-      <div className="panel-head">
-        <h2 id="h-reserve">{RESERVE.title}</h2>
-        <span className="meta">{stepsMeta(s, r.kept)}</span>
-      </div>
-      {r.kept > 0 && (
-        <>
-          <p className="reserve-kept">
-            <strong>{money(r.kept)}</strong> guardados na planilha
-          </p>
-          {/* Display only: kept over the next step, so a step reached is never back at zero. */}
-          <span className="meter" aria-hidden="true">
-            <span
-              style={{ width: `${s.next ? Math.min(100, (r.kept / s.next.amount) * 100) : 100}%` }}
-            />
-          </span>
-        </>
-      )}
-      <div className="reserve-next">
-        <p>{stepLine(s, r.kept)}</p>
-        {/* Past 6 months the meter climbs to 12: the line under it says so. */}
-        {r.kept > 0 && hint && <p className="muted">{hint}</p>}
-      </div>
-      <details className="formula">
-        <summary>
-          <IconChevron />
-          {RESERVE.more}
-        </summary>
-        {r.kept <= 0 && hint && <p>{hint}</p>}
-        <p>{stepsRule(s)}</p>
-        <dl className="ledger">
-          <dt>{costLabel(r.costMonths)}</dt>
-          <dd>{money(r.cost)}</dd>
-          {yearSaved && (
-            <>
-              <dt>Guardado em {yearSaved.year}</dt>
-              <dd>{money(yearSaved.saved)}</dd>
-            </>
-          )}
-        </dl>
-        <p>{RESERVE.rule}</p>
-      </details>
-    </section>
-  );
-};
-
-export const Mes = () => {
+const Months = ({ view, readAt }: { view: MonthsView; readAt: string }) => {
   // The month on screen lives in the URL: a warning can link to it and reload keeps it.
   const picked = useSearch({ from: "/mes" }).m ?? null;
   const navigate = useNavigate({ from: "/mes" });
-  const setPicked = (m: string | null) =>
-    navigate({ search: m ? { m } : {}, replace: true, viewTransition: false });
-  // A sideways swipe on the month's card turns the month, like the arrows above it.
-  const touch = useRef<{ x: number; y: number } | null>(null);
+  const { months, current } = view;
+  const at = months.findIndex((m) => m.key === picked);
+  const idx = at >= 0 ? at : months.findIndex((m) => m.key === current);
+  const m = months[idx];
+  if (!m)
+    return (
+      <MesFrame
+        tone="neutral"
+        stage="answer"
+        answer={
+          <section className="page-head empty-cards">
+            <BrandMark width={64} className="quiet-mark" />
+            <p className="muted">A planilha não tem meses para mostrar.</p>
+          </section>
+        }
+      />
+    );
+  const open = (key: string) =>
+    navigate({
+      search: key === current ? {} : { m: key },
+      replace: true,
+      viewTransition: false,
+      resetScroll: false,
+    });
+  const step = (by: 1 | -1) => {
+    const to = months[idx + by];
+    return to ? () => open(to.key) : null;
+  };
+  const now = m.key === view.today.slice(0, 7);
+  // Every warning on today's month, each also on its own.
+  const warnings = view.warnings.filter((i) => now || warningMonth(i, view.today) === m.key);
+  const bars = (
+    <YearBars months={months.filter((x) => x.year === m.year)} shown={m} onPick={open} />
+  );
+  const extrato = <Extrato m={m} now={now} readAt={readAt} />;
+  const panels: Record<
+    "year" | "stats" | "closed" | "news" | "days" | "outflows" | "reserve",
+    ReactNode
+  > = {
+    // A closed month's year is in its top.
+    year: !m.past && <section className="panel">{bars}</section>,
+    stats: <Stats m={m} />,
+    closed: m.wins.length > 0 && <Closed key={m.key} m={m} reserve={view.steps !== null} />,
+    news: warnings.length > 0 && <News items={warnings} months={months} shown={m.key} />,
+    days:
+      m.days.length > 0 ? (
+        <DayLine
+          key={m.key}
+          month={m}
+          now={now ? Number(view.today.slice(8)) : null}
+          foot={extrato}
+        />
+      ) : (
+        <section className="panel">{extrato}</section>
+      ),
+    outflows: m.outflows.length > 0 && <Outflows key={m.key} month={m} />,
+    reserve: view.reserve && view.steps && (
+      <ReservePanel
+        r={view.reserve}
+        steps={view.steps}
+        year={view.years.find((y) => y.year === m.year)}
+      />
+    ),
+  };
   return (
-    <WithProjection>
-      {({ projection: p }) => {
-        const nowKey = p.today.slice(0, 7);
-        const keys = p.months.map((m) => key(m.year, m.month));
-        const nowIdx = keys.indexOf(nowKey);
-        const at = picked === null ? -1 : keys.indexOf(picked);
-        const idx = at >= 0 ? at : Math.max(nowIdx, 0);
-        const m = p.months[idx];
-        if (!m)
-          return (
-            <section className="page-head empty-cards">
-              <BrandMark width={64} className="quiet-mark" />
-              <p className="muted">A planilha não tem meses para mostrar.</p>
-            </section>
-          );
-        const name = monthName(m.month);
-        const past = idx < nowIdx;
-        // The sheet's own balance on the month's last day: a date, not a guess. Before that day it
-        // still counts lines the sheet only plans, so it says "previsto", as the bars ahead do.
-        const endLabel = past
-          ? "Terminou com"
-          : `Saldo previsto em ${shortDate(`${key(m.year, m.month)}-${daysInMonth(m.year, m.month)}`)}`;
-        const year = p.months.filter((x) => x.year === m.year);
-        // A projection cached offline by an older version has no outflows yet.
-        const outflows = m.outflows ?? [];
-        const fixed = m.fixed ?? [];
-        // The method's performance: did the month make or lose money. Missing on old caches,
-        // and meaningless on months the sheet has no lines for.
-        const moved = (x: MonthView) => x.entrada !== 0 || x.saida !== 0 || x.diario !== 0;
-        const result = moved(m) ? (m.result ?? null) : null;
-        // Saída under a "Reserva:" header; missing on caches from before it existed.
-        const saved = m.saved ?? 0;
-        // The method's totals: the share kept against its goal on a month that came or has
-        // something planned to keep, and what a day really cost on one that came.
-        const share =
-          (m.savedShare ?? null) !== null && (idx <= nowIdx || saved > 0) ? m.savedShare : null;
-        const daily = moved(m) ? (m.dailyAverage ?? null) : null;
-        // Reserva lines still ahead of today are to keep, not kept yet.
-        const savedLabel = !past && (m.savedToDate ?? saved) < saved ? TOTALS.toSave : TOTALS.saved;
-        // A closed month keeps the wins its recap celebrated, for whoever looks back at it.
-        const wins = past ? monthWins(p.months, m.year, m.month) : [];
-        // The warnings Hoje leaves to Mês: all of them on today's month, each also on its own.
-        const shownKey = key(m.year, m.month);
-        const about = (i: Insight) => warningMonth(i, p.today) === shownKey;
-        const warnings = (p.insights ?? []).filter(inMes).filter((i) => idx === nowIdx || about(i));
-        return (
-          <>
-            <div className="month-nav">
-              <button
-                type="button"
-                className="icon"
-                onClick={() => setPicked(keys[idx - 1] ?? null)}
-                disabled={idx === 0}
-                aria-label="Mês anterior"
-                aria-keyshortcuts="ArrowLeft"
-              >
-                <IconChevronLeft />
-              </button>
-              <h2 aria-live="polite">
-                {capitalize(name)} {m.year}
-              </h2>
-              <button
-                type="button"
-                className="icon"
-                onClick={() => setPicked(keys[idx + 1] ?? null)}
-                disabled={idx === p.months.length - 1}
-                aria-label="Próximo mês"
-                aria-keyshortcuts="ArrowRight"
-              >
-                <IconChevron />
-              </button>
-            </div>
-
-            <Board
-              panels={{
-                hero: (
-                  <section
-                    className="panel hero"
-                    onTouchStart={(e) => {
-                      const t = e.touches[0];
-                      touch.current = t ? { x: t.clientX, y: t.clientY } : null;
-                    }}
-                    onTouchEnd={(e) => {
-                      const start = touch.current;
-                      const t = e.changedTouches[0];
-                      touch.current = null;
-                      if (!start || !t) return;
-                      const dx = t.clientX - start.x;
-                      if (Math.abs(dx) < 56 || Math.abs(dx) < 2 * Math.abs(t.clientY - start.y))
-                        return;
-                      const to = keys[dx < 0 ? idx + 1 : idx - 1];
-                      if (to) setPicked(to);
-                    }}
-                  >
-                    <div className="panel-head">
-                      <h2>{endLabel}</h2>
-                      {/* The what-if lives beside the balance it plays with (it left Hoje). */}
-                      <Link
-                        to="/simular"
-                        className="text-link"
-                        onClick={() => used("simular")}
-                        aria-keyshortcuts="S"
-                        title="Simular (S)"
-                      >
-                        Simular{"\u00a0"}
-                        <span aria-hidden="true">›</span>
-                      </Link>
-                    </div>
-                    <div className="figure-stack">
-                      <BigMoney cents={m.endSheet} tone={m.endSheet < 0 ? "neg" : "plain"} />
-                      {idx === nowIdx && <Evolution />}
-                    </div>
-                    <Columns
-                      label={`Saldo no fim de cada mês de ${m.year}`}
-                      selected={key(m.year, m.month)}
-                      onSelect={setPicked}
-                      items={year.map((x) => {
-                        const k = key(x.year, x.month);
-                        return {
-                          key: k,
-                          label: capitalize(monthName(x.month).charAt(0)),
-                          value: x.endSheet,
-                          description: `${capitalize(monthName(x.month))}: ${money(x.endSheet)}${k > nowKey ? ", previsão da planilha" : ""}`,
-                          tone:
-                            k === key(m.year, m.month)
-                              ? k > nowKey
-                                ? "outline"
-                                : "ink"
-                              : k > nowKey
-                                ? "faint"
-                                : undefined,
-                        };
-                      })}
-                    />
-                    {year.some((x) => key(x.year, x.month) > nowKey) && (
-                      <p className="columns-key">
-                        {/* A sample of the bar itself: "claras" read wrong in the dark theme. */}
-                        <span className="swatch" aria-hidden="true" />
-                        Previsão da planilha
-                      </p>
-                    )}
-                    {result !== null && (
-                      <p className="figure-line performance">
-                        <span className="muted">
-                          Saldo {result < 0 ? "desceu" : "subiu"} no mês
-                        </span>
-                        <strong className={result > 0 ? "pos" : result < 0 ? "neg" : undefined}>
-                          {money(Math.abs(result))}
-                        </strong>
-                      </p>
-                    )}
-                    {share != null && (
-                      <p className="figure-line total-line">
-                        {/* Read share first, then what it counts. */}
-                        <span className="sr-only">
-                          {savedLabel}: {share}%. {saved > 0 && `${money(saved)}. `}
-                          {TOTALS.goal}.
-                        </span>
-                        <span className="muted" aria-hidden="true">
-                          {savedLabel}{" "}
-                          <small>
-                            {saved > 0 ? `${money(saved)} · ${TOTALS.goal}` : TOTALS.goal}
-                          </small>
-                        </span>
-                        {/* Jade for a goal met, not for one only planned. */}
-                        <strong
-                          className={
-                            share >= KEPT_GOAL && savedLabel === TOTALS.saved ? "pos" : undefined
-                          }
-                          aria-hidden="true"
-                        >
-                          {share}%
-                        </strong>
-                      </p>
-                    )}
-                    {daily !== null && (
-                      <p className="figure-line total-line">
-                        <span className="sr-only">
-                          {TOTALS.daily}: {money(daily)}. {TOTALS.dailyCaption}.
-                        </span>
-                        <span className="muted" aria-hidden="true">
-                          {TOTALS.daily} <small>{TOTALS.dailyCaption}</small>
-                        </span>
-                        <strong aria-hidden="true">{money(daily)}</strong>
-                      </p>
-                    )}
-                    <Wins wins={wins} year={m.year} month={m.month} className="month-wins" />
-                    <details className="formula">
-                      <summary>
-                        <IconChevron />
-                        Ver extrato
-                      </summary>
-                      <dl className="ledger">
-                        <dt>Começou com</dt>
-                        <dd>{money(m.startBalance)}</dd>
-                        <dt>Entradas</dt>
-                        <dd className="pos">{signed(m.entrada, "+")}</dd>
-                        <dt>Saídas</dt>
-                        <dd>{signed(m.saida, "−")}</dd>
-                        {/* Zero when the diário goes on the card: it is in the bills, under Saídas. */}
-                        {m.diario !== 0 && (
-                          <>
-                            <dt>Diário</dt>
-                            <dd>{signed(m.diario, "−")}</dd>
-                          </>
-                        )}
-                        <dt className="total">{endLabel}</dt>
-                        <dd className={`total${m.endSheet < 0 ? " neg" : ""}`}>
-                          {money(m.endSheet)}
-                        </dd>
-                      </dl>
-                      {result !== null && <p>{resultNote(result < 0)}</p>}
-                      {saved > 0 && (
-                        <>
-                          <dl className="ledger">
-                            <dt className="total">{TOTALS.cost}</dt>
-                            <dd className="total">{money(m.livingCost)}</dd>
-                          </dl>
-                          <p>{TOTALS.costNote}</p>
-                        </>
-                      )}
-                    </details>
-                  </section>
-                ),
-                warnings: warnings.length > 0 && <AlertList items={warnings} here={about} />,
-                thermo: (m.days ?? []).length > 0 && (
-                  <Thermo
-                    key={key(m.year, m.month)}
-                    days={m.days}
-                    year={m.year}
-                    month={m.month}
-                    today={p.today}
-                    saving={p.saving}
-                  />
-                ),
-                outflows: outflows.length > 0 && (
-                  <Outflows
-                    items={outflows}
-                    fixed={fixed}
-                    fixedTotal={m.fixedTotal ?? 0}
-                    before={monthName(m.month === 1 ? 12 : m.month - 1)}
-                    trend={(label) => outflowTrend(p.months, m.year, m.month, label)}
-                  />
-                ),
-                // Missing on projections cached before it existed.
-                reserve: p.reserve && (
-                  <ReservePanel r={p.reserve} year={p.years?.find((y) => y.year === m.year)} />
-                ),
-              }}
-              // Wide screens: each column takes the next panels in the phone's order.
-              two={[
-                ["hero", "warnings", "thermo"],
-                ["outflows", "reserve"],
-              ]}
-              three={[["hero", "warnings"], ["thermo"], ["outflows", "reserve"]]}
-            />
-          </>
-        );
-      }}
-    </WithProjection>
+    <MesFrame
+      tone={m.state.tone}
+      said={monthSaid(m)}
+      stage="answer"
+      strip={<MonthStrip month={m} />}
+      nav={<MonthNav month={m} back={step(-1)} ahead={step(1)} />}
+      answer={<MonthAnswer month={m} />}
+      chip={m.past ? m.result !== null && <ResultChip result={m.result} /> : <SimulateChip />}
+      foot={m.past && bars}
+      onTurn={(by) => step(by)?.()}
+    >
+      <Board
+        panels={panels}
+        // Wide screens: each column takes the next panels in the phone's order, split where the
+        // columns end closest together.
+        two={[
+          ["year", "stats", "closed", "news", "days"],
+          ["outflows", "reserve"],
+        ]}
+        three={[["year", "stats", "closed", "news"], ["days", "outflows"], ["reserve"]]}
+      />
+    </MesFrame>
   );
 };
+
+/** Mês answers one question: does the balance hold until the end of the month? */
+const MesView = ({ data }: { data: ProjectionResponse }) => {
+  const view = useMemo(() => monthsView(data), [data]);
+  return <Months view={view} readAt={view.readAt} />;
+};
+
+export const Mes = () => (
+  <WithProjection
+    loading={mesLoading}
+    failed={(error) => (
+      <MesFrame tone="neutral" stage="error">
+        {error}
+      </MesFrame>
+    )}
+  >
+    {(data) => <MesView data={data} />}
+  </WithProjection>
+);

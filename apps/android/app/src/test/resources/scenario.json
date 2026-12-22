@@ -467,6 +467,10 @@
     "date": "2026-12-31",
     "balance": 661048
   },
+  "sheetLowest": {
+    "date": "2026-12-31",
+    "balance": 1171048
+  },
   "firstNegative": null,
   "sheetFirstNegative": null,
   "cycle": {
@@ -492,6 +496,7 @@
         "perMonth": 16193,
         "until": "2026-11"
       },
+      "onPlan": true,
       "counted": 3,
       "of": 3
     },
@@ -499,6 +504,7 @@
       "lowest": -450000,
       "end": -450000,
       "inPace": null,
+      "onPlan": false,
       "counted": 3,
       "of": 3
     }
@@ -508,6 +514,12 @@
   "end": "2026-12-31",
   "card": "Cartão Azul",
   "due": "2026-10-12",
+  "cards": [
+    {
+      "name": "Cartão Azul",
+      "due": "2026-10-12"
+    }
+  ],
   "paces": [
     "planilha",
     "teto",

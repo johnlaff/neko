@@ -29,6 +29,94 @@ const useSlow = (reading: boolean) => {
   }, [reading]);
   return slow;
 };
+/** Where the last reading of the sheet stands, and a way to read it again: what every head says. */
+export const useSheetRead = () => {
+  const q = useProjection();
+  // Reads the app starts on its own (coming back to the tab, a stale screen) are silent: the
+  // last reading stays and the time updates when the new one lands. Only a read the person asked
+  // for shows progress, as in stale-while-revalidate apps.
+  const [asked, setAsked] = useState(false);
+  const [answered, setAnswered] = useState(false);
+  // The first reading is one too: the button turns and says so, as when asked.
+  const reading = (asked && q.isFetching) || q.isPending;
+  const slow = useSlow(reading);
+  const warn = q.data?.offline === true || q.isError;
+  // This device's copy, shown until the first read of the visit lands: never read here, so no time.
+  const kept = q.dataUpdatedAt === 0;
+  // The day stays whole and so does the time: a narrow head breaks before the day, and with large
+  // text after its comma too.
+  const readAt = q.data && readAtLabel(q.data.sheet.readAt).replace(/(?<!,) /g, "\u00a0");
+  const readAgain = () => {
+    // Pressed while reading (the R key too): the read already under way answers it.
+    if (reading) return;
+    used("ler");
+    setAsked(true);
+    q.refetch().finally(() => {
+      setAsked(false);
+      setAnswered(true);
+    });
+  };
+  const said = reading
+    ? slow
+      ? "Ainda lendo a planilha…"
+      : "Lendo a planilha…"
+    : !q.data
+      ? // Nothing read yet: the error under the head says why and how to try again.
+        q.error instanceof ApiError
+        ? "Falha ao ler"
+        : "Sem conexão"
+      : // A read that failed keeps the last one on screen and says so here, in the offline pattern.
+        `${q.data.offline ? "Sem conexão · Lida" : q.isError ? "Falha ao ler · Lida" : "Planilha lida"} ${readAt}`;
+  return {
+    data: q.data,
+    reading,
+    warn,
+    readAt,
+    readAgain,
+    said,
+    /** Nothing off and nothing just asked: a coloured top leaves the line to other words. */
+    quiet: !reading && !warn && !answered && !kept && q.data !== undefined,
+  };
+};
+type SheetRead = ReturnType<typeof useSheetRead>;
+
+/** The values and read-again buttons, together, and what a screen adds after them. */
+export const HeadActions = ({ read, children }: { read: SheetRead; children?: ReactNode }) => {
+  const hidden = useValuesHidden();
+  const { reading, readAgain } = read;
+  return (
+    <div className="masthead-actions">
+      <button
+        type="button"
+        className="icon"
+        onClick={toggleValues}
+        // The word says what the press does, so it changes with the state (and the name a screen
+        // reader reads stays the word on screen).
+        aria-label={hidden ? "Mostrar valores" : "Esconder valores"}
+        aria-keyshortcuts="V"
+        title={`${hidden ? "Mostrar valores" : "Esconder valores"} (V)`}
+      >
+        {hidden ? <IconEyeOff /> : <IconEye />}
+        <span className="icon-label">{hidden ? "Mostrar valores" : "Esconder valores"}</span>
+      </button>
+      <button
+        type="button"
+        className={`icon${reading ? " spinning" : ""}`}
+        onClick={readAgain}
+        // Not disabled: a disabled button drops the keyboard's focus mid-read.
+        aria-disabled={reading || undefined}
+        aria-label={reading ? "Lendo a planilha" : "Ler a planilha de novo"}
+        aria-keyshortcuts="R"
+        title="Ler a planilha de novo (R)"
+      >
+        <IconSheetRefresh />
+        <span className="icon-label">{reading ? "Lendo a planilha" : "Ler a planilha"}</span>
+      </button>
+      {children}
+    </div>
+  );
+};
+
 /** A page over a screen (a card's bill in Faturas): its own name, and the way back. */
 export interface Page {
   title: string;
@@ -59,37 +147,13 @@ export const Masthead = ({
   inTop?: boolean;
   page?: Page;
 }) => {
-  const q = useProjection();
+  const read = useSheetRead();
+  const { reading, warn } = read;
   const router = useRouter();
   const canGoBack = useCanGoBack();
-  const hidden = useValuesHidden();
   // Hoje names its own screen: while a tab change renders, its top never takes the next title.
   const current = useRouterState({ select: (s) => s.location.pathname });
   const path = screen ?? current;
-  // Reads the app starts on its own (coming back to the tab, a stale screen) are silent: the
-  // last reading stays and the time updates when the new one lands. Only a read the person asked
-  // for shows progress, as in stale-while-revalidate apps.
-  const [asked, setAsked] = useState(false);
-  const [answered, setAnswered] = useState(false);
-  // The first reading is one too: the button turns and says so, as when asked.
-  const reading = (asked && q.isFetching) || q.isPending;
-  const slow = useSlow(reading);
-  const warn = q.data?.offline === true || q.isError;
-  // This device's copy, shown until the first read of the visit lands: never read here, so no time.
-  const kept = q.dataUpdatedAt === 0;
-  // The day stays whole and so does the time: a narrow head breaks before the day, and with large
-  // text after its comma too.
-  const readAt = q.data && readAtLabel(q.data.sheet.readAt).replace(/(?<!,) /g, "\u00a0");
-  const readAgain = () => {
-    // Pressed while reading (the R key too): the read already under way answers it.
-    if (reading) return;
-    used("ler");
-    setAsked(true);
-    q.refetch().finally(() => {
-      setAsked(false);
-      setAnswered(true);
-    });
-  };
   const name = useRef<HTMLHeadingElement>(null);
   const title = page?.title;
   useEffect(() => {
@@ -142,61 +206,20 @@ export const Masthead = ({
           {warn && !reading && <span className="read-dot" aria-hidden="true" />}
           {page && !reading && !warn ? (
             page.sub
-          ) : reading ? (
-            slow ? (
-              "Ainda lendo a planilha…"
-            ) : (
-              "Lendo a planilha…"
-            )
-          ) : !q.data ? (
-            // Nothing read yet: the error under the head says why and how to try again.
-            q.error instanceof ApiError ? (
-              "Falha ao ler"
-            ) : (
-              "Sem conexão"
-            )
-          ) : inTop && !warn && !answered && !kept ? (
+          ) : inTop && read.quiet && read.data ? (
             <>
-              {longDay(q.data.projection.today)}
-              <span className="sr-only">. Planilha lida {readAt}</span>
+              {longDay(read.data.projection.today)}
+              <span className="sr-only">. Planilha lida {read.readAt}</span>
             </>
           ) : (
-            // A read that failed keeps the last one on screen and says so here, in the offline
-            // pattern.
-            `${q.data.offline ? "Sem conexão · Lida" : q.isError ? "Falha ao ler · Lida" : "Planilha lida"} ${readAt}`
+            read.said
           )}
         </p>
       </div>
       {page?.right && <span className="masthead-right">{page.right}</span>}
       {/* The buttons keep together: where the line beside them has no room (a phone at 200%),
       they go under it as one row, not one by one. */}
-      <div className="masthead-actions">
-        <button
-          type="button"
-          className="icon"
-          onClick={toggleValues}
-          // The word says what the press does, so it changes with the state (and the name a screen
-          // reader reads stays the word on screen).
-          aria-label={hidden ? "Mostrar valores" : "Esconder valores"}
-          aria-keyshortcuts="V"
-          title={`${hidden ? "Mostrar valores" : "Esconder valores"} (V)`}
-        >
-          {hidden ? <IconEyeOff /> : <IconEye />}
-          <span className="icon-label">{hidden ? "Mostrar valores" : "Esconder valores"}</span>
-        </button>
-        <button
-          type="button"
-          className={`icon${reading ? " spinning" : ""}`}
-          onClick={readAgain}
-          // Not disabled: a disabled button drops the keyboard's focus mid-read.
-          aria-disabled={reading || undefined}
-          aria-label={reading ? "Lendo a planilha" : "Ler a planilha de novo"}
-          aria-keyshortcuts="R"
-          title="Ler a planilha de novo (R)"
-        >
-          <IconSheetRefresh />
-          <span className="icon-label">{reading ? "Lendo a planilha" : "Ler a planilha"}</span>
-        </button>
+      <HeadActions read={read}>
         {path === "/" && (
           <Link
             to="/ajustes"
@@ -209,7 +232,7 @@ export const Masthead = ({
             <span className="icon-label">Ajustes</span>
           </Link>
         )}
-      </div>
+      </HeadActions>
     </header>
   );
 };

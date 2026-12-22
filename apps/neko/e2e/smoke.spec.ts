@@ -780,15 +780,16 @@ test("Hoje lists the first two warnings, a tip for the payday and the run in one
   await expect(run).toBeFocused();
   // Mês warns of the month ahead on today's month, and the warning opens the month it is about.
   await page.getByRole("link", { name: "Mês" }).first().click();
-  // The reserve climbs in steps: the one being climbed and what it still needs.
+  // The reserve climbs goal by goal: the next one and what it still needs.
   const reserve = page.getByRole("region", { name: "Reserva de emergência" });
-  await expect(reserve).toContainText("Degrau 3 de 5");
-  await expect(reserve).toContainText("Faltam R$ 1.746 para 3 meses de custo de vida");
+  await expect(reserve).toContainText("Próxima meta: 3 meses");
+  await expect(reserve).toContainText("Faltam R$ 1.745,76 para 3 meses de custo de vida.");
+  // Novembro's news takes to novembro, where it has nowhere else to go.
   const warnings = page.getByRole("region", { name: "Avisos" });
-  await warnings.getByText("Novembro gasta mais do que entra").click();
+  await expect(warnings.getByRole("heading", { name: "O saldo cai R$ 1.380,28" })).toBeVisible();
+  await warnings.getByRole("link", { name: "Ver novembro" }).click();
   await expect(page.getByRole("heading", { name: "Novembro 2026" })).toBeVisible();
-  // There it stays, a plain row: it is already where it points.
-  await expect(warnings.getByText("Novembro gasta mais do que entra")).toBeVisible();
+  await expect(warnings.getByRole("heading", { name: "O saldo cai R$ 1.380,28" })).toBeVisible();
   await expect(warnings.getByRole("link")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -1075,7 +1076,9 @@ for (const [width, height] of [
 
 test("the month's wins become a picture to share, with no amounts", async ({ page }) => {
   const errors = await open(page, "/mes?m=2026-09");
-  const box = page.getByRole("list", { name: "Conquistas do mês" }).locator("..");
+  // The month's recap opens over it, from the closed month's own button.
+  await page.getByRole("button", { name: "Ver o resumo de setembro" }).click();
+  const box = page.getByRole("dialog", { name: "Resumo de setembro" });
   const download = page.waitForEvent("download");
   await box.getByRole("button", { name: "Compartilhar" }).click();
   const file = await download;
@@ -1084,21 +1087,33 @@ test("the month's wins become a picture to share, with no amounts", async ({ pag
   expect(errors).toEqual([]);
 });
 
-test("keys switch screens and months, but a calendar arrow stays in the calendar", async ({
+test("keys switch screens and months, but on the balance's line the arrows read its days", async ({
   page,
 }) => {
   await open(page, "/");
   await expect(page.getByRole("heading", { level: 1, name: "Hoje" })).toBeVisible();
   await page.keyboard.press("3");
   await expect(page).toHaveURL(/\/mes$/);
-  const month = page.locator(".month-nav h2");
-  const shown = (await month.textContent()) ?? "";
-  await page.locator(".thermo-grid button.day").first().focus();
+  const month = page.locator(".month-pill h2");
+  await expect(month).toHaveText("Outubro 2026");
+  const line = page.getByRole("slider", { name: "Saldo de cada dia de outubro" });
+  await expect(line).toHaveAttribute("aria-valuetext", /^Hoje: R\$\s23\.347,47$/);
+  await line.focus();
   await page.keyboard.press("ArrowRight");
-  await expect(month).toHaveText(shown);
-  await page.locator(".month-nav h2").click();
+  await expect(line).toHaveAttribute("aria-valuetext", /^6 out, pela planilha: R\$/);
+  await expect(month).toHaveText("Outubro 2026");
+  // The day read shows what moved it, until Fechar gives the line back to today.
+  const days = page.getByRole("region", { name: "Saldo dia a dia" });
+  await expect(days.getByRole("heading", { name: "6 out, pela planilha" })).toBeVisible();
+  await days.getByRole("button", { name: "Fechar o dia" }).click();
+  await expect(line).toBeFocused();
+  await expect(line).toHaveAttribute("aria-valuetext", /^Hoje/);
+  await month.click();
   await page.keyboard.press("ArrowLeft");
-  await expect(month).not.toHaveText(shown);
+  await expect(month).toHaveText("Setembro 2026");
+  await expect(page.locator(".month-top")).toContainText("Setembro terminou com");
+  await page.keyboard.press("1");
+  await expect(page).toHaveURL(/\/$/);
   // 4 is the gear in Hoje's top, the one place that opens Ajustes.
   await page.keyboard.press("1");
   await expect(page).toHaveURL(/\/$/);
@@ -1168,59 +1183,76 @@ test("Simular opens apart from Hoje, moves only copies of the balances and forge
 }) => {
   // Simular lives on Mês, beside the balance it plays with.
   const errors = await open(page, "/mes");
-  await page.getByRole("link", { name: "Simular" }).click();
+  await page.getByRole("link", { name: "Simular uma compra" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Simular" })).toBeFocused();
-  await expect(page.getByText("Nada aqui é salvo")).toBeVisible();
+  await expect(page.getByText("Nada é salvo")).toBeVisible();
   // No ceiling in Ajustes: the sheet as it is, or the last months' average.
   await expect(page.getByRole("radio", { name: "Só a planilha" })).toBeChecked();
-  await expect(page.getByRole("radio", { name: "Teto" })).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "O teto" })).toHaveCount(0);
   // The Diário previsto is on, so Ajustes has no ceiling to set: no pointer to a hidden field.
   await expect(page.getByText(/Defina um teto/)).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { name: /^Só com a planilha, o menor saldo é/ }),
-  ).toBeVisible();
-  // C adds a purchase, as the add button's title says.
+  const answer = page.getByRole("region", { name: "Menor saldo até 31 dez" });
+  await expect(answer).toContainText("R$ 11.710,48");
+  await expect(answer).toContainText("Só com o que já está na planilha.");
+  // C asks the purchase in its sheet, the keys on its value.
   await page.keyboard.press("c");
-  await expect(page.getByRole("textbox", { name: /Compra no Cartão Azul/ })).toBeFocused();
+  const one = page.getByRole("dialog", { name: "E se eu comprar…" });
+  await expect(one.getByRole("textbox", { name: "Valor da compra" })).toBeFocused();
   await page.keyboard.type("600");
   // The parcels are one radio group: the arrows move the choice inside it.
-  await page.getByRole("radio", { name: "2×", exact: true }).click();
+  await one.getByRole("radio", { name: "2x", exact: true }).click();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("radio", { name: "3×" })).toBeChecked();
-  await expect(page.getByText("1ª parcela em 12 out")).toBeVisible();
-  // On a chip a letter is still a shortcut: S adds a Saída.
-  await page.keyboard.press("s");
-  await expect(page.getByRole("textbox", { name: /Saída/ })).toBeFocused();
+  await expect(one.getByRole("radio", { name: "3x" })).toBeChecked();
+  await expect(one.getByText("1ª parcela em 12 out.")).toBeVisible();
+  await expect(one.getByRole("listitem")).toHaveText([
+    "Ainda cabem R$ 2.012,80no Diário de outubro, com a 1ª parcela",
+    "Menor saldo cai R$ 600,00se for só essa compra",
+  ]);
+  // On Pix it leaves today, whole: no parcels to pick.
+  await one.getByRole("radio", { name: "Pix" }).click();
+  await expect(one.getByRole("radio", { name: "3x" })).toHaveCount(0);
+  await expect(one.getByText("Sai da conta hoje.")).toBeVisible();
+  await expect(one.getByRole("listitem").first()).toContainText("com a compra");
+  await one.getByRole("radio", { name: "Cartão Azul" }).click();
+  await expect(one.getByRole("radio", { name: "3x" })).toBeChecked();
+  // One more, over the purchase: the newest first.
+  await one.getByRole("button", { name: "Saída", exact: true }).click();
+  const both = page.getByRole("dialog", { name: "E se…" });
+  await expect(both.getByRole("textbox", { name: "Valor da saída" })).toBeFocused();
   await page.keyboard.type("50000");
-  // In the red, the answer says when, and how deep it goes.
-  await expect(
-    page.getByRole("heading", {
-      name: /^Só com a planilha, fica negativo em 5 out e chega a −R\$\s[\d.]+/,
-    }),
-  ).toBeVisible();
-  // Each what-if's own effect, in reais, without remembering the number from before.
-  await expect(page.getByText(/^As mudanças tiram R\$\s[\d.]+ do menor saldo/)).toBeVisible();
-  // A typo says so at once; a stray Esc steps out of the field and never wipes the what-ifs.
-  await page.getByRole("button", { name: "Entrada", exact: true }).click();
+  // A typo says so at once.
+  await both.getByRole("button", { name: "Entrada", exact: true }).click();
+  await expect(both.getByRole("textbox", { name: "Valor da entrada" })).toBeFocused();
   await page.keyboard.type("1,500.50");
-  await expect(page.getByText("Use um valor como 1.500,00.")).toBeVisible();
+  await expect(both.getByText("Use um valor como 1.500,00.")).toBeVisible();
+  // The sheet closes on Esc and keeps what was asked, in the page's list.
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("heading", { level: 1, name: "Simular" })).toBeFocused();
-  await expect(
-    page.getByText("Esc de novo sai e apaga as mudanças.", { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByRole("textbox", { name: /Entrada/ })).toHaveValue("1,500.50");
-  await page.getByRole("button", { name: "Tirar entrada" }).click();
-  await expect(page.getByRole("textbox", { name: /Saída/ })).toBeFocused();
+  await expect(both).toBeHidden();
+  const list = page.locator(".sim-rows");
+  await expect(list.getByRole("listitem")).toHaveText([
+    "EntradaFora da conta: confira o valor e o dia",
+    "Saída de R$ 50.000,00Hoje",
+    "Compra de R$ 600,003x no Cartão Azul",
+  ]);
+  // In the red, the answer says since when, and what the changes did, in reais.
+  await expect(answer).toContainText("Fica negativo em 5 out.");
+  await expect(answer).toContainText(/As mudanças tiram R\$\s[\d.,]+ do menor saldo/);
+  await list.getByRole("button", { name: "Tirar entrada" }).click();
+  await expect(page.getByText("Entrada removida.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "E se…" })).toBeFocused();
   // Taken out by mistake, it comes back as it was, until the next change.
   await page.getByRole("button", { name: "Desfazer" }).click();
-  await expect(page.getByRole("textbox", { name: /Entrada/ })).toHaveValue("1,500.50");
-  await expect(page.getByRole("textbox", { name: /Entrada/ })).toBeFocused();
-  await page.getByRole("button", { name: "Tirar entrada" }).click();
-  await expect(page.getByText("Entrada removida.")).toBeVisible();
+  const back = list.getByRole("button", { name: /^Entrada/ });
+  await expect(back).toBeFocused();
+  await back.click();
+  await expect(both.getByRole("textbox", { name: "Valor da entrada" })).toHaveValue("1,500.50");
+  await both.getByRole("button", { name: "Tirar entrada" }).click();
+  await expect(both.getByRole("textbox", { name: "Valor da saída" })).toBeFocused();
+  await both.getByRole("button", { name: "Ver a simulação" }).click();
+  await expect(both).toBeHidden();
   await expect(page.getByRole("figure").getByText("Simulação")).toBeVisible();
   await page.getByText("Mês a mês").click();
-  await expect(page.getByRole("columnheader", { name: "Sem simular" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Só a planilha" })).toBeVisible();
   await page.screenshot({ path: "test-results/simular.png", fullPage: true });
   // Voltar with what-ifs typed asks first: staying keeps them, Sair forgets them.
   await page.getByRole("button", { name: "Voltar" }).click();
@@ -1228,17 +1260,42 @@ test("Simular opens apart from Hoje, moves only copies of the balances and forge
   await expect(leave).toContainText("Ao sair, as 2 mudanças somem.");
   await leave.getByRole("button", { name: "Continuar aqui" }).click();
   await expect(leave).toBeHidden();
-  await expect(page.getByRole("textbox", { name: /Saída/ })).toBeVisible();
+  await expect(list.getByRole("listitem")).toHaveCount(2);
   await page.getByRole("button", { name: "Voltar" }).click();
   await expect(leave.getByRole("button", { name: "Continuar aqui" })).toBeFocused();
   await leave.getByRole("button", { name: "Sair e apagar" }).click();
   // Leaving forgets it: back on Mês, where it was opened, and a new visit starts clean.
   await expect(page.getByRole("heading", { level: 1, name: "Mês" })).toBeVisible();
-  await page.getByRole("link", { name: "Simular" }).click();
-  await expect(
-    page.getByRole("heading", { name: /^Só com a planilha, o menor saldo é/ }),
-  ).toBeVisible();
-  await expect(page.getByRole("textbox")).toHaveCount(0);
+  const opener = page.getByRole("link", { name: "Simular uma compra" });
+  await expect(opener).toBeFocused();
+  await opener.click();
+  await expect(answer).toContainText("R$ 11.710,48");
+  await expect(list).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("Simular drops a change left without a value, and one with it opens again as it was", async ({
+  page,
+}) => {
+  const errors = await open(page, "/simular");
+  const tile = page.getByRole("button", { name: /^Compra/ }).first();
+  await tile.click();
+  const sheet = page.getByRole("dialog", { name: "E se eu comprar…" });
+  await sheet.getByRole("button", { name: "Fechar" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator(".sim-rows")).toHaveCount(0);
+  await expect(tile).toBeFocused();
+  await tile.click();
+  await page.keyboard.type("80");
+  await sheet.getByRole("radio", { name: "Pix" }).click();
+  await sheet.getByRole("button", { name: "Fechar" }).click();
+  await page.getByRole("button", { name: /^Compra de R\$\s80,00/ }).click();
+  await expect(sheet.getByRole("textbox")).toHaveValue("80");
+  await expect(sheet.getByRole("radio", { name: "Pix" })).toBeChecked();
+  // The only one, taken out inside the sheet: the sheet goes, the way back stays.
+  await sheet.getByRole("button", { name: "Tirar compra" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("button", { name: "Desfazer" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -1266,12 +1323,13 @@ test("Simular leaves on a second Esc without asking again, since the bar already
   page,
 }) => {
   const errors = await open(page, "/simular");
-  await expect(
-    page.getByRole("heading", { name: /^Só com a planilha, o menor saldo é/ }),
-  ).toBeVisible();
-  await page.keyboard.press("s");
-  await expect(page.getByRole("textbox", { name: /Saída/ })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Menor saldo até 31 dez" })).toBeVisible();
+  await page.getByRole("button", { name: /^Saída/ }).click();
+  await expect(page.getByRole("textbox", { name: "Valor da saída" })).toBeFocused();
   await page.keyboard.type("100");
+  // The first Esc is the sheet's.
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(
     page.getByText("Esc de novo sai e apaga as mudanças.", { exact: true }),
@@ -1298,19 +1356,21 @@ test("Simular keeps the what-ifs while Ajustes is read again, and lands on the n
   await expect(page.getByText("O teto de Ajustes não foi lido.")).toBeVisible();
   await page.keyboard.press("c");
   await page.keyboard.type("600");
+  await page.getByRole("button", { name: "Ver a simulação" }).click();
+  const row = page.getByRole("button", { name: /^Compra de R\$\s600,00/ });
   // Failing again keeps the row, and the keys stay on the button.
   const retry = page.getByRole("button", { name: /^(Tentar de novo|Tentando…)$/ });
   await retry.click();
   await expect(retry).toHaveText("Tentando…");
   await expect(retry).toHaveText("Tentar de novo");
   await expect(retry).toBeFocused();
-  await expect(page.getByRole("textbox", { name: /Compra/ })).toHaveValue("600");
+  await expect(row).toBeVisible();
   // Read at last: the ceiling joins the paces, the row is still there, the keys on the answer.
   fail = false;
   await retry.click();
   await expect(page.locator("#sim-verdict")).toBeFocused();
-  await expect(page.getByRole("radio", { name: "Teto" })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: /Compra/ })).toHaveValue("600");
+  await expect(page.getByRole("radio", { name: "O teto" })).toBeVisible();
+  await expect(row).toBeVisible();
 });
 
 test("Lançar com a Mia fills the form from one sentence, and only Lançar writes", async ({

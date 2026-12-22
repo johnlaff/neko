@@ -1,5 +1,6 @@
 import {
   daysInMonth,
+  type Fixed,
   type Insight,
   type MonthFall,
   type MonthTone,
@@ -26,7 +27,9 @@ export const lastDay = (m: Of) => dayIn(m, daysInMonth(m.year, m.month));
  * before that day it still counts lines the sheet only plans, and says whose number it is.
  */
 export const topLabel = (m: Pick<MonthItem, "year" | "month" | "past">) =>
-  m.past ? `${capitalize(monthName(m.month))} terminou com` : `Saldo em ${lastDay(m)}, pela planilha`;
+  m.past
+    ? `${capitalize(monthName(m.month))} terminou com`
+    : `Saldo em ${lastDay(m)}, pela planilha`;
 
 /** The month's performance in words: "Saldo caiu R$ 2.219,81". */
 export const resultLabel = (result: number) =>
@@ -59,7 +62,7 @@ export const keptNote = (share: number | null) =>
 /** The run of months in the blue, the closed one included: "2 meses", "seguidos". */
 export const blueRun = (months: number) => ({
   value: months === 1 ? "1 mês" : `${months} meses`,
-  note: months === 0 ? "neste mês" : months === 1 ? "até agora" : "seguidos",
+  note: months === 1 ? "até aqui" : "seguidos",
 });
 
 /** The reserve reached a goal in this month: a title and the line under it. */
@@ -67,6 +70,39 @@ export const reserveReached = (months: number, m: Of) => ({
   title: `A reserva já cobre ${months} ${months === 1 ? "mês" : "meses"}`,
   detail: `de custo de vida, desde ${monthName(m.month)}`,
 });
+
+/** Over the balance's line, at its left end: what the sheet held before the month's first day. */
+export const startLabel = (past: boolean) => (past ? "Começou com" : "Começa com");
+
+/** A day of the line, read: a day ahead is the sheet's, and says so. */
+export const dayLabelIn = (m: Of, day: number, now: number | null, ahead: boolean) =>
+  day === now ? "Hoje" : `${dayIn(m, day)}${ahead ? ", pela planilha" : ""}`;
+
+/** The line's two strokes, on the month they both show in. */
+export const LINE_KEY = { until: "Até hoje", ahead: "Próximos dias, pela planilha" } as const;
+
+/** Under a destination's name: what kind of line it is in the sheet. */
+export const outflowKind = (o: {
+  readonly kind: "card" | "bill";
+  readonly others?: boolean | undefined;
+  readonly fixed: Fixed | null;
+}) =>
+  o.others
+    ? "De outra pessoa"
+    : o.kind === "card"
+      ? "Fatura"
+      : o.fixed?.installment
+        ? installmentLine(o.fixed.installment)
+        : o.fixed
+          ? "Conta fixa"
+          : null;
+
+/** "7 de 48 · Faltam R$ 36.490,00 até mar 2030", under an installment's name. */
+const installmentLine = (i: NonNullable<Fixed["installment"]>) =>
+  `${i.paid} de ${i.total}` +
+  (i.left > 0
+    ? ` · Faltam ${money(i.left)} até ${monthName(i.ends.month).slice(0, 3)} ${i.ends.year}`
+    : "");
 
 /** A big fall's name on the line. */
 export const fallName = (f: Pick<MonthFall, "kind" | "cards" | "label">) =>
@@ -111,7 +147,9 @@ export const monthNews = (i: Insight, months: readonly MonthItem[]): MonthNews |
         ...of(i.year, i.month),
         title: `O saldo cai ${money(falls)}`,
         detail: `Sai mais do que entra. ${
-          m && below !== null ? `Ele fica negativo em ${dayIn(m, below)}.` : "Ele continua positivo."
+          m && below !== null
+            ? `Ele fica negativo em ${dayIn(m, below)}.`
+            : "Ele continua positivo."
         }`,
       };
     }

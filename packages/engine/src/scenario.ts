@@ -146,6 +146,8 @@ export interface ChangeEffect extends Effect {
     /** The last month that holds one, `YYYY-MM`. */
     readonly until: string;
   } | null;
+  /** A purchase `cycle` counts: it takes from the plan "Ainda cabem" measures. */
+  readonly onPlan: boolean;
   /** Its dates (parcels or repeats) the sheet reaches: fewer than `of` past the sheet's last day. */
   readonly counted: number;
   readonly of: number;
@@ -393,6 +395,7 @@ export const simulate = (input: ScenarioInput, scenario: Scenario): ScenarioResu
           c.kind === "compra" && result.monthly !== null
             ? heldParcels(dates, input, result.monthly)
             : null,
+        onPlan: onPlan(input, [c]) !== null,
         counted: dates.filter((d) => d.date <= last).length,
         of: dates.length,
       };

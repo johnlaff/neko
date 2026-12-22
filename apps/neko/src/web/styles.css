@@ -950,27 +950,6 @@ a.icon {
   justify-self: start;
 }
 
-/* The month between two plain arrows, as on Android: a heading, not a control panel. */
-.month-nav {
-  display: grid;
-  grid-template-columns: 44px 1fr 44px;
-  align-items: center;
-  text-align: center;
-}
-.month-nav h2 {
-  font: 500 1.125rem / 1.3 var(--sans);
-}
-.month-nav button.icon {
-  border-radius: 50%;
-}
-/* On a wide page the arrows stay next to the month's name, not at the far edges */
-@media (min-width: 48rem) {
-  .month-nav {
-    width: min(100%, 26rem);
-    justify-self: center;
-  }
-}
-
 .form {
   display: grid;
   gap: 16px;
@@ -1556,37 +1535,6 @@ fieldset.columns {
   border-top: 1px dashed var(--muted);
   pointer-events: none;
 }
-.figure-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.figure-line strong {
-  font-size: 1.375rem;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-/* Mês's totals: the label over what it counts, the figure on the right */
-.figure-line.total-line {
-  align-items: center;
-}
-/* A longer caption wraps under its label, so the figure keeps the right-hand column; with large
-   text, where both can't fit, the figure goes under the label, still on the right. */
-.figure-line.total-line > span {
-  flex: 1 1 10em;
-  min-width: 0;
-}
-.figure-line.total-line > strong {
-  flex: none;
-  margin-left: auto;
-}
-.figure-line.total-line > span > small {
-  display: block;
-  font-size: 0.8125rem;
-}
-
 /* A short legend mark, e.g. the dashed average line on Faturas */
 .key {
   display: inline-block;
@@ -2254,26 +2202,33 @@ fieldset.chip-radios {
   color: var(--faint);
 }
 
-/* Para onde foi: each line carries a thin bar against the month's largest line */
-.outflows .name {
+/* Para onde foi: each destination, what kind of line it is, its amount over what changed, and
+   under them a thick bar against the month's largest, in its bank's colour. The whole line is one
+   button, drawn under the content: it opens the last months. */
+.outflows > li {
+  row-gap: 10px;
+}
+.outflows > li > .avatar {
+  grid-area: 1 / 1;
+}
+.outflows > li > .name {
+  grid-area: 1 / 2;
   display: grid;
-  gap: 6px;
+  gap: 2px;
 }
-.outflows .name > .chip {
-  justify-self: start;
-  height: 22px;
-  padding: 0 8px;
-  font-size: 0.75rem;
-}
-/* A shared value column keeps every bar's track the same length; the change against last
-   month sits under the value */
 .outflows > li > .value {
+  grid-area: 1 / 3;
   display: grid;
   justify-items: end;
   gap: 2px;
-  /* Capped by the screen, so with very large text the name keeps room to show */
-  min-width: min(11ch, 30vw);
   text-align: right;
+}
+.outflows > li small {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
 }
 .outflows > li > .value > .opens > svg {
   rotate: 90deg;
@@ -2283,41 +2238,26 @@ fieldset.chip-radios {
 .outflows > li.open > .value > .opens > svg {
   rotate: -90deg;
 }
-.outflows > li > .value > small {
-  font-size: 0.75rem;
-  color: var(--faint);
+.outflows > li > .meter {
+  grid-area: 2 / 2 / 3 / -1;
+  height: 6px;
 }
-.outflows > li > .value > small.neg {
-  color: var(--neg);
+.outflows > li > .meter > span {
+  width: var(--share);
 }
-.meter {
-  display: block;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  overflow: hidden;
+.outflows > li > .meter.banked > span {
+  background: var(--paint-dark);
 }
-.meter > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--faint);
-}
-/* A destination opens its last months: the whole line is one button, drawn under the content */
-.outflows > li > .avatar {
-  grid-area: 1 / 1;
-}
-.outflows > li > .name {
-  grid-area: 1 / 2;
-}
-.outflows > li > .value {
-  grid-area: 1 / 3;
+@media (prefers-color-scheme: light) {
+  .outflows > li > .meter.banked > span {
+    background: var(--paint-light);
+  }
 }
 .outflows > li > :not(.row-toggle, .trend) {
   pointer-events: none;
 }
 .outflows > li > button.row-toggle {
-  grid-area: 1 / 1 / 2 / -1;
+  grid-area: 1 / 1 / 3 / -1;
   align-self: stretch;
   min-height: 0;
   margin: -6px -8px;
@@ -2331,6 +2271,19 @@ fieldset.chip-radios {
 }
 .outflows > li > button.row-toggle:active {
   scale: 1;
+}
+.meter {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--faint);
 }
 .trend {
   grid-column: 1 / -1;
@@ -2357,10 +2310,6 @@ fieldset.chip-radios {
   list-style: none;
   font-weight: 550;
 }
-/* Mês: a closed month's wins, between its figures and the extrato */
-.month-wins {
-  margin-top: 12px;
-}
 .recap .ledger dd > small {
   display: block;
   font-size: 0.8125rem;
@@ -2369,16 +2318,570 @@ fieldset.chip-radios {
 .recap .ledger dd > small.pos {
   color: var(--pos);
 }
-.reserve > .meter {
-  margin: 8px 0;
-  height: 6px;
+/* Mês: the coloured top (what the month ends with), then its year, its totals, its warnings, the
+   balance day by day, where it went and the reserve. */
+.month-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  /* A sideways swipe turns the month; up and down stay the page's. */
+  touch-action: pan-y pinch-zoom;
 }
-.reserve > .meter > span {
+.month-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.month-head h1 {
+  font: 600 1.75rem / 1.2 var(--sans);
+  letter-spacing: -0.02em;
+}
+.month-pill {
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.month-pill > h2 {
+  min-width: 7.5em;
+  color: var(--text);
+  font: 600 0.9375rem / 1.2 var(--sans);
+  text-align: center;
+}
+.month-pill > button.icon {
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+}
+.month-pill > button.icon > svg {
+  width: 18px;
+  height: 18px;
+}
+@media (hover: hover) {
+  .month-pill > button.icon:not([aria-disabled="true"]):hover {
+    background: var(--surface-3);
+  }
+}
+/* At the sheet's first and last month the arrow stays in place, quiet: nothing past it. */
+.month-pill > button.icon[aria-disabled="true"] {
+  cursor: default;
+}
+.month-pill > button.icon[aria-disabled="true"] > svg {
+  opacity: 0.4;
+}
+.month-answer {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.month-label {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.month-below {
+  margin-top: 2px;
+  font-weight: 600;
+}
+.state-top .month-acts {
+  justify-content: flex-start;
+  margin: 0;
+}
+.month-acts > .read {
+  flex-basis: 100%;
+}
+/* With no chip beside the buttons (the first reading, an error) the line takes its place, so the
+   answer lands at the same height. */
+.month-acts:not(:has(.top-chip)) > .read {
+  flex: 1 1 8rem;
+}
+.month-acts > .masthead-actions {
+  margin-left: auto;
+}
+/* A chip that says or opens one thing about the figure: 36 tall in a 44 target. */
+.top-chip {
+  position: relative;
+  min-height: 36px;
+  gap: 8px;
+  padding: 6px 14px 6px 12px;
+  color: var(--text);
+  background: var(--surface-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.top-chip > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+a.top-chip::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+/* A narrow phone keeps the chip and the head's buttons on one line. */
+@media (max-width: 21.99rem) {
+  .top-chip {
+    gap: 6px;
+    padding-inline: 10px;
+    font-size: 0.8125rem;
+  }
+}
+@media (hover: hover) {
+  a.top-chip:hover {
+    background: var(--surface-3);
+  }
+}
+.month-top .sk.pill-shape {
+  width: 11rem;
+  height: 44px;
+}
+
+/* The year, a thick round bar per month. */
+.year-bars {
+  display: grid;
+  gap: 12px;
+}
+.year-bars > fieldset.columns {
+  --plot: 72px;
+  --label: 26px;
+}
+.year-bars .bar {
+  width: 14px;
+  min-height: 14px;
+}
+/* An outline as thick as its bar is wide would read as a zero: the sample is the bar itself. */
+.year-bars > .columns-key .swatch {
+  width: 7px;
+  height: 14px;
+  border-radius: 4px;
+}
+.year-bars > .columns-key {
+  flex-wrap: nowrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+.year-bars > .columns-key .swatch {
+  translate: 0 2px;
+}
+/* A month that ends below zero hangs from the line the others stand on. */
+.panel .year-bars .bar.below:not(.outline, .faint) {
+  background: var(--neg);
+}
+.panel .year-bars .bar.below:is(.outline, .faint) {
+  box-shadow: inset 0 0 0 1.5px var(--neg);
+}
+.panel .year-bars .bar.below.outline {
+  box-shadow: inset 0 0 0 2.5px var(--neg);
+}
+.state-top .year-bars {
+  margin-top: 6px;
+}
+.state-top .year-bars .bar:not(.ink, .faint, .outline) {
+  background: rgb(255 255 255 / 0.5);
+}
+
+/* The month's totals: one small card each, side by side while their figures fit whole. */
+.stat-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+.stat-cards > div {
+  flex: 1 1 0;
+  min-width: max-content;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+}
+.stat-cards dt,
+.stat-cards dd.note {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.stat-cards dd {
+  margin: 2px 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.stat-cards dd.pos {
+  color: var(--pos);
+}
+.stat-cards dd.neg {
+  color: var(--neg);
+}
+.stat-cards dd.note {
+  letter-spacing: 0;
+}
+
+/* A closed month: the reserve's new goal, and the way to the month's recap. */
+.closed-month {
+  display: grid;
+  gap: 10px;
+}
+.panel.reached {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+}
+.panel.reached > .row-icon {
+  width: 40px;
+  height: 40px;
+  color: var(--pos);
+}
+.panel.reached > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--faint);
+}
+@media (hover: hover) {
+  button.panel.reached:hover {
+    background: var(--surface-2);
+  }
+  button.panel.reached:hover > .row-icon {
+    background: var(--surface-3);
+  }
+}
+.closed-month > button.soft {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+}
+.closed-month > button.soft > svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* A month's news: whose month, what happens, why, and the way there. */
+.month-news {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 0;
+}
+.month-news > .row-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--warn);
+}
+.news-text {
+  display: grid;
+  gap: 2px;
+}
+.news-text > h2 {
+  font: 600 1rem / 1.35 var(--sans);
+}
+.news-text > p {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.news-text > .text-link {
+  justify-self: start;
+}
+
+/* Saldo dia a dia: solid until today, dashed for the days the sheet only plans, coral below zero. */
+.line-ends {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: 0;
+}
+.line-ends > div:last-child {
+  margin-left: auto;
+  text-align: right;
+}
+.line-ends dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.line-ends dd {
+  margin: 2px 0 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.line-ends dd.neg {
+  color: var(--neg);
+}
+.line-box {
+  position: relative;
+  display: grid;
+  gap: 8px;
+}
+.line-plot {
+  position: relative;
+  height: 132px;
+  /* Room for "Hoje" over the line and for the dots at its ends. */
+  margin: 26px 8px 10px;
+  touch-action: pan-y;
+  cursor: ew-resize;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* The whole band answers the pointer, past the line's own top and bottom. */
+.line-plot::before {
+  content: "";
+  position: absolute;
+  inset: -26px -8px -10px;
+}
+.line-plot > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.line-plot path {
+  fill: none;
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.line-plot path.ahead {
+  stroke-width: 2px;
+  stroke-dasharray: 5 5;
+  stroke-linecap: butt;
+}
+.line-plot path.zero {
+  stroke: var(--border-input);
+  stroke-width: 1px;
+}
+.line-plot stop.until {
+  stop-color: var(--accent);
+}
+.line-plot stop.ahead {
+  stop-color: var(--muted);
+}
+.line-plot stop.below {
+  stop-color: var(--neg);
+}
+.line-plot > i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+}
+.line-plot > .line-now,
+.line-plot > .line-end.closed {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--surface);
+}
+.line-plot > .line-end:not(.closed) {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2.5px var(--text);
+}
+.line-plot > .line-pick {
+  background: var(--text);
+  box-shadow: 0 0 0 3px var(--surface);
+}
+.line-plot > .line-rule {
+  inset-block: -8px -10px;
+  width: 1px;
+  height: auto;
+  margin: 0;
+  border-radius: 0;
+  background: var(--border-input);
+}
+/* A word on the line sits on the card's own colour, so the line never runs through its letters. */
+.line-word {
+  position: absolute;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  translate: 0 -50%;
+}
+.line-word.now-word {
+  margin-top: -26px;
+  color: var(--text);
+  font-weight: 600;
+}
+.line-word.now-word.under {
+  margin-top: 10px;
+}
+.line-word.zero-word {
+  left: 0;
+}
+.line-axis {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.line-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.line-key > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.line-key > li::before {
+  content: "";
+  width: 14px;
+  border-top: 3px solid var(--accent);
+  border-radius: 2px;
+}
+.line-key > li.ahead::before {
+  border-top: 2px dashed var(--muted);
+  border-radius: 0;
+}
+/* The slider is out of sight: the line shows where the keys are. */
+.line-box > input:focus-visible + .line-plot {
+  outline: 2px solid var(--text);
+  outline-offset: 12px;
+  border-radius: 4px;
+}
+.day-moves {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.day-moves-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.day-moves-head > h3 {
+  color: var(--text);
+  font: 600 0.9375rem / 1.3 var(--sans);
+}
+.day-moves-head > button.icon {
+  margin-right: -10px;
+  background: transparent;
+}
+.day-moves-head svg {
+  width: 18px;
+  height: 18px;
+}
+.day-quiet {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .day-moves {
+    animation: rise-in 200ms ease-out both;
+  }
+}
+
+/* Reserva: what is kept, the five goals by name (the ones reached in jade), and what is missing. */
+.reserve-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+}
+.reserve-head > .row-icon {
+  grid-row: 1 / 3;
+  width: 40px;
+  height: 40px;
+  color: var(--pos);
+}
+.reserve.empty .row-icon {
+  color: var(--text);
+}
+.reserve-head > .meta {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.reserve-kept {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.reserve-kept .big-money .int {
+  font-size: min(2.75rem, 12vw);
+}
+.reserve-kept > p {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.goals {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.goals > li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.goals > li > i {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-3);
+}
+.goals > li.on > i {
   background: var(--accent);
 }
-/* Behind "Como funciona", the steps' line sits apart from the ledger under it. */
-.reserve details.formula > p + dl {
-  margin-top: 12px;
+.goals > li.next {
+  color: var(--text);
+  font-weight: 600;
+}
+.goals > li.next > i {
+  box-shadow: inset 0 0 0 1.5px var(--border-input);
+}
+.reserve-next {
+  padding: 14px;
+  border-radius: var(--radius-inner);
+  background: var(--surface-2);
+}
+.reserve-start {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.reserve-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 10px 12px;
+  margin: 0;
+}
+.reserve-facts dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.reserve-facts dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+/* Mês's disclosures are the way to the numbers behind the card: ink, as its links. */
+:is(.day-line, .reserve, .where) details.formula > summary {
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 /* Avisos: one neutral card, a row each; only the icon carries the status colour */
@@ -2818,146 +3321,6 @@ button.ghost.small::before {
   color: var(--accent);
 }
 
-/* Termômetro: one plain number per day, the sheet's band as a stroke under it. One mark per day,
-   as Material's date picker: no tiles, the day the head reads is filled in ink, today alone is
-   ringed, and days ahead are a forecast, so their number is muted and their stroke dashed at full
-   tone (never faded: every mark keeps 3:1, WCAG 1.4.11). */
-.thermo .negative,
-.thermo-legend .negative {
-  --tone: var(--neg);
-}
-.thermo .attention,
-.thermo-legend .attention {
-  --tone: var(--warn);
-}
-.thermo .healthy,
-.thermo-legend .healthy {
-  --tone: color-mix(in oklch, var(--accent) 55%, var(--warn));
-}
-.thermo .surplus,
-.thermo-legend .surplus {
-  --tone: var(--accent);
-}
-.thermo-grid {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-}
-.thermo-grid > .weekday {
-  font-size: 0.75rem;
-  text-align: center;
-  color: var(--faint);
-}
-.thermo-grid > button.day {
-  position: relative;
-  aspect-ratio: 5 / 4;
-  min-height: 40px;
-  min-width: 0;
-  padding: 0 0 4px;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text);
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-/* The band is a short stroke under the number: the grid stays calm, the color still reads */
-.thermo-grid > button.day::before {
-  content: "";
-  position: absolute;
-  bottom: 5px;
-  left: 50%;
-  width: 14px;
-  height: 3px;
-  margin-left: -7px;
-  border-radius: 2px;
-  background: var(--tone);
-}
-/* Days still ahead: a muted number over a dashed stroke */
-.thermo-grid > button.day.future {
-  color: var(--muted);
-}
-.thermo-grid > button.day.future::before,
-.thermo .thermo-legend > li > .swatch.ahead {
-  border-radius: 0;
-  background: repeating-linear-gradient(90deg, var(--tone) 0 5px, transparent 5px 9px);
-}
-.thermo .thermo-legend > li > .swatch.ahead {
-  --tone: var(--muted);
-  width: 14px;
-}
-@media (hover: hover) {
-  .thermo-grid > button.day:not([aria-pressed="true"]):hover {
-    background: color-mix(in oklch, var(--text) 10%, var(--surface));
-  }
-}
-.thermo-grid > button.day.today {
-  box-shadow: inset 0 0 0 2px var(--text);
-  font-weight: 600;
-}
-/* The day the head reads: filled, its stroke and dot in the panel's colour (the head says the band) */
-.thermo-grid > button.day[aria-pressed="true"] {
-  background: var(--text);
-  color: var(--surface);
-  font-weight: 600;
-  box-shadow: none;
-}
-.thermo-grid > button.day[aria-pressed="true"]::before {
-  --tone: var(--surface);
-}
-.thermo-grid > button.day:focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
-}
-/* Forced colours drop backgrounds, gradients and shadows: the strokes, today's ring and the day
-   the head reads come back in system colours */
-@media (forced-colors: active) {
-  .thermo-grid > button.day::before,
-  .thermo .thermo-legend > li > .swatch,
-  .thermo .thermo-legend > li > .swatch.ahead {
-    forced-color-adjust: none;
-    --tone: CanvasText;
-  }
-  .thermo-grid > button.day.payday::after {
-    forced-color-adjust: none;
-  }
-  .thermo-grid > button.day.today:not([aria-pressed="true"]) {
-    outline: 2px solid CanvasText;
-    outline-offset: -2px;
-  }
-  .thermo-grid > button.day[aria-pressed="true"] {
-    forced-color-adjust: none;
-    background: Highlight;
-    color: HighlightText;
-  }
-  .thermo-grid > button.day[aria-pressed="true"]::before {
-    --tone: HighlightText;
-  }
-  .thermo-grid > button.day.day:focus-visible {
-    outline: 2px solid CanvasText;
-    outline-offset: 2px;
-  }
-}
-.thermo-grid > button.day.payday::after {
-  content: "";
-  position: absolute;
-  top: 5px;
-  right: 6px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: currentColor;
-}
-/* What moved a tapped day rises in; the month itself is simply there */
-@media (prefers-reduced-motion: no-preference) {
-  .thermo-moves,
-  .thermo-quiet {
-    animation: rise-in 200ms ease-out both;
-  }
-}
 @keyframes day-in {
   from {
     opacity: 0;
@@ -2970,44 +3333,6 @@ button.ghost.small::before {
     translate: 0 -4px;
   }
 }
-.thermo-quiet {
-  margin: 0;
-  font-size: 0.875rem;
-  color: var(--muted);
-}
-.band-text {
-  color: var(--tone);
-  font-weight: 600;
-}
-.thermo-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.75rem;
-  color: var(--faint);
-}
-.thermo .thermo-legend > li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.thermo .thermo-legend > li > .swatch {
-  width: 12px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--tone);
-}
-.thermo .thermo-legend > li > .swatch.dot {
-  width: 4px;
-  height: 4px;
-  margin: 0 3px;
-  border-radius: 50%;
-  background: var(--muted);
-}
-
 /* A long name wraps instead of hiding its end; an installment count rides along as a chip */
 .rows .name > .item-name {
   display: block;
@@ -3030,11 +3355,6 @@ button.ghost.small::before {
 /* A label and its date stay on one line; the line breaks between pairs. */
 .keep {
   white-space: nowrap;
-}
-
-/* Mês: the method's performance under the year's columns */
-.figure-line.performance {
-  margin: 8px 0 0;
 }
 
 /* One-time tip: the idea behind the number above it, then gone for good */
@@ -4178,35 +4498,6 @@ details.mia-chart-table th[scope="row"] {
   height: 14px;
   flex: none;
 }
-/* Reserva: what is kept leads, then the meter and the next step; the rest waits in "Como funciona". */
-.panel.reserve > p.reserve-kept {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: 0.9375rem;
-}
-.panel.reserve > p.reserve-kept > strong {
-  color: var(--text);
-  /* money-medium: an amount kept, capped by the screen so large text never widens the page */
-  font-size: min(1.625rem, 8vw);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-  margin-right: 4px;
-}
-/* The next step, right under its meter: the one line to act on, and past 6 months what 12 need */
-.panel.reserve > .reserve-next {
-  display: grid;
-  gap: 2px;
-}
-.panel.reserve > .reserve-next > p {
-  margin: 0;
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-}
-.panel.reserve > .reserve-next > p:first-child {
-  font-size: 0.9375rem;
-  font-weight: 550;
-}
 /* Faturas: the usual card's bank mark before its name, smaller than a row's */
 .panel-head > h2.with-mark {
   display: flex;
@@ -5197,28 +5488,6 @@ details.bank-lines summary {
   gap: 16px;
   padding: 16px var(--gutter) calc(env(safe-area-inset-bottom) + 32px);
 }
-p.sim-lead {
-  color: var(--faint);
-  font-size: 0.8125rem;
-}
-/* The answer's number, and the bar's one-line copy of it while the answer is scrolled away. */
-.sim-head {
-  display: grid;
-  gap: 6px;
-}
-h2.sim-verdict {
-  font: 600 1.25rem / 1.25 var(--sans);
-  letter-spacing: -0.01em;
-}
-p.sim-delta {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-/* What saving does to the lowest day, under both figures rather than under one. */
-.sim-after {
-  --gap: 14px;
-  --open: -8px;
-}
 /*
  * A line that comes and goes with the answer opens and closes by height, so what is under it
  * glides instead of jumping; closed, it takes its parent's gap (--gap) along with it.
@@ -5538,161 +5807,328 @@ button.sim-peek > .faint {
 .sim-months td.neg {
   color: var(--neg);
 }
-/* The premise under the answer it decides: chips, one line, and how it is counted. */
+/* Simular: never a coloured top, and the answer's card drawn dashed: none of it is in the sheet. */
+.sim-tag {
+  color: var(--text);
+}
+.panel.sim-answer {
+  gap: 10px;
+  border: 1.5px dashed var(--border-input);
+  border-radius: var(--radius-sheet);
+}
+.sim-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.sim-head > h2 {
+  color: var(--muted);
+  font: 500 0.9375rem / 1.3 var(--sans);
+}
+.sim-answer > .big-money {
+  justify-self: start;
+}
+.sim-answer .big-money .int {
+  font-size: min(2.875rem, 12.5vw);
+}
+p.sim-premise,
+p.sim-delta {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+p.sim-delta {
+  color: var(--text);
+}
+.sim-why > .reveal {
+  --open: 8px;
+}
+.sim-changes,
 .sim-pace {
-  --gap: 8px;
   display: grid;
-  gap: var(--gap);
-  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.sim-changes > h2,
+.sim-pace > h2,
+.sim-pace .segments > legend {
+  padding-inline: 4px;
+  font: 600 1rem / 1.35 var(--sans);
+}
+.sim-pace > .hint,
+.sim-pace > details,
+.sim-pace > .reveal {
+  margin-inline: 4px;
+}
+.sim-pace > .reveal {
+  --gap: 12px;
+}
+/* The three questions, side by side; one under the other when the text is too big for three. */
+.sim-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr));
+  gap: 8px;
+}
+button.sim-tile {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 4px;
+  min-height: 7.5rem;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+}
+button.sim-tile > .row-icon {
+  margin-bottom: 6px;
+}
+button.sim-tile > strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+button.sim-tile > span:last-child {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.3;
+}
+@media (hover: hover) {
+  button.sim-tile:not(:disabled):hover {
+    background: var(--surface-2);
+  }
+  button.sim-tile:not(:disabled):hover > .row-icon {
+    background: var(--surface-3);
+  }
+}
+/* What was asked so far: a tap opens it again, the X takes it out. */
+.panel.sim-rows {
+  gap: 0;
+  margin: 0;
+  padding-block: 4px;
+  list-style: none;
+}
+.sim-rows > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.sim-rows > li + li {
+  border-top: 1px solid var(--border);
+}
+button.sim-open {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-radius: var(--radius-inner);
+  background: transparent;
+  color: var(--text);
+  font-weight: 400;
+  text-align: left;
+}
+.sim-rows button.icon {
+  margin-right: -10px;
+  background: transparent;
+}
+.sim-rows button.icon svg {
+  width: 18px;
+  height: 18px;
+}
+@media (hover: hover) {
+  button.sim-open:hover {
+    background: transparent;
+  }
+  button.sim-open:hover strong {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+}
+.sim-line .figures > div {
+  align-content: start;
 }
 details.sim-how {
   margin-top: -4px;
 }
-/* One row while the labels fit; one under the other when the text is too big for three. */
-fieldset.sim-pace-pick {
-  display: flex;
-  gap: 8px;
-}
-.sim-pace-pick > .chip-radio {
-  flex: 1 1 0;
-  min-width: max-content;
-}
-@container (max-width: 15.5rem) {
-  fieldset.sim-pace-pick {
-    flex-direction: column;
-  }
-}
-.sim-rows {
+
+/* The what-ifs' sheet: the amount as the figure it is, chips, and what it does right under. */
+.sim-sheet {
   display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.sim-row {
-  position: relative;
-  display: grid;
-  gap: 12px;
-  padding: 16px 0;
-  border-top: 1px solid var(--border);
-  container-type: inline-size;
-}
-.sim-row:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .sim-row {
-    animation: day-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  }
-}
-/* A row's name sits under the panel's "E se…", one step quieter, clear of the remove button. */
-.sim-row > h3 {
-  padding-right: 40px;
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-/* Last in the Tab order, first thing at the top right. */
-.sim-row > button.sim-remove {
-  position: absolute;
-  top: 4px;
-  right: -10px;
-}
-.sim-row:first-child > button.sim-remove {
-  top: -12px;
-}
-.sim-row > button.sim-remove svg {
-  width: 20px;
-  height: 20px;
-}
-/* Value and day side by side, one over the other when the phone or the text is too big for both. */
-.sim-row-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-  align-items: end;
-  gap: 12px;
-}
-.sim-row-fields.one {
   grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
 }
-.sim-row-fields input[type="date"] {
+.sim-change {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.sim-change + .sim-change {
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.sim-change > h3 {
+  color: var(--text);
+  font: 600 1.0625rem / 1.3 var(--sans);
+}
+.sim-value {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 1.25rem;
+}
+.sim-value > input {
+  flex: 1;
+  width: 100%;
   min-width: 0;
   min-height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font-size: min(2.5rem, 11vw);
+  font-weight: 600;
+  letter-spacing: -0.03em;
 }
-/* Parcels in one row while they fit, else in even rows of three: never 4 + 2. */
-fieldset.sim-parcels {
-  display: grid;
-  grid-template-columns: auto repeat(5, minmax(0, 1fr));
+.sim-value > input::placeholder {
+  color: var(--faint);
+  opacity: 1;
+}
+/* The line under the amount is the field's edge, 3:1, thicker while the keys are in it. */
+.sim-value {
+  border-bottom: 1px solid var(--border-input);
+}
+.sim-value:focus-within {
+  border-bottom-color: var(--text);
+  box-shadow: 0 1px 0 var(--text);
+}
+.sim-value > input:focus-visible {
+  outline: none;
+}
+.sim-value:has(> input[aria-invalid="true"]) {
+  border-bottom-color: var(--neg);
+  box-shadow: 0 1px 0 var(--neg);
+}
+fieldset.sim-chips {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
-.sim-parcels > .chip-radio {
-  padding: 0 10px;
-}
-fieldset.sim-repeat {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.sim-chips > .chip-radio {
   gap: 8px;
+  padding: 0 16px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--border-input);
+  font-weight: 600;
 }
-.sim-repeat > .chip-radio {
-  padding: 0 6px;
+.sim-chips > .chip-radio:has(> input:checked) {
+  background: var(--text);
+  box-shadow: none;
 }
-@container (max-width: 20.5rem) {
-  fieldset.sim-parcels {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  fieldset.sim-repeat {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.sim-chips > .chip-radio:has(> .avatar) {
+  padding-left: 10px;
 }
-/* What the row does, one fact a line: no separator left dangling where a line wraps. */
-p.sim-row-note {
-  display: grid;
-  gap: 2px;
+.sim-chips > .chip-radio > .avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
 }
-.sim-add {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
-  gap: 8px;
+.sim-chips > .chip-radio > .avatar > svg {
+  width: 15px;
+  height: 15px;
 }
-.sim-add > button.ghost {
-  min-height: 44px;
-  padding: 6px 8px;
-  gap: 6px;
-  font-size: 0.875rem;
-}
-.sim-add > button > svg {
-  flex: none;
+.sim-chips > .chip-radio > svg {
   width: 16px;
   height: 16px;
 }
+.sim-day {
+  justify-self: start;
+}
+/* What the change does, a fact a row, its figure over what it is about. */
+.sim-outcomes {
+  display: grid;
+  margin: 0;
+  padding: 4px 14px;
+  border-radius: var(--radius-inner);
+  background: var(--surface-2);
+  list-style: none;
+}
+.sim-outcomes > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+}
+.sim-outcomes > li + li {
+  border-top: 1px solid var(--border);
+}
+.sim-outcomes > li > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+}
+.sim-outcomes > li.bad > svg {
+  color: var(--warn);
+}
+.sim-outcomes strong {
+  display: block;
+  font-weight: 600;
+}
+.sim-outcomes span > span {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.sim-take {
+  justify-self: start;
+}
+.sim-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.sim-more > .meta {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.sim-more > button > svg {
+  width: 16px;
+  height: 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sim-rows > li,
+  .sim-outcomes {
+    animation: day-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
 
-/* From the expanded width the answer stays in sight on the left while the what-ifs change it. */
+/* From the expanded width the questions stay on the left and the line keeps in sight beside them. */
 @media (min-width: 52.5rem) {
   .sim-page {
     max-width: 66rem;
   }
   .sim-body {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    gap: 16px 20px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 20px;
     padding-top: 20px;
   }
-  .sim-body > :not(.sim-answer, .sim-changes) {
-    grid-column: 1 / -1;
-  }
-  /* Pinned under the bar; taller than the window (the months open), it scrolls on its own. */
-  .sim-answer {
+  .sim-body > :not(.sim-line) {
     grid-column: 1;
-    grid-row: 2;
+  }
+  .sim-line {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+    align-self: start;
     position: sticky;
     top: calc(env(safe-area-inset-top) + 76px);
-    align-self: start;
-    max-height: calc(100dvh - env(safe-area-inset-top) - 92px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .sim-changes {
-    grid-column: 2;
-    align-self: start;
   }
 }
 /* Desfazer after "Nova conversa": the launch toast, in the page's flow above the questions. */
@@ -7778,8 +8214,7 @@ button.sub-split > svg {
   .bar-line > span,
   .columns .bar,
   .columns .bar.accent,
-  .meter > span,
-  .reserve > .meter > span {
+  .meter > span {
     background: CanvasText;
   }
   .bar-line > .second,
@@ -7792,6 +8227,12 @@ button.sub-split > svg {
     background: Canvas;
     box-shadow: inset 0 0 0 1.5px CanvasText;
   }
+  .state-top .year-bars .bar:not(.ink, .faint, .outline) {
+    background: CanvasText;
+  }
+  .line-plot stop:is(.until, .ahead, .below) {
+    stop-color: CanvasText;
+  }
   .columns .bar.ink {
     background: Highlight;
   }
@@ -7799,6 +8240,9 @@ button.sub-split > svg {
     background: Canvas;
     box-shadow: inset 0 0 0 2px Highlight;
   }
+  .goals > li > i,
+  .line-plot > svg,
+  .line-plot > i,
   .split-bar > i,
   .bank-share > i,
   .bill-columns .bar.parts > i,
@@ -7818,6 +8262,8 @@ button.sub-split > svg {
   .plan-line > span > i,
   .wallet-dots > i,
   .review-progress > i,
+  .goals > li > i,
+  .line-plot > .line-end:not(.closed),
   .ends > li.free::before,
   .timeline > li.step::before {
     background: Canvas;
@@ -7827,6 +8273,11 @@ button.sub-split > svg {
   .bank-share > i,
   .bill-columns .bar.parts > i,
   .plan-track > i.on,
+  .goals > li.on > i,
+  .line-plot > .line-now,
+  .line-plot > .line-end.closed,
+  .line-plot > .line-pick,
+  .line-plot > .line-rule,
   .plan-line > span::before,
   .plan-line > span.now > i,
   .wallet-dots > i.on,
@@ -7860,7 +8311,6 @@ button.sub-split > svg {
     button.chip-button,
     .review-acts > button.quiet,
     .masthead .icon,
-    .month-nav button.icon,
     .mia-bar button.icon,
     .sim-bar button.icon
   ):not(:focus-visible),
