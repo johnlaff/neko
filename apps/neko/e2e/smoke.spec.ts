@@ -592,7 +592,7 @@ test("a card's page shows whose each purchase is, and splits one with another va
   page,
 }) => {
   const errors = await open(page, "/faturas?m=2026-11");
-  await page.getByRole("link", { name: /^Cartão Azul, final 4321, .*R\$ 2\.838,07/ }).click();
+  await page.getByRole("link", { name: /^Cartão Azul, .*R\$ 2\.838,07, final 4321/ }).click();
   await expect(page.getByRole("heading", { name: "Cartão Azul", exact: true })).toBeFocused();
   await expect(page.getByText("Fatura de novembro · vence 12 nov")).toBeVisible();
   await expect(page.getByText("Sua: R$ 525,00")).toBeVisible();
@@ -1075,7 +1075,7 @@ test("Hoje keeps to its fixed panels on a day with nothing special", async ({ pa
 test("a card named after a known bank shows the bank's mark", async ({ page }) => {
   const errors = await open(page, "/faturas", banked);
   // The mark alone says the bank: the name is only for screen readers, on the card's link.
-  const nubank = page.getByRole("link", { name: /^Nubank, final 4321/ });
+  const nubank = page.getByRole("link", { name: /^Nubank, .*, final 4321/ });
   await expect(nubank.locator(".bank-mark")).toBeVisible();
   await expect(nubank.getByText("Nubank", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: /^Novembro:/ }).click();
