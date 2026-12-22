@@ -34,7 +34,8 @@ class Neko(
                 TodayRepository(api, ViewCache(sealed("today.json"), TodayView.serializer())),
                 Caches(
                     ViewCache(sealed("invoices.json"), InvoicesView.serializer()),
-                    ViewCache(sealed("months.json"), MonthsView.serializer()),
+                    // Before 0.87.0 a month had no `state`: every one would open neutral, below zero or not.
+                    ViewCache(sealed("months-2.json"), MonthsView.serializer(), old = sealed("months.json")),
                     ViewCache(sealed("ajustes.json"), AjustesView.serializer()),
                     ViewCache(sealed("history.json"), HistoryView.serializer()),
                 ),

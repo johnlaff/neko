@@ -266,11 +266,13 @@ private fun Answer(m: MonthItem) {
 /** What the colour says, spoken when the month or a new reading changes it. */
 @Composable
 private fun ToneNews(m: MonthItem?) {
-    val tone = m?.state?.tone ?: "neutral"
+    // A month with nothing to say (neutral) is a colour like the others, so the one after it is news.
+    val tone = m?.state?.tone
     var was by remember { mutableStateOf(tone) }
     var said by remember { mutableStateOf("") }
     LaunchedEffect(m?.key, tone) {
-        said = if (m != null && tone != was && was != "neutral") "${capitalize(monthName(m.month))}: ${MesText.toneSaid(tone, m.past)}" else ""
+        val words = if (m != null && was != null && tone != was) MesText.toneSaid(m.state.tone, m.past) else ""
+        said = if (words.isEmpty()) "" else "${capitalize(monthName(m!!.month))}: $words"
         was = tone
     }
     if (said.isNotEmpty()) Box(Modifier.size(1.dp).semantics { liveRegion = LiveRegionMode.Polite; contentDescription = said })

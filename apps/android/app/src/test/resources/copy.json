@@ -23,6 +23,10 @@
         "body": "Conta com data e valor certos vai em Saída. O gasto do dia a dia é diário. No cartão, a compra entra só na fatura, no dia do vencimento."
       },
       {
+        "title": "Fatura e reembolso",
+        "body": "No cartão de outra pessoa, a fatura vai para Saída e o reembolso para Entrada, os dois no dia do vencimento. O reembolso é o total da fatura, menos o que já voltou antes desse dia. Em Só a fatura, só a Saída muda: o reembolso fica em Para lançar, para quando você decidir."
+      },
+      {
         "title": "Os dias à frente",
         "body": "Deixe previsto o gasto de cada dia futuro e troque pelo real quando o dia passar. Sem isso, o saldo de lá parece maior."
       },
@@ -89,6 +93,30 @@
       "dailyCaption": "Diário e faturas",
       "cost": "Custo de vida",
       "costNote": "Custo de vida é o que saiu sem contar o que foi guardado. A reserva de emergência do método cobre de 6 a 12 meses desse custo."
+    },
+    "launch": {
+      "off": "Para lançar daqui, ligue Lançar pelo Neko em Ajustes.",
+      "bankMore": [
+        "O banco tem a mais",
+        "Entrou algo que não está na planilha?"
+      ],
+      "bankLess": [
+        "O banco tem a menos",
+        "Saiu algo que não está na planilha?"
+      ],
+      "even": "O saldo da planilha bate com o do banco",
+      "gapIgnored": "A diferença do saldo foi ignorada",
+      "checking": "Conferindo o saldo com o banco…",
+      "checkedLater": "O saldo é conferido na próxima leitura da planilha",
+      "noBalance": "Sem saldo do banco para conferir hoje",
+      "changed": "Mudou na planilha depois. Desfazer daqui apagaria a sua mudança.",
+      "undoThere": "A planilha mudou depois. Desfaça direto na planilha.",
+      "bankSilent": "Algum banco não respondeu ao Meu Pluggy. O que foi lido antes continua aqui; tente mais tarde.",
+      "refreshFailed": "O Neko não conseguiu atualizar os bancos. O que foi lido antes continua aqui; tente mais tarde.",
+      "say": "Escreva numa frase ou preencha embaixo",
+      "notUnderstood": "A Mia não entendeu. Diga o valor e o tipo.",
+      "resting": "A Mia descansa até o mês que vem. Preencha embaixo.",
+      "silent": "A Mia não respondeu. Preencha embaixo."
     }
   },
   "format": {
@@ -264,6 +292,30 @@
         "Despesas de Casa (R$ 300,00, 10 nov) e Aluguel (R$ 1.350,00, 10 nov) ainda não aparecem no banco."
       ]
     ],
+    "closed": [
+      [
+        0,
+        [],
+        "O saldo da planilha bate com o do banco"
+      ],
+      [
+        19900,
+        [
+          {
+            "date": "2026-10-29",
+            "column": "saida",
+            "description": "Aulas Inglês",
+            "amount": 19900
+          }
+        ],
+        "Aulas Inglês (R$ 199,00, 29 out) ainda não aparece no banco."
+      ],
+      [
+        -500,
+        [],
+        "A diferença do saldo foi ignorada"
+      ]
+    ],
     "stalled": [
       [
         [
@@ -272,7 +324,22 @@
             "since": "2026-11-12"
           }
         ],
-        "Sem atualizar: Inter desde 12 nov. O que mudou depois ainda não aparece aqui."
+        "O Inter não atualiza desde 12 nov",
+        "O que você gastou depois disso ainda não aparece em Para lançar."
+      ],
+      [
+        [
+          {
+            "label": "Caixa",
+            "since": "2026-11-09"
+          },
+          {
+            "label": "Itaú",
+            "since": "2026-11-12"
+          }
+        ],
+        "A Caixa e o Itaú não atualizam",
+        "Caixa desde 9 nov e Itaú desde 12 nov. O que você gastou depois disso ainda não aparece em Para lançar."
       ],
       [
         [
@@ -289,48 +356,8 @@
             "since": "2026-11-12"
           }
         ],
-        "Sem atualizar: Bradesco desde 9 nov, Inter desde 12 nov e Itaú desde 12 nov. O que mudou depois ainda não aparece aqui."
-      ]
-    ],
-    "stalledShort": [
-      [
-        [
-          {
-            "label": "Inter",
-            "since": "2026-11-12"
-          }
-        ],
-        "Inter sem atualizar desde 12 nov"
-      ],
-      [
-        [
-          {
-            "label": "Inter",
-            "since": "2026-11-12"
-          },
-          {
-            "label": "Itaú",
-            "since": "2026-11-12"
-          }
-        ],
-        "Inter e Itaú sem atualizar"
-      ],
-      [
-        [
-          {
-            "label": "Bradesco",
-            "since": "2026-11-09"
-          },
-          {
-            "label": "Inter",
-            "since": "2026-11-12"
-          },
-          {
-            "label": "Itaú",
-            "since": "2026-11-12"
-          }
-        ],
-        "Bradesco, Inter e Itaú sem atualizar"
+        "O Bradesco, o Inter e o Itaú não atualizam",
+        "Bradesco desde 9 nov, Inter desde 12 nov e Itaú desde 12 nov. O que você gastou depois disso ainda não aparece em Para lançar."
       ]
     ],
     "closesIn": [
@@ -540,127 +567,88 @@
         "DL *"
       ]
     ],
-    "billMove": [
+    "billGap": [
       [
-        42104,
-        "Subiu"
+        163781,
+        "R$ 1.637,81 acima do valor da planilha"
       ],
       [
         -2000,
-        "Caiu"
+        "R$ 20,00 abaixo do valor da planilha"
       ]
     ],
-    "purchases": [
+    "billQuestion": [
       [
-        17,
-        0,
-        "2026-12-11",
-        "2026-12-14",
-        "17 compras de 11 a 14 dez"
+        {
+          "app": "app do Itaú",
+          "bill": "fatura",
+          "amount": 200000,
+          "why": ""
+        },
+        "No app do Itaú, a fatura é R$ 2.000,00?"
       ],
       [
-        2,
-        1,
-        "2026-10-03",
-        "2026-10-03",
-        "2 compras e 1 estorno em 3 out"
+        {
+          "app": "app da Caixa",
+          "bill": "fatura de 12 dez",
+          "amount": 9990,
+          "why": ""
+        },
+        "No app da Caixa, a fatura de 12 dez é R$ 99,90?"
+      ]
+    ],
+    "saidText": [
+      [
+        "Gastei 42,50 no mercado ontem",
+        "“Gastei 42,50 no mercado ontem”"
+      ]
+    ],
+    "goText": [
+      [
+        {
+          "text": "Lançar",
+          "amount": 4250
+        },
+        "Lançar R$ 42,50"
       ],
       [
-        3,
-        0,
-        "2026-11-28",
-        "2026-12-02",
-        "3 compras de 28 nov a 2 dez"
-      ],
+        {
+          "text": "Lançar",
+          "amount": null
+        },
+        "Lançar"
+      ]
+    ],
+    "banksRead": [
       [
-        0,
-        1,
+        "2026-10-05T09:00:00.000Z",
         "2026-10-05",
+        "Bancos lidos às 06:00"
+      ],
+      [
+        "2026-10-05T01:00:00.000Z",
         "2026-10-05",
-        "1 estorno em 5 out"
+        "Bancos lidos em 4 out, 22:00"
       ],
       [
-        1,
-        0,
+        "2026-10-04T21:30:00.000Z",
+        "2026-10-05",
+        "Bancos lidos em 4 out, 18:30"
+      ],
+      [
         null,
-        null,
-        "1 compra"
-      ]
-    ],
-    "latestPurchases": [
-      [
-        1,
-        "2026-10-02",
-        "1 compra recente, em 2 out"
-      ],
-      [
-        3,
-        "2026-10-04",
-        "3 compras recentes, até 4 out"
-      ],
-      [
-        2,
-        null,
-        "2 compras recentes"
-      ]
-    ],
-    "detailsLabel": [
-      [
-        0,
-        [
-          "2026-11-12"
-        ],
-        "Ver o dia na planilha"
-      ],
-      [
-        0,
-        [
-          "2026-11-12",
-          "2026-12-12"
-        ],
-        "Ver os 2 dias na planilha"
-      ],
-      [
-        1,
-        [
-          "2026-11-12"
-        ],
-        "Detalhes"
-      ],
-      [
-        2,
-        [],
-        "Detalhes"
-      ]
-    ],
-    "unmatchedText": [
-      [
-        "2027-01-12",
-        331254,
-        true,
-        "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de 12 jan é R$ 3.312,54. Se não for, use Outro valor."
-      ],
-      [
-        "2026-11-12",
-        200000,
-        false,
-        "As compras do banco não somam essa diferença. Confira no app do banco se a fatura de 12 nov é R$ 2.000,00. Se não for, use Ignorar."
-      ]
-    ],
-    "bankSaid": [
-      [
-        331254,
-        "O banco informou R$ 3.312,54"
+        "2026-10-05",
+        "Bancos ainda não lidos"
       ]
     ],
     "paybackFollows": [
       [
         0,
-        "O reembolso segue o valor que você escrever."
+        "Como o cartão é de outra pessoa, o reembolso vai para o mesmo valor."
       ],
       [
         30000,
-        "O reembolso segue o valor que você escrever, menos R$ 300,00 que já voltou."
+        "Como o cartão é de outra pessoa, o reembolso vai para o mesmo valor, menos R$ 300,00 que já voltou."
       ]
     ],
     "historyCount": [
@@ -687,16 +675,31 @@
     ],
     "undoneText": [
       [
-        "Lançado: Fatura Cartão Azul, R$ 3.259,11",
-        "Desfeito: Fatura Cartão Azul, R$ 3.259,11"
+        "Lançado: Fatura do Cartão Azul, R$ 421,04",
+        "Desfeito: Fatura do Cartão Azul, R$ 421,04",
+        "Não desfez: Fatura do Cartão Azul, R$ 421,04"
       ],
       [
         "Ignorado: Pix Feira do Bairro",
-        "Desfeito: Pix Feira do Bairro"
+        "Desfeito: Pix Feira do Bairro",
+        "Não desfez: Pix Feira do Bairro"
+      ],
+      [
+        "Não desfez: Feira do Bairro, R$ 42,50",
+        "Desfeito: Feira do Bairro, R$ 42,50",
+        "Não desfez: Feira do Bairro, R$ 42,50"
       ],
       [
         "Lançado na planilha",
-        "Desfeito"
+        "Desfeito",
+        "Não desfez"
+      ]
+    ],
+    "undoFirstText": [
+      [
+        "Sorveteria",
+        2350,
+        "Desfaça antes: Sorveteria, R$ 23,50"
       ]
     ],
     "toCents": [
@@ -770,23 +773,6 @@
         5,
         6,
         "Escolher item, 5 de 6"
-      ]
-    ],
-    "morePurchases": [
-      [
-        14,
-        3,
-        "Mais 14 compras"
-      ],
-      [
-        1,
-        3,
-        "Mais 1 compra"
-      ],
-      [
-        3,
-        0,
-        "3 compras"
       ]
     ]
   },
@@ -2479,7 +2465,7 @@
                 "perMonth": 20000,
                 "until": "2026-12"
               },
-              "onPlan": false,
+              "cycle": null,
               "counted": 1,
               "of": 1
             }
@@ -2506,7 +2492,7 @@
                 "perMonth": 9000,
                 "until": "2026-11"
               },
-              "onPlan": false,
+              "cycle": null,
               "counted": 1,
               "of": 1
             }
@@ -2538,9 +2524,6 @@
             "budget": 294500,
             "accumulated": 30000,
             "usedPercent": 10
-          },
-          "cycle": {
-            "remaining": 201300
           }
         },
         "change": {
@@ -2557,7 +2540,10 @@
             "perMonth": 16200,
             "until": "2026-11"
           },
-          "onPlan": true,
+          "cycle": {
+            "remaining": 201300,
+            "due": "2026-11-10"
+          },
           "counted": 1,
           "of": 1
         },
@@ -2609,9 +2595,6 @@
             "used": 0,
             "bills": 45000,
             "pix": 15000
-          },
-          "cycle": {
-            "remaining": 130000
           }
         },
         "change": {
@@ -2628,7 +2611,10 @@
             "perMonth": 60000,
             "until": "2026-11"
           },
-          "onPlan": true,
+          "cycle": {
+            "remaining": 130000,
+            "due": "2026-11-10"
+          },
           "counted": 1,
           "of": 1
         },
@@ -2677,9 +2663,6 @@
             "budget": 294500,
             "accumulated": 60000,
             "usedPercent": 20
-          },
-          "cycle": {
-            "remaining": -30000
           }
         },
         "change": {
@@ -2696,7 +2679,10 @@
             "perMonth": 10000,
             "until": "2027-01"
           },
-          "onPlan": true,
+          "cycle": {
+            "remaining": -30000,
+            "due": "2026-11-10"
+          },
           "counted": 1,
           "of": 1
         },
@@ -2748,9 +2734,6 @@
             "used": 0,
             "bills": 45000,
             "pix": 15000
-          },
-          "cycle": {
-            "remaining": 60000
           }
         },
         "change": {
@@ -2767,7 +2750,7 @@
             "perMonth": 10000,
             "until": "2026-12"
           },
-          "onPlan": false,
+          "cycle": null,
           "counted": 1,
           "of": 1
         },
@@ -2812,9 +2795,6 @@
             "used": 0,
             "bills": 45000,
             "pix": 15000
-          },
-          "cycle": {
-            "remaining": 60000
           }
         },
         "change": {
@@ -2826,7 +2806,7 @@
           "lowestBalance": 100000,
           "end": 0,
           "inPace": null,
-          "onPlan": false,
+          "cycle": null,
           "counted": 1,
           "of": 1
         },
@@ -2864,9 +2844,6 @@
             "used": 0,
             "bills": 45000,
             "pix": 15000
-          },
-          "cycle": {
-            "remaining": 60000
           }
         },
         "change": {
@@ -2878,7 +2855,7 @@
           "lowestBalance": 1000,
           "end": 0,
           "inPace": null,
-          "onPlan": false,
+          "cycle": null,
           "counted": 1,
           "of": 1
         },
@@ -2916,9 +2893,6 @@
             "used": 0,
             "bills": 45000,
             "pix": 15000
-          },
-          "cycle": {
-            "remaining": 60000
           }
         },
         "change": {
@@ -2930,7 +2904,7 @@
           "lowestBalance": -32895,
           "end": 0,
           "inPace": null,
-          "onPlan": false,
+          "cycle": null,
           "counted": 1,
           "of": 1
         },
@@ -2968,9 +2942,6 @@
             "used": 0,
             "bills": 45000,
             "pix": 15000
-          },
-          "cycle": {
-            "remaining": 60000
           }
         },
         "change": {
@@ -2982,7 +2953,7 @@
           "lowestBalance": -10000,
           "end": 0,
           "inPace": null,
-          "onPlan": false,
+          "cycle": null,
           "counted": 1,
           "of": 1
         },

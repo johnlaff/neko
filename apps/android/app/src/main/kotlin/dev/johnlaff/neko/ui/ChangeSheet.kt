@@ -164,7 +164,7 @@ private fun ChangeBlock(
     val count = if (pix) 1 else row.count
     val due = if (pix) null else v.cards.firstOrNull { it.name == row.pay }?.due
     // A day outside the sheet says only that: no effect next to the error.
-    val found = if (outOfRange || effect == null) emptyList() else SimText.outcomes(v.today, v.canSpend, v.cycle, row.kind, count, effect)
+    val found = if (outOfRange || effect == null) emptyList() else SimText.outcomes(v.today, v.canSpend, row.kind, count, effect)
     val until = "Escolha um dia de hoje até ${SimText.dayOf(v.end, v.today)}."
     val whenSaid = if (outOfRange) until else SimText.whenText(row.kind, count, iso ?: v.today, due, v.today)
     val cut = if (effect != null && !outOfRange) SimText.cutText(row.kind, effect, v.end, v.today) else ""

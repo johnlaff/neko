@@ -26,6 +26,7 @@ import androidx.core.content.edit
 import dev.johnlaff.neko.data.Habit
 import dev.johnlaff.neko.data.ReserveStep
 import dev.johnlaff.neko.data.ReserveSteps
+import dev.johnlaff.neko.data.SaldoWaiting
 import dev.johnlaff.neko.data.SavingStep
 
 /**
@@ -48,7 +49,7 @@ object Learn {
     /** Today's edit mended yesterday. */
     const val HABIT_MENDED = "Ontem acertado"
 
-    /** Today counts because Para lançar said "Tudo lançado", with no change to the sheet. */
+    /** Today counts because Para lançar said "Dia fechado", with no change to the sheet. */
     const val HABIT_CHECKED_TODAY = "Hoje conferido"
 
     const val HABIT_EDITED_TODAY = "Hoje já lançado"
@@ -107,6 +108,47 @@ object Learn {
         h.checkedToday -> HABIT_CHECKED_TODAY
         h.best > h.streak -> "Recorde: ${h.best} dias"
         else -> null
+    }
+
+    /** What Para lançar says besides each item's own words, word for word with the site (web/learn.ts LAUNCH). */
+    object Launch {
+        /** Writing is off in Ajustes. */
+        const val OFF = "Para lançar daqui, ligue Lançar pelo Neko em Ajustes."
+
+        /** The Saldo that is not the bank's: which way, over the figure, and the question under it. */
+        val BANK_MORE = "O banco tem a mais" to "Entrou algo que não está na planilha?"
+        val BANK_LESS = "O banco tem a menos" to "Saiu algo que não está na planilha?"
+
+        /** Nothing waits: the Saldo matches, its difference was ignored, it is being read, or has none. */
+        const val EVEN = "O saldo da planilha bate com o do banco"
+        const val GAP_IGNORED = "A diferença do saldo foi ignorada"
+        const val CHECKING = "Conferindo o saldo com o banco…"
+        const val CHECKED_LATER = "O saldo é conferido na próxima leitura da planilha"
+        const val NO_BALANCE = "Sem saldo do banco para conferir hoje"
+
+        /** A launch whose cell the owner changed since. */
+        const val CHANGED = "Mudou na planilha depois. Desfazer daqui apagaria a sua mudança."
+        const val UNDO_THERE = "A planilha mudou depois. Desfaça direto na planilha."
+
+        /** The banks asked to be read again. */
+        const val BANK_SILENT = "Algum banco não respondeu ao Meu Pluggy. O que foi lido antes continua aqui; tente mais tarde."
+        const val REFRESH_FAILED = "O Neko não conseguiu atualizar os bancos. O que foi lido antes continua aqui; tente mais tarde."
+
+        /** The lines a typed value would change did not come: the launch does not depend on them. */
+        const val UNSEEN = "Não deu para mostrar como fica na planilha. O valor vai como está escrito."
+
+        /** Lançar à mão, from a sentence. */
+        const val SAY = "Escreva numa frase ou preencha embaixo"
+        const val NOT_UNDERSTOOD = "A Mia não entendeu. Diga o valor e o tipo."
+        const val RESTING = "A Mia descansa até o mês que vem. Preencha embaixo."
+        const val SILENT = "A Mia não respondeu. Preencha embaixo."
+    }
+
+    /** Why the day is closed: the Saldo matches, waits on the bank, or its difference was set aside (web/learn.ts). */
+    fun closedText(diff: Long, waiting: List<SaldoWaiting>): String = when {
+        waiting.isNotEmpty() -> Format.waitingText(waiting)
+        diff == 0L -> Launch.EVEN
+        else -> Launch.GAP_IGNORED
     }
 
     /** Mês's totals, the method's, word for word with the site (web/learn.ts TOTALS). */
@@ -224,6 +266,10 @@ object Learn {
         Idea(
             "Saída ou diário",
             "Conta com data e valor certos vai em Saída. O gasto do dia a dia é diário. No cartão, a compra entra só na fatura, no dia do vencimento.",
+        ),
+        Idea(
+            "Fatura e reembolso",
+            "No cartão de outra pessoa, a fatura vai para Saída e o reembolso para Entrada, os dois no dia do vencimento. O reembolso é o total da fatura, menos o que já voltou antes desse dia. Em Só a fatura, só a Saída muda: o reembolso fica em Para lançar, para quando você decidir.",
         ),
         Idea(
             "Os dias à frente",

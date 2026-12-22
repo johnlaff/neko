@@ -8,11 +8,14 @@ import dev.johnlaff.neko.data.BankAccount
 import dev.johnlaff.neko.data.BankCard
 import dev.johnlaff.neko.data.BankItem
 import dev.johnlaff.neko.data.BanksView
+import dev.johnlaff.neko.data.QueueItem
+import dev.johnlaff.neko.data.QueueLine
 import dev.johnlaff.neko.data.UsageCount
 import dev.johnlaff.neko.data.UsageSummary
 import dev.johnlaff.neko.ui.BanksList
 import dev.johnlaff.neko.ui.DevicesList
 import java.io.File
+import kotlinx.serialization.json.jsonPrimitive
 
 /** Invented answers for the reads that only add to a screen (history, devices, simulator). */
 object Fakes {
@@ -293,9 +296,20 @@ object Fakes {
 
     val askScenarios: dev.johnlaff.neko.ui.AskScenarios = { listOf(scenario) }
 
-    /** Launches nothing: the prints only draw Para lançar and Lançar à mão. */
+    /**
+     * Launches nothing: the prints only draw Para lançar and Lançar à mão. A draft being typed adds
+     * to the R$ 20,00 of its day, and Outro valor sets the bill and its payback, as the Worker would.
+     */
     val launcher = object : dev.johnlaff.neko.ui.Launcher {
         override suspend fun launch(draft: kotlinx.serialization.json.JsonObject, key: String?, adjust: Pair<String, Long>?) = "e"
+        override suspend fun lines(draft: kotlinx.serialization.json.JsonObject, key: String?, adjust: Pair<String, Long>?): List<QueueLine> {
+            if (adjust != null) return listOf("Saída", "Reembolso").map { QueueLine("$it de 12 nov", it, "12 nov", "edit", 36_219, adjust.second) }
+            fun held(name: String) = draft[name]?.jsonPrimitive?.content
+            val day = dev.johnlaff.neko.ui.Format.shortDate(held("date")!!)
+            val column = when (held("kind")) { "entrada" -> "Entrada"; "conta", "cartao" -> "Saída"; else -> "Diário" }
+            return listOf(QueueLine("$column de $day", column, day, "new", 2_000, 2_000 + held("amount")!!.toLong()))
+        }
+        override suspend fun refreshBanks() = dev.johnlaff.neko.ui.Banks.Done
         override suspend fun undo(id: String) = true
         override suspend fun ignore(key: String) = Unit
         override suspend fun account(account: String, use: String) = Unit
@@ -303,8 +317,13 @@ object Fakes {
         override suspend fun keepPrevisto() = Unit
     }
 
-    /** Same, with Mia on: Lançar à mão opens with "Numa frase". */
+    /** Same, with Mia on: Lançar à mão opens with the sentence, and she reads one of them. */
     val miaLauncher = object : dev.johnlaff.neko.ui.Launcher by launcher {
-        override val fill: (suspend (String, List<String>) -> dev.johnlaff.neko.data.MiaEntry?) = { _, _ -> null }
+        override val fill: (suspend (String, List<String>) -> dev.johnlaff.neko.data.MiaEntry?) = { said, _ ->
+            dev.johnlaff.neko.data.MiaEntry("diario", 1_250, "2026-10-05", "Padaria").takeIf { said.startsWith("Padaria") }
+        }
     }
+
+    /** The items the site's prints use too (e2e/queue-states.json): a question about an account, and one from Mia. */
+    val queueStates: Map<String, QueueItem> = json.decodeFromString(File("../../neko/e2e/queue-states.json").readText())
 }

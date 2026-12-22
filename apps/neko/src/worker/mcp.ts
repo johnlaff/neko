@@ -137,10 +137,21 @@ const ProposeInput = z.object({
     .optional()
     .describe("Só em cartao: o nome do cartão, como a ferramenta faturas mostra."),
   parcelas: z.number().int().min(1).max(MAX_INSTALLMENTS).optional().describe("Só em cartao."),
+  frase: z
+    .string()
+    .trim()
+    .max(200)
+    .optional()
+    .describe(
+      "O trecho em que o dono contou este lançamento, nas palavras dele, sem o resto da conversa. Aparece ao lado do lançamento em Para lançar.",
+    ),
 });
 
-/** Leaves one entry in Para lançar; the owner launches or ignores it there. */
-export type Propose = (entry: EntryInput) => Promise<void>;
+/**
+ * Leaves one entry in Para lançar, with the owner's sentence behind it; the owner launches or
+ * ignores it there.
+ */
+export type Propose = (entry: EntryInput, said?: string) => Promise<void>;
 
 const proposeTool = async (
   d: McpData,
@@ -170,7 +181,7 @@ const proposeTool = async (
     ...(e.card ? { card: e.card } : {}),
     ...(e.installments ? { installments: e.installments } : {}),
   };
-  await propose(entry);
+  await propose(entry, input.frase || undefined);
   return answer({
     em_para_lancar: true,
     lancamento: {

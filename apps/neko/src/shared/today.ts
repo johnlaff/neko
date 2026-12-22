@@ -2,6 +2,7 @@ import {
   addDays,
   type BankMovement,
   type CanSpend,
+  type CellRef,
   type Cents,
   divFloor,
   groupUpcomingByDay,
@@ -17,19 +18,14 @@ import {
 } from "@neko/engine";
 import {
   allLaunched,
+  type IgnoredItem,
   type LaunchedView,
   type QueueItemView,
   type SaldoView,
   saldoView,
 } from "./queue.ts";
 import { sheetCellUrl } from "./sheet.ts";
-import type {
-  DailySource,
-  IgnoredItem,
-  MiaNote,
-  PrevistoView,
-  ProjectionResponse,
-} from "./types.ts";
+import type { DailySource, MiaNote, PrevistoView, ProjectionResponse } from "./types.ts";
 
 /** Conferência looks back this far: older differences are history, not something to fix today. */
 export const HEALTH_DAYS = 60;
@@ -84,6 +80,11 @@ const brl = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFr
 export const noteLine = (m: BankMovement): string =>
   `R$ ${brl.format(Math.abs(m.amount) / 100)} - ${m.description.trim()}`;
 
+/** Opens the sheet on the cell a line is about; null when the sheet has no such day. */
+export interface CellLink {
+  readonly url: string | null;
+}
+
 export interface MissingMovement extends BankMovement {
   /** Ready to paste into the day's note, in the Entrada or the Saída column. */
   readonly line: string;
@@ -119,16 +120,16 @@ export interface TodayView {
   /** Account movements the sheet does not have yet; null with no bank linked. */
   readonly bankMissing: readonly MissingMovement[] | null;
   /** Para lançar; null with no bank linked. */
-  readonly queue: readonly QueueItemView[] | null;
+  readonly queue: readonly (QueueItemView & CellLink)[] | null;
   /** Para lançar items set aside with Ignorar, to bring back; empty with no bank. */
   readonly ignored: readonly IgnoredItem[];
   /** Today's launches still in the sheet, to undo after the toast; empty with no bank. */
-  readonly launched: readonly LaunchedView[];
+  readonly launched: readonly (LaunchedView & CellLink)[];
   /** How fresh the bank numbers are, beside Atualizar no Meu Pluggy; null with no bank linked yet. */
   readonly bankSyncedAt: string | null;
-  /** "Saldo bate" against the bank, shown when the queue is empty. */
+  /** Yesterday's Saldo against the bank: the last thing Para lançar asks, or a closed day. */
   readonly saldo: SaldoView | null;
-  /** Para lançar says "Tudo lançado": Hoje on screen counts the day in the streak. */
+  /** Para lançar says "Dia fechado": Hoje on screen counts the day in the streak. */
   readonly allLaunched: boolean;
   /** Banks Meu Pluggy has not read for two days or more: Para lançar may be missing their news. */
   readonly stalled: readonly StalledBank[];
@@ -145,6 +146,10 @@ export interface TodayView {
 export const todayView = (r: ProjectionResponse, reviewed: readonly string[]): TodayView => {
   const p = r.projection;
   const cellUrl = (tab: string, a1: string) => sheetCellUrl(r.sheet.id, r.sheet.tabs[tab], a1);
+  const linked = <T extends { readonly ref: CellRef | null }>(x: T): T & CellLink => ({
+    ...x,
+    url: x.ref ? cellUrl(x.ref.tab, x.ref.a1) : null,
+  });
   const since = addDays(p.today, -HEALTH_DAYS);
   const inWindow = p.health.filter((i) => i.date >= since).reverse();
   const seen = new Set(reviewed);
@@ -169,9 +174,9 @@ export const todayView = (r: ProjectionResponse, reviewed: readonly string[]): T
     readAt: r.sheet.readAt,
     habit: r.habit ?? null,
     bankMissing: r.bank ? r.bank.missing.map((m) => ({ ...m, line: noteLine(m) })) : null,
-    queue: r.bank ? (r.bank.queue ?? []) : null,
+    queue: r.bank ? (r.bank.queue ?? []).map(linked) : null,
     ignored: r.bank?.ignored ?? [],
-    launched: r.bank?.launched ?? [],
+    launched: (r.bank?.launched ?? []).map(linked),
     bankSyncedAt: r.bank?.syncedAt ?? null,
     saldo: saldoView(r.bank?.saldo),
     allLaunched: allLaunched(r.bank?.queue, r.bank?.saldo),

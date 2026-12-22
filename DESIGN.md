@@ -515,8 +515,7 @@ borrow a status colour.
   glass (black at 18%, 28% raised): white on a white glass over the brightest glow is under 4.5:1.
   The one colour inside it is `past`, the state's light tint (amber or coral): the bar's part past
   the pace or the ceiling, and the icon of the box that says what to do about it. It holds 3:1 on
-  the track, a gap of 3 parts it from the white one, and the title says it in words. A bank not read
-  for days says so in the head's offline pattern: a solid dot and semibold words.
+  the track, a gap of 3 parts it from the white one, and the title says it in words.
 - **No tinted boxes or badges.** A notice is a neutral surface (`surface-2`) or a hairline, with the
   colour only on its icon or a small dot; a chip is a neutral pill with a dot. A check that needs an
   answer becomes a question whose answers are the buttons. Tinted grounds stay only inside charts
@@ -529,8 +528,8 @@ borrow a status colour.
   outline in bars, a dashed line day by day), a band by its label too, and forced colours
   (Windows high contrast) bring every mark back in system colours: fills in CanvasText, what is
   past a mark (amber or coral) striped, the chosen chip, day, segment, current tab and the item in
-  front in Highlight, a filled button filled in ButtonText (so Lançar never reads like the outlined
-  Outro valor beside it), every other button and every chip with a ButtonText or CanvasText
+  front in Highlight, a filled button filled in ButtonText (so Lançar never reads like the quiet
+  Ajustar beside it), every other button and every chip with a ButtonText or CanvasText
   border. The visual diff draws Hoje, Faturas, Mês and a bill's choice in Para lançar this way.
 
 ## Typography
@@ -585,9 +584,9 @@ tab bar and the round head buttons (values, Ajustes, the way back, a 44 tile on 
 `surface-2`; Android's touch is 48 around it) are pills or circles. Material's own parts on Android
 (fields, menus, dialogs) take the same corners: 16, and 28 for dialogs and sheets. Bars, ticks, swatches and keycaps round 1 to 4. A part set flush inside a
 rounded box takes the box's radius minus the inset, so the corners stay concentric: Para lançar's
-choice inside a decision is a track round 24 with segments round 21 (24 − 1 border − 2 padding),
-and Mia's line on Hoje opens from a button round 15 inside its box. Mia's question bubble and her
-field on a desk round 18 (the bubble with a 4 px corner toward you). One
+choice inside a decision is a track round 24 with pills inside, and Mia's line on Hoje opens from a button round 15 inside its box. Mia's question bubble and her
+field on a desk round 18 (the bubble with a 4 px corner toward you); what you told her, quoted on a
+card of Para lançar, is an inner box with a 6 px corner. One
 filled button per block of decisions (usually "Lançar"); the rest are outlined or text actions,
 underlined like links ("Entendi" too).
 
@@ -699,9 +698,15 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
   it is typed: a row per effect, icon, title and one line, the icon amber when it takes and coral when
   the balance goes below zero. Its choices are chips, its one filled button
   "Ver a simulação". A filled amount waits for a tap, so a hidden value is never shown by opening it.
-- **Para lançar:** a deck, one item in front, "5 de 6" to jump; Lançar is the filled button. When
-  the bank's purchases don't add up to a bill, or a bank has not been read for days, no button is
-  filled: the total to check sits outlined beside Outro valor.
+- **Para lançar:** a deck, one item in front, its title and "5 de 6" over the card; the count opens
+  the list of what is left, in a sheet. After an answer the next item's name stays in sight, under
+  the head and clear of Desfazer; a card taller than the screen gives the focus to the title instead
+  of its Lançar. Every card reads the same way: whose it is (logo 44, name,
+  where it came from), how much, a quiet box with the sheet's cells before → after, and its answers:
+  Lançar filled, with the value, then Ajustar and "···". When the bank's purchases don't add up to a
+  bill, the card asks a yes/no question and its two answers are equal and quiet; with a bank not
+  read for days (a card of its own, above) the Saldo's button is quiet too. Nothing left: "Dia
+  fechado", a jade tick over what was launched today.
 - **Bill card (Faturas):** each bill is a card in its bank's colours with the logo, when it closes
   and is due, the amount and the last four digits, in a row that moves sideways and shows the edge
   of the next one, with dots under it; on a wide window they stand side by side. The card opens its
@@ -724,11 +729,10 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
   Manter filled, Vou cancelar beside it, dragging left cancels and right keeps, "Pular esta"
   decides nothing. On a phone the tab bar steps aside while it lasts.
 - **Chips and choices:** a chip that picks (filters, Simular's premise) is filled in ink when
-  chosen, and so is the part of a segmented choice that changes what a page shows or how it works
-  (Parcelas' "Suas" and "De Bia", when a person's part goes in, "De quem é?" in its sheet). Para
-  lançar's, inside a card that already has its filled Lançar, raises the chosen part a step above
-  its outlined track (`surface-2` in light, a lighter grey in dark) with an ink edge, so it never
-  reads as a second filled button.
+  chosen, and so is the part of a segmented choice: one that changes what a page shows or how it
+  works (Parcelas' "Suas" and "De Bia", when a person's part goes in, "De quem é?" in its sheet), or
+  what a card of Para lançar launches, on a `surface-2` track with its name over it. Inside a card it
+  never stands beside a filled button: the answers under such a choice are quiet.
 - **Plan's months (Parcelas):** up to eight, one dot each with its month under it: paid in jade, this
   month's in ink, the ones ahead hollow. A longer plan is one track in the same colours, with its
   first and last month under it.

@@ -7,7 +7,7 @@ import type { DailySource } from "../shared/types.ts";
 import { used } from "./api.ts";
 import { CardAvatar } from "./CardAvatar.tsx";
 import { Bar, BigMoney } from "./Figures.tsx";
-import { days, money, monthName, readAtLabel, shortDate, stalledText } from "./format.ts";
+import { days, money, monthName, readAtLabel, shortDate } from "./format.ts";
 import { IconCard, IconChevron, IconMonth } from "./icons.tsx";
 import { dailySourceText, TOP_COLOUR } from "./learn.ts";
 import { Sheet } from "./Sheet.tsx";
@@ -243,7 +243,6 @@ export const Answer = ({
   daily,
   source,
   readAt,
-  stalled,
   note,
 }: {
   cs: CanSpend;
@@ -251,8 +250,6 @@ export const Answer = ({
   daily: number;
   source: DailySource;
   readAt: string;
-  /** Banks not read for days: the figure may be missing their news, so it says so beside it. */
-  stalled: readonly { label: string; since: string }[];
   note: ReactNode;
 }) => {
   const a = answerOf(cs);
@@ -294,12 +291,6 @@ export const Answer = ({
             {cards ? "Teto" : month ? "Mês" : "Plano do ciclo"} <strong>{money(cs.budget)}</strong>
           </span>
         </p>
-        {stalled.length > 0 && (
-          <p className="behind stalled">
-            <span className="dot" aria-hidden="true" />
-            {stalledText(stalled)}
-          </p>
-        )}
         {/* What the ceiling adds up, so the figure is never a mystery. Each line wears its part of
           the bar; past the ceiling the bar splits another way, and the two wear the same. */}
         {cards && (

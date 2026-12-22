@@ -172,8 +172,10 @@ export const MonthStrip = ({ month: m }: { month: MonthItem }) => (
   </>
 );
 
-export const monthSaid = (m: MonthItem) =>
-  `${capitalize(monthName(m.month))}: ${toneSaid(m.state.tone, m.past)}`;
+export const monthSaid = (m: MonthItem) => {
+  const said = toneSaid(m.state.tone, m.past);
+  return said && `${capitalize(monthName(m.month))}: ${said}`;
+};
 
 /**
  * How each month of the year ends: solid for what came, an outline for the months ahead, which are

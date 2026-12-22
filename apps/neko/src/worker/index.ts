@@ -791,9 +791,9 @@ app.all("/mcp", async (c) => {
       ]);
       return { data, ceiling: settings.cycleBudget === null ? null : cents(settings.cycleBudget) };
     },
-    async (entry) => {
+    async (entry, said) => {
       const { saveProposal } = await import("./proposals.ts");
-      await saveProposal(c.env.DB, entry, new Date());
+      await saveProposal(c.env.DB, entry, new Date(), said);
     },
   );
 });
@@ -871,7 +871,7 @@ app.post("/mia/nota", async (c) => {
 });
 
 /**
- * Hoje on screen with Para lançar saying "Tudo lançado": the day counts in the streak. Only the
+ * Hoje on screen with Para lançar saying "Dia fechado": the day counts in the streak. Only the
  * open screen sends it (never a widget or a background refresh), and the Worker checks the queue
  * again itself; nothing is written to the sheet.
  */

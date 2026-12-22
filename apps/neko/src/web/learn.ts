@@ -5,8 +5,9 @@ import {
   type ReserveSteps,
   type SavingStep,
 } from "@neko/engine";
+import type { SaldoView } from "../shared/queue.ts";
 import type { DailySource } from "../shared/types.ts";
-import { money, roundMoney } from "./format.ts";
+import { money, roundMoney, waitingText } from "./format.ts";
 
 /**
  * What Neko teaches, in its own words: one tip per screen the first time it has data, and the
@@ -42,6 +43,10 @@ export const IDEAS: readonly { readonly title: string; readonly body: string }[]
     body: "Conta com data e valor certos vai em Saída. O gasto do dia a dia é diário. No cartão, a compra entra só na fatura, no dia do vencimento.",
   },
   {
+    title: "Fatura e reembolso",
+    body: "No cartão de outra pessoa, a fatura vai para Saída e o reembolso para Entrada, os dois no dia do vencimento. O reembolso é o total da fatura, menos o que já voltou antes desse dia. Em Só a fatura, só a Saída muda: o reembolso fica em Para lançar, para quando você decidir.",
+  },
+  {
     title: "Os dias à frente",
     body: "Deixe previsto o gasto de cada dia futuro e troque pelo real quando o dia passar. Sem isso, o saldo de lá parece maior.",
   },
@@ -59,6 +64,42 @@ export const IDEAS: readonly { readonly title: string; readonly body: string }[]
   },
 ];
 
+/** Para lançar's fixed sentences, in the same words on the site and the app (ui/Learn.kt). */
+export const LAUNCH = {
+  /** Writing is off in Ajustes. */
+  off: "Para lançar daqui, ligue Lançar pelo Neko em Ajustes.",
+  /** The Saldo that is not the bank's: which way, over the figure, and the question under it. */
+  bankMore: ["O banco tem a mais", "Entrou algo que não está na planilha?"],
+  bankLess: ["O banco tem a menos", "Saiu algo que não está na planilha?"],
+  /** Nothing waits: the Saldo matches, its difference was ignored, it is being read, or has none. */
+  even: "O saldo da planilha bate com o do banco",
+  gapIgnored: "A diferença do saldo foi ignorada",
+  checking: "Conferindo o saldo com o banco…",
+  checkedLater: "O saldo é conferido na próxima leitura da planilha",
+  noBalance: "Sem saldo do banco para conferir hoje",
+  /** A launch whose cell the owner changed since. */
+  changed: "Mudou na planilha depois. Desfazer daqui apagaria a sua mudança.",
+  undoThere: "A planilha mudou depois. Desfaça direto na planilha.",
+  /** The banks asked to be read again. */
+  bankSilent:
+    "Algum banco não respondeu ao Meu Pluggy. O que foi lido antes continua aqui; tente mais tarde.",
+  refreshFailed:
+    "O Neko não conseguiu atualizar os bancos. O que foi lido antes continua aqui; tente mais tarde.",
+  /** Lançar à mão, from a sentence. */
+  say: "Escreva numa frase ou preencha embaixo",
+  notUnderstood: "A Mia não entendeu. Diga o valor e o tipo.",
+  resting: "A Mia descansa até o mês que vem. Preencha embaixo.",
+  silent: "A Mia não respondeu. Preencha embaixo.",
+} as const;
+
+/** Why the day is closed: the Saldo matches, waits on the bank, or its difference was set aside. */
+export const closedText = (saldo: Pick<SaldoView, "diff" | "waiting">) =>
+  saldo.waiting.length > 0
+    ? waitingText(saldo.waiting)
+    : saldo.diff === 0
+      ? LAUNCH.even
+      : LAUNCH.gapIgnored;
+
 /** Hoje's streak, in the same words on the site and the app (ui/Learn.kt). */
 export const HABIT = {
   rule: "Conta quando a planilha muda ou você abre o Neko com tudo lançado. Se esquecer um dia e acertar no seguinte, a sequência continua.",
@@ -66,7 +107,7 @@ export const HABIT = {
   atRisk: "Lance hoje para continuar",
   /** Today's edit mended yesterday. */
   mended: "Ontem acertado",
-  /** Today counts because Para lançar said "Tudo lançado", with no change to the sheet. */
+  /** Today counts because Para lançar said "Dia fechado", with no change to the sheet. */
   checkedToday: "Hoje conferido",
   /** Today's edit. */
   editedToday: "Hoje já lançado",

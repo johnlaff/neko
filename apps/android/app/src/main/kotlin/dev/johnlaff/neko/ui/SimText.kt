@@ -118,21 +118,20 @@ internal object SimText {
     data class Outcome(val kind: String, val title: String, val detail: String, val bad: Boolean, val below: Boolean = false)
 
     /**
-     * What a change does, one fact a row: what still fits in the plan it lands on, what the day to day
-     * loses each month, and what the lowest balance does with that change alone: how far it falls, or
+     * What a change does on its own, one fact a row: what still fits in the plan it lands on, what the
+     * day to day loses each month, and what the lowest balance does: how far it falls, or
      * where it lands once that is below zero.
      */
     fun outcomes(
         today: String,
         canSpend: ScenarioCanSpend?,
-        cycle: SimulatedCycle?,
         kind: String,
         count: Int,
         effect: ScenarioChangeEffect,
     ): List<Outcome> = buildList {
         val parcels = count > 1
-        if (effect.onPlan && canSpend != null && cycle != null) {
-            val fig = simFigure(canSpend.mode, canSpend.left, canSpend.overBy, cycle)
+        if (effect.cycle != null && canSpend != null) {
+            val fig = simFigure(canSpend.mode, canSpend.left, canSpend.overBy, effect.cycle)
             val plan = if (canSpend.mode == "month") "Diário de ${monthName(today.substring(5, 7).toInt())}"
             else "${if (canSpend.mode == "cards") "teto das faturas" else "plano da fatura"} de ${monthName(canSpend.due.substring(5, 7).toInt())}"
             add(

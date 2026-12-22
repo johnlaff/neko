@@ -274,12 +274,13 @@ export const ChangeSheet = ({
   // Another change added with the sheet already open: the keys go to its amount. One already filled
   // (reopened, or next to the one taken out) keeps its field for a tap, so a phone's keyboard never
   // covers what it says and a hidden value is not shown; keys left with no place go to its block.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: taking out another change (rows.length) leaves the keys with no place too
   useEffect(() => {
     if (open === null) return;
     if (value.current) value.current.focus();
     else if (!document.activeElement?.closest("dialog"))
       body.current?.querySelector<HTMLElement>("[data-open]")?.focus();
-  }, [open]);
+  }, [open, rows.length]);
   return (
     <Sheet
       open={open !== null}

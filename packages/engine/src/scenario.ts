@@ -148,8 +148,8 @@ export interface ChangeEffect extends Effect {
     /** The last month that holds one, `YYYY-MM`. */
     readonly until: string;
   } | null;
-  /** A purchase `cycle` counts: it takes from the plan "Ainda cabem" measures. */
-  readonly onPlan: boolean;
+  /** "Ainda cabem" with this change alone on it; null when the plan does not measure it. */
+  readonly cycle: Simulation | null;
   /** Its dates (parcels or repeats) the sheet reaches: fewer than `of` past the sheet's last day. */
   readonly counted: number;
   readonly of: number;
@@ -251,6 +251,29 @@ const onPlan = (input: ScenarioInput, changes: readonly Change[]): Cents | null 
   return firsts.length > 0 ? add(ZERO, ...firsts) : null;
 };
 
+/**
+ * A purchase is card spending: with a pace it lands on the bills the pace already fills, so only
+ * what goes past the pace moves the balances, from the day its bill is due.
+ */
+const pastPace = (
+  parcels: readonly { readonly date: LocalDate; readonly amount: Cents }[],
+  bills: ReturnType<typeof ownCardBills>,
+  next: string,
+  monthly: Cents,
+) => {
+  const room = new Map(
+    bills.filter((b) => b.month >= next).map((b) => [b.month, Math.max(0, monthly - b.amount)]),
+  );
+  return parcels
+    .toSorted((a, b) => a.date.localeCompare(b.date))
+    .map((p) => {
+      const month = p.date.slice(0, 7);
+      const fits = Math.min(-p.amount, room.get(month) ?? 0);
+      room.set(month, (room.get(month) ?? 0) - fits);
+      return { date: p.date, amount: cents(p.amount + fits) };
+    });
+};
+
 type Core = Omit<ScenarioResult, "effect" | "effects">;
 
 const core = (input: ScenarioInput, scenario: Scenario): Core => {
@@ -258,22 +281,29 @@ const core = (input: ScenarioInput, scenario: Scenario): Core => {
   if (scenario.changes.length > MAX_CHANGES) throw new RangeError(`at most ${MAX_CHANGES} changes`);
   for (const c of scenario.changes) checkChange(c, input);
   const monthly = paceMonthly(scenario.pace, months, today, ceiling);
-  const shifts = moves(scenario.changes, input);
-  // A purchase is card spending: with a pace it lands on the bills the pace already fills, so
-  // only what goes past the pace moves the balances. On the sheet as it is, all of it does.
+  const next = nextMonth(today);
+  const own = ownCardBills(months);
   const parcels = moves(
     scenario.changes.filter((c) => c.kind === "compra"),
     input,
   );
-  const bills = ownCardBills(months).map((b) => ({
+  const bills = own.map((b) => ({
     month: b.month,
     amount: sub(
       b.amount,
       add(ZERO, ...parcels.filter((p) => p.date.startsWith(b.month)).map((p) => p.amount)),
     ),
   }));
-  const held = monthly === null ? () => ZERO : ceilingHeld(bills, today, monthly);
-  const next = nextMonth(today);
+  // The pace is held from the sheet's own bills and never less for a purchase, so buying something
+  // cannot raise the days before its bill is due.
+  const held = monthly === null ? () => ZERO : ceilingHeld(own, today, monthly);
+  const shifts = [
+    ...moves(
+      scenario.changes.filter((c) => c.kind !== "compra"),
+      input,
+    ),
+    ...(monthly === null ? parcels : pastPace(parcels, own, next, monthly)),
+  ];
   const shift = (date: LocalDate) =>
     add(ZERO, ...shifts.filter((s) => s.date <= date).map((s) => s.amount));
 
@@ -399,7 +429,7 @@ export const simulate = (input: ScenarioInput, scenario: Scenario): ScenarioResu
           c.kind === "compra" && result.monthly !== null
             ? heldParcels(dates, input, result.monthly)
             : null,
-        onPlan: onPlan(input, [c]) !== null,
+        cycle: only.cycle,
         counted: dates.filter((d) => d.date <= last).length,
         of: dates.length,
       };

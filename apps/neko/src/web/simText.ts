@@ -153,20 +153,20 @@ export interface Outcome {
 }
 
 /**
- * What a change does, one fact a row: what still fits in the plan it lands on, what the day to day
- * loses each month, and what the lowest balance does with that change alone: how far it falls, or
+ * What a change does on its own, one fact a row: what still fits in the plan it lands on, what the
+ * day to day loses each month, and what the lowest balance does: how far it falls, or
  * where it lands once that is below zero.
  */
 export const outcomes = (
-  r: Pick<ScenarioView, "canSpend" | "cycle" | "today">,
+  r: Pick<ScenarioView, "canSpend" | "today">,
   change: { readonly kind: Kind; readonly count: number },
   effect: ChangeEffect,
 ): Outcome[] => {
   const out: Outcome[] = [];
   const parcels = change.count > 1;
-  if (effect.onPlan && r.canSpend && r.cycle) {
+  if (effect.cycle && r.canSpend) {
     const cs = r.canSpend;
-    const fig = simFigure(cs, r.cycle);
+    const fig = simFigure(cs, effect.cycle);
     const plan =
       cs.mode === "month"
         ? `Diário de ${monthName(Number(r.today.slice(5, 7)))}`

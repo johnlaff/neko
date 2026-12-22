@@ -51,15 +51,16 @@ números, e nada do que se faz ali fica salvo.
   período, "Dá para guardar" e a tabela "Mês a mês".
 - **Folha da mudança:** cada "e se" abre numa folha com uma pergunta ("E se eu comprar…") e
   responde embaixo enquanto a pessoa digita: o que sobra em "Ainda cabem", quanto o dia a dia perde
-  por mês e quanto o menor saldo cai só com ela, ou a quanto ele vai quando fica abaixo de zero. Compra escolhe o cartão ou Pix e as parcelas em botões; Entrada e
+  por mês e quanto o menor saldo cai, ou a quanto ele vai quando fica abaixo de zero. Tudo ali é
+  dessa mudança sozinha; o resultado com todas juntas é o da tela. Compra escolhe o cartão ou Pix e as parcelas em botões; Entrada e
   Saída, o dia e quantas vezes repete. As mudanças ficam empilhadas na mesma folha e fechar mantém
   o que foi digitado; só uma mudança deixada sem valor some. No Android, sem conexão a folha não
   mostra a resposta de outro valor: diz que a simulação não mudou e oferece "Tentar de novo".
 - **Movimento e palavras:** os números abrem já no valor (sem contar do zero), o gráfico e os
   números trocam de resposta com movimento (`useMorph.ts` no site), tirar uma mudança pode ser
   desfeito, e "Como é calculado" explica em frases curtas. O gráfico e a tabela "Mês a mês" chamam a
-  linha de base de "Sem simular" (a planilha como está, sem ritmo e sem mudanças), para "planilha"
-  só nomear o ritmo; ao lado da simulação essa linha é tracejada, também na legenda (forma, não só
+  linha de base de "Só a planilha", o mesmo nome do ritmo que não soma nada (a planilha como está, sem
+  ritmo e sem mudanças); ao lado da simulação essa linha é tracejada, também na legenda (forma, não só
   tom: DESIGN.md regra 9), e sozinha ela é a resposta e fica inteira; a marca tracejada diz o ritmo
   escolhido ("Com o teto →", "Com a média →").
 - **Posso comprar?** (004) lê o mesmo cenário com e sem a compra.

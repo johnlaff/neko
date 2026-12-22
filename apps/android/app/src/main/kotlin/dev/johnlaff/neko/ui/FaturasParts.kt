@@ -31,7 +31,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -44,6 +43,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,10 +81,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.johnlaff.neko.R
 import dev.johnlaff.neko.ui.Format.money
+import kotlinx.coroutines.launch
 
 /**
- * The site's Sheet (web/Sheet.tsx): what a tap opens over the page, a bottom sheet with its
- * title, closed by a swipe down, back or a tap outside.
+ * The site's Sheet (web/Sheet.tsx): what a tap opens over the page, a bottom sheet with its title
+ * and Fechar, closed too by a swipe down, back or a tap outside.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,25 +96,53 @@ internal fun Sheet(
     item: (@Composable () -> Unit)? = null,
     /** The title is the name of the one thing the sheet is about, at the answer size (DESIGN.md). */
     named: Boolean = false,
+    /** A few words on the title's line, before Fechar: "6 itens". */
+    aside: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val l = LocalLedger.current
+    val scope = rememberCoroutineScope()
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onClose,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = state,
         containerColor = l.surface,
         contentColor = l.text,
         shape = RoundedCornerShape(topStart = Radii.sheet, topEnd = Radii.sheet),
-        dragHandle = { BottomSheetDefaults.DragHandle(color = l.borderInput) },
+        dragHandle = {
+            Box(Modifier.padding(top = 10.dp, bottom = 4.dp).size(40.dp, 4.dp).background(l.borderInput.copy(alpha = 0.6f), CircleShape))
+        },
         modifier = Modifier.semantics { paneTitle = title },
     ) {
+        // The title stays while what is under it scrolls, so Fechar is always there.
+        if (item == null) Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                title,
+                style = if (named) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            aside?.let { Text(it, color = l.muted, style = MaterialTheme.typography.bodyMedium) }
+            Box(
+                Modifier.size(48.dp).clip(CircleShape)
+                    .clickable(role = Role.Button) { scope.launch { state.hide() }.invokeOnCompletion { onClose() } }
+                    .semantics { contentDescription = "Fechar" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(40.dp).background(l.surface2, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(painterResource(R.drawable.ic_close), contentDescription = null, tint = l.text, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                .padding(start = 20.dp, end = 20.dp, top = if (item == null) 12.dp else 0.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (item != null) item()
-            else Text(title, style = if (named) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.semantics { heading() })
+            item?.invoke()
             content()
         }
     }

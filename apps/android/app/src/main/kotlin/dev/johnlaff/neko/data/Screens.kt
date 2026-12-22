@@ -623,8 +623,6 @@ data class ScenarioView(
     val sheetLowest: ScenarioPoint? = null,
     val firstNegative: ScenarioPoint? = null,
     val saving: Saving? = null,
-    /** "Ainda cabem" once the purchases' first parcels are on it; null without a purchase. */
-    val cycle: SimulatedCycle? = null,
     /**
      * The months from next on (`YYYY-MM`) whose own bills already take the whole pace: there the
      * answer counts nothing else spent, a premise said out loud.
@@ -669,8 +667,8 @@ data class ScenarioChangeEffect(
     /** The lowest balance with this change alone. */
     val lowestBalance: Long = 0,
     val inPace: ScenarioHeld? = null,
-    /** Its first parcel, or the whole of it, is in what the plan still has (Hoje's "Ainda cabem"). */
-    val onPlan: Boolean = false,
+    /** "Ainda cabem" with this change alone on it; null when the plan does not measure it. */
+    val cycle: SimulatedCycle? = null,
     val counted: Int = 0,
     val of: Int = 0,
 )

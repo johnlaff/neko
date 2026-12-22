@@ -32,7 +32,8 @@ import { z } from "zod";
  * - every cell of an entry goes in one batchUpdate, which Google applies whole or not at all;
  * - after writing, the cells and the days' Saldo (the Economia tab has none) are read back and
  *   must have changed by exactly the amounts, or every cell is put back;
- * - undo restores the stored cells, only if they are still as Neko left them.
+ * - undo restores the stored cells, only if they are still as Neko left them: two launches in one
+ *   cell are undone the last one first.
  * The reads of an entry go out together, so a launch costs three round trips to Google, not three
  * per cell. Callers run one write at a time (a single writer), so the Saldo check sees only this
  * change.
@@ -396,12 +397,24 @@ export interface CommitResult {
   readonly error?: string;
 }
 
+/** The month's sum term by term: after a saving and its resgate it is worth the same again. */
+const sameSum = (cell: ApiCell | undefined, formula: string, total: number) => {
+  const now = checkEconomia(cell);
+  const then = checkEconomia({
+    userEnteredValue: { formulaValue: formula },
+    effectiveValue: { numberValue: total / 100 },
+  });
+  return now.ok && then.ok && JSON.stringify(now.terms) === JSON.stringify(then.terms);
+};
+
 const isAfter = (
   cell: ApiCell | undefined,
-  op: Pick<OpRow, "target" | "after_total" | "after_note">,
+  op: Pick<OpRow, "target" | "after_formula" | "after_total" | "after_note">,
 ) => {
-  const check = op.target === "economia" ? checkEconomia(cell) : checkCell(cell);
-  return check.ok && check.total === op.after_total && (cell?.note ?? "") === op.after_note;
+  if ((cell?.note ?? "") !== op.after_note) return false;
+  if (op.target === "economia") return sameSum(cell, op.after_formula, op.after_total);
+  const check = checkCell(cell);
+  return check.ok && check.total === op.after_total;
 };
 
 const whereOf = (op: OpRow): Where => ({
@@ -573,7 +586,7 @@ export const commitEntry = async (
           p.section,
           p.target,
           p.amount,
-          p.description,
+          p.rename ?? p.description,
           JSON.stringify(enteredOf(site.cell)),
           site.cell?.note ?? "",
           edit.formula,
@@ -613,6 +626,7 @@ export const commitEntry = async (
     const edit = edits[i] as (typeof edits)[number];
     return !isAfter(back[i]?.cell, {
       target: p.target,
+      after_formula: edit.formula,
       after_total: edit.after,
       after_note: edit.note,
     });
@@ -689,7 +703,9 @@ const restoreAll = async (api: SheetsApi, ops: readonly OpRow[], justWritten: bo
     .filter(({ op, site }) => !isBefore(site.cell, op));
   const moved = justWritten ? undefined : todo.find(({ op, site }) => !isAfter(site.cell, op));
   if (moved)
-    throw new WriteError(`${placeOfOp(moved.op)} mudou depois do lançamento; desfaça na planilha`);
+    throw new WriteError(
+      `${placeOfOp(moved.op)} mudou depois do lançamento; desfaça o que veio depois ou use a planilha`,
+    );
   if (todo.length === 0) return;
   await api.writeCells(
     todo.map(({ op, site }) => ({
@@ -706,8 +722,9 @@ const restoreAll = async (api: SheetsApi, ops: readonly OpRow[], justWritten: bo
 };
 
 /**
- * Undoes an entry: every cell goes back to what it was, if it is still as Neko left it. If the
- * owner changed one of the cells after, nothing is touched and the error names the cell.
+ * Undoes an entry: every cell goes back to what it was, if it is still as Neko left it. If a cell
+ * changed after (the owner, or a later launch, which has to be undone first), nothing is touched
+ * and the error names the cell.
  */
 export const undoEntry = async (
   db: D1Database,
@@ -793,8 +810,8 @@ const checkTab = (rows: ApiCell[][], before: ApiCell[][], changes: readonly Fore
   let moved = 0;
   for (const c of changes) {
     const cell = dayCell(rows, c.row, c.col);
-    if (!isAfter(cell, { target: "line", after_total: c.after, after_note: c.note }))
-      return `${c.date} não ficou como planejado`;
+    const op = { target: "line", after_formula: c.formula, after_total: c.after } as const;
+    if (!isAfter(cell, { ...op, after_note: c.note })) return `${c.date} não ficou como planejado`;
     moved += c.after - c.before;
     const was = saldoAt(before, c.row, c.block);
     const now = saldoAt(rows, c.row, c.block);
