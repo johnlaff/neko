@@ -982,16 +982,18 @@ test("what the keyboard reaches going back up stops under the strip, however tal
   await page.locator(".dock-tabs a").first().focus();
   for (let i = 0; i < 40 && (await strip.isVisible()); i++) {
     await page.keyboard.press("Shift+Tab");
-    const hidden = await page.evaluate(() => {
-      const strip = document.querySelector(".top-strip");
-      const el = document.activeElement;
-      if (!strip?.hasAttribute("data-on") || !el || el === document.body) return null;
-      // The dock, and the skip link, which stands over the strip.
-      if (el.closest(".dock, .skip")) return null;
-      const top = el.getBoundingClientRect().top;
-      return top < strip.getBoundingClientRect().bottom ? `${el.textContent} ${top}` : null;
-    });
-    expect(hidden).toBeNull();
+    // Reaching the top itself scrolls up to it, and the strip leaves a frame later.
+    const hidden = () =>
+      page.evaluate(() => {
+        const strip = document.querySelector(".top-strip");
+        const el = document.activeElement;
+        if (!strip?.hasAttribute("data-on") || !el || el === document.body) return null;
+        // The dock, and the skip link, which stands over the strip.
+        if (el.closest(".dock, .skip")) return null;
+        const top = el.getBoundingClientRect().top;
+        return top < strip.getBoundingClientRect().bottom ? `${el.textContent} ${top}` : null;
+      });
+    await expect.poll(hidden).toBeNull();
   }
   expect(errors).toEqual([]);
 });
