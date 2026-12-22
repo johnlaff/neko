@@ -156,11 +156,8 @@ object Learn {
 
     /** The month still has Reserva lines ahead of today. */
     const val TO_SAVE = "A guardar"
-
-    /** "20% a 30%" never breaks across lines. */
-    const val SAVE_GOAL = "Meta de 20%\u00A0a\u00A030% das entradas"
-    const val DAILY = "Gasto médio por dia"
-    const val DAILY_CAPTION = "O Diário médio do método: Diário e faturas do mês"
+    const val DAILY = "Por dia"
+    const val DAILY_CAPTION = "Diário e faturas"
     const val COST = "Custo de vida"
     const val COST_NOTE =
         "Custo de vida é o que saiu sem contar o que foi guardado. A reserva de emergência do método cobre de 6 a 12 meses desse custo."
@@ -170,17 +167,22 @@ object Learn {
 
     /** Under Ver extrato, why a month that kept money can show the balance going down. */
     fun resultNote(down: Boolean) =
-        "O saldo ${if (down) "desceu" else "subiu"} é a diferença entre o começo e o fim do mês, e o que foi guardado também sai da conta."
+        "Quanto o saldo ${if (down) "caiu" else "subiu"} é a diferença entre o começo e o fim do mês. O que foi guardado também sai da conta."
 
     /** Mês's reserve panel, word for word with the site (web/learn.ts RESERVE). */
     const val RESERVE_TITLE = "Reserva de emergência"
     const val RESERVE_MORE = "Como funciona"
     const val RESERVE_RULE = "O método pede de 6 a 12 meses, guardados onde dá para sacar na hora."
+
+    /** What it is, for who has none yet; the first goal follows. */
+    const val RESERVE_WHAT = "Dinheiro guardado para imprevistos, como um conserto ou um mês sem salário."
+    const val RESERVE_START = "Para começar, crie na planilha uma linha chamada Reserva."
     const val RESERVE_EMPTY = "Para contar aqui, lance o valor como Saída sob o título Reserva, nas notas."
     const val RESERVE_NOTHING = "Nada guardado ainda"
-    const val RESERVE_DONE = "Reserva completa"
-    const val RESERVE_LAST = "Último degrau"
-    const val RESERVE_MINIMUM = "Já tem os 6 meses que o método pede"
+    const val RESERVE_KEPT = "guardados na planilha"
+    const val RESERVE_DONE = "Todas as metas cumpridas"
+    const val RESERVE_MINIMUM = "Já tem os 6 meses que o método pede."
+    const val RESERVE_COST = "Custo de vida por mês"
 
     /** A goal's distance in whole reais, rounded up: the goal is a multiple of an average. */
     private fun upToReal(cents: Long) = Format.roundMoney((cents + 99) / 100 * 100)
@@ -190,30 +192,38 @@ object Learn {
     /** A step as a goal: "os primeiros R$ 3.000" or "3 meses de custo de vida". */
     fun stepGoal(s: ReserveStep): String = s.months?.let(::months) ?: "os primeiros ${Format.roundMoney(s.amount)}"
 
-    /** Over the meter: which step is being climbed, out of all of them; the last one by name. */
+    /**
+     * A goal's short name, under its part of the bar. The first one is the method's own round number,
+     * the same for everyone: it stays in words while the values are hidden.
+     */
+    fun goalName(s: ReserveStep): String =
+        s.months?.let { "$it ${if (it == 1) "mês" else "meses"}" } ?: "R$ ${s.amount / 100_000} mil"
+
+    /** Under the panel's title: the goal being climbed to. */
     fun stepsMeta(s: ReserveSteps, kept: Long) = when {
         s.next == null -> RESERVE_DONE
         kept <= 0 -> RESERVE_NOTHING
-        s.reached + 1 == s.steps.size -> RESERVE_LAST
-        else -> "Degrau ${s.reached + 1} de ${s.steps.size}"
+        else -> "${if (s.reached + 1 == s.steps.size) "Última meta" else "Próxima meta"}: ${goalName(s.next)}"
     }
 
     /** True once the method's minimum of 6 months is kept: from there on 12 is his call. */
     private fun minimumKept(s: ReserveSteps) = s.steps.getOrNull(s.reached - 1)?.months == 6
 
-    /** Under the meter, in bold: how far the next step is. */
-    fun stepLine(s: ReserveSteps, kept: Long): String {
-        val next = s.next ?: return "Já passou de ${s.steps.lastOrNull()?.let(::stepGoal) ?: ""}"
-        if (minimumKept(s)) return RESERVE_MINIMUM
-        if (kept > 0) return "Faltam ${upToReal(s.missing)} para ${stepGoal(next)}"
-        return "Primeiro degrau: ${if (next.months == null) Format.roundMoney(next.amount) else stepGoal(next)}"
-    }
+    /** How far the next goal is, the amount in bold between the two halves. */
+    data class Left(val before: String, val amount: String, val after: String)
 
-    /** Under that, muted, when there is one: how to start, or what 12 months would still need. */
-    fun stepHint(s: ReserveSteps, kept: Long): String? = when {
-        kept <= 0 -> RESERVE_EMPTY
-        s.next != null && minimumKept(s) -> "Para 12 meses, faltam ${upToReal(s.missing)}"
-        else -> null
+    /** In the panel's box. */
+    fun stepLeft(s: ReserveSteps, kept: Long): Left {
+        val next = s.next ?: return Left("Já passou de ${s.steps.lastOrNull()?.let(::stepGoal) ?: ""}.", "", "")
+        if (kept <= 0) {
+            return Left("$RESERVE_WHAT A primeira meta é ", if (next.months == null) Format.money(next.amount) else stepGoal(next), ".")
+        }
+        val minimum = minimumKept(s)
+        return Left(
+            if (minimum) "$RESERVE_MINIMUM Para 12 meses, faltam " else "Faltam ",
+            Format.money(s.missing),
+            if (minimum) "." else " para ${stepGoal(next)}.",
+        )
     }
 
     /** The steps in one line, before the method's rule. */
@@ -221,8 +231,8 @@ object Learn {
         val n = s.steps.mapNotNull { it.months }
         val list = "${n.dropLast(1).joinToString(", ")} e ${n.lastOrNull()} meses de custo de vida"
         val first = s.steps.firstOrNull()
-        return if (first != null && first.months == null) "Degraus: ${Format.roundMoney(first.amount)}, depois $list."
-        else "Degraus: $list."
+        return if (first != null && first.months == null) "Metas: ${Format.roundMoney(first.amount)}, depois $list."
+        else "Metas: $list."
     }
 
     /** Hoje's payday card: what saving it all does to the reserve. */
@@ -251,7 +261,7 @@ object Learn {
         Idea("De onde vêm os números", "Tudo vem da sua planilha. O Neko lê e faz as contas, e só escreve nela quando você escolhe Lançar."),
         Idea(
             "A cor do topo",
-            "O topo de Hoje muda com o mês: verde no ritmo, âmbar acima do ritmo ou depois de 75% do teto, coral quando passa e marrom enquanto não há número. As palavras no topo dizem o mesmo.",
+            "O topo de Hoje muda com o mês: verde no ritmo, âmbar acima do ritmo ou depois de 75% do teto, coral quando passa e marrom enquanto não há número. No Mês, ela diz como o saldo termina. As palavras no topo dizem o mesmo.",
         ),
         Idea(
             "Saída ou diário",

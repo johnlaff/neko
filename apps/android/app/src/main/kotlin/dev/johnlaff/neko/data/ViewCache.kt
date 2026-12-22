@@ -7,12 +7,20 @@ import kotlinx.serialization.KSerializer
 /**
  * A screen's last reading, sealed on disk: the screen opens with it at once (or offline) while a
  * fresh read is on the way. Every read and write runs off the main thread.
+ *
+ * A view that gains a field the screen cannot do without takes a new file name, and `old` is the one
+ * an update leaves behind: never shown again, and deleted.
  */
-class ViewCache<T>(private val file: SealedFile, private val serializer: KSerializer<T>) {
+class ViewCache<T>(
+    private val file: SealedFile,
+    private val serializer: KSerializer<T>,
+    private val old: SealedFile? = null,
+) {
     /** How many times it was cleared: a read from before a sign-out is not kept after it. */
     private var cleared = 0
 
     suspend fun read(): T? = withContext(Dispatchers.IO) {
+        old?.delete()
         file.read()?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() }
     }
 
@@ -41,6 +49,7 @@ class ViewCache<T>(private val file: SealedFile, private val serializer: KSerial
     fun clear() = synchronized(this) {
         cleared++
         file.delete()
+        old?.delete()
     }
 }
 

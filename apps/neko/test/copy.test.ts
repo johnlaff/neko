@@ -2,10 +2,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   type CanSpend,
+  type ChangeEffect,
   cents,
   type Habit,
   type HealthIssue,
   type Insight,
+  type Pace,
   type Reserve,
   reserveSteps,
   type SaldoWaiting,
@@ -13,7 +15,7 @@ import {
   type Win,
 } from "@neko/engine";
 import { describe, expect, it } from "vitest";
-import type { InvoiceRow } from "../src/shared/screens.ts";
+import type { InvoiceRow, MonthItem } from "../src/shared/screens.ts";
 import { winShareText, winText } from "../src/shared/wins.ts";
 import { insightView, issueText } from "../src/web/Alerts.tsx";
 import { answerOf, boxOf, howOf } from "../src/web/Answer.tsx";
@@ -54,6 +56,7 @@ import {
   closedText,
   costLabel,
   dailySourceText,
+  goalName,
   HABIT,
   HINTS,
   IDEAS,
@@ -62,8 +65,7 @@ import {
   RESERVE,
   resultNote,
   saveStepText,
-  stepHint,
-  stepLine,
+  stepLeft,
   stepsMeta,
   stepsRule,
   streakLabel,
@@ -71,6 +73,44 @@ import {
   TOP_COLOUR,
   TOTALS,
 } from "../src/web/learn.ts";
+import {
+  AHEAD,
+  belowText,
+  blueRun,
+  changeText,
+  dayLabelIn,
+  fallName,
+  keptNote,
+  LINE_KEY,
+  monthNews,
+  outflowKind,
+  reserveReached,
+  resultLabel,
+  startLabel,
+  toneSaid,
+  topLabel,
+} from "../src/web/mesText.ts";
+import {
+  changeDetail,
+  changeTitle,
+  cutText,
+  effectText,
+  KIND_ASK,
+  KIND_HINT,
+  KIND_LABEL,
+  KIND_NOUN,
+  type Kind,
+  lowestLabel,
+  outcomes,
+  PACE_LABEL,
+  PACE_LINE,
+  paceText,
+  paceTitle,
+  parcelLabel,
+  premiseText,
+  repeatLabel,
+  whenText,
+} from "../src/web/simText.ts";
 
 const ref = { tab: "2026", a1: "BB15" };
 
@@ -212,6 +252,162 @@ const HABITS = [
   { ...RUN, best: 30 },
   { ...RUN, streak: 2, best: 2 },
 ].map((h) => ({ editedToday: false, checkedToday: false, ...h })) as Habit[];
+
+const MONTHS = [
+  { year: 2026, month: 10, past: false },
+  { year: 2026, month: 9, past: true },
+  { year: 2027, month: 2, past: false },
+];
+const OUTFLOWS = [
+  { kind: "card", fixed: null },
+  { kind: "card", others: true, fixed: null },
+  { kind: "bill", fixed: null },
+  { kind: "bill", fixed: { label: "Aluguel", amount: 1900_00 } },
+  {
+    kind: "bill",
+    fixed: {
+      label: "Moto",
+      amount: 890_00,
+      installment: { paid: 7, total: 48, left: 36490_00, ends: { year: 2030, month: 3 } },
+    },
+  },
+  {
+    kind: "bill",
+    fixed: {
+      label: "Moto",
+      amount: 890_00,
+      installment: { paid: 48, total: 48, left: 0, ends: { year: 2026, month: 10 } },
+    },
+  },
+] as unknown as Parameters<typeof outflowKind>[0][];
+const FALLS = [
+  { kind: "cards", cards: 1, label: "Cartão Azul" },
+  { kind: "cards", cards: 2, label: "Cartão Azul" },
+  { kind: "diario", cards: 0, label: "" },
+  { kind: "bill", cards: 0, label: "aluguel" },
+  { kind: "bill", cards: 0, label: "moto 7/48 #1" },
+  { kind: "bill", cards: 0, label: "" },
+] as Parameters<typeof fallName>[0][];
+/** The months a warning can be about: one that goes below zero, and one that only falls. */
+const AHEAD_MONTHS = [
+  { year: 2026, month: 11, result: -1380_28, state: { tone: "negative", below: 14 } },
+] as unknown as MonthItem[];
+
+const answered = (d: Partial<Parameters<typeof premiseText>[0]>) =>
+  ({
+    pace: "planilha",
+    today: "2026-10-05",
+    end: "2026-12-31",
+    lowest: { date: "2026-12-31", balance: 11710_00 },
+    sheetLowest: { date: "2026-12-31", balance: 11710_00 },
+    firstNegative: null,
+    full: [],
+    ...d,
+  }) as unknown as Parameters<typeof premiseText>[0];
+const SIM_ANSWERS = [
+  answered({}),
+  answered({ end: "2027-12-31" } as never),
+  answered({ lowest: { date: "2026-12-10", balance: 11110_00 } } as never),
+  answered({ pace: "teto", lowest: { date: "2026-12-10", balance: 5710_00 } } as never),
+  answered({
+    pace: "media",
+    lowest: { date: "2026-12-10", balance: -300_00 },
+    firstNegative: { date: "2026-12-10", balance: -300_00 },
+  } as never),
+];
+const simEffect = (d: Partial<ChangeEffect>): ChangeEffect =>
+  ({
+    lowest: 0,
+    lowestBalance: 1000_00,
+    end: 0,
+    inPace: null,
+    cycle: null,
+    counted: 1,
+    of: 1,
+    ...d,
+  }) as ChangeEffect;
+const held = (count: number, amount: number, perMonth: number, until: string) =>
+  ({ count, amount, perMonth, until }) as unknown as ChangeEffect["inPace"];
+const simAnswer = (pace: Pace, lowest: number, end: number, effects: ChangeEffect[] = []) =>
+  ({ pace, effect: { lowest, end }, effects }) as unknown as Parameters<typeof effectText>[0];
+const SIM_EFFECTS: [Parameters<typeof effectText>[0], Kind | null][] = [
+  [simAnswer("planilha", 0, 0), "compra"],
+  [simAnswer("planilha", 0, 0), null],
+  [simAnswer("planilha", -600_00, -600_00), "compra"],
+  [simAnswer("planilha", 500_00, 500_00), "entrada"],
+  [simAnswer("planilha", -300_00, -1800_00), null],
+  [simAnswer("planilha", 0, -1800_00), "saida"],
+  [simAnswer("planilha", -300_00, 700_00), null],
+  [simAnswer("teto", 0, 0, [simEffect({ inPace: held(3, 600_00, 200_00, "2026-12") })]), "compra"],
+  [simAnswer("media", 0, 0, [simEffect({ inPace: held(1, 90_00, 90_00, "2026-11") })]), "compra"],
+];
+const simPlan = (canSpend: CanSpend) =>
+  ({ today: "2026-10-05", canSpend }) as unknown as Parameters<typeof outcomes>[0];
+/** The plan with the purchase in it: what is left of it, or below zero by how much it is passed. */
+const plan = (remaining: number) =>
+  ({ remaining, due: "2026-11-10" }) as unknown as ChangeEffect["cycle"];
+const SIM_OUTCOMES: [
+  Parameters<typeof outcomes>[0],
+  { kind: Kind; count: number },
+  ChangeEffect,
+][] = [
+  // Its first parcel is in the Diário of the month; the next one weighs on November.
+  [
+    simPlan(FIGURES[4] as CanSpend),
+    { kind: "compra", count: 3 },
+    simEffect({
+      cycle: plan(2013_00),
+      lowest: -438_00,
+      inPace: held(1, 162_00, 162_00, "2026-11"),
+    }),
+  ],
+  [
+    simPlan(FIGURES[0] as CanSpend),
+    { kind: "compra", count: 1 },
+    simEffect({ cycle: plan(1300_00), inPace: held(1, 600_00, 600_00, "2026-11") }),
+  ],
+  [
+    simPlan(FIGURES[8] as CanSpend),
+    { kind: "compra", count: 12 },
+    simEffect({
+      cycle: plan(-300_00),
+      lowest: -300_00,
+      inPace: held(3, 300_00, 100_00, "2027-01"),
+    }),
+  ],
+  [
+    simPlan(FIGURES[0] as CanSpend),
+    { kind: "compra", count: 6 },
+    simEffect({ lowest: -50_00, inPace: held(3, 250_00, 100_00, "2026-12") }),
+  ],
+  [simPlan(FIGURES[0] as CanSpend), { kind: "entrada", count: 1 }, simEffect({ lowest: 500_00 })],
+  [
+    simPlan(FIGURES[0] as CanSpend),
+    { kind: "saida", count: 3 },
+    simEffect({ lowest: -90_00, lowestBalance: 10_00 }),
+  ],
+  // Below zero with it: where it lands, not how far it fell.
+  [
+    simPlan(FIGURES[0] as CanSpend),
+    { kind: "saida", count: 1 },
+    simEffect({ lowest: -1500_00, lowestBalance: -328_95 }),
+  ],
+  // Still below zero with it, and it only helps.
+  [
+    simPlan(FIGURES[0] as CanSpend),
+    { kind: "entrada", count: 1 },
+    simEffect({ lowest: 200_00, lowestBalance: -100_00 }),
+  ],
+];
+const SIM_CHANGES = [
+  { kind: "compra", count: 3, date: "2026-10-05", due: "2026-11-12", pay: "Nubank", valid: true },
+  { kind: "compra", count: 1, date: "2026-10-05", due: "2026-11-12", pay: "Nubank", valid: true },
+  { kind: "compra", count: 1, date: "2026-10-05", due: null, pay: "Pix", valid: true },
+  { kind: "entrada", count: 1, date: "2026-10-05", due: null, pay: "Pix", valid: true },
+  { kind: "saida", count: 1, date: "2026-11-20", due: null, pay: "Pix", valid: true },
+  { kind: "saida", count: 12, date: "2026-11-20", due: null, pay: "Pix", valid: true },
+  { kind: "saida", count: 1, date: "2025-01-01", due: null, pay: "Pix", valid: false },
+] as const;
 
 /**
  * Every sentence and label the site and the Android app both show, as the site says it: the
@@ -416,7 +612,7 @@ const contract = () => ({
       ] as const
     ).map(([cost, kept]) => {
       const s = reserveSteps(reserveOf(cost, kept));
-      return [s, kept, stepsMeta(s, kept), stepLine(s, kept), stepHint(s, kept), stepsRule(s)];
+      return [s, kept, stepsMeta(s, kept), stepLeft(s, kept), s.steps.map(goalName), stepsRule(s)];
     }),
     saveStep: (
       [
@@ -443,6 +639,71 @@ const contract = () => ({
     box: boxOf(canSpend, 95_00),
     how: howOf(canSpend, 95_00, "inferred"),
   })),
+  mes: {
+    aheadKey: AHEAD,
+    lineKey: LINE_KEY,
+    top: MONTHS.map((m) => [m, topLabel(m), startLabel(m.past), belowText(m, 9)]),
+    result: [-2219_81, 0, 784_32].flatMap((r) =>
+      [false, true].map((ahead) => [r, ahead, resultLabel(r, ahead)]),
+    ),
+    tone: (["good", "attention", "negative", "neutral"] as const).flatMap((tone) =>
+      [false, true].map((past) => [tone, past, toneSaid(tone, past)]),
+    ),
+    kept: [null, 0, 11, 25].map((share) => [share, keptNote(share)]),
+    blue: [1, 3].map((n) => [n, blueRun(n)]),
+    reached: [1, 3].map((n) => [n, reserveReached(n, { year: 2026, month: 9 })]),
+    day: (
+      [
+        [5, 5, false],
+        [12, 5, true],
+        [31, null, true],
+        [1, null, false],
+      ] as const
+    ).map(([day, now, ahead]) => [
+      day,
+      now,
+      ahead,
+      dayLabelIn({ year: 2026, month: 10 }, day, now, ahead),
+    ]),
+    outflow: OUTFLOWS.map((o) => [o, outflowKind(o)]),
+    change: [null, 0, 15_98, -163_26].map((c) => [c, changeText(c)]),
+    falls: FALLS.map((f) => [f, fallName(f)]),
+    news: INSIGHTS.map((i) => [i, monthNews(i, AHEAD_MONTHS)]),
+    aheadMonths: AHEAD_MONTHS,
+  },
+  sim: {
+    paces: PACE_LABEL,
+    lines: PACE_LINE,
+    kinds: (["compra", "entrada", "saida"] as const).map((k) => [
+      k,
+      KIND_LABEL[k],
+      KIND_HINT[k],
+      KIND_ASK[k],
+      KIND_NOUN[k],
+    ]),
+    parcel: [1, 3].map((n) => [n, parcelLabel(n)]),
+    repeat: [1, 12].map((n) => [n, repeatLabel(n)]),
+    paceTitle: ["2026-10-05", "2026-12-31"].map((d) => [d, paceTitle(d)]),
+    paceText: (["planilha", "teto", "media"] as const).map((k) => [
+      k,
+      k === "planilha" ? null : 3000_00,
+      paceText(k, k === "planilha" ? null : cents(3000_00)),
+    ]),
+    answers: SIM_ANSWERS.map((r) => ({ r, label: lowestLabel(r), premise: premiseText(r) })),
+    effects: SIM_EFFECTS.map(([r, single]) => [r, single, effectText(r, single)]),
+    outcomes: SIM_OUTCOMES.map(([r, change, effect]) => ({
+      r,
+      change,
+      effect,
+      said: outcomes(r, change, effect),
+    })),
+    when: SIM_CHANGES.map((c) => [c, whenText(c, "2026-10-05"), changeDetail(c, "2026-10-05")]),
+    cut: (["compra", "entrada"] as const).map((k) => [
+      k,
+      cutText(k, simEffect({ counted: 3, of: 12 }), "2026-12-31", "2026-10-05"),
+    ]),
+    title: [null, 600_00].map((a) => [a, changeTitle("compra", a === null ? null : cents(a))]),
+  },
   insights: INSIGHTS.map((insight) => {
     const v = insightView(insight);
     return { insight, title: v?.title, detail: v?.detail };
@@ -472,12 +733,21 @@ describe("copy contract", () => {
       ...c.insights.flatMap((i) => [i.title ?? "", i.detail ?? ""]),
       ...c.issues.flatMap((i) => [i.title, i.detail]),
       ...c.wins.map((w) => w.text),
-      ...c.labels.steps.flatMap(([, , meta, line, hint, rule]) => [
-        meta,
-        line,
-        ...(hint ? [hint] : []),
-        rule,
+      ...c.labels.steps.flatMap(([, , meta, left, , rule]) => [
+        meta as string,
+        (left as { before: string }).before,
+        rule as string,
       ]),
+      ...c.mes.top.flatMap(([, top, start, below]) => [top, start, below] as string[]),
+      ...c.mes.tone.map(([, , said]) => said as string).filter(Boolean),
+      ...c.mes.news.flatMap(([, n]) => {
+        const news = n as ReturnType<typeof monthNews>;
+        return news ? [news.about, news.title, news.detail] : [];
+      }),
+      ...c.sim.answers.flatMap((a) => [a.label, a.premise]),
+      ...c.sim.effects.map(([, , said]) => said as string),
+      ...c.sim.outcomes.flatMap((o) => o.said.map((x) => x.title)),
+      ...c.sim.when.map(([, , detail]) => detail as string),
       ...c.labels.saveStep.map(([, text]) => text ?? ""),
     ];
     for (const l of lines) expect(l, l).toMatch(/^[A-ZÀ-Ý0-9"]/);

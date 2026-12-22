@@ -525,7 +525,7 @@ borrow a status colour.
   name there is ink. Marks that carry meaning (strokes, outlines, rings) stay at 3:1 or
   more; nothing important is told by a pale fill.
 - Nothing essential depends on colour alone or on motion alone: a forecast is told by shape (an
-  outline in bars, a dashed stroke in the calendar), a band by its label too, and forced colours
+  outline in bars, a dashed line day by day), a band by its label too, and forced colours
   (Windows high contrast) bring every mark back in system colours: fills in CanvasText, what is
   past a mark (amber or coral) striped, the chosen chip, day, segment, current tab and the item in
   front in Highlight, a filled button filled in ButtonText (so Lançar never reads like the quiet
@@ -550,7 +550,7 @@ and never jiggle.
 
 Money (`BigMoney`) is a small `R$`, a large integer and small cents. Cents show on every value that
 decides something (what fits, what was spent, what to launch); axes, summaries, goals ("Faltam R$
-1.746") and Simular, which is an estimate, round to whole reais, but never lose the sign: a minus,
+1.746") round to whole reais, but never lose the sign: a minus,
 or a word beside the figure that says it ("Saldo desceu", "Faltam"), never both. The large figure is
 capped by the screen width so large system text cannot push it off the edge; every screen is checked
 at 200% text.
@@ -664,7 +664,7 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
   guardar R$ … hoje"), one sentence and one soft button; the form opens inside it. The
   sentence is about the amount it offers: past it, the form says so instead. Its × puts it away
   until the next payday, on that device; never a carousel.
-- **Alerts (Hoje, Mês):** one card, a row each: a neutral icon tile with the colour on the icon, the
+- **Alerts (Hoje):** one card, a row each: a neutral icon tile with the colour on the icon, the
   subject on top, the amount under it, the same words never twice. Hoje shows two and "Mais N
   avisos" opens the rest in place.
 - **Streak (Hoje):** one loose line, no card: "Planilha em dia há 12 dias" and one fact under it
@@ -673,11 +673,31 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
 - **Next 7 days (Hoje):** a day is a small heading with what leaves in it; a row is the subject over
   its kind, the amount at the right, or under the subject with large text (19rem or less of
   window: a phone at 130%). Whole days show up to about four rows, "Ver mais N dias" opens the rest.
-- **Calendar (Mês):** one mark per day; the read day is filled in ink, today is ringed only when
-  another day is open, days ahead are dashed ("Previsão da planilha").
-- **Year chart (Mês):** months ahead are outlined pills, named "Previsão da planilha" too.
-- **Simular:** the simulation is the solid line; the sheet's own line beside it is dashed, and
-  alone it is the answer, solid.
+- **Top (Mês):** the same coloured top, for the month on screen: jade when no day from today on is
+  below zero, amber when it ends above zero but some day is not ("Fica negativo em 18 out" under the
+  figure), coral when it ends below zero, neutral with no lines. A closed month is jade or coral by
+  what its balance did. The month sits between its arrows in one glass pill; the figure is the balance
+  on its last day, and says whose ("Saldo em 31 out, pela planilha"). One chip under it: "Simular uma
+  compra" on a month still open, what the balance did on a closed one, whose year chart is then in the
+  top too. On a phone it leaves the same one-line strip as Hoje's.
+- **Balance line (Mês):** the month day by day, 2 thick: solid until today, dashed ahead ("Próximos
+  dias, pela planilha"), coral and with a zero line only where it goes below. At most two falls carry a
+  name; today is a dot with its word, the last day a ring. A drag, the mouse or the arrow keys read a
+  day over the line; letting go opens that day's lines under it.
+- **Year chart (Mês):** months ahead are outlined bars ("Meses à frente: o que a planilha já tem"). In
+  the coloured top the bars are white: the open month full, the others at 50% (3:1).
+- **Totals (Mês):** small cards, a label, a value and one line at most, jade only for a goal met.
+- **Month's news (Mês):** the alerts' card with whose month it is over the title and the way there
+  under it ("Ver novembro").
+- **Goals (Reserva):** five short bars named R$ 3 mil, 1, 3, 6 and 12 months, filled up to the last one
+  met, the next one outlined; with no room for five names only the next keeps its own.
+- **Simular:** nothing here takes a coloured top, because the colour belongs to what the sheet
+  says: the answer is a card with a dashed border and the word "Simulação". The simulation is the solid
+  line; the sheet's own line beside it is dashed, and alone it is the answer, solid.
+- **What-if (Simular):** a sheet that asks one thing ("E se eu comprar…") and answers under the amount as
+  it is typed: a row per effect, icon, title and one line, the icon amber when it takes and coral when
+  the balance goes below zero. Its choices are chips, its one filled button
+  "Ver a simulação". A filled amount waits for a tap, so a hidden value is never shown by opening it.
 - **Para lançar:** a deck, one item in front, its title and "5 de 6" over the card; the count opens
   the list of what is left, in a sheet. After an answer the next item's name stays in sight, under
   the head and clear of Desfazer; a card taller than the screen gives the focus to the title instead

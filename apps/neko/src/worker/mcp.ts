@@ -433,7 +433,7 @@ export const nekoServer = (load: () => Promise<McpData>, propose?: Propose): Mcp
   engine(
     "reserva",
     "Reserva de emergência",
-    "Quanto está guardado, o próximo degrau (como o Mês mostra) e quanto falta para ele, o custo de vida médio, as metas do método (6 e 12 meses) e quantos meses de custo o guardado cobre.",
+    "Quanto está guardado, a próxima meta (como o Mês mostra) e quanto falta para ela, o custo de vida médio, as metas do método (6 e 12 meses) e quantos meses de custo o guardado cobre.",
   );
 
   server.registerTool(

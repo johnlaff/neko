@@ -12,10 +12,18 @@ import dev.johnlaff.neko.data.InvoiceRow
 import dev.johnlaff.neko.data.SaldoWaiting
 import dev.johnlaff.neko.data.StalledBank
 import dev.johnlaff.neko.data.Win
+import dev.johnlaff.neko.data.MonthFall
+import dev.johnlaff.neko.data.MonthItem
+import dev.johnlaff.neko.data.Outflow
+import dev.johnlaff.neko.data.ScenarioCanSpend
+import dev.johnlaff.neko.data.ScenarioChangeEffect
+import dev.johnlaff.neko.data.ScenarioView
 import dev.johnlaff.neko.data.json
 import dev.johnlaff.neko.ui.Copy
 import dev.johnlaff.neko.ui.Format
 import dev.johnlaff.neko.ui.Learn
+import dev.johnlaff.neko.ui.MesText
+import dev.johnlaff.neko.ui.SimText
 import dev.johnlaff.neko.ui.answerOf
 import dev.johnlaff.neko.ui.billOwner
 import dev.johnlaff.neko.ui.boxOf
@@ -30,6 +38,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -79,16 +88,18 @@ class CopyContractTest {
         assertEquals(reserve.str("title"), Learn.RESERVE_TITLE)
         assertEquals(reserve.str("more"), Learn.RESERVE_MORE)
         assertEquals(reserve.str("rule"), Learn.RESERVE_RULE)
+        assertEquals(reserve.str("what"), Learn.RESERVE_WHAT)
+        assertEquals(reserve.str("start"), Learn.RESERVE_START)
         assertEquals(reserve.str("empty"), Learn.RESERVE_EMPTY)
         assertEquals(reserve.str("nothing"), Learn.RESERVE_NOTHING)
         assertEquals(reserve.str("done"), Learn.RESERVE_DONE)
-        assertEquals(reserve.str("last"), Learn.RESERVE_LAST)
+        assertEquals(reserve.str("kept"), Learn.RESERVE_KEPT)
         assertEquals(reserve.str("minimum"), Learn.RESERVE_MINIMUM)
+        assertEquals(reserve.str("cost"), Learn.RESERVE_COST)
 
         val totals = l.obj("totals")
         assertEquals(totals.str("saved"), Learn.SAVED)
         assertEquals(totals.str("toSave"), Learn.TO_SAVE)
-        assertEquals(totals.str("goal"), Learn.SAVE_GOAL)
         assertEquals(totals.str("daily"), Learn.DAILY)
         assertEquals(totals.str("dailyCaption"), Learn.DAILY_CAPTION)
         assertEquals(totals.str("cost"), Learn.COST)
@@ -195,8 +206,8 @@ class CopyContractTest {
             val s = json.decodeFromJsonElement(ReserveSteps.serializer(), c[0])
             val k = c[1].jsonPrimitive.long
             assertEquals(c[2].s, Learn.stepsMeta(s, k))
-            assertEquals(c[3].s, Learn.stepLine(s, k))
-            assertEquals(c[4].jsonPrimitive.contentOrNull, Learn.stepHint(s, k))
+            assertEquals(c[3].jsonObject.let { Learn.Left(it.str("before"), it.str("amount"), it.str("after")) }, Learn.stepLeft(s, k))
+            assertEquals(c[4].jsonArray.map { it.s }, s.steps.map(Learn::goalName))
             assertEquals(c[5].s, Learn.stepsRule(s))
         }
         l.cases("saveStep").forEach { (step, want) ->
@@ -226,6 +237,103 @@ class CopyContractTest {
         }
     }
 
+    /** The case, over a whole one: the site's cases carry only what the line reads. */
+    private fun JsonElement.over(rest: String) = JsonObject(json.parseToJsonElement(rest).jsonObject + jsonObject)
+
+    private fun JsonElement.month() = json.decodeFromJsonElement(
+        MonthItem.serializer(),
+        over(MONTH),
+    )
+
+    @Test fun mes() {
+        val m = c.obj("mes")
+        assertEquals(m.str("aheadKey"), MesText.AHEAD)
+        assertEquals(m.obj("lineKey").str("until"), MesText.KEY_UNTIL)
+        assertEquals(m.obj("lineKey").str("ahead"), MesText.KEY_AHEAD)
+        m.cases("top").forEach { (month, top, start, below) ->
+            val it = month.month()
+            assertEquals(top.s, MesText.topLabel(it))
+            assertEquals(start.s, MesText.startLabel(it.past))
+            assertEquals(below.s, MesText.belowText(it.year, it.month, 9))
+        }
+        m.cases("result").forEach { (r, ahead, want) -> assertEquals(want.s, MesText.resultLabel(r.jsonPrimitive.long, ahead.jsonPrimitive.boolean)) }
+        m.cases("tone").forEach { (tone, past, want) -> assertEquals(want.s, MesText.toneSaid(tone.s, past.jsonPrimitive.boolean)) }
+        m.cases("kept").forEach { (share, want) -> assertEquals(want.s, MesText.keptNote(share.jsonPrimitive.intOrNull)) }
+        m.cases("blue").forEach { (n, want) -> assertEquals(want.jsonObject.run { str("value") to str("note") }, MesText.blueRun(n.jsonPrimitive.int)) }
+        m.cases("reached").forEach { (n, want) ->
+            assertEquals(want.jsonObject.run { str("title") to str("detail") }, MesText.reserveReached(n.jsonPrimitive.int, 9))
+        }
+        m.cases("day").forEach { (day, now, ahead, want) ->
+            assertEquals(want.s, MesText.dayLabelIn(2026, 10, day.jsonPrimitive.int, now.jsonPrimitive.intOrNull, ahead.jsonPrimitive.boolean))
+        }
+        m.cases("outflow").forEach { (o, want) ->
+            val out = json.decodeFromJsonElement(Outflow.serializer(), o.over("""{"label":"","amount":0,"count":1}"""))
+            assertEquals(want.jsonPrimitive.contentOrNull, MesText.outflowKind(out))
+        }
+        m.cases("change").forEach { (cents, want) -> assertEquals(want.jsonPrimitive.contentOrNull, MesText.changeText(cents.jsonPrimitive.longOrNull)) }
+        m.cases("falls").forEach { (f, want) ->
+            assertEquals(want.s, MesText.fallName(json.decodeFromJsonElement(MonthFall.serializer(), f.over("""{"day":1}"""))))
+        }
+        val months = m.getValue("aheadMonths").jsonArray.map { it.month() }
+        m.cases("news").forEach { (i, want) ->
+            val news = MesText.monthNews(json.decodeFromJsonElement(Insight.serializer(), i), months)
+            val said = (want as? JsonObject)?.let { MesText.News(it.str("about"), it.str("title"), it.str("detail"), it.getValue("go").jsonPrimitive.contentOrNull) }
+            assertEquals(i.toString(), said, news)
+        }
+    }
+
+    /** Every sentence of Simular: the answer, its sheet's outcomes and the rows it leaves. */
+    @Test fun simular() {
+        val m = c.obj("sim")
+        assertEquals(m.obj("paces").mapValues { it.value.s }, SimText.PACE_LABEL)
+        assertEquals(m.obj("lines").mapValues { it.value.s }, SimText.PACE_LINE)
+        assertEquals(m.cases("kinds").map { it[0].s }, SimText.KINDS)
+        m.cases("kinds").forEach { (k, label, hint, ask, noun) ->
+            assertEquals(label.s, SimText.KIND_LABEL[k.s])
+            assertEquals(hint.s, SimText.KIND_HINT[k.s])
+            assertEquals(ask.s, SimText.KIND_ASK[k.s])
+            assertEquals(noun.s, SimText.KIND_NOUN[k.s])
+        }
+        m.cases("parcel").forEach { (n, want) -> assertEquals(want.s, SimText.parcelLabel(n.jsonPrimitive.int)) }
+        m.cases("repeat").forEach { (n, want) -> assertEquals(want.s, SimText.repeatLabel(n.jsonPrimitive.int)) }
+        m.cases("paceTitle").forEach { (d, want) -> assertEquals(want.s, SimText.paceTitle(d.s)) }
+        m.cases("paceText").forEach { (k, monthly, want) -> assertEquals(want.s, SimText.paceText(k.s, monthly.jsonPrimitive.longOrNull)) }
+        m.getValue("answers").jsonArray.map { it.jsonObject }.forEach { o ->
+            val v = json.decodeFromJsonElement(ScenarioView.serializer(), o.getValue("r"))
+            assertEquals(o.str("label"), SimText.lowestLabel(v.end, v.today))
+            assertEquals(o.str("premise"), SimText.premiseText(v.pace, v.today, v.lowest, v.sheetLowest, v.firstNegative))
+        }
+        m.cases("effects").forEach { (r, single, want) ->
+            val v = json.decodeFromJsonElement(ScenarioView.serializer(), r.over(DAYS))
+            assertEquals(want.s, SimText.effectText(v.pace, v.effect, v.effects, single.jsonPrimitive.contentOrNull))
+        }
+        m.getValue("outcomes").jsonArray.map { it.jsonObject }.forEach { o ->
+            val r = o.obj("r")
+            val change = o.obj("change")
+            val said = SimText.outcomes(
+                r.str("today"),
+                json.decodeFromJsonElement(ScenarioCanSpend.serializer(), r.getValue("canSpend")),
+                change.str("kind"),
+                change.getValue("count").jsonPrimitive.int,
+                json.decodeFromJsonElement(ScenarioChangeEffect.serializer(), o.getValue("effect")),
+            )
+            assertEquals(
+                o.getValue("said").jsonArray.map { it.jsonObject }.map { SimText.Outcome(it.str("kind"), it.str("title"), it.str("detail"), it.getValue("bad").jsonPrimitive.boolean, it.getValue("below").jsonPrimitive.boolean) },
+                said,
+            )
+        }
+        m.cases("when").forEach { (case, whenSaid, detail) ->
+            val k = case.jsonObject
+            val count = k.getValue("count").jsonPrimitive.int
+            assertEquals(whenSaid.s, SimText.whenText(k.str("kind"), count, k.str("date"), k.getValue("due").jsonPrimitive.contentOrNull, "2026-10-05"))
+            assertEquals(detail.s, SimText.changeDetail(k.str("kind"), count, k.str("date"), k.str("pay"), k.getValue("valid").jsonPrimitive.boolean, "2026-10-05"))
+        }
+        m.cases("cut").forEach { (k, want) ->
+            assertEquals(want.s, SimText.cutText(k.s, ScenarioChangeEffect(0, 0, counted = 3, of = 12), "2026-12-31", "2026-10-05"))
+        }
+        m.cases("title").forEach { (a, want) -> assertEquals(want.s, SimText.changeTitle("compra", a.jsonPrimitive.longOrNull)) }
+    }
+
     @Test fun warnings() {
         c.getValue("insights").jsonArray.map { it.jsonObject }.forEach { o ->
             val line = Copy.insight(json.decodeFromJsonElement(Insight.serializer(), o.getValue("insight")))
@@ -245,5 +353,10 @@ class CopyContractTest {
             assertEquals(o.str("text"), Copy.win(win))
             assertEquals(o.str("share"), Copy.winShare(win))
         }
+    }
+
+    private companion object {
+        const val MONTH = """{"key":"m","year":2026,"month":1}"""
+        const val DAYS = """{"today":"2026-10-05","end":"2026-12-31"}"""
     }
 }

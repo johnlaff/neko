@@ -938,7 +938,7 @@ const scenarioRoute = (answer: (ask: ScenarioAsk) => unknown) => async (c: Conte
         ceiling: settings.cycleBudget === null ? null : cents(settings.cycleBudget),
         pace: body.data.pace,
         changes: body.data.changes.map((ch) =>
-          ch.kind === "compra"
+          ch.kind === "compra" || ch.kind === "pix"
             ? { ...ch, amount: cents(ch.amount) }
             : { ...ch, amount: cents(ch.amount), date: localDate(ch.date) },
         ),
