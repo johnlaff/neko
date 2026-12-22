@@ -13,13 +13,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.view.children
 import dev.johnlaff.neko.data.PointsReading
+import dev.johnlaff.neko.data.SentReading
 import dev.johnlaff.neko.ui.LiveloLogin
 import dev.johnlaff.neko.ui.LiveloPage
 import dev.johnlaff.neko.ui.LiveloStep
 import dev.johnlaff.neko.ui.LiveloVisit
 import dev.johnlaff.neko.ui.NekoTheme
 import dev.johnlaff.neko.ui.settledReading
-import java.time.Instant
+import java.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
@@ -36,6 +37,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowSystemClock
 
 /** Pontos Livelo › Ver na Livelo: the way in and out of Livelo's site, without its site. */
 @RunWith(RobolectricTestRunner::class)
@@ -179,11 +181,11 @@ class LiveloLoginTest {
     }
 
     @Test fun aReadingIsSentOnceAndAgainAsTheSameOne() {
-        val sent = mutableListOf<Pair<PointsReading, Instant>>()
+        val sent = mutableListOf<SentReading>()
         val answers = mutableListOf<(Boolean) -> Unit>()
         var open by mutableStateOf(true)
         compose.setContent {
-            NekoTheme { if (open) LiveloLogin({ read, at, after -> sent += read to at; answers += after }) { open = false } }
+            NekoTheme { if (open) LiveloLogin({ read, after -> sent += read; answers += after }) { open = false } }
         }
         val site = site()
         site.opens(signIn)
@@ -192,12 +194,15 @@ class LiveloLoginTest {
         site.opens("https://www.livelo.com.br/extrato")
         site.says(page("1.200"))
         compose.waitForIdle()
-        assertEquals(listOf(PointsReading(48_250, PointsReading.Expiring(1_200, "2027-01-31"))), sent.map { it.first })
+        assertEquals(listOf(PointsReading(48_250, PointsReading.Expiring(1_200, "2027-01-31"))), sent.map { it.read })
         assertTrue(shadowOf(site).wasDestroyCalled())
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(90))
         compose.runOnUiThread { answers.last()(false) }
         compose.onNodeWithText("Tentar de novo").performClick()
         compose.waitForIdle()
-        assertEquals(sent[0], sent[1])
+        // The same reading, with the time it waited.
+        assertEquals(sent[0].copy(ago = sent[1].ago), sent[1])
+        assertEquals(90, sent[1].ago - sent[0].ago)
         // The owner leaves and comes back before the answer: it does not close the new visit.
         compose.onNodeWithText("Fechar").performClick()
         compose.waitForIdle()
@@ -211,7 +216,7 @@ class LiveloLoginTest {
 
     @Test fun backGoesToTheSignInBeforeItLeaves() {
         var open by mutableStateOf(true)
-        compose.setContent { NekoTheme { if (open) LiveloLogin({ _, _, _ -> }) { open = false } } }
+        compose.setContent { NekoTheme { if (open) LiveloLogin({ _, _ -> }) { open = false } } }
         val site = site()
         site.opens(home)
         site.opens(signIn)

@@ -54,8 +54,9 @@ Livelo mostra no dia, e um resgate ou uma corrida entram sozinhos quando o e-mai
   tentar de novo; o saldo segue pelos e-mails. Uma página fora de `livelo.com.br` encerra a visita.
 - **A leitura vira duas linhas** em `livelo_event` (`POST /api/points/reading`): um `saldo`, que
   recomeça a conta como o de um e-mail e diz "Conferido na Livelo" como origem, e um `vencimento`.
-  Só pontos, a data deles e a hora da leitura saem do aparelho. A hora põe a leitura no lugar certo
-  entre os e-mails e é a chave das linhas: a mesma leitura mandada de novo não muda nada.
+  Só pontos e a data deles saem do aparelho, com um nome para a leitura e há quantos segundos ela foi
+  feita. O nome é a chave das linhas: a mesma leitura mandada de novo não muda nada. O tempo a põe no
+  lugar certo entre os e-mails, sem depender do relógio do celular.
 - **"Vencem a partir de 31 jan", "Soma de 12 meses".** A Livelo soma o que vence nos próximos doze
   meses e diz só o primeiro dia, então o Neko não diz que todos vencem nele. Com zero, "Nenhum ponto
   a vencer". A trinta dias ou menos do dia, o relógio fica âmbar, a frase diz quantos faltam e a

@@ -3,6 +3,7 @@ package dev.johnlaff.neko.ui
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.SystemClock
 import android.view.View
 import android.view.WindowManager
 import android.webkit.CookieManager
@@ -77,8 +78,9 @@ import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import dev.johnlaff.neko.R
 import dev.johnlaff.neko.data.PointsReading
+import dev.johnlaff.neko.data.SentReading
 import dev.johnlaff.neko.data.liveloReading
-import java.time.Instant
+import java.util.UUID
 import kotlin.coroutines.resume
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -212,23 +214,31 @@ internal suspend fun settledReading(statement: suspend () -> String): PointsRead
     last
 }
 
+/** What a visit read, kept until Neko has it. */
+private class Read(private val points: PointsReading) {
+    private val id = UUID.randomUUID().toString()
+    private val at = SystemClock.elapsedRealtime()
+
+    fun sent() = SentReading(points, id, ago = (SystemClock.elapsedRealtime() - at) / 1_000)
+}
+
 /**
  * Pontos Livelo › Ver na Livelo (specs/011-pontos): the owner signs in on Livelo's own page, and the
  * app reads two numbers of the statement and leaves, erasing the session. The password only goes to
  * Livelo: nothing typed there is read, and no cookie is.
  */
 @Composable
-internal fun LiveloLogin(save: (PointsReading, at: Instant, after: (Boolean) -> Unit) -> Unit, onClose: () -> Unit) {
+internal fun LiveloLogin(save: (SentReading, after: (Boolean) -> Unit) -> Unit, onClose: () -> Unit) {
     var visit by remember { mutableStateOf(LiveloVisit()) }
-    var read by remember { mutableStateOf<Pair<PointsReading, Instant>?>(null) }
+    var read by remember { mutableStateOf<Read?>(null) }
     val close by rememberUpdatedState(onClose)
     // An answer that comes after the owner left has nothing to close: another visit may be open.
     var here by remember { mutableStateOf(true) }
     DisposableEffect(Unit) { onDispose { here = false } }
-    fun send(reading: Pair<PointsReading, Instant>) {
+    fun send(reading: Read) {
         read = reading
         visit.saving()
-        save(reading.first, reading.second) { saved ->
+        save(reading.sent()) { saved ->
             when {
                 !here -> Unit
                 saved -> close()
@@ -252,7 +262,7 @@ internal fun LiveloLogin(save: (PointsReading, at: Instant, after: (Boolean) -> 
             visit.step, visit.host, onClose = { close() },
             // What was read is not lost with the connection: only what is missing is done again.
             onRetry = { read?.let(::send) ?: run { visit = LiveloVisit() } },
-        ) { key(visit) { LiveloSite(visit, onRead = { send(it to Instant.now()) }, onLeave = { close() }) } }
+        ) { key(visit) { LiveloSite(visit, onRead = { send(Read(it)) }, onLeave = { close() }) } }
     }
 }
 

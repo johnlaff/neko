@@ -196,7 +196,8 @@ const expiryView = (
   const soon = left <= SOON;
   return {
     points,
-    title: `${points === 1 ? "Vence" : "Vencem"} a partir de ${day}`,
+    // The same words for a single point: with the values hidden, "Vence" would tell it.
+    title: `Vencem a partir de ${day}`,
     note: `${soon && left > 1 ? `Faltam ${left} dias · soma` : "Soma"} de 12 meses · ${read}`,
     soon,
     when: `a partir de ${day}`,

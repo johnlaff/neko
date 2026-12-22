@@ -2,8 +2,6 @@ package dev.johnlaff.neko.data
 
 import java.io.IOException
 import java.time.Duration
-import java.time.Instant
-import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -281,15 +279,13 @@ class Api(
         }.asBody(), "PUT")
     }
 
-    /**
-     * Pontos Livelo › Ver na Livelo: what the phone read there [at] that instant, which tells the same
-     * reading sent again; the answer is the page with it.
-     */
-    suspend fun pointsReading(read: PointsReading, at: Instant): PointsView {
+    /** Pontos Livelo › Ver na Livelo: what the phone read there; the answer is the page with it. */
+    suspend fun pointsReading(sent: SentReading): PointsView {
         val body = buildJsonObject {
-            put("at", at.truncatedTo(ChronoUnit.MILLIS).toString())
-            put("balance", read.balance)
-            put("expiring", read.expiring?.let { e ->
+            put("id", sent.id)
+            put("ago", sent.ago)
+            put("balance", sent.read.balance)
+            put("expiring", sent.read.expiring?.let { e ->
                 buildJsonObject {
                     put("points", e.points)
                     put("date", e.date)

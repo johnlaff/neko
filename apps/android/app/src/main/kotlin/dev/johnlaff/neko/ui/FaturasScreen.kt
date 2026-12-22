@@ -69,14 +69,13 @@ import dev.johnlaff.neko.data.InvoicesView
 import dev.johnlaff.neko.data.Owed
 import dev.johnlaff.neko.data.OwedItem
 import dev.johnlaff.neko.data.ParcelPlan
-import dev.johnlaff.neko.data.PointsReading
+import dev.johnlaff.neko.data.SentReading
 import dev.johnlaff.neko.data.Subscription
 import dev.johnlaff.neko.data.SubscriptionMark
 import dev.johnlaff.neko.ui.Format.capitalize
 import dev.johnlaff.neko.ui.Format.days
 import dev.johnlaff.neko.ui.Format.money
 import dev.johnlaff.neko.ui.Format.shortDate
-import java.time.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -96,7 +95,7 @@ class FaturasActions(
     /** When a person's part goes into the sheet: on the due day, or when their Pix lands. */
     val person: (person: String, onArrival: Boolean, after: (Boolean) -> Unit) -> Unit = { _, _, a -> a(true) },
     /** What was read on Livelo's own page, kept by the Worker. */
-    val points: (read: PointsReading, at: Instant, after: (Boolean) -> Unit) -> Unit = { _, _, a -> a(true) },
+    val points: (read: SentReading, after: (Boolean) -> Unit) -> Unit = { _, a -> a(true) },
 )
 
 private const val PARCELAS = "parcelas"

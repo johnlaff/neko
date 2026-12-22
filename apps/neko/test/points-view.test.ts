@@ -208,7 +208,7 @@ describe("what expires, as read on Livelo", () => {
     expect(expiry(read(1_200, "2027-09-20"))?.title).toBe("Vencem a partir de 20 set");
     // And of the day it was read.
     expect(expiry(read(1, "2026-12-20", "2025-12-30"))).toMatchObject({
-      title: "Vence a partir de 20 dez",
+      title: "Vencem a partir de 20 dez",
       note: "Soma de 12 meses · lido na Livelo em 30 dez de 2025",
     });
   });

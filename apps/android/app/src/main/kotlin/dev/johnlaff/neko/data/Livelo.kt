@@ -12,6 +12,9 @@ data class PointsReading(
     data class Expiring(val points: Long, val date: String)
 }
 
+/** A reading on its way to Neko: the same [id] each time it is sent, and how many seconds ago it was made. */
+data class SentReading(val read: PointsReading, val id: String, val ago: Long)
+
 private val COUNT = Regex("""(\d{1,3}(?:\.\d{3})+|\d+)(?: (?:pontos?|pts))?""")
 private val FROM = Regex("""A partir de (\d{2})/(\d{2})/(\d{4})""", RegexOption.IGNORE_CASE)
 

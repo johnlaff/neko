@@ -3,6 +3,7 @@ package dev.johnlaff.neko
 import androidx.lifecycle.viewModelScope
 import dev.johnlaff.neko.data.ApiException
 import dev.johnlaff.neko.data.Neko
+import dev.johnlaff.neko.data.SentReading
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.ui.AppModel
 import dev.johnlaff.neko.ui.FRESH_FOR
@@ -11,7 +12,6 @@ import dev.johnlaff.neko.ui.Session
 import dev.johnlaff.neko.ui.Tab
 import java.io.File
 import java.nio.file.Files
-import java.time.Instant
 import java.util.Collections
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
@@ -526,22 +526,21 @@ class AppModelTest {
         until("Faturas read") { m.invoices.value.view != null }
         val before = reads("/invoices")
         var saved: Boolean? = null
-        val at = Instant.parse("2026-10-05T11:20:00.123456Z")
-        val seen = PointsReading(48_260, PointsReading.Expiring(1_200, "2027-01-31"))
-        m.savePoints(seen, at) { saved = it }
+        val seen = SentReading(PointsReading(48_260, PointsReading.Expiring(1_200, "2027-01-31")), id = "a", ago = 2)
+        m.savePoints(seen) { saved = it }
         until("the refusal said") { saved == false }
         assertEquals(48_250L, m.invoices.value.view?.points?.balance)
         answers["/points/reading"] = json(200, """{"balance":48260,"source":"Conferido na Livelo hoje, 08:20"}""")
         val gate = hold("/invoices")
-        m.savePoints(seen, at) { saved = it }
+        m.savePoints(seen) { saved = it }
         until("saved") { saved == true }
         assertEquals(48_260L, m.invoices.value.view?.points?.balance)
         gate.countDown()
         until("Faturas read again") { reads("/invoices") > before }
-        assertEquals("""{"at":"2026-10-05T11:20:00.123Z","balance":48260,"expiring":{"points":1200,"date":"2027-01-31"}}""", read.last())
-        m.savePoints(seen.copy(expiring = null), at) {}
+        assertEquals("""{"id":"a","ago":2,"balance":48260,"expiring":{"points":1200,"date":"2027-01-31"}}""", read.last())
+        m.savePoints(seen.copy(seen.read.copy(expiring = null))) {}
         until("nothing to expire sent") { read.size == 3 }
-        assertEquals("""{"at":"2026-10-05T11:20:00.123Z","balance":48260,"expiring":null}""", read.last())
+        assertEquals("""{"id":"a","ago":2,"balance":48260,"expiring":null}""", read.last())
     }
 
     @Test fun aPersonsPhotoStaysOnThePhoneUntilSigningOut() {
