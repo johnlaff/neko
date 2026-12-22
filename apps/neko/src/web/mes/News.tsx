@@ -14,6 +14,10 @@ const ICON: Partial<Record<Insight["kind"], () => React.JSX.Element>> = {
   "fixed-up": IconTrendUp,
 };
 
+/** The link leaves with its warning once its month opens: the keys go to the screen's name. */
+const toTop = () =>
+  document.querySelector<HTMLElement>(".month-head h1")?.focus({ preventScroll: true });
+
 /**
  * What the sheet already says of a month ahead: whose month, what happens, why, and the way there.
  * One neutral card, the colour only on the icon.
@@ -52,7 +56,7 @@ export const News = ({
               <h2>{n.title}</h2>
               <p>{n.detail}</p>
               {n.go && n.month !== shown && (
-                <Link to="/mes" search={{ m: n.month }} className="text-link">
+                <Link to="/mes" search={{ m: n.month }} className="text-link" onClick={toTop}>
                   {n.go}
                   {"\u00a0"}
                   <span aria-hidden="true">›</span>

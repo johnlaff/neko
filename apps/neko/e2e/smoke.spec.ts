@@ -784,13 +784,15 @@ test("Hoje lists the first two warnings, a tip for the payday and the run in one
   const reserve = page.getByRole("region", { name: "Reserva de emergência" });
   await expect(reserve).toContainText("Próxima meta: 3 meses");
   await expect(reserve).toContainText("Faltam R$ 1.745,76 para 3 meses de custo de vida.");
-  // Novembro's news takes to novembro, where it has nowhere else to go.
+  // Novembro's news takes to novembro, whose own totals already say it.
   const warnings = page.getByRole("region", { name: "Avisos" });
   await expect(warnings.getByRole("heading", { name: "O saldo cai R$ 1.380,28" })).toBeVisible();
   await warnings.getByRole("link", { name: "Ver novembro" }).click();
   await expect(page.getByRole("heading", { name: "Novembro 2026" })).toBeVisible();
-  await expect(warnings.getByRole("heading", { name: "O saldo cai R$ 1.380,28" })).toBeVisible();
-  await expect(warnings.getByRole("link")).toHaveCount(0);
+  await expect(page.getByText("Saldo caiR$ 1.380,28")).toBeVisible();
+  await expect(warnings).toHaveCount(0);
+  // The link went with its warning: the keys wait on the screen's name.
+  await expect(page.getByRole("heading", { name: "Mês", exact: true })).toBeFocused();
   expect(errors).toEqual([]);
 });
 
