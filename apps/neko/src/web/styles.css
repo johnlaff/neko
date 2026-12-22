@@ -2272,6 +2272,20 @@ fieldset.chip-radios {
 .outflows > li > button.row-toggle:active {
   scale: 1;
 }
+/* Large text or a narrow window: the amount goes under the name, so the name keeps the line. */
+@media (max-width: 19rem) {
+  .outflows > li > .value {
+    grid-area: 2 / 2;
+    justify-items: start;
+    text-align: left;
+  }
+  .outflows > li > .meter {
+    grid-area: 3 / 2 / 4 / -1;
+  }
+  .outflows > li > button.row-toggle {
+    grid-area: 1 / 1 / 4 / -1;
+  }
+}
 .meter {
   display: block;
   height: 4px;
@@ -2362,6 +2376,12 @@ fieldset.chip-radios {
 @media (hover: hover) {
   .month-pill > button.icon:not([aria-disabled="true"]):hover {
     background: var(--surface-3);
+  }
+}
+/* 200% text on a small phone: the name takes what the arrows leave. */
+@media (max-width: 12rem) {
+  .month-pill > h2 {
+    min-width: 0;
   }
 }
 /* At the sheet's first and last month the arrow stays in place, quiet: nothing past it. */
@@ -5893,6 +5913,7 @@ p.sim-delta {
 }
 button.sim-tile {
   display: grid;
+  justify-content: stretch;
   align-content: start;
   justify-items: start;
   gap: 4px;
@@ -5923,6 +5944,15 @@ button.sim-tile > span:last-child {
   }
   button.sim-tile:not(:disabled):hover > .row-icon {
     background: var(--surface-3);
+  }
+}
+/* No room for three in a row: one under the other, never two and one. */
+@media (max-width: 22rem) {
+  .sim-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  button.sim-tile {
+    min-height: 0;
   }
 }
 /* What was asked so far: a tap opens it again, the X takes it out. */
@@ -6097,6 +6127,9 @@ fieldset.sim-chips {
 }
 .sim-outcomes > li.bad > svg {
   color: var(--warn);
+}
+.sim-outcomes > li.below > svg {
+  color: var(--neg);
 }
 .sim-outcomes strong {
   display: block;

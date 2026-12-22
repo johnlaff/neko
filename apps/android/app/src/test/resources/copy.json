@@ -1786,15 +1786,33 @@
     "result": [
       [
         -221981,
+        false,
         "Saldo caiu"
       ],
       [
+        -221981,
+        true,
+        "Saldo cai"
+      ],
+      [
         0,
+        false,
+        "Saldo igual ao começo"
+      ],
+      [
+        0,
+        true,
         "Saldo igual ao começo"
       ],
       [
         78432,
+        false,
         "Saldo subiu"
+      ],
+      [
+        78432,
+        true,
+        "Saldo sobe"
       ]
     ],
     "tone": [
@@ -2453,6 +2471,7 @@
           "effects": [
             {
               "lowest": 0,
+              "lowestBalance": 100000,
               "end": 0,
               "inPace": {
                 "count": 3,
@@ -2479,6 +2498,7 @@
           "effects": [
             {
               "lowest": 0,
+              "lowestBalance": 100000,
               "end": 0,
               "inPace": {
                 "count": 1,
@@ -2529,6 +2549,7 @@
         },
         "effect": {
           "lowest": -43800,
+          "lowestBalance": 100000,
           "end": 0,
           "inPace": {
             "count": 1,
@@ -2545,19 +2566,22 @@
             "kind": "plan",
             "title": "Ainda cabem R$ 2.013,00",
             "detail": "no Diário de outubro, com a 1ª parcela",
-            "bad": false
+            "bad": false,
+            "below": false
           },
           {
             "kind": "pace",
             "title": "Novembro perde R$ 162,00",
             "detail": "no dia a dia, por causa da parcela",
-            "bad": false
+            "bad": false,
+            "below": false
           },
           {
             "kind": "lowest",
             "title": "Menor saldo cai R$ 438,00",
             "detail": "se for só essa compra",
-            "bad": true
+            "bad": true,
+            "below": false
           }
         ]
       },
@@ -2596,6 +2620,7 @@
         },
         "effect": {
           "lowest": 0,
+          "lowestBalance": 100000,
           "end": 0,
           "inPace": {
             "count": 1,
@@ -2612,19 +2637,22 @@
             "kind": "plan",
             "title": "Ainda cabem R$ 1.300,00",
             "detail": "no teto das faturas de novembro, com a compra",
-            "bad": false
+            "bad": false,
+            "below": false
           },
           {
             "kind": "pace",
             "title": "Novembro perde R$ 600,00",
             "detail": "no dia a dia, por causa da compra",
-            "bad": false
+            "bad": false,
+            "below": false
           },
           {
             "kind": "lowest",
             "title": "Menor saldo não muda",
             "detail": "se for só essa compra",
-            "bad": false
+            "bad": false,
+            "below": false
           }
         ]
       },
@@ -2660,6 +2688,7 @@
         },
         "effect": {
           "lowest": -30000,
+          "lowestBalance": 100000,
           "end": 0,
           "inPace": {
             "count": 3,
@@ -2676,19 +2705,22 @@
             "kind": "plan",
             "title": "Passa R$ 300,00",
             "detail": "do plano da fatura de novembro, com a 1ª parcela",
-            "bad": true
+            "bad": true,
+            "below": false
           },
           {
             "kind": "pace",
             "title": "Cada mês perde R$ 100,00",
             "detail": "no dia a dia, até janeiro de 2027",
-            "bad": false
+            "bad": false,
+            "below": false
           },
           {
             "kind": "lowest",
             "title": "Menor saldo cai R$ 300,00",
             "detail": "se for só essa compra",
-            "bad": true
+            "bad": true,
+            "below": false
           }
         ]
       },
@@ -2727,6 +2759,7 @@
         },
         "effect": {
           "lowest": -5000,
+          "lowestBalance": 100000,
           "end": 0,
           "inPace": {
             "count": 3,
@@ -2743,13 +2776,15 @@
             "kind": "pace",
             "title": "Cada mês perde até R$ 100,00",
             "detail": "no dia a dia, até dezembro",
-            "bad": false
+            "bad": false,
+            "below": false
           },
           {
             "kind": "lowest",
             "title": "Menor saldo cai R$ 50,00",
             "detail": "se for só essa compra",
-            "bad": true
+            "bad": true,
+            "below": false
           }
         ]
       },
@@ -2788,6 +2823,7 @@
         },
         "effect": {
           "lowest": 50000,
+          "lowestBalance": 100000,
           "end": 0,
           "inPace": null,
           "onPlan": false,
@@ -2799,7 +2835,8 @@
             "kind": "lowest",
             "title": "Menor saldo sobe R$ 500,00",
             "detail": "se for só essa entrada",
-            "bad": false
+            "bad": false,
+            "below": false
           }
         ]
       },
@@ -2838,6 +2875,7 @@
         },
         "effect": {
           "lowest": -9000,
+          "lowestBalance": 1000,
           "end": 0,
           "inPace": null,
           "onPlan": false,
@@ -2849,7 +2887,112 @@
             "kind": "lowest",
             "title": "Menor saldo cai R$ 90,00",
             "detail": "se for só essa saída",
-            "bad": true
+            "bad": true,
+            "below": false
+          }
+        ]
+      },
+      {
+        "r": {
+          "today": "2026-10-05",
+          "canSpend": {
+            "card": "",
+            "budgetSource": "configured",
+            "left": 190000,
+            "overBy": 0,
+            "perDay": 0,
+            "daysLeft": 27,
+            "closing": "2026-10-31",
+            "due": "2026-11-30",
+            "paceExpected": 0,
+            "paceGap": 0,
+            "daysBehind": 0,
+            "pace": "on-pace",
+            "cycleDays": 31,
+            "mode": "cards",
+            "budget": 250000,
+            "accumulated": 60000,
+            "usedPercent": 24,
+            "used": 0,
+            "bills": 45000,
+            "pix": 15000
+          },
+          "cycle": {
+            "remaining": 60000
+          }
+        },
+        "change": {
+          "kind": "saida",
+          "count": 1
+        },
+        "effect": {
+          "lowest": -150000,
+          "lowestBalance": -32895,
+          "end": 0,
+          "inPace": null,
+          "onPlan": false,
+          "counted": 1,
+          "of": 1
+        },
+        "said": [
+          {
+            "kind": "lowest",
+            "title": "Menor saldo vai a −R$ 328,95",
+            "detail": "Abaixo de zero, se for só essa saída",
+            "bad": true,
+            "below": true
+          }
+        ]
+      },
+      {
+        "r": {
+          "today": "2026-10-05",
+          "canSpend": {
+            "card": "",
+            "budgetSource": "configured",
+            "left": 190000,
+            "overBy": 0,
+            "perDay": 0,
+            "daysLeft": 27,
+            "closing": "2026-10-31",
+            "due": "2026-11-30",
+            "paceExpected": 0,
+            "paceGap": 0,
+            "daysBehind": 0,
+            "pace": "on-pace",
+            "cycleDays": 31,
+            "mode": "cards",
+            "budget": 250000,
+            "accumulated": 60000,
+            "usedPercent": 24,
+            "used": 0,
+            "bills": 45000,
+            "pix": 15000
+          },
+          "cycle": {
+            "remaining": 60000
+          }
+        },
+        "change": {
+          "kind": "entrada",
+          "count": 1
+        },
+        "effect": {
+          "lowest": 20000,
+          "lowestBalance": -10000,
+          "end": 0,
+          "inPace": null,
+          "onPlan": false,
+          "counted": 1,
+          "of": 1
+        },
+        "said": [
+          {
+            "kind": "lowest",
+            "title": "Menor saldo sobe R$ 200,00",
+            "detail": "se for só essa entrada",
+            "bad": false,
+            "below": false
           }
         ]
       }

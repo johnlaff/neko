@@ -276,8 +276,24 @@ describe("simulate", () => {
     });
     expect(r.effects).toEqual([
       // Alone the second 3.000 meets December's bill too: R$ -2.000 on 10/12.
-      { lowest: -4_000_00, end: -6_000_00, inPace: null, onPlan: false, counted: 2, of: 2 },
-      { lowest: 0, end: 500_00, inPace: null, onPlan: false, counted: 1, of: 1 },
+      {
+        lowest: -4_000_00,
+        lowestBalance: -2_000_00,
+        end: -6_000_00,
+        inPace: null,
+        onPlan: false,
+        counted: 2,
+        of: 2,
+      },
+      {
+        lowest: 0,
+        lowestBalance: 2_000_00,
+        end: 500_00,
+        inPace: null,
+        onPlan: false,
+        counted: 1,
+        of: 1,
+      },
     ]);
   });
 
@@ -291,6 +307,7 @@ describe("simulate", () => {
     expect(r.effects).toEqual([
       {
         lowest: -400_00,
+        lowestBalance: 0,
         end: -400_00,
         inPace: { count: 2, amount: 800_00, perMonth: 400_00, until: "2026-12" },
         onPlan: false,

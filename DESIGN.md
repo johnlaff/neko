@@ -695,8 +695,9 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
 - **Simular:** nothing here takes a coloured top, because the colour belongs to what the sheet
   says: the answer is a card with a dashed border and the word "Simulação". The simulation is the solid
   line; the sheet's own line beside it is dashed, and alone it is the answer, solid.
-- **What-if (Simular):** a sheet that asks one thing ("Quanto custa?") and answers under the amount as
-  it is typed: a row per effect, icon, title and one line. Its choices are chips, its one filled button
+- **What-if (Simular):** a sheet that asks one thing ("E se eu comprar…") and answers under the amount as
+  it is typed: a row per effect, icon, title and one line, the icon amber when it takes and coral when
+  the balance goes below zero. Its choices are chips, its one filled button
   "Ver a simulação". A filled amount waits for a tap, so a hidden value is never shown by opening it.
 - **Para lançar:** a deck, one item in front, "5 de 6" to jump; Lançar is the filled button. When
   the bank's purchases don't add up to a bill, or a bank has not been read for days, no button is

@@ -445,7 +445,8 @@ fun <T> ScreenFrame(
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     col.forEach { p ->
                                         if (p.key == null) p.content() else androidx.compose.runtime.key(p.key) {
-                                            val place = places.getOrPut(p.key) { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+                                            val place = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+                                            androidx.compose.runtime.SideEffect { places[p.key] = place }
                                             Box(Modifier.bringIntoViewRequester(place)) { p.content() }
                                         }
                                     }

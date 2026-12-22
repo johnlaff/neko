@@ -30,11 +30,11 @@ internal object MesText {
 
     fun topLabel(m: MonthItem) = topLabel(m.year, m.month, m.past)
 
-    /** The month's performance in words: "Saldo caiu R$ 2.219,81". */
-    fun resultLabel(result: Long) = when {
+    /** The month's performance in words: "Saldo caiu R$ 2.219,81"; a month ahead has not done it yet. */
+    fun resultLabel(result: Long, ahead: Boolean) = when {
         result == 0L -> "Saldo igual ao começo"
-        result > 0 -> "Saldo subiu"
-        else -> "Saldo caiu"
+        result > 0 -> if (ahead) "Saldo sobe" else "Saldo subiu"
+        else -> if (ahead) "Saldo cai" else "Saldo caiu"
     }
 
     /** Under the figure, when some day from today on ends below zero. */

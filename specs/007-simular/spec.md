@@ -49,11 +49,12 @@ números, e nada do que se faz ali fica salvo.
   cartão tracejado com "Simulação". Nunca num topo colorido: a cor é do que está na planilha. Depois
   "E se…" com Compra, Entrada e Saída (atalhos C, E e S no site), o ritmo, e o gráfico com o fim do
   período, "Dá para guardar" e a tabela "Mês a mês".
-- **Folha da mudança:** cada "e se" abre numa folha que pergunta uma coisa ("Quanto custa?") e
-  responde embaixo enquanto a pessoa digita: o menor saldo, com ele e sem ele, o que sobra em "Ainda
-  cabem" e a última parcela. Compra escolhe o cartão ou Pix e as parcelas em botões; Entrada e
+- **Folha da mudança:** cada "e se" abre numa folha com uma pergunta ("E se eu comprar…") e
+  responde embaixo enquanto a pessoa digita: o que sobra em "Ainda cabem", quanto o dia a dia perde
+  por mês e quanto o menor saldo cai só com ela, ou a quanto ele vai quando fica abaixo de zero. Compra escolhe o cartão ou Pix e as parcelas em botões; Entrada e
   Saída, o dia e quantas vezes repete. As mudanças ficam empilhadas na mesma folha e fechar mantém
-  o que foi digitado; só uma mudança deixada sem valor some.
+  o que foi digitado; só uma mudança deixada sem valor some. No Android, sem conexão a folha não
+  mostra a resposta de outro valor: diz que a simulação não mudou e oferece "Tentar de novo".
 - **Movimento e palavras:** os números abrem já no valor (sem contar do zero), o gráfico e os
   números trocam de resposta com movimento (`useMorph.ts` no site), tirar uma mudança pode ser
   desfeito, e "Como é calculado" explica em frases curtas. O gráfico e a tabela "Mês a mês" chamam a

@@ -338,7 +338,7 @@ class ScreenshotTest {
             Fakes.askScenarios, {},
             start = Fakes.scenario.copy(
                 effect = null, effects = emptyList(), full = emptyList(),
-                saving = Saving("2026-10-05", 5_600_00, 7_600_00, "2026-12-31", 510_48),
+                saving = Saving("2026-10-05", 5_600_00, 6_100_00, "2026-12-31", 510_48),
             ),
         )
     }

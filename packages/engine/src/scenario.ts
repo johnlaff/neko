@@ -134,6 +134,8 @@ export interface Effect {
 }
 
 export interface ChangeEffect extends Effect {
+  /** The lowest balance with this change alone, to say when it goes below zero. */
+  readonly lowestBalance: Cents;
   /**
    * A purchase's parcels the pace's monthly spending already holds: they leave the balances as
    * they were and leave that much less of the month for everything else. Null when none.
@@ -389,8 +391,10 @@ export const simulate = (input: ScenarioInput, scenario: Scenario): ScenarioResu
     effect: effectOf(result, alone),
     effects: scenario.changes.map((c) => {
       const dates = moves([c], input);
+      const only = core(input, { pace: scenario.pace, changes: [c] });
       return {
-        ...effectOf(core(input, { pace: scenario.pace, changes: [c] }), alone),
+        ...effectOf(only, alone),
+        lowestBalance: only.lowest?.balance ?? ZERO,
         inPace:
           c.kind === "compra" && result.monthly !== null
             ? heldParcels(dates, input, result.monthly)

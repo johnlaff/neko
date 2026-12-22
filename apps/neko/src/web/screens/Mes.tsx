@@ -78,7 +78,7 @@ const Stats = ({ m }: { m: MonthItem }) => {
     !m.past && m.result !== null && (
       <Stat
         key="result"
-        label={resultLabel(m.result)}
+        label={resultLabel(m.result, m.future)}
         value={money(Math.abs(m.result))}
         tone={m.result < 0 ? "neg" : m.result > 0 ? "pos" : undefined}
       />

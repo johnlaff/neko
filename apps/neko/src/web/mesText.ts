@@ -31,9 +31,13 @@ export const topLabel = (m: Pick<MonthItem, "year" | "month" | "past">) =>
     ? `${capitalize(monthName(m.month))} terminou com`
     : `Saldo em ${lastDay(m)}, pela planilha`;
 
-/** The month's performance in words: "Saldo caiu R$ 2.219,81". */
-export const resultLabel = (result: number) =>
-  result === 0 ? "Saldo igual ao começo" : result > 0 ? "Saldo subiu" : "Saldo caiu";
+/** The month's performance in words: "Saldo caiu R$ 2.219,81"; a month ahead has not done it yet. */
+export const resultLabel = (result: number, ahead: boolean) =>
+  result === 0
+    ? "Saldo igual ao começo"
+    : result > 0
+      ? `Saldo ${ahead ? "sobe" : "subiu"}`
+      : `Saldo ${ahead ? "cai" : "caiu"}`;
 
 /** Under the figure, when some day from today on ends below zero. */
 export const belowText = (m: Of, day: number) => `Fica negativo em ${dayIn(m, day)}`;

@@ -197,6 +197,7 @@ fun SimularScreen(
     // Where a confirmed leave goes: back, or Ajustes. Null while nothing asks.
     var leaving by remember { mutableStateOf<(() -> Unit)?>(null) }
     var failed by remember { mutableStateOf(false) }
+    var asking by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf(0) }
     // Only typing waits for a pause; a line added or taken out asks at once.
     var typing by remember { mutableStateOf(false) }
@@ -215,6 +216,7 @@ fun SimularScreen(
             return@LaunchedEffect
         }
         if (typing) delay(TYPING_PAUSE)
+        asking = true
         try {
             answers = ask(changes)
             answered = asked
@@ -224,6 +226,8 @@ fun SimularScreen(
         } catch (_: Throwable) {
             // Offline keeps the last answer on screen rather than flashing it away.
             failed = true
+        } finally {
+            asking = false
         }
     }
     val add = { kind: String ->
@@ -259,6 +263,17 @@ fun SimularScreen(
     val used = (answered ?: emptyList()).filterIndexed { i, _ -> v == null || i !in v.refused }
     val refused = (answered ?: emptyList()).filterIndexed { i, _ -> v != null && i in v.refused }
     val effectOf = { key: Int -> used.indexOfFirst { it.key == key }.takeIf { it >= 0 }?.let { v?.effects?.getOrNull(it) } }
+    // What is on screen answers other changes than these: true while a new answer is on its way, and
+    // for as long as there is no connection to bring it.
+    val stale = answered != null && answered != asked
+    // A line is out of the count when it says too little or the engine refused it, never because its
+    // answer has not come.
+    val counts = { key: Int -> asked.any { it.key == key } && refused.none { it.key == key } }
+    val again = {
+        typing = false
+        attempt++
+        Unit
+    }
     // Leaving with lines typed asks first, wherever it goes (back, Voltar or Ajustes): a stray
     // gesture or link never wipes them. The answer remembers where the person was going.
     // Only what was typed counts: a line added and left empty loses nothing.
@@ -349,11 +364,11 @@ fun SimularScreen(
                     }
                     return@LazyColumn
                 }
-                item(key = "answer") { Answer(v, failed, single = used.singleOrNull()?.kind) }
+                item(key = "answer") { Answer(v, failed, asking, again, single = used.singleOrNull()?.kind) }
                 item(key = "changes") {
                     Changes(
                         rows, v,
-                        counted = { key -> used.any { it.key == key } },
+                        counted = counts,
                         refused = refused.map { it.kind },
                         removed = removed?.first,
                         onAdd = add,
@@ -374,7 +389,7 @@ fun SimularScreen(
         }
     }
     if (v != null && open != null) {
-        ChangeSheet(open, rows, v, effectOf, room = rows.size < MAX_CHANGES, onAdd = add, onEdit = edit, onRemove = remove, onClose = close)
+        ChangeSheet(open, rows, v, effectOf, stale, failed, asking, again, room = rows.size < MAX_CHANGES, onAdd = add, onEdit = edit, onRemove = remove, onClose = close)
     }
 }
 
@@ -425,7 +440,7 @@ private fun Peek(v: ScenarioView, onClick: () -> Unit) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Answer(v: ScenarioView, failed: Boolean, single: String?) {
+private fun Answer(v: ScenarioView, failed: Boolean, retrying: Boolean, onRetry: () -> Unit, single: String?) {
     val l = LocalLedger.current
     val lowest = v.lowest ?: return
     val ground = RoundedCornerShape(Radii.sheet)
@@ -466,8 +481,16 @@ private fun Answer(v: ScenarioView, failed: Boolean, single: String?) {
                 Text(it, color = l.text, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        if (failed) Text("Sem conexão: este é o último resultado.", color = l.warn, style = MaterialTheme.typography.bodyMedium)
+        if (failed) NoAnswer("Sem conexão: este é o último resultado.", retrying, onRetry)
     }
+}
+
+/** The last ask did not come back: what the screen still shows, and the way to ask again. */
+@Composable
+internal fun NoAnswer(text: String, retrying: Boolean, onRetry: () -> Unit) = Column {
+    val l = LocalLedger.current
+    Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = l.warn, style = MaterialTheme.typography.bodyMedium)
+    TextAction(if (retrying) "Tentando…" else "Tentar de novo", { if (!retrying) onRetry() }, color = l.text)
 }
 
 /** What the three questions draw, on their tiles and on the rows they leave. */

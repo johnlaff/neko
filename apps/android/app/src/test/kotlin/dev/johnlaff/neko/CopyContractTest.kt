@@ -236,7 +236,7 @@ class CopyContractTest {
             assertEquals(start.s, MesText.startLabel(it.past))
             assertEquals(below.s, MesText.belowText(it.year, it.month, 9))
         }
-        m.cases("result").forEach { (r, want) -> assertEquals(want.s, MesText.resultLabel(r.jsonPrimitive.long)) }
+        m.cases("result").forEach { (r, ahead, want) -> assertEquals(want.s, MesText.resultLabel(r.jsonPrimitive.long, ahead.jsonPrimitive.boolean)) }
         m.cases("tone").forEach { (tone, past, want) -> assertEquals(want.s, MesText.toneSaid(tone.s, past.jsonPrimitive.boolean)) }
         m.cases("kept").forEach { (share, want) -> assertEquals(want.s, MesText.keptNote(share.jsonPrimitive.intOrNull)) }
         m.cases("blue").forEach { (n, want) -> assertEquals(want.jsonObject.run { str("value") to str("note") }, MesText.blueRun(n.jsonPrimitive.int)) }
@@ -299,7 +299,7 @@ class CopyContractTest {
                 json.decodeFromJsonElement(ScenarioChangeEffect.serializer(), o.getValue("effect")),
             )
             assertEquals(
-                o.getValue("said").jsonArray.map { it.jsonObject }.map { SimText.Outcome(it.str("kind"), it.str("title"), it.str("detail"), it.getValue("bad").jsonPrimitive.boolean) },
+                o.getValue("said").jsonArray.map { it.jsonObject }.map { SimText.Outcome(it.str("kind"), it.str("title"), it.str("detail"), it.getValue("bad").jsonPrimitive.boolean, it.getValue("below").jsonPrimitive.boolean) },
                 said,
             )
         }

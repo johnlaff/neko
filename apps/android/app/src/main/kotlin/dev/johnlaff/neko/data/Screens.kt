@@ -666,6 +666,8 @@ data class ScenarioEffect(val lowest: Long, val end: Long)
 data class ScenarioChangeEffect(
     val lowest: Long,
     val end: Long,
+    /** The lowest balance with this change alone. */
+    val lowestBalance: Long = 0,
     val inPace: ScenarioHeld? = null,
     /** Its first parcel, or the whole of it, is in what the plan still has (Hoje's "Ainda cabem"). */
     val onPlan: Boolean = false,

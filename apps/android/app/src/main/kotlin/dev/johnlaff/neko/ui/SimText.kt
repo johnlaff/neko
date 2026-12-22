@@ -115,11 +115,12 @@ internal object SimText {
     }
 
     /** One thing a change does, over what it is about: "plan", "pace" or "lowest". */
-    data class Outcome(val kind: String, val title: String, val detail: String, val bad: Boolean)
+    data class Outcome(val kind: String, val title: String, val detail: String, val bad: Boolean, val below: Boolean = false)
 
     /**
      * What a change does, one fact a row: what still fits in the plan it lands on, what the day to day
-     * loses each month, and what the lowest balance does with that change alone.
+     * loses each month, and what the lowest balance does with that change alone: how far it falls, or
+     * where it lands once that is below zero.
      */
     fun outcomes(
         today: String,
@@ -159,13 +160,17 @@ internal object SimText {
                 },
             )
         }
+        val below = effect.lowest < 0 && effect.lowestBalance < 0
+        val what = "se for só ${when (kind) { "compra" -> "essa compra"; "entrada" -> "essa entrada"; else -> "essa saída" }}"
         add(
             Outcome(
                 "lowest",
-                if (effect.lowest == 0L) "Menor saldo não muda"
+                if (below) "Menor saldo vai a ${money(effect.lowestBalance)}"
+                else if (effect.lowest == 0L) "Menor saldo não muda"
                 else "Menor saldo ${if (effect.lowest < 0) "cai" else "sobe"} ${money(abs(effect.lowest))}",
-                "se for só ${when (kind) { "compra" -> "essa compra"; "entrada" -> "essa entrada"; else -> "essa saída" }}",
+                if (below) "Abaixo de zero, $what" else what,
                 effect.lowest < 0,
+                below,
             ),
         )
     }

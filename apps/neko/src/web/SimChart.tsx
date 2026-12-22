@@ -122,7 +122,7 @@ export const SimChart = ({
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    const read = () => setWidth(Math.max(200, Math.round(el.getBoundingClientRect().width)));
+    const read = () => setWidth(Math.max(120, Math.round(el.getBoundingClientRect().width)));
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el);

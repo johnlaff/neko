@@ -33,6 +33,8 @@ export const News = ({
     if (!text) return [];
     const month =
       "month" in i && "year" in i ? `${i.year}-${String(i.month).padStart(2, "0")}` : "";
+    // The top and the totals of the month on screen already say this one.
+    if (i.kind === "month-negative" && month === shown) return [];
     return [{ kind: i.kind, month, ...text }];
   });
   if (news.length === 0) return null;

@@ -148,11 +148,14 @@ export interface Outcome {
   readonly title: string;
   readonly detail: string;
   readonly bad: boolean;
+  /** The lowest balance goes below zero with it. */
+  readonly below: boolean;
 }
 
 /**
  * What a change does, one fact a row: what still fits in the plan it lands on, what the day to day
- * loses each month, and what the lowest balance does with that change alone.
+ * loses each month, and what the lowest balance does with that change alone: how far it falls, or
+ * where it lands once that is below zero.
  */
 export const outcomes = (
   r: Pick<ScenarioView, "canSpend" | "cycle" | "today">,
@@ -173,6 +176,7 @@ export const outcomes = (
       title: `${fig.over ? "Passa" : "Ainda cabem"} ${money(fig.amount)}`,
       detail: `${fig.over ? "do" : "no"} ${plan}, com ${parcels ? "a 1ª parcela" : "a compra"}`,
       bad: fig.over,
+      below: false,
     });
   }
   const held = effect.inPace;
@@ -190,17 +194,21 @@ export const outcomes = (
           ? `no dia a dia, por causa ${parcels ? "da parcela" : "da compra"}`
           : `no dia a dia, até ${until}`,
       bad: false,
+      below: false,
     });
   }
   const what = `se for só ${change.kind === "compra" ? "essa compra" : change.kind === "entrada" ? "essa entrada" : "essa saída"}`;
+  const below = effect.lowest < 0 && effect.lowestBalance < 0;
   out.push({
     kind: "lowest",
-    title:
-      effect.lowest === 0
+    title: below
+      ? `Menor saldo vai a ${money(effect.lowestBalance)}`
+      : effect.lowest === 0
         ? "Menor saldo não muda"
         : `Menor saldo ${effect.lowest < 0 ? "cai" : "sobe"} ${money(Math.abs(effect.lowest))}`,
-    detail: what,
+    detail: below ? `Abaixo de zero, ${what}` : what,
     bad: effect.lowest < 0,
+    below,
   });
   return out;
 };

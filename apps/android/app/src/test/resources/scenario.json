@@ -490,6 +490,7 @@
     {
       "lowest": -43807,
       "end": -43807,
+      "lowestBalance": 1111048,
       "inPace": {
         "count": 1,
         "amount": 16193,
@@ -503,6 +504,7 @@
     {
       "lowest": -450000,
       "end": -450000,
+      "lowestBalance": 704855,
       "inPace": null,
       "onPlan": false,
       "counted": 3,

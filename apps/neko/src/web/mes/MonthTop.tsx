@@ -156,7 +156,7 @@ export const SimulateChip = () => (
 export const ResultChip = ({ result }: { result: number }) => (
   <p className="chip plain top-chip">
     {result !== 0 && (result > 0 ? <IconTrendUp /> : <IconTrendDown />)}
-    {resultLabel(result)}
+    {resultLabel(result, false)}
     {result !== 0 && ` ${money(Math.abs(result))}`}
   </p>
 );

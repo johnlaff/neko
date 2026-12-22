@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -83,6 +84,11 @@ internal fun ChangeSheet(
     rows: List<SimRow>,
     v: ScenarioView,
     effectOf: (Int) -> ScenarioChangeEffect?,
+    /** The answer on screen is for other changes than these: a new one is on its way, or did not come. */
+    stale: Boolean = false,
+    failed: Boolean = false,
+    retrying: Boolean = false,
+    onRetry: () -> Unit = {},
     /** There is room for one more. */
     room: Boolean,
     onAdd: (String) -> Unit,
@@ -97,9 +103,10 @@ internal fun ChangeSheet(
         rows.forEachIndexed { i, row ->
             key(row.key) {
                 if (i > 0) HorizontalDivider(color = l.border)
-                ChangeBlock(row, v, effectOf(row.key), headed = one == null, open = row.key == open, onEdit) { onRemove(row.key) }
+                ChangeBlock(row, v, effectOf(row.key).takeUnless { stale && failed }, waiting = stale, headed = one == null, open = row.key == open, onEdit) { onRemove(row.key) }
             }
         }
+        if (stale && failed) NoAnswer("Sem conexão: a simulação não mudou.", retrying, onRetry)
         if (room) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("E mais", color = l.muted, style = MaterialTheme.typography.bodyMedium)
@@ -136,6 +143,8 @@ private fun ChangeBlock(
     v: ScenarioView,
     /** This change on its own; null while it says too little to count. */
     effect: ScenarioChangeEffect?,
+    /** The effect is the one before this edit, for the moment a new one takes. */
+    waiting: Boolean,
     /** Others are in the sheet too: it says which one it is. */
     headed: Boolean,
     /** The one the sheet opened for. */
@@ -182,7 +191,7 @@ private fun ChangeBlock(
             ) { onEdit(row.copy(date = typedDate(it)), false) }
             Chips("Repetir", REPEATS, row.count, SimText::repeatLabel) { onEdit(row.copy(count = it), false) }
         }
-        if (found.isNotEmpty()) Outcomes(found)
+        if (found.isNotEmpty()) Outcomes(found, waiting)
         if (whenSaid.isNotEmpty()) Text(whenSaid, color = if (outOfRange) l.neg else l.muted, style = hint)
         if (cut.isNotEmpty()) Text(cut, color = l.muted, style = hint)
         TextAction("Tirar $name", onRemove, color = l.text)
@@ -282,11 +291,15 @@ private fun PayIcon(name: String, on: Boolean) {
 
 /** What the change does, a fact a row, its figure over what it is about. */
 @Composable
-private fun Outcomes(found: List<SimText.Outcome>) {
+private fun Outcomes(found: List<SimText.Outcome>, waiting: Boolean) {
     val l = LocalLedger.current
     Column(
         Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(Radii.inner)).padding(horizontal = 14.dp, vertical = 4.dp)
-            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            // Last edit's words are dimmed and silent until this one's come.
+            .then(
+                if (waiting) Modifier.alpha(0.4f).clearAndSetSemantics {}
+                else Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            ),
     ) {
         found.forEachIndexed { i, o ->
             if (i > 0) HorizontalDivider(color = l.border)
@@ -303,7 +316,7 @@ private fun Outcomes(found: List<SimText.Outcome>) {
                         else -> TrendUpIcon
                     },
                     contentDescription = null,
-                    tint = if (o.bad) l.warn else l.muted,
+                    tint = if (o.below) l.neg else if (o.bad) l.warn else l.muted,
                     modifier = Modifier.size(20.dp),
                 )
                 Column {

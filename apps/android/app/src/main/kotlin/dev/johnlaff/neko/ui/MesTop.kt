@@ -309,7 +309,7 @@ private fun SimulateChip(onClick: () -> Unit) {
 private fun ResultChip(result: Long) {
     ChipWords(
         if (result == 0L) null else if (result > 0) TrendUpIcon else TrendDownIcon,
-        MesText.resultLabel(result) + if (result == 0L) "" else " ${money(abs(result))}",
+        MesText.resultLabel(result, false) + if (result == 0L) "" else " ${money(abs(result))}",
         Modifier.background(LocalLedger.current.surface2, CircleShape),
     )
 }

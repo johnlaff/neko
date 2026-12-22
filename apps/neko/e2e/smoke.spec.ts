@@ -1220,6 +1220,10 @@ test("Simular opens apart from Hoje, moves only copies of the balances and forge
   const both = page.getByRole("dialog", { name: "E se…" });
   await expect(both.getByRole("textbox", { name: "Valor da saída" })).toBeFocused();
   await page.keyboard.type("50000");
+  // Past what there is, it says where the balance lands instead of how far it falls.
+  await expect(both.getByRole("listitem").first()).toHaveText(
+    /^Menor saldo vai a −R\$\s[\d.,]+Abaixo de zero, se for só essa saída$/,
+  );
   // A typo says so at once.
   await both.getByRole("button", { name: "Entrada", exact: true }).click();
   await expect(both.getByRole("textbox", { name: "Valor da entrada" })).toBeFocused();
@@ -2029,6 +2033,33 @@ test("in a window at 200% zoom the bar steps down while the page scrolls down, a
   await expect(dock).toHaveAttribute("data-tucked");
   await dock.getByRole("link", { name: "Faturas" }).focus();
   await expect(dock).not.toHaveAttribute("data-tucked");
+  expect(errors).toEqual([]);
+});
+
+test("with large text on a small phone every destination keeps its name whole, and Mês its width", async ({
+  page,
+}) => {
+  // 320 wide with the browser's text at 200%: the amount goes under the name.
+  await page.setViewportSize({ width: 320, height: 640 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.enable");
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
+  const errors = await open(page, "/mes");
+  const names = page.locator(".outflows > li > .name");
+  await expect(names.first()).toBeVisible();
+  const cut = await names.evaluateAll((all) =>
+    all.flatMap((el) => {
+      const words = document.createRange();
+      const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode();
+      if (!text) return ["no name"];
+      words.selectNodeContents(text);
+      const lines = words.getClientRects().length;
+      const count = (text.textContent ?? "").trim().split(/\s+/).length;
+      return lines > count ? [`${text.textContent}: ${lines} lines`] : [];
+    }),
+  );
+  expect(cut).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   expect(errors).toEqual([]);
 });
 

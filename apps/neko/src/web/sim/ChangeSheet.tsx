@@ -215,7 +215,7 @@ const ChangeBlock = ({
       {found.length > 0 && (
         <ul className="sim-outcomes">
           {found.map((o) => (
-            <li key={o.kind} className={o.bad ? "bad" : undefined}>
+            <li key={o.kind} className={o.below ? "below" : o.bad ? "bad" : undefined}>
               <OutcomeIcon o={o} />
               <span>
                 <strong>{o.title}</strong>

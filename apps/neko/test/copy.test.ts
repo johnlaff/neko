@@ -313,7 +313,16 @@ const SIM_ANSWERS = [
   } as never),
 ];
 const simEffect = (d: Partial<ChangeEffect>): ChangeEffect =>
-  ({ lowest: 0, end: 0, inPace: null, onPlan: false, counted: 1, of: 1, ...d }) as ChangeEffect;
+  ({
+    lowest: 0,
+    lowestBalance: 1000_00,
+    end: 0,
+    inPace: null,
+    onPlan: false,
+    counted: 1,
+    of: 1,
+    ...d,
+  }) as ChangeEffect;
 const held = (count: number, amount: number, perMonth: number, until: string) =>
   ({ count, amount, perMonth, until }) as unknown as ChangeEffect["inPace"];
 const simAnswer = (pace: Pace, lowest: number, end: number, effects: ChangeEffect[] = []) =>
@@ -370,7 +379,19 @@ const SIM_OUTCOMES: [
   [
     simPlan(FIGURES[0] as CanSpend, 600_00),
     { kind: "saida", count: 3 },
-    simEffect({ lowest: -90_00 }),
+    simEffect({ lowest: -90_00, lowestBalance: 10_00 }),
+  ],
+  // Below zero with it: where it lands, not how far it fell.
+  [
+    simPlan(FIGURES[0] as CanSpend, 600_00),
+    { kind: "saida", count: 1 },
+    simEffect({ lowest: -1500_00, lowestBalance: -328_95 }),
+  ],
+  // Still below zero with it, and it only helps.
+  [
+    simPlan(FIGURES[0] as CanSpend, 600_00),
+    { kind: "entrada", count: 1 },
+    simEffect({ lowest: 200_00, lowestBalance: -100_00 }),
   ],
 ];
 const SIM_CHANGES = [
@@ -637,7 +658,9 @@ const contract = () => ({
     aheadKey: AHEAD,
     lineKey: LINE_KEY,
     top: MONTHS.map((m) => [m, topLabel(m), startLabel(m.past), belowText(m, 9)]),
-    result: [-2219_81, 0, 784_32].map((r) => [r, resultLabel(r)]),
+    result: [-2219_81, 0, 784_32].flatMap((r) =>
+      [false, true].map((ahead) => [r, ahead, resultLabel(r, ahead)]),
+    ),
     tone: (["good", "attention", "negative", "neutral"] as const).flatMap((tone) =>
       [false, true].map((past) => [tone, past, toneSaid(tone, past)]),
     ),

@@ -166,7 +166,7 @@ private fun Stats(m: MonthItem) {
     val stats = buildList {
         // A closed month's top already says it.
         if (!m.past && m.result != null) {
-            add(Stat(MesText.resultLabel(m.result), money(abs(m.result)), color = if (m.result < 0) l.neg else if (m.result > 0) l.pos else null))
+            add(Stat(MesText.resultLabel(m.result, m.future), money(abs(m.result)), color = if (m.result < 0) l.neg else if (m.result > 0) l.pos else null))
         }
         // On a month that came, or one with something planned to keep.
         if (m.savedShare != null && (!m.future || m.saved > 0)) add(
@@ -272,6 +272,9 @@ private fun Closed(m: MonthItem, reserve: Boolean) {
     }
 }
 
+/** The month a warning is about, as the screen names its months; null for one about none. */
+private fun monthKey(i: Insight) = i.year?.let { y -> i.month?.let { "$y-${it.toString().padStart(2, '0')}" } }
+
 /**
  * What the sheet already says of a month ahead (the site's News): whose month, what happens, why, and
  * the way there. One neutral card, the colour only on the icon.
@@ -279,7 +282,8 @@ private fun Closed(m: MonthItem, reserve: Boolean) {
 @Composable
 private fun News(items: List<Insight>, months: List<MonthItem>, shown: String, onOpen: (String) -> Unit) {
     val l = LocalLedger.current
-    val news = items.mapNotNull { i -> MesText.monthNews(i, months)?.let { i to it } }
+    // The top and the totals of the month on screen already say when it falls.
+    val news = items.filterNot { it.kind == "month-negative" && monthKey(it) == shown }.mapNotNull { i -> MesText.monthNews(i, months)?.let { i to it } }
     if (news.isEmpty()) return
     val rows = @Composable { list: List<Pair<Insight, MesText.News>> ->
         list.forEachIndexed { n, (i, text) ->
@@ -293,7 +297,7 @@ private fun News(items: List<Insight>, months: List<MonthItem>, shown: String, o
                     Text(text.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.semantics { heading() })
                     Text(text.detail, color = l.muted, style = MaterialTheme.typography.bodyMedium)
                     // A warning about the month on screen has nowhere else to go.
-                    val month = i.year?.let { y -> i.month?.let { "$y-${it.toString().padStart(2, '0')}" } }
+                    val month = monthKey(i)
                     if (text.go != null && month != null && month != shown) {
                         TextAction("${text.go} ›", { onOpen(month) }, l.text, modifier = Modifier.trim(bottom = 12.dp))
                     }
