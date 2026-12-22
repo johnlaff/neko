@@ -15,7 +15,12 @@ export const sqliteD1 = () => {
     .sort())
     db.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
   const statement = (sql: string, args: SQLInputValue[] = []) => ({
-    bind: (...next: unknown[]) => statement(sql, next as SQLInputValue[]),
+    // node:sqlite would take an ArrayBuffer, which D1 binds as a BLOB, for named parameters.
+    bind: (...next: unknown[]) =>
+      statement(
+        sql,
+        next.map((v) => (v instanceof ArrayBuffer ? new Uint8Array(v) : v)) as SQLInputValue[],
+      ),
     run: async () => {
       const r = db.prepare(sql).run(...args);
       return { success: true, meta: { changes: Number(r.changes) } };

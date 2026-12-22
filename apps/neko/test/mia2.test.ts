@@ -1,6 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import Anthropic from "@anthropic-ai/sdk";
 import { localDate } from "@neko/engine";
 import { describe, expect, it } from "vitest";
 import type { Mia2Line, Mia2Rotina } from "../src/shared/types.ts";
@@ -11,9 +10,7 @@ import {
   agentConfig,
   CHART_TOOL,
   ensureSetup,
-  type Mia2Setup,
   NUMBERS_TOOL,
-  runTurn,
   SESSION_CAP_CENTS,
   stopTurn,
   verdictOf,
@@ -28,115 +25,19 @@ import {
   runRoutine,
 } from "../src/worker/routines.ts";
 import { sqliteD1 } from "./d1.ts";
-
-const SITE = "https://neko.test";
-const TODAY = localDate("2026-11-12");
-type Ev = Record<string, unknown> & { type: string };
-
-/**
- * A fake of the Managed Agents API: hands out ids, plays one scripted event stream per question and
- * keeps every request, so a test reads what the Worker sent.
- */
-const fakeApi = (opts: { streams?: Ev[][]; history?: Ev[]; cost?: string[] } = {}) => {
-  const sent: { method: string; path: string; body: unknown }[] = [];
-  const streams = [...(opts.streams ?? [])];
-  const costs = [...(opts.cost ?? ["0"])];
-  let agentVersion = 0;
-  let credentials = 0;
-  const f = (async (input: string | URL | Request, init?: RequestInit) => {
-    const url = new URL(String(input instanceof Request ? input.url : input));
-    const method = init?.method ?? "GET";
-    const path = url.pathname;
-    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
-    sent.push({ method, path, body });
-    const json = (data: unknown) => Response.json(data);
-    if (method === "POST" && path === "/v1/environments") return json({ id: "env_1" });
-    if (method === "POST" && path === "/v1/memory_stores") return json({ id: "memstore_1" });
-    if (method === "POST" && path === "/v1/vaults") return json({ id: "vlt_1" });
-    if (method === "POST" && path === "/v1/vaults/vlt_1/credentials")
-      return json({ id: `vcrd_${++credentials}` });
-    if (method === "POST" && path.startsWith("/v1/vaults/vlt_1/credentials/"))
-      return json({ id: path.split("/")[5] });
-    if (method === "DELETE" && path.startsWith("/v1/vaults/vlt_1/credentials/"))
-      return json({ id: path.split("/")[5], type: "vault_credential_deleted" });
-    if (method === "POST" && path === "/v1/agents") return json({ id: "agent_1", version: 1 });
-    if (method === "POST" && path === "/v1/agents/agent_1")
-      return json({ id: "agent_1", version: ++agentVersion + 1 });
-    if (method === "POST" && path === "/v1/sessions") return json({ id: "sesn_0000000001" });
-    if (method === "GET" && path.endsWith("/events/stream")) {
-      const events = streams.shift() ?? [];
-      const sse = events.map((e) => `event: message\ndata: ${JSON.stringify(e)}\n\n`).join("");
-      return new Response(sse, { headers: { "content-type": "text/event-stream" } });
-    }
-    if (method === "POST" && path.endsWith("/events")) return json({ data: [] });
-    if (method === "GET" && path.endsWith("/events")) return json({ data: opts.history ?? [] });
-    if (method === "GET" && path.startsWith("/v1/sessions/")) {
-      const amount = costs.length > 1 ? costs.shift() : costs[0];
-      return json({ id: path.split("/")[3], usage: { list_cost: { amount, currency: "USD" } } });
-    }
-    return new Response(`{"type":"error","error":{"type":"not_found_error"}}`, { status: 404 });
-  }) as typeof fetch;
-  const client = new Anthropic({ apiKey: "test", fetch: f, maxRetries: 0 });
-  return {
-    client,
-    sent,
-    posted: (suffix: string) => sent.filter((s) => s.method === "POST" && s.path.endsWith(suffix)),
-  };
-};
-
-const SETUP: Mia2Setup = {
-  environment: "env_1",
-  memoryStore: "memstore_1",
-  vault: "vlt_1",
-  agent: "agent_1",
-  version: 1,
-};
-
-const turn = async (
-  api: ReturnType<typeof fakeApi>,
-  db: ReturnType<typeof sqliteD1>,
-  ask: { pergunta: string; sessao?: string },
-  spentMicroUsd = 0,
-) => {
-  const lines: Mia2Line[] = [];
-  await runTurn(
-    {
-      client: api.client,
-      db: db as unknown as D1Database,
-      today: TODAY,
-      now: () => new Date("2026-11-12T15:00:00Z"),
-      spentMicroUsd,
-      write: (l) => lines.push(l),
-    },
-    SETUP,
-    ask,
-  );
-  return lines;
-};
-
-const toolUse = (id: string, name: string, input: unknown): Ev => ({
-  type: "agent.mcp_tool_use",
-  id,
-  name,
-  input,
-  mcp_server_name: "neko",
-});
-const toolResult = (useId: string, data: unknown): Ev => ({
-  type: "agent.mcp_tool_result",
-  id: `r-${useId}`,
-  mcp_tool_use_id: useId,
-  content: [{ type: "text", text: JSON.stringify(data) }],
-});
-const message = (id: string, text: string): Ev => ({
-  type: "agent.message",
-  id,
-  content: [{ type: "text", text }],
-});
-const idle = (type: string): Ev => ({
-  type: "session.status_idle",
-  id: `idle-${type}`,
-  stop_reason: { type },
-});
+import {
+  type Ev,
+  fakeApi,
+  idle,
+  KNOWN,
+  message,
+  SETUP,
+  SITE,
+  TODAY,
+  toolResult,
+  toolUse,
+  turn,
+} from "./fake-mia.ts";
 
 describe("mia2 setup", () => {
   it("makes her objects once, and a new agent version only when her definition changes", async () => {
@@ -222,7 +123,7 @@ describe("mia2 turn", () => {
     expect(lines).toEqual([
       { t: "status", texto: "Abrindo a conversa…" },
       { t: "sessao", id: "sesn_0000000001" },
-      { t: "status", texto: "Lendo as faturas…" },
+      { t: "status", texto: "Lendo as faturas…", passo: "Faturas" },
       { t: "parcial", id: "m1", texto: "Vêm " },
       {
         t: "mensagem",
@@ -230,7 +131,11 @@ describe("mia2 turn", () => {
         texto: "Vêm **R$ 4.718,62** nas faturas.",
         valores: { "R$ 4.718,62": { conferido: true, tela: "faturas", mes: undefined } },
       },
-      { t: "fim" },
+      {
+        t: "leu",
+        fontes: [{ nome: "Faturas", de: "planilha", lida: "2026-11-12T09:00:00Z" }],
+      },
+      { t: "fim", turno: 1 },
     ]);
     const session = api.posted("/v1/sessions")[0]?.body as Record<string, unknown>;
     expect(session).toMatchObject({
@@ -299,6 +204,7 @@ describe("mia2 turn", () => {
       "refazendo",
       "status",
       "mensagem",
+      "leu",
       "fim",
     ]);
     const last = lines.filter((l) => l.t === "mensagem").at(-1) as Extract<
@@ -325,7 +231,7 @@ describe("mia2 turn", () => {
       tela: "mes",
       mes: "2026-09",
     });
-    expect(lines.at(-1)).toEqual({ t: "fim" });
+    expect(lines.at(-1)).toMatchObject({ t: "fim" });
   });
 
   it("draws a chart whose values check and refuses one whose values do not", async () => {
@@ -464,10 +370,10 @@ describe("mia2 turn", () => {
     const said = [message("m1", "Outubro caiu."), idle("end_turn")];
     expect(
       await kinds([...read, draw("c1"), idle("requires_action"), ...said], "Mostra as saídas"),
-    ).toEqual(["sessao", "mensagem", "grafico", "fim"]);
+    ).toEqual(["sessao", "mensagem", "grafico", "leu", "fim"]);
     // A chart with no words after it still reaches the owner.
     const only = [...read, draw("c2"), idle("requires_action"), idle("end_turn")];
-    expect(await kinds(only, "Só o gráfico")).toEqual(["sessao", "grafico", "fim"]);
+    expect(await kinds(only, "Só o gráfico")).toEqual(["sessao", "grafico", "leu", "fim"]);
   });
 
   it("says when the conversation or the month reached its limit", async () => {
@@ -542,6 +448,8 @@ describe("mia2 routines", () => {
     const d1 = db as unknown as D1Database;
     const told: Mia2Rotina[] = [];
     const r = await runRoutine({
+      ...KNOWN,
+      tom: "neg",
       client: api.client,
       db: d1,
       today,
@@ -685,12 +593,27 @@ describe("mia2 routes", () => {
       MIA_MCP_TOKEN: "t",
       SITE_URL: SITE,
     } as unknown as Env;
-    for (const path of ["/api/mia2", "/api/mia2/parar"]) {
+    for (const [method, path] of [
+      ["POST", ""],
+      ["POST", "/parar"],
+      ["GET", "/conversas"],
+      ["GET", "/conversas/sesn_0000000001"],
+      ["DELETE", "/conversas/sesn_0000000001"],
+      ["DELETE", "/conversas"],
+      ["POST", "/avaliar"],
+      ["POST", "/ouvir"],
+      ["GET", "/lembrancas"],
+      ["DELETE", "/lembrancas"],
+      ["POST", "/lembrancas/desfazer"],
+      ["PUT", "/preferencias"],
+    ]) {
       const res = await worker.fetch(
-        new Request(`${SITE}${path}`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ pergunta: "Oi", sessao: "sesn_0000000001" }),
+        new Request(`${SITE}/api/mia2${path}`, {
+          method,
+          headers: { "content-type": "application/json", origin: SITE },
+          ...(method === "GET"
+            ? {}
+            : { body: JSON.stringify({ pergunta: "Oi", sessao: "sesn_0000000001" }) }),
         }) as never,
         env,
         {} as ExecutionContext,
@@ -757,6 +680,7 @@ describe("mia2 posso comprar", () => {
       "veredito",
       "veredito",
       "mensagem",
+      "leu",
       "fim",
     ]);
     expect(shown[1]).toEqual({
@@ -770,7 +694,11 @@ describe("mia2 posso comprar", () => {
       dura: 60,
     });
     expect(shown[5]).toMatchObject({ veredito: "cabe", parcelas: 1, dura: null });
-    expect(lines).toContainEqual({ t: "status", texto: "Conferindo a compra…" });
+    expect(lines).toContainEqual({
+      t: "status",
+      texto: "Conferindo a compra…",
+      passo: "A compra no seu mês",
+    });
   });
 
   it("shows no verdict from an answer that is not posso_comprar's", () => {

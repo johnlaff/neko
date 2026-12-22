@@ -23,6 +23,7 @@ const TOOL_TELA: Record<string, Tela> = {
   para_lancar: "hoje",
   semana: "hoje",
   faturas: "faturas",
+  parcelas: "faturas",
   mes: "mes",
   comparar_meses: "mes",
   gasto_com: "mes",
