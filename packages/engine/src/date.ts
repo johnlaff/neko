@@ -67,3 +67,37 @@ export const weekday = (d: LocalDate): number => new Date(`${d}T00:00:00Z`).getU
 
 /** The Sunday that starts `d`'s week: the method's weeks, like the streak's, run Sunday to Saturday. */
 export const weekStart = (d: LocalDate): LocalDate => addDays(d, -weekday(d));
+
+/** Banking holidays that fall on the same day every year, as `MM-DD`. */
+const HOLIDAYS = new Set([
+  "01-01",
+  "04-21",
+  "05-01",
+  "09-07",
+  "10-12",
+  "11-02",
+  "11-15",
+  "11-20",
+  "12-25",
+]);
+/** The others, in days from Easter: Carnival's Monday and Tuesday, Good Friday, Corpus Christi. */
+const FROM_EASTER = new Set([-48, -47, -2, 60]);
+
+/** Easter Sunday (the anonymous Gregorian algorithm). */
+const easter = (year: number): LocalDate => {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const h = (19 * a + b - (b >> 2) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * (c >> 2) - h - (c % 4)) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const n = h + l - 7 * m + 114;
+  return ymd(year, Math.floor(n / 31), (n % 31) + 1);
+};
+
+/** Whether banks work that day in Brazil: a weekday that is no national banking holiday. */
+export const isBankDay = (d: LocalDate): boolean =>
+  weekday(d) !== 0 &&
+  weekday(d) !== 6 &&
+  !HOLIDAYS.has(d.slice(5)) &&
+  !FROM_EASTER.has(diffDays(easter(parts(d).year), d));

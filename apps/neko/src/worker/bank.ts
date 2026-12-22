@@ -19,6 +19,7 @@ import {
   launchingMoves,
   localDate,
   movedToday,
+  movKey,
   normalizeName,
   onePerPurchase,
   type PhoneRead,
@@ -37,7 +38,6 @@ import {
   watchNews,
   withStatements,
   YIELD_KEY,
-  ZERO,
 } from "@neko/engine";
 import { parseNote } from "@neko/sheet-reader";
 import {
@@ -456,22 +456,31 @@ export const bankView = (
   const gap = check(listed.filter(waits), daily);
   // What that check finds over the sheet may be a yield the bank did not list: then it is an item
   // too, and the Saldo is asked again counting it, not to ask for the same money twice.
-  const paid = gap && unlistedYield(ledger, today, moving, gap, daily);
-  const built = paid?.missing ? buildQueue({ ...asked, yields: [paid.missing] }) : listed;
+  // When Meu Pluggy read each bank, not when Neko fetched it: a stalled bank is fetched every day.
+  const readToday = checking
+    .filter((a) => settings.accountUse[a.id] !== "guardado")
+    .every((a) => {
+      const i = labels.get(a.item_id ?? "");
+      const at = i?.read_at ?? i?.synced_at;
+      return at != null && todayIn(new Date(at)) === today;
+    });
+  const paid =
+    gap && readToday
+      ? unlistedYield(ledger, today, movements, gap, daily, [
+          ...pending,
+          ...movements.filter((m) => ignored.has(movKey(m)) && m.date >= asked.since),
+        ])
+      : null;
+  const built = paid ? buildQueue({ ...asked, yields: [paid] }) : listed;
   const queue = built.filter(waits);
   // One of today is in the balance and not in yesterday's Saldo, like the day's movements; an
   // older one counts as what Para lançar will write.
-  const arrived = paid?.missing?.date === today && queue.some((i) => i.key.startsWith(YIELD_KEY));
+  const arrived = paid?.date === today && queue.some((i) => i.key.startsWith(YIELD_KEY));
   const checked = paid
     ? check(
         queue,
         daily.map((b) =>
-          b.id === paid.account
-            ? {
-                ...b,
-                today: add(b.today, paid.launched, (arrived && paid.missing?.amount) || ZERO),
-              }
-            : b,
+          arrived && b.id === paid.account ? { ...b, today: add(b.today, paid.amount) } : b,
         ),
       )
     : gap;

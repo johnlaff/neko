@@ -364,6 +364,11 @@ export const isAutoInvest = (description: string): boolean => AUTO_INVEST.test(d
 export const isYield = (description: string): boolean =>
   /^rendimentos?\b/.test(normalizeName(description)) && !isAutoInvest(description);
 
+/** Money someone sent: never what pays a yield's line, whatever its value (yields.ts). */
+const SENT = /\b(pix|ted|doc|transf\w*)\b/i;
+const mayPay = (m: BankMovement, l: SheetLine): boolean =>
+  !(l.amount > 0 && isYield(l.description) && SENT.test(m.description));
+
 /**
  * Money put in or taken out of a Reserva or Cofrinho inside the account ("Dinheiro reservado
  * Viagem", "Dinheiro retirado Cofrinho"): the account's balance counts what it keeps there
@@ -649,7 +654,9 @@ export const matchMovements = (
       pool
         .filter(
           (p) =>
-            p.line.amount === m.amount && Math.abs(diffDays(p.line.date, m.date)) <= MATCH_DAYS,
+            p.line.amount === m.amount &&
+            Math.abs(diffDays(p.line.date, m.date)) <= MATCH_DAYS &&
+            mayPay(m, p.line),
         )
         .map((p) => ({ m, p, distance: Math.abs(diffDays(p.line.date, m.date)) })),
     )
@@ -669,7 +676,8 @@ export const matchMovements = (
       (p) =>
         !p.used &&
         Math.sign(p.line.amount) === Math.sign(m.amount) &&
-        Math.abs(diffDays(p.line.date, m.date)) <= MATCH_DAYS,
+        Math.abs(diffDays(p.line.date, m.date)) <= MATCH_DAYS &&
+        mayPay(m, p.line),
     );
     const pair = near.flatMap((a, i) =>
       near
