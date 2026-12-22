@@ -605,15 +605,23 @@
     "undoneText": [
       [
         "Lançado: Fatura do Cartão Azul, R$ 421,04",
-        "Desfeito: Fatura do Cartão Azul, R$ 421,04"
+        "Desfeito: Fatura do Cartão Azul, R$ 421,04",
+        "Não desfez: Fatura do Cartão Azul, R$ 421,04"
       ],
       [
         "Ignorado: Pix Feira do Bairro",
-        "Desfeito: Pix Feira do Bairro"
+        "Desfeito: Pix Feira do Bairro",
+        "Não desfez: Pix Feira do Bairro"
+      ],
+      [
+        "Não desfez: Feira do Bairro, R$ 42,50",
+        "Desfeito: Feira do Bairro, R$ 42,50",
+        "Não desfez: Feira do Bairro, R$ 42,50"
       ],
       [
         "Lançado na planilha",
-        "Desfeito"
+        "Desfeito",
+        "Não desfez"
       ]
     ],
     "toCents": [

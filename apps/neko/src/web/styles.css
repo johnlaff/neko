@@ -4463,17 +4463,19 @@ p.q-rest,
 .q-rest > summary::-webkit-details-marker {
   display: none;
 }
+/* The words give way before the sum does: it drops under them only when a word no longer fits */
 .q-rest > summary > span:first-child {
-  flex: 0 1 auto;
+  flex: 1 1 6.5em;
+  padding-inline-end: 22px;
   font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  text-wrap: balance;
 }
+/* It takes no room of its own, so it never goes alone to a second line */
 .q-rest > summary svg {
-  flex: none;
   width: 16px;
   height: 16px;
+  margin-inline: 6px -22px;
+  vertical-align: -3px;
   rotate: 90deg;
   transition: rotate 180ms ease-out;
 }

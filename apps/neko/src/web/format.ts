@@ -173,10 +173,19 @@ export const relativeDay = (iso: string, today: string) => {
   return `${name.charAt(0).toUpperCase()}${name.slice(1)}, ${shortDate(iso)}`;
 };
 
+/** What a toast is about: "Lançado: Sorveteria, R$ 23,50" → "Sorveteria, R$ 23,50". */
+const toastSubject = (said: string) => /^(?:Lançado|Ignorado|Não desfez): (.+)$/.exec(said)?.[1];
+
 /** Desfazer on the toast says what came back: "Lançado: Sorveteria, R$ 23,50" → "Desfeito: Sorveteria, R$ 23,50". */
 export const undoneText = (said: string) => {
-  const what = /^(?:Lançado|Ignorado): (.+)$/.exec(said)?.[1];
+  const what = toastSubject(said);
   return what ? `Desfeito: ${what}` : "Desfeito";
+};
+
+/** The same when it failed and only gets to say so after another launch: which one it was. */
+export const notUndoneText = (said: string) => {
+  const what = toastSubject(said);
+  return what ? `Não desfez: ${what}` : "Não desfez";
 };
 
 /** Digits with dots every three, or none, then a comma and its cents: `1.234,56`, `1234`, `12,`. */

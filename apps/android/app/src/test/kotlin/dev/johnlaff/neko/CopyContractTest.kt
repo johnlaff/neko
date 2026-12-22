@@ -148,7 +148,10 @@ class CopyContractTest {
         f.cases("historyCount").forEach { (launched, ignored, want) ->
             assertEquals(want.s, Format.historyCount(launched.jsonPrimitive.int, ignored.jsonPrimitive.int))
         }
-        f.cases("undoneText").forEach { (said, want) -> assertEquals(want.s, Format.undoneText(said.jsonPrimitive.content)) }
+        f.cases("undoneText").forEach { (said, undone, not) ->
+            assertEquals(undone.s, Format.undoneText(said.jsonPrimitive.content))
+            assertEquals(not.s, Format.notUndoneText(said.jsonPrimitive.content))
+        }
         f.cases("toCents").forEach { (typed, want) ->
             assertEquals(typed.toString(), want.jsonPrimitive.longOrNull, Format.toCents(typed.jsonPrimitive.content))
         }

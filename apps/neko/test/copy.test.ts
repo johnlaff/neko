@@ -26,6 +26,7 @@ import {
   jumpLabel,
   merchantName,
   money,
+  notUndoneText,
   paybackFollows,
   readAtLabel,
   readDayLabel,
@@ -247,8 +248,9 @@ const contract = () => ({
     undoneText: [
       "Lançado: Fatura do Cartão Azul, R$ 421,04",
       "Ignorado: Pix Feira do Bairro",
+      "Não desfez: Feira do Bairro, R$ 42,50",
       "Lançado na planilha",
-    ].map((said) => [said, undoneText(said)]),
+    ].map((said) => [said, undoneText(said), notUndoneText(said)]),
     toCents: [
       "42,50",
       "2.000",

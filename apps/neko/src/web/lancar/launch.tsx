@@ -2,7 +2,7 @@ import type { Draft, LocalDate } from "@neko/engine";
 import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ApiError, api, once, type ProjectionResponse, reasonOf } from "../api.ts";
-import { maskMoney, undoneText } from "../format.ts";
+import { maskMoney, notUndoneText, undoneText } from "../format.ts";
 import { LAUNCH } from "../learn.ts";
 
 /**
@@ -24,14 +24,17 @@ type Toast = {
   readonly text: string;
   readonly ignored?: string;
   readonly key?: string;
-  readonly failed?: string;
+  readonly failed?: string | undefined;
   readonly undone?: true;
   readonly back?: string;
 } | null;
 let toast: Toast = null;
+/** What waits for the toast on screen to go. */
+let next: Toast = null;
 const listeners = new Set<() => void>();
 export const showToast = (t: Toast) => {
-  toast = t;
+  toast = t ?? next;
+  if (!t) next = null;
   for (const f of listeners) f();
 };
 export const useToast = () =>
@@ -128,7 +131,13 @@ export const LaunchToast = () => {
         });
       queryClient.invalidateQueries({ queryKey: ["projection"] });
     },
-    onError: (e, t) => showToast({ ...t, failed: reasonOf(e) }),
+    onError: (e, t) => {
+      if (toast === t) return showToast({ ...t, failed: reasonOf(e) });
+      // Another launch came while this one was being undone: its turn first, then this one says so.
+      const late = { ...t, text: notUndoneText(t.text), failed: undefined };
+      if (toast) next = late;
+      else showToast(late);
+    },
   });
   // Only for the toast it came from: the next launch's Desfazer is free to be pressed.
   const undoing = undo.isPending && undo.variables === t;

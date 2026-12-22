@@ -157,7 +157,8 @@ com valores diferentes, valor negativo.
      R$ 421,04", "Ignorado: Feira do Bairro"), com o nome e o valor da opção lançada, e a tecla Z
      aperta Desfazer de qualquer ponto de Hoje enquanto ele está na tela (fora de um campo de texto).
      Se o Desfazer falha, o aviso diz por quê e o botão continua ali; a resposta de um Desfazer que
-     chega depois do lançamento seguinte não tira o aviso dele. Enter segurado lança um item só.
+     chega depois do lançamento seguinte não tira o aviso dele, e a falha espera a vez e diz de qual
+     item é ("Não desfez: Feira do Bairro, R$ 42,50"). Enter segurado lança um item só.
      Com os valores escondidos, a frase dita à Mia some inteira: o valor pode estar por extenso.
    - **Ajustar e Lançar à mão** são a mesma folha: o valor grande, como pagou, o nome, o dia (Hoje,
      Ontem, Outro dia) e a caixa com antes → depois. No site a conta da caixa é feita na hora, com o

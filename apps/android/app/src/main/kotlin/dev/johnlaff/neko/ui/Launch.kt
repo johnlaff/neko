@@ -140,6 +140,8 @@ data class Toast(
     val failed: String? = null,
 )
 
+private fun Toast.notUndone() = copy(text = Format.notUndoneText(text), failed = null)
+
 /** "Feira do Bairro, R$ 42,50": what a launch wrote, after "Lançado:". */
 internal fun named(name: String, amount: Long?) = if (amount == null || amount == 0L) name else "$name, ${Format.plainMoney(amount)}"
 
@@ -341,12 +343,15 @@ fun UndoBar(
     val scope = rememberCoroutineScope()
     var busy by remember(toast) { mutableStateOf(false) }
     val now by rememberUpdatedState(toast)
+    /** What waits for the toast on screen to go. */
+    var late by remember { mutableStateOf<Toast?>(null) }
     // Longer when the system asks for it (TalkBack, a user's "time to take action" setting).
     val a11y = LocalAccessibilityManager.current
     LaunchedEffect(toast, busy) {
         if (toast == null || busy) return@LaunchedEffect
         delay(a11y?.calculateRecommendedTimeoutMillis(UNDO_MS, containsIcons = false, containsText = true, containsControls = true) ?: UNDO_MS)
-        onSay(null)
+        onSay(late)
+        late = null
     }
     fun undoNow() {
         val undoing = toast?.undo
@@ -360,8 +365,14 @@ fun UndoBar(
                 },
                 { toast.copy(failed = reasonOf(it)) },
             )
-            // Another launch came while this one was being undone: its Desfazer stays.
-            if (now === toast) onSay(next)
+            when {
+                now === toast -> onSay(next)
+                // Another launch came while this one was being undone: its Desfazer stays, and a
+                // failure waits for its turn.
+                next.failed == null -> Unit
+                now == null -> onSay(toast.notUndone())
+                else -> late = toast.notUndone()
+            }
             busy = false
         }
     }

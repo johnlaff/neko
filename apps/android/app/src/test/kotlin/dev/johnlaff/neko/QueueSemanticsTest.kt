@@ -400,6 +400,27 @@ class QueueSemanticsTest {
         answer("Lançar R\$\u00a042,50", "Feira do Bairro").assertExists()
     }
 
+    @Test fun anUndoThatFailsAfterTheNextLaunchWaitsForItsTurnAndSaysWhichOneItWas() {
+        val undone = CompletableDeferred<Boolean>()
+        val launcher = object : Launcher by Fakes.launcher {
+            override suspend fun undo(id: String) = undone.await()
+        }
+        show(launcher) { view.copy(queue = plain) }
+        answer("Lançar R\$\u00a042,50", "Feira do Bairro").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Desfazer").performClick()
+        compose.waitForIdle()
+        answer("Lançar R\$\u00a0150,00", "Ana").performClick()
+        compose.waitForIdle()
+        undone.completeExceptionally(IllegalStateException("no network"))
+        compose.waitForIdle()
+        // Pressed now, Desfazer has to mean Ana.
+        compose.onNodeWithText("Lançado: Ana, R\$\u00a0150,00").assertExists()
+        compose.mainClock.advanceTimeBy(11_000)
+        compose.onNodeWithText("Não desfez: Feira do Bairro, R\$\u00a042,50").assertExists()
+        compose.onNodeWithText("Desfazer").assertExists()
+    }
+
     @Test fun desfazerHoldsAcrossATurnOfThePhone() {
         val restore = StateRestorationTester(compose)
         restore.setContent {

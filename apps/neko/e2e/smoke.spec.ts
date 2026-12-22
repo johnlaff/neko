@@ -1903,6 +1903,38 @@ test("an undo that ends after the next launch leaves that launch its Desfazer", 
   expect(errors).toEqual([]);
 });
 
+test("an undo that fails after the next launch waits for its turn and says which one it was", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await open(page, "/");
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  let answer = () => {};
+  const slow = new Promise<void>((done) => {
+    answer = done;
+  });
+  await page.route("**/api/entries/*/undo", async (route) => {
+    await slow;
+    await route.abort();
+  });
+  await queue.getByRole("button", { name: "Lançar R$ 42,50" }).click();
+  const toast = page.locator(".toast");
+  await toast.getByRole("button", { name: "Desfazer" }).click();
+  await page.clock.runFor(1000);
+  await queue.getByRole("button", { name: "Lançar R$ 150,00" }).click();
+  await expect(toast).toContainText("Lançado: Ana");
+  // Pressed now, Desfazer has to mean Ana.
+  const failed = page.waitForEvent("requestfailed", (r) => r.url().endsWith("/undo"));
+  answer();
+  await failed;
+  await page.clock.runFor(1000);
+  await expect(toast).toContainText("Lançado: Ana");
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(10_000);
+  await expect(toast).toContainText("Não desfez: Feira do Bairro, R$ 42,50");
+  await expect(toast.getByRole("button", { name: "Desfazer" })).toBeEnabled();
+});
+
 test("with text at 200% on a small phone, nothing of Para lançar leaves the screen", async ({
   page,
 }) => {

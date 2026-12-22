@@ -215,9 +215,15 @@ object Format {
 
     fun capitalize(s: String): String = s.replaceFirstChar { it.uppercase() }
 
+    /** What a toast is about: "Lançado: Sorveteria, R$ 23,50" → "Sorveteria, R$ 23,50". */
+    private fun toastSubject(said: String) =
+        Regex("""^(?:Lançado|Ignorado|Não desfez): (.+)$""").find(said)?.groupValues?.get(1)
+
     /** Desfazer on the toast says what came back: "Lançado: Sorveteria, R$ 23,50" → "Desfeito: Sorveteria, R$ 23,50". */
-    fun undoneText(said: String): String =
-        Regex("""^(?:Lançado|Ignorado): (.+)$""").find(said)?.groupValues?.get(1)?.let { "Desfeito: $it" } ?: "Desfeito"
+    fun undoneText(said: String): String = toastSubject(said)?.let { "Desfeito: $it" } ?: "Desfeito"
+
+    /** The same when it failed and only gets to say so after another launch: which one it was. */
+    fun notUndoneText(said: String): String = toastSubject(said)?.let { "Não desfez: $it" } ?: "Não desfez"
 
     /** Digits with dots every three, or none, then a comma and its cents: `1.234,56`, `1234`, `12,`. */
     private val MONEY = Regex("""(?:\d{1,3}(?:\.\d{3})+|\d*)(?:,\d*)?""")
