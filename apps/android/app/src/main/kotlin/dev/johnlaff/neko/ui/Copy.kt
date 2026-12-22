@@ -55,7 +55,7 @@ object Copy {
             "${capitalize(monthName(i.month ?: return null))} ainda sem gastos previstos",
             "Sem diário nem fatura lançados, esse saldo ainda está alto",
         )
-        "bill-above-average" -> Line("Fatura acima do normal", "${i.card}: ${money(i.over ?: 0)} acima da média")
+        "bill-above-average" -> Line("Fatura do ${i.card} acima da média", "${money(i.over ?: 0)} a mais")
         "fixed-up" -> Line(
             "${capitalize(i.label ?: return null)} subiu",
             "${money(i.amount ?: 0)} este mês, ${money(i.change ?: 0)} a mais",

@@ -95,13 +95,11 @@ describe("today view", () => {
       left: 294500 - 73220,
       paceGap: -35220,
       daysBehind: 4,
+      // R$ 732,20 of R$ 2.945,00, and what is left over the 27 days left.
+      usedPercent: 24,
+      perDay: 8195,
     });
     expect(v.previsto).toMatchObject({ on: true, review: { real: 10000 } });
-  });
-
-  it("still sends the old amount per day, which Android 0.73 and older cannot read without", () => {
-    // (R$ 2.945,00 − R$ 732,20) over the 27 days left: only an older app shows it.
-    expect(todayView(fixture, []).canSpend?.perDay).toBe(8195);
   });
 
   it("leaves the month that closed to Mês", () => {
@@ -126,14 +124,14 @@ describe("today view", () => {
     expect(checked.issuesInWindow).toBe(2);
   });
 
-  it("leaves the warnings about the month and the months ahead to Mês", () => {
+  it("lists what matters now, a month ahead in the red included, and leaves the rest to Mês", () => {
     const up = { kind: "fixed-up", label: "aluguel", amount: 1_950_00, change: 50_00 } as const;
     const r = {
       ...fixture,
       projection: { ...fixture.projection, insights: [...fixture.projection.insights, up] },
     } as ProjectionResponse;
     const kinds = todayView(r, []).insights.map((i) => i.kind);
-    expect(kinds).toEqual(["bill-above-average", "closing-estimated"]);
+    expect(kinds).toEqual(["month-negative", "bill-above-average", "closing-estimated"]);
   });
 
   it("shows the payday saving on its day only", () => {

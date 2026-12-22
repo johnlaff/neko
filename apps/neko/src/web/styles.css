@@ -56,10 +56,12 @@
   --hero-attention-side: #7f421b;
   --hero-attention-top: #34230c;
   --hero-attention-bottom: #1d1409;
+  --hero-attention-past: #ffcf7a;
   --hero-negative-glow: #a3402c;
   --hero-negative-side: #87293a;
   --hero-negative-top: #3d1712;
   --hero-negative-bottom: #21100c;
+  --hero-negative-past: #ffb4a3;
   --hero-neutral-glow: #4a3a24;
   --hero-neutral-side: #3a322a;
   --hero-neutral-top: #1e1a15;
@@ -111,10 +113,12 @@
     --hero-attention-side: #7f5214;
     --hero-attention-top: #7f5214;
     --hero-attention-bottom: #5e3c0e;
+    --hero-attention-past: #ffcf7a;
     --hero-negative-glow: #a33f2b;
     --hero-negative-side: #93351f;
     --hero-negative-top: #93351f;
     --hero-negative-bottom: #722316;
+    --hero-negative-past: #ffb4a3;
     --hero-neutral-glow: #5e4c35;
     --hero-neutral-side: #4d4134;
     --hero-neutral-top: #4d4134;
@@ -432,8 +436,8 @@ a.mia-tab[aria-current="page"]:active {
 
 /* The top in the colour of the month's state (Visor's): Hoje's head and its answer on a glow
    over a dark wash, bled to the screen's edges and round 32 at its free edge. Inside it all is
-   white, so the status colours turn white too (the top itself says the state) and the ruler's
-   stretch past the pace or the ceiling is a lighter white, named in its legend. Boxes with words
+   white, so the status colours turn white too (the top itself says the state); only the bar's part
+   past the pace or the ceiling takes the state's light tint, named beside it. Boxes with words
    sit on a darker glass: white on a white glass over the brightest glow is under 4.5:1. */
 .state-top {
   --wash-glow: var(--hero-good-glow);
@@ -455,10 +459,8 @@ a.mia-tab[aria-current="page"]:active {
   --border-input: rgb(255 255 255 / 0.5);
   --pill-active: rgb(255 255 255 / 0.14);
   --skeleton: rgb(255 255 255 / 0.14);
-  /* 3:1 against the track; the tick and its ring stand between it and the white spent stretch. */
-  --past: rgb(255 255 255 / 0.5);
-  /* The ruler sits low in the top: its tick's ring takes the wash's colour there. */
-  --tick-ring: color-mix(in srgb, var(--wash-top) 40%, var(--wash-bottom));
+  /* The bar's part past the pace or the ceiling, in the state's light tint. */
+  --past: #fff;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   /* Room kept for the first reading (StateTop.tsx) stays under the rows, the head in its place. */
@@ -476,7 +478,7 @@ a.mia-tab[aria-current="page"]:active {
     linear-gradient(180deg, var(--wash-top) 0%, var(--wash-bottom) 100%);
 }
 /* A launch or an undo that changes the month's state moves the top's colour with the figure and
-   the ruler (--t-change); registered as colours so they can travel, and instant without motion.
+   the bar (--t-change); registered as colours so they can travel, and instant without motion.
    Only from a colour already shown (data-settled, StateTop.tsx): the first, as the reading lands,
    comes at once with its numbers. */
 @property --wash-glow {
@@ -513,12 +515,14 @@ a.mia-tab[aria-current="page"]:active {
   --wash-side: var(--hero-attention-side);
   --wash-top: var(--hero-attention-top);
   --wash-bottom: var(--hero-attention-bottom);
+  --past: var(--hero-attention-past);
 }
 .state-top[data-tone="negative"] {
   --wash-glow: var(--hero-negative-glow);
   --wash-side: var(--hero-negative-side);
   --wash-top: var(--hero-negative-top);
   --wash-bottom: var(--hero-negative-bottom);
+  --past: var(--hero-negative-past);
 }
 .state-top[data-tone="neutral"] {
   --wash-glow: var(--hero-neutral-glow);
@@ -1143,31 +1147,38 @@ input.switch:checked::after {
 /* Upcoming: one block per day, the day's net on its header line */
 .days {
   display: grid;
-  gap: 20px;
+  gap: 14px;
 }
 .day {
   display: grid;
 }
-.day-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  padding: 6px 10px;
-  margin: 0 -10px 2px;
-  border-radius: var(--radius-inner);
-  background: var(--surface-2);
-  font-size: 0.8125rem;
+.day > h3 {
+  margin-top: 4px;
   color: var(--muted);
-}
-/* The total keeps its figure on one line; the day name wraps first */
-.day-head > span {
-  white-space: nowrap;
-}
-.day-head h3 {
-  font-size: inherit;
+  font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--text);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+/* What it is over its kind, the amount beside both. */
+.day > .rows > li {
+  row-gap: 2px;
+}
+.day > .rows > li > .avatar,
+.day > .rows > li > .value {
+  grid-row: 1 / span 2;
+}
+.day > .rows > li > .value {
+  grid-column: 3;
+}
+.day > .rows > li > .name {
+  align-self: end;
+  font-weight: 600;
+}
+.day > .rows > li > .meta {
+  grid-column: 2;
+  align-self: start;
+  font-size: 0.8125rem;
 }
 .days + details .days {
   margin-top: 20px;
@@ -1413,6 +1424,12 @@ input.switch:checked::after {
   font-size: min(3.625rem, 15vw);
   letter-spacing: -0.045em;
 }
+/* Hidden, the dots sit at the height of R$'s middle, not of digits that are not there; the line
+   keeps its height, so nothing moves. */
+.big-money.dots .int > span {
+  display: inline-block;
+  translate: 0 0.2em;
+}
 .big-money .dec {
   font-size: min(1.625rem, 6.75vw);
   color: var(--muted);
@@ -1594,8 +1611,7 @@ fieldset.columns {
   a.icon,
   .button,
   button,
-  .formula summary svg,
-  .more-alerts > summary svg {
+  .formula summary svg {
     transition: none;
   }
   a.mia-tab:active {
@@ -2365,25 +2381,30 @@ fieldset.chip-radios {
   margin-top: 12px;
 }
 
-/* Avisos: calm rows for the few things worth acting on; only the icon carries the status color */
-.alerts {
+/* Avisos: one neutral card, a row each; only the icon carries the status colour */
+.panel.alerts {
+  gap: 0;
+  padding-block: 4px;
+}
+.alerts ul {
   display: grid;
-  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.alert {
+.alerts li + li,
+.alerts > details {
+  border-top: 1px solid var(--border);
+}
+.alert,
+button.streak-line {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
-  border-radius: var(--radius-inner);
+  padding: 12px 0;
   color: var(--text);
   text-decoration: none;
-  background: var(--surface);
-  border: 1px solid var(--border);
 }
 .alert.bad {
   --tone: var(--neg);
@@ -2394,102 +2415,218 @@ fieldset.chip-radios {
 .alert.ask {
   --tone: var(--muted);
 }
-/* Dia de guardar: a panel on the payday only, not a warning; the amount, then the proof under it */
+.alert > .row-icon {
+  color: var(--tone);
+}
+/* What a row is about, before its words: the tile of an avatar, for a line that is no person or card. */
+.row-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-icon);
+  background: var(--surface-2);
+}
+.row-icon > svg {
+  width: 18px;
+  height: 18px;
+}
+.alert-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.alert-text > strong {
+  font-weight: 600;
+}
+.alert-text > span {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.alert > svg,
+.streak-line > svg {
+  width: 16px;
+  height: 16px;
+  /* The row's words get the room a chevron of 8 px leaves in its 16 px box. */
+  margin-left: -4px;
+  color: var(--faint);
+}
+/* Only a warning that opens somewhere answers the pointer; one already on its screen is plain. */
+@media (hover: hover) {
+  a.alert:hover > svg,
+  button.streak-line:hover > svg {
+    color: var(--text);
+  }
+}
+
+/* A quiet filled button: an action the screen offers without asking for it. */
+button.soft,
+.button.soft {
+  min-height: 44px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+@media (hover: hover) {
+  button.soft:hover,
+  .button.soft:hover {
+    background: var(--surface-3);
+  }
+}
+
+/* Dia de guardar and the Diário previsto's review: an icon, the fact with its amount, one sentence
+   and the buttons. */
 .nowrap {
   white-space: nowrap;
 }
-.save-text {
+.panel.save {
+  gap: 10px;
+}
+.save-head {
   display: grid;
-  gap: 2px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
 }
-.save-text > strong {
-  font-weight: 550;
+.save-head > .row-icon,
+.review-head > .row-icon {
+  width: 40px;
+  height: 40px;
 }
-.save-text > span {
+.save-head > .row-icon > svg,
+.review-head > .row-icon > svg {
+  width: 20px;
+  height: 20px;
+}
+.save-head > h2 {
+  align-self: center;
+  font: 600 1.25rem / 1.25 var(--sans);
+  letter-spacing: -0.01em;
+}
+.save-head > button.icon {
+  margin: -8px -10px 0 0;
+  color: var(--muted);
+}
+.save-head > button.icon > svg {
+  width: 18px;
+  height: 18px;
+}
+.panel.save > .muted {
   font-size: 0.875rem;
 }
-.panel.save > .text-link,
+.panel.save > .soft {
+  margin-top: 4px;
+}
+/* The form stands in the tip's own card, never a card inside it. */
+.panel.save > form.panel {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.review-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+}
+.review-head > div {
+  display: grid;
+  gap: 3px;
+}
+.review-head .meta {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.review-head h2 {
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+.review-head .muted {
+  font-size: 0.875rem;
+}
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.review-actions > button {
+  min-height: 48px;
+}
+.review-actions > button:first-child {
+  flex: 1 1 auto;
+}
 .panel-head > .text-link {
   margin: -10px 0;
   /* Only the room the 44px target adds around the text: with large text there is none to take. */
   margin-block: min(0px, calc((1lh - 44px) / 2));
 }
-/* Color only where it informs: one small dot carries the tone, as on Android. */
-.alert-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--tone);
-}
-.alert-text {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-.alert-text > strong {
-  font-weight: 550;
-}
-.alerts > li > .alert .alert-text > span {
-  font-size: 0.8125rem;
-  color: var(--muted);
-}
-.alerts > li > .alert.alert > svg {
-  width: 16px;
-  height: 16px;
-  color: var(--faint);
-}
-/* Only a warning that opens somewhere answers the pointer; one already on its screen is plain. */
-@media (hover: hover) {
-  a.alert:hover {
-    border-color: color-mix(in oklch, var(--tone) 45%, var(--border));
-  }
-}
 
-/* Mia's line on top of Hoje: her mark, a small title in her amber and one sentence. The row asks
-   her; the cross beside it sets the line aside. A row like the Avisos, never a second hero. */
+/* Mia's line in Hoje's top: her mark, a small title in ink and one sentence. The row asks her; the
+   cross beside it sets the line aside. Where the top has no room, a card of its own. */
 .mia-line {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-inner);
+  border-radius: var(--radius);
   transition: border-color 160ms ease-out;
+}
+.state-top .mia-line {
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: var(--surface-2);
+}
+.mia-line-tile {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-icon);
+  background: var(--surface-2);
+}
+.state-top .mia-line-tile {
+  background: rgb(0 0 0 / 0.25);
 }
 button.mia-line-open {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
+  align-items: center;
   justify-content: stretch;
   gap: 12px;
   min-height: 44px;
-  padding: 12px 0 12px 14px;
+  padding: 12px;
   background: none;
   color: var(--text);
   font-weight: 400;
   text-align: left;
-  border-radius: 15px 0 0 15px;
+  border-radius: 0;
 }
 /* Its ring is a focus ring like any other: round 8 on every corner, not half the panel's shape. */
 button.mia-line-open:focus-visible {
   border-radius: 8px;
 }
-button.mia-line-open > svg {
-  margin-top: 2px;
-}
 .mia-line-text {
   display: grid;
   gap: 2px;
   min-width: 0;
+  /* The cross's column: its 44px target never covers the words, which open the line. */
+  padding-right: 32px;
 }
 .mia-line-title {
   /* Ink: her amber is the mark's eyes, never a title that would read as a warning. */
   color: var(--text);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
+.mia-line-says {
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+.state-top .mia-line-says {
+  color: var(--muted);
+}
 button.icon.mia-line-close {
-  margin: 4px 4px 0 0;
+  position: absolute;
+  top: 0;
+  right: 0;
   color: var(--faint);
 }
 button.icon.mia-line-close svg {
@@ -2935,10 +3072,6 @@ button.ghost.tip-ok:hover {
   background: none;
   text-decoration-color: currentColor;
 }
-/* In the top a box with words is the dark glass (white on white glass over the glow is under 4.5:1). */
-.state-top .tip {
-  background: var(--surface-2);
-}
 /* Como funciona: a short list of ideas, each one tap away */
 .panel.list.learn details.formula,
 .panel.list.usage details.formula {
@@ -2994,60 +3127,52 @@ button.setting.quiet:disabled {
   border-bottom: 0;
 }
 
-/* Hoje's streak: this week as seven quiet marks, the run in words, the rule behind a tap */
-.streak {
-  padding: 4px 4px 0;
+/* Hoje's streak: one loose line outside the cards, on their inner edge; its calendar in a sheet */
+button.streak-line {
+  width: 100%;
+  padding: 8px 17px;
+  border-radius: var(--radius-inner);
+  background: none;
+  font-weight: 400;
+  text-align: left;
 }
-.streak > summary {
+.streak-sheet {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-auto-columns: auto;
-  grid-auto-flow: column;
-  align-items: center;
-  gap: 14px;
-  min-height: 48px;
-  cursor: pointer;
-  list-style: none;
+  gap: 16px;
 }
-.streak > summary::-webkit-details-marker {
-  display: none;
+.streak-sheet > .muted {
+  margin-top: -14px;
 }
-/* A disclosure, so its chevron points down and turns up as it opens, like every other one */
-.streak > summary > svg {
-  width: 16px;
-  height: 16px;
-  color: var(--faint);
-  rotate: 90deg;
-  transition: rotate 200ms ease-out;
-}
-.streak[open] > summary > svg {
-  rotate: -90deg;
-}
-.streak > p {
-  margin: 4px 0 8px;
-  color: var(--muted);
+.streak-sheet > .box {
+  padding: 12px 14px;
+  border-radius: var(--radius-inner);
+  background: var(--surface-2);
   font-size: 0.875rem;
 }
 .week {
   display: flex;
-  gap: 6px;
-  margin: 0;
+  justify-content: space-between;
+  max-width: 24rem;
+  margin: 4px 0 0;
   padding: 0;
   list-style: none;
 }
 .week > li {
   display: grid;
   justify-items: center;
-  gap: 3px;
-  width: 16px;
+  gap: 6px;
   font-size: 0.75rem;
-  color: var(--faint);
+  color: var(--muted);
+}
+.week > li.now {
+  color: var(--text);
+  font-weight: 600;
 }
 .week-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 0 0 8px;
+  gap: 8px 16px;
+  margin: 0;
   padding: 0;
   list-style: none;
   font-size: 0.8125rem;
@@ -3058,46 +3183,42 @@ button.setting.quiet:disabled {
   align-items: center;
   gap: 6px;
 }
-.week .mark,
+/* A day: filled in jade when in order, dashed when the next day mended it, a ring while it is open
+   (today, in ink) or was missed. */
+.week .mark {
+  --mark: 34px;
+}
 .week-legend .mark {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  border: 1.5px solid var(--border-input);
+  --mark: 12px;
 }
-/* Checked with nothing to launch: the day is in order, so it reads as Lançado. */
-.week .edited .mark,
-.week .checked .mark,
-.week-legend .edited .mark {
-  background: var(--text);
-  border-color: var(--text);
-}
-/* Mended: it counts, so it reads closer to Lançado than to Sem lançar. */
-.week .rest .mark,
-.week-legend .rest .mark {
-  border-style: dashed;
-  border-color: var(--muted);
-}
-.week .today .mark {
-  border-color: var(--text);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--text) 14%, transparent);
-}
-.week .today {
-  color: var(--text);
-}
-.week .future .mark {
-  border-color: var(--border);
-}
-.streak-text {
+.mark {
   display: grid;
-  min-width: 0;
+  place-items: center;
+  width: var(--mark);
+  height: var(--mark);
+  border: calc(1px + var(--mark) / 34) solid var(--border-input);
+  border-radius: 50%;
 }
-.streak-text > strong {
-  font-weight: 550;
+.mark > svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.4;
 }
-.streak-text > span {
-  font-size: 0.8125rem;
-  color: var(--muted);
+.week-legend .mark > svg {
+  display: none;
+}
+.mark.edited {
+  border-color: var(--pos);
+  background: var(--pos);
+  color: var(--surface);
+}
+.mark.rest {
+  border-style: dashed;
+  border-color: var(--pos);
+  color: var(--pos);
+}
+.mark.today {
+  border-color: var(--text);
 }
 
 .page-head.empty-cards {
@@ -3162,10 +3283,11 @@ button.setting.quiet:disabled {
   width: 16px;
   height: 16px;
   rotate: 90deg;
-  transition: rotate 180ms ease-out;
 }
-.more-alerts[open] > summary {
-  margin-bottom: 8px;
+@media (prefers-reduced-motion: no-preference) {
+  .more-alerts > summary svg {
+    transition: rotate 180ms ease-out;
+  }
 }
 /* The share button sits at the end of the wins row; it wraps under the list on narrow screens */
 .recap-wins {
@@ -7203,98 +7325,177 @@ button.sub-split > svg {
   }
 }
 
-/* Hoje's answer: the figure first, then the month on a ruler (length reads truer than an arc's
-   angle), its legend always there. Ink is what was spent, amber where it ran ahead of the pace,
-   coral past the ceiling. */
-.hero-figure {
-  display: grid;
-  justify-items: start;
-  gap: 4px;
-  margin: 2px 0 0;
+/* Hoje's answer: what fits and how much is used, the figure, then a smooth bar (length reads truer
+   than an arc's angle) with its two ends in words. White is what was spent, lighter white the Pix
+   beside the bills, the state's light tint what went past the pace or the ceiling. */
+.today-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
 }
-.ruler {
+.today-head > h2,
+.today-head > .title-shape {
+  flex: 1;
+  min-width: 0;
+}
+.today-head > h2 {
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.today-head > .avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 10px;
+}
+.today-head > .avatar > svg {
+  width: 14px;
+  height: 14px;
+}
+/* How much is used, and the way to how it is counted: a chip 28 tall in a 44 target. */
+.today-head > button.chip.used {
   position: relative;
-  height: 10px;
-  margin: 6px 0 0;
-  border-radius: 3px;
+  flex: none;
+  min-height: 28px;
+  gap: 4px;
+  padding: 4px 8px 4px 11px;
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
   background: var(--surface-2);
-  /* The empty part is room still left: its edge holds 3:1 against the panel (WCAG 1.4.11). */
-  box-shadow: inset 0 0 0 1px var(--border-input);
 }
-.ruler > span {
+.today-head > button.chip.used::after {
+  content: "";
   position: absolute;
-  top: 0;
-  bottom: 0;
+  inset: -8px 0;
 }
-/* After a launch or an undo, the ruler moves with the number (the same 250 ms), never on opening. */
-@media (prefers-reduced-motion: no-preference) {
-  .ruler > span {
-    transition:
-      width var(--t-change) var(--ease-change),
-      left var(--t-change) var(--ease-change);
+.chip.used > svg {
+  width: 14px;
+  height: 14px;
+  rotate: 90deg;
+}
+@media (hover: hover) {
+  .today-head > button.chip.used:hover {
+    background: var(--surface-3);
   }
 }
-.ruler-fill {
-  left: 0;
-  background: var(--text);
-  border-radius: 3px 0 0 3px;
+.bar-line {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 0.16);
 }
-.ruler-ahead {
-  background: var(--past, var(--warn));
+.bar-line > span {
+  border-radius: 5px;
+  background: #fff;
 }
-.ruler-over {
-  background: var(--past, var(--neg));
-  border-radius: 0 3px 3px 0;
+.bar-line > span[data-some] {
+  min-width: 6px;
 }
-.ruler-tick {
-  width: 2px;
-  top: -5px !important;
-  bottom: -5px !important;
-  margin-left: -1px;
-  background: var(--text);
-  border-radius: 1px;
-  box-shadow: 0 0 0 2px var(--tick-ring, var(--surface));
+.bar-line > span:not([data-some]) {
+  display: none;
 }
-.ruler-legend {
+.bar-line > .second {
+  background: rgb(255 255 255 / 0.7);
+}
+.bar-line > .past {
+  background: var(--past);
+}
+/* After a launch or an undo, the bar moves with the number (the same 250 ms), never on opening. */
+@media (prefers-reduced-motion: no-preference) {
+  .bar-line > span {
+    transition: width var(--t-change) var(--ease-change);
+  }
+}
+.bar-ends {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 16px;
+  margin-top: -4px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.bar-ends strong,
+.top-stats dd {
+  color: var(--text);
+  font-weight: 600;
+}
+/* What the ceiling adds up: two figures side by side, each under its name. */
+.top-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 10px 12px;
+  margin: 2px 0;
+}
+.top-stats > div {
+  padding-left: 10px;
+  border-left: 2px solid rgb(255 255 255 / 0.7);
+}
+.top-stats:not(.past) > div:first-child {
+  border-left-color: #fff;
+}
+.top-stats dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.top-stats dd {
+  margin: 1px 0 0;
+  font-size: 1.0625rem;
+}
+/* One fact under the bar, with what to do about it. */
+.top-box {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
   margin: 2px 0 0;
-  font-size: 0.8125rem;
+  padding: 12px;
+  border-radius: var(--radius-inner);
+  background: var(--surface-2);
+  color: var(--text);
+  text-decoration: none;
+}
+@media (hover: hover) {
+  a.top-box:hover {
+    background: var(--surface-3);
+  }
+}
+.top-box-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-icon);
+  background: rgb(0 0 0 / 0.25);
+}
+.top-box.tinted > .top-box-icon {
+  color: var(--past);
+}
+.top-box-icon > svg {
+  width: 20px;
+  height: 20px;
+}
+.top-box > svg {
+  width: 18px;
+  height: 18px;
+}
+.top-box-text {
+  display: grid;
+  gap: 2px;
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+.top-box-text > strong {
+  font-weight: 600;
+}
+.top-box-text > span {
   color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-/* In em, so the marks grow with the text. */
-.ruler-legend .sw {
-  display: inline-block;
-  width: 0.77em;
-  height: 0.77em;
-  margin-right: 0.46em;
-  vertical-align: -0.08em;
-  border-radius: 2px;
-  background: var(--text);
-}
-.ruler-legend .sw.ahead {
-  background: var(--past, var(--warn));
-}
-.ruler-legend .sw.over {
-  background: var(--past, var(--neg));
-}
-.ruler-legend .sw.tick {
-  width: 2px;
-  height: 1.08em;
-  vertical-align: -0.23em;
-  border-radius: 1px;
-}
-.ruler-split {
-  margin: 0;
-  font-size: 0.8125rem;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.today .behind {
-  text-align: left;
 }
 /* A bank not read for days: the head's offline pattern (a solid dot, semibold), so it never reads
    as one more sentence about the pace. */
@@ -7303,6 +7504,7 @@ button.sub-split > svg {
   align-items: baseline;
   gap: 8px;
   font-weight: 600;
+  text-align: start;
 }
 .behind.stalled > .dot {
   flex: none;
@@ -7312,26 +7514,108 @@ button.sub-split > svg {
   background: currentColor;
   translate: 0 -1px;
 }
-/* Hoje's answer inside the top: the panel's rhythm without its box, at a reading measure on a
-   wide screen (the head stays across). */
+/* "Como é calculado", in its sheet: a paragraph for each thing it explains. */
+.how-text {
+  display: grid;
+  gap: 10px;
+  color: var(--muted);
+}
+.how-text > .meta {
+  color: var(--faint);
+  font-size: 0.8125rem;
+}
+
+/* The answer in one line, on the window's edge of a phone once the top scrolls away: the top's own
+   ground, white on it. A tap on it goes back up to the top, never through to what passes under. */
+.top-strip {
+  display: none;
+}
+@media (max-width: 33.99rem) and (min-height: 30rem) {
+  .top-strip {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: calc(env(safe-area-inset-top) + 16px) 20px 18px;
+    border-radius: 0 0 var(--radius-hero) var(--radius-hero);
+    box-shadow: inset 0 -1px 0 var(--top-edge);
+    background: inherit;
+    container-type: inline-size;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .top-strip[data-on] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .top-strip {
+    transition:
+      opacity var(--t-exit) var(--ease-exit),
+      visibility var(--t-exit);
+  }
+  .top-strip[data-on] {
+    transition: opacity var(--t-exit) var(--ease-enter);
+  }
+}
+.top-strip > p {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.top-strip strong {
+  color: var(--text);
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.top-strip > .chip {
+  flex: none;
+  min-height: 28px;
+  padding: 4px 11px;
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+/* Large text on a narrow phone: the amount needs the whole line, and the share is in the top. */
+@container (max-width: 15.99rem) {
+  .top-strip > .chip {
+    display: none;
+  }
+}
+
+/* Hoje's answer inside the top: the panel's rhythm without its box, as wide as the head. */
 .state-top > .today {
-  container: answer / inline-size;
-  max-width: 40rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
-/* On a wide ruler (28rem and up) each label sits after the last, not spread across under marks it
-   does not name. */
-@container answer (min-width: 28rem) {
-  .ruler-legend {
-    justify-content: flex-start;
-    column-gap: 28px;
-  }
-}
 .today-answer,
-.today-ruler {
+.today-bar {
   display: contents;
+}
+/* A short phone: the figure and the space between the lines give way, so the button of Para lançar
+   stays above the dock. */
+@media (max-width: 33.99rem) and (max-height: 44rem) {
+  .state-top > .today {
+    gap: 10px;
+  }
+  .state-top > .today .big-money .int {
+    font-size: min(3rem, 13vw);
+  }
+  .state-top .top-box {
+    padding-block: 8px;
+  }
 }
 /* Before the first reading Hoje's top is already in place, neutral, with the head in it, and its
    answer is the answer's own rows (Hoje.tsx TopSkeleton): each a glass shape inside a line of the
@@ -7362,46 +7646,50 @@ button.sub-split > svg {
   width: 9rem;
   height: 0.875rem;
 }
+.top-skeleton .chip-shape {
+  flex: none;
+  width: 5.5rem;
+  height: 28px;
+}
 .top-skeleton .w-short {
   width: 6.5em;
-}
-.top-skeleton .w-line {
-  width: 13em;
 }
 .top-skeleton .w-figure {
   width: 3.6em;
 }
-.top-skeleton .ruler-shape {
+.top-skeleton .bar-shape {
   display: block;
   width: auto;
   height: 10px;
-  margin: 6px 0 0;
-  border-radius: 3px;
+  margin-top: 4px;
 }
-.top-skeleton .ruler-legend {
+.top-skeleton .bar-ends {
   min-height: 1lh;
   align-items: center;
 }
-/* "Como é calculado" takes 24 of the top's height (its 44 tall row reaches 10 into each gap). */
-.top-skeleton .formula-shape {
-  display: flex;
-  align-items: center;
-  min-height: 24px;
-  margin: 0;
-  font-size: 0.8125rem;
+/* Under it, as many panels as the window has columns (Board), so a desk's does not wait on one. */
+.board-shape > .panel + .panel {
+  display: none;
 }
-/* "Como é calculado" sits on the top's round bottom: its ring goes inside, off the page's colour,
-   around the words alone and clear of them (the row gives it room on each side). */
-details.formula > summary.top-toggle {
-  width: fit-content;
-  padding-inline: 10px;
-  margin-inline: -10px;
+@media (min-width: 48rem) {
+  .board-shape {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .board-shape > .panel:nth-child(2) {
+    display: grid;
+  }
 }
-details.formula > summary.top-toggle:focus-visible {
-  outline-offset: -2px;
+@media (min-width: 90rem) {
+  .board-shape {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .board-shape > .panel:nth-child(3) {
+    display: grid;
+  }
 }
-/* On a desk the top runs across the columns: the answer on the left and the ruler with its words
-   on the right, their last lines level, instead of one narrow column and an empty half. */
+/* On a desk the top runs across the columns: the answer on the left and the bar with its words
+   on the right, level in the middle, instead of one narrow column and an empty half. */
 @media (min-width: 72rem) {
   .state-top > .today {
     max-width: none;
@@ -7410,20 +7698,15 @@ details.formula > summary.top-toggle:focus-visible {
     align-items: center;
   }
   .today-answer,
-  .today-ruler {
+  .today-bar {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
-  /* The state beside the title it speaks of, not at the far end of its column. */
-  .today-answer > .panel-head {
-    justify-content: flex-start;
-  }
-  /* "Como é calculado" runs under both, so opening it grows the top downward and nothing moves
-     under the pointer. */
-  .state-top > .today > details.formula,
-  .state-top > .today > .formula-shape {
-    grid-column: 1 / -1;
+  /* How much is used beside the words it belongs to, not at the far end of its column. */
+  .today-head > h2,
+  .today-head > .title-shape {
+    flex: none;
   }
 }
 .quick.one {
@@ -7443,42 +7726,64 @@ details.formula > summary.top-toggle:focus-visible {
   line-clamp: 3;
   overflow: hidden;
 }
+/* With large text (a phone at 130% or more), as on Android: all of Mia's line; the tip's title takes
+   the card's whole width; an item of Próximos 7 dias keeps its name whole, the amount under it. */
+@media (max-width: 19rem) {
+  .mia-line-says.clamp {
+    display: block;
+    overflow: visible;
+  }
+  .save-head > h2 {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .save-head > button.icon {
+    grid-column: 3;
+  }
+  .day > .rows > li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .day > .rows > li > .value {
+    grid-row: auto;
+    grid-column: 2;
+    justify-self: start;
+  }
+  .day > .rows > li > .avatar {
+    grid-row: 1 / span 3;
+  }
+}
 
 /* Windows high contrast paints every background as Canvas, so marks drawn as a fill would vanish:
    they come back in system colours, and what is past a mark (amber or coral elsewhere) is striped,
    since a hue means nothing here. Buttons get the edge their fill used to be. Last in the file,
    so it wins over the rules it changes. */
 @media (forced-colors: active) {
-  .ruler,
-  .ruler > span,
-  .ruler-legend .sw,
+  .top-strip {
+    border-bottom: 1px solid CanvasText;
+    background: Canvas;
+  }
+  .bar-line,
+  .bar-line > span,
   .columns .bar,
   .columns-key .swatch,
   .meter,
   .meter > span {
     forced-color-adjust: none;
   }
-  .ruler,
+  .bar-line,
   .meter {
     background: Canvas;
     box-shadow: inset 0 0 0 1px CanvasText;
   }
-  .ruler-fill,
-  .ruler-tick,
-  .ruler-legend .sw,
+  .bar-line > span,
   .columns .bar,
   .columns .bar.accent,
   .meter > span,
   .reserve > .meter > span {
     background: CanvasText;
   }
-  .ruler-tick {
-    box-shadow: 0 0 0 2px Canvas;
-  }
-  .ruler-ahead,
-  .ruler-over,
-  .ruler-legend .sw.ahead,
-  .ruler-legend .sw.over {
+  .bar-line > .second,
+  .bar-line > .past {
     background: repeating-linear-gradient(135deg, CanvasText 0 2px, Canvas 2px 4px);
     box-shadow: inset 0 0 0 1px CanvasText;
   }
@@ -7551,6 +7856,7 @@ details.formula > summary.top-toggle:focus-visible {
     button.send,
     button.add,
     button.small,
+    button.soft,
     button.chip-button,
     .review-acts > button.quiet,
     .masthead .icon,
@@ -7593,7 +7899,7 @@ details.formula > summary.top-toggle:focus-visible {
   }
   /* A filled button stays filled, so Lançar never reads like the outlined Outro valor beside it. */
   button:not([class]),
-  .button:not(.ghost),
+  .button:not(.ghost, .soft),
   button.q-go:not(.ghost),
   button.send:not(.ghost),
   button.add:not(.ghost),
@@ -7608,7 +7914,7 @@ details.formula > summary.top-toggle:focus-visible {
   /* Off, a filled button reads as off in the system's own words: GrayText, no fill. */
   :is(
     button:not([class]),
-    .button:not(.ghost),
+    .button:not(.ghost, .soft),
     button.q-go:not(.ghost),
     button.send:not(.ghost),
     button.add:not(.ghost),
@@ -7673,6 +7979,7 @@ details.formula > summary.top-toggle:focus-visible {
   .dock-tabs,
   a.mia-tab:not(:focus-visible),
   .state-top,
+  .top-strip,
   .segments-track,
   .facts > div,
   .person-card,
@@ -7686,14 +7993,11 @@ details.formula > summary.top-toggle:focus-visible {
     forced-color-adjust: none;
     background: CanvasText;
   }
-  /* Small marks drawn as fills: the week's days, the split's key, the offline and alert dots. */
-  .week .edited .mark,
-  .week .checked .mark,
-  .week-legend .edited .mark,
+  /* Small marks drawn as fills: the week's days, the split's key and the offline dots. */
+  .mark.edited,
   .split-key > span::before,
   .masthead .read-dot,
   .behind.stalled > .dot,
-  .alert-dot,
   p.sim-bare::before,
   .mia-chart-legend > span.bar::before {
     forced-color-adjust: none;
@@ -7704,9 +8008,8 @@ details.formula > summary.top-toggle:focus-visible {
     background: repeating-linear-gradient(135deg, CanvasText 0 2px, Canvas 2px 4px);
     box-shadow: inset 0 0 0 1px CanvasText;
   }
-  .week .today .mark {
-    outline: 2px solid CanvasText;
-    outline-offset: 2px;
+  .mark.edited {
+    color: Canvas;
   }
   .mia-talk.v2 .mia-status.shine {
     color: CanvasText;

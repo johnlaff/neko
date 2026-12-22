@@ -2,7 +2,6 @@ package dev.johnlaff.neko.ui
 
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -12,22 +11,23 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,15 +35,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -53,8 +49,9 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.TextUnit
@@ -62,7 +59,13 @@ import kotlin.math.roundToInt
 
 /** A hairline-bordered card round 24, the site's `.panel`. */
 @Composable
-fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun Panel(
+    modifier: Modifier = Modifier,
+    /** A card of rows runs them to its edges, with no gap of its own between them. */
+    padding: PaddingValues = PaddingValues(16.dp),
+    gap: Dp = 12.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val l = LocalLedger.current
     val shape = RoundedCornerShape(Radii.panel)
     Column(
@@ -70,10 +73,26 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
             .fillMaxWidth()
             .background(l.surface, shape)
             .border(1.dp, l.border, shape)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(padding),
+        verticalArrangement = Arrangement.spacedBy(gap),
         content = content,
     )
+}
+
+/** A quiet filled button: an action the screen offers without asking for it (the site's `.soft`). */
+@Composable
+internal fun SoftButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val l = LocalLedger.current
+    Button(
+        onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = CircleShape,
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = l.surface2, contentColor = l.text,
+            disabledContainerColor = l.surface2.copy(alpha = 0.5f), disabledContentColor = l.text.copy(alpha = 0.5f),
+        ),
+    ) {
+        Text(text, color = if (enabled) l.text else l.text.copy(alpha = 0.5f), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+    }
 }
 
 /** Title on the left, a chip or a count on the right; the chip drops below when both don't fit. */
@@ -153,6 +172,8 @@ fun BigMoney(
     color: Color = LocalLedger.current.text,
     /** On a page over a screen (Parcelas, a person): a step under the screen's own answer (site .page-figure). */
     secondary: Boolean = false,
+    /** Hoje's answer: a short phone draws it smaller (the site's `.state-top` figure). */
+    inTop: Boolean = false,
 ) {
     val text = Format.money(cents)
     // Hidden, the dots take the integer's place, so the figure keeps its size, as on the site.
@@ -173,7 +194,7 @@ fun BigMoney(
     val width = with(density) { window.toDp() }
     fun capped(size: TextUnit, share: Float): TextUnit = with(density) { minOf(size.toDp(), width * share).toSp() }
     // Currency and cents stay muted whatever the tone, as on the site: only the integer takes it.
-    val bigSize = figureSize(secondary)
+    val bigSize = if (inTop) topFigureSize() else figureSize(secondary)
     val small = base.copy(lineHeight = if (secondary) bigSize else base.lineHeight, fontSize = if (secondary) capped(18.sp, 0.047f) else capped(20.sp, 0.052f), fontWeight = FontWeight.Medium, color = LocalLedger.current.muted)
     val cents = small.copy(fontSize = if (secondary) capped(22.sp, 0.058f) else capped(26.sp, 0.0675f), fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em)
     val big = base.copy(fontSize = bigSize, fontWeight = FontWeight.SemiBold, lineHeight = bigSize)
@@ -181,14 +202,24 @@ fun BigMoney(
     // so the tracking is taken from each one's box instead.
     val track = with(density) { bigSize.toPx() * 0.045f }
     val int = m.groupValues[2]
-    Row(describe) {
+    // In the top the row is as tall as the integer (the site's line-height 1), so the bar sits close
+    // under it: a single line keeps the font's own ascent and descent whatever its line height.
+    val tight = Modifier.layout { measurable, constraints ->
+        val p = measurable.measure(constraints)
+        val h = minOf(p.height, bigSize.roundToPx())
+        layout(p.width, h) { p.place(0, (h - p.height) / 2) }
+    }
+    Row(if (inTop) describe.then(tight) else describe) {
         // The site's gaps: 7 after R$ (its 4 and 3), 4 before the cents.
         Text("${m.groupValues[1]}R$", style = small, modifier = Modifier.alignByBaseline().padding(end = 7.dp))
         int.forEach { ch ->
             if (ch.isDigit()) {
                 Wheel(ch.digitToInt(), big, track)
             } else {
-                Text(ch.toString(), style = big, modifier = Modifier.alignByBaseline().tracked(track))
+                // Hidden, the dots sit at the height of R$'s middle, not of digits that are not there;
+                // the line keeps its height, so nothing moves (as on the site).
+                val low = if (ch == '•') Modifier.graphicsLayer { translationY = bigSize.toPx() * 0.2f } else Modifier
+                Text(ch.toString(), style = big, modifier = Modifier.alignByBaseline().then(low).tracked(track))
             }
         }
         Text(m.groupValues[3], style = cents, modifier = Modifier.alignByBaseline().padding(start = 4.dp))
@@ -206,6 +237,14 @@ fun figureSize(secondary: Boolean = false): TextUnit {
     val width = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }
     fun capped(size: TextUnit, share: Float): TextUnit = with(density) { minOf(size.toDp(), width * share).toSp() }
     return if (secondary) capped(44.sp, 0.115f) else capped(if (width >= 768.dp) 64.sp else 58.sp, 0.15f)
+}
+
+/** The size of Hoje's figure: [figureSize], or min(3rem, 13vw) on a short phone, as on the site. */
+@Composable
+internal fun topFigureSize(): TextUnit {
+    if (!shortPhone()) return figureSize()
+    val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    return with(LocalDensity.current) { minOf(48.sp.toDp(), width * 0.13f).toSp() }
 }
 
 /** Takes [px] off a character's box, half on each side: the tracking of a word set as single characters. */
@@ -239,55 +278,6 @@ private fun RowScope.Wheel(digit: Int, style: TextStyle, track: Float) {
             }
         },
     )
-}
-
-/**
- * What was spent against the plan, on one line, as the site's Ruler (web/Figures.tsx): length reads
- * truer than an arc's angle. Ink up to what was spent, amber where it ran ahead of the pace, coral
- * past the ceiling; a tick marks the pace, or the ceiling where there is no pace or once over. The
- * scale grows past the ceiling, so the overflow keeps its true size instead of stopping at 100%; a
- * tiny overflow still shows a sliver. Over, there is no amber: only the part past the ceiling
- * counts, and the legend names it. `pace` only where the method has an even pace (Diário, the card
- * cycle): with the month's ceiling, parcels and subscriptions sit on the bill from the first day.
- * The legend under it says the same in words, so TalkBack skips the ruler.
- */
-@Composable
-fun Ruler(spent: Long, budget: Long, pace: Long?, modifier: Modifier = Modifier) {
-    val l = LocalLedger.current
-    val over = spent > budget
-    // After a launch or an undo it moves with the number, in the same 250 ms; it opens in place
-    // (the first composition does not animate), and "Remove animations" makes it jump.
-    val move = tween<Float>(Motion.CHANGE_MS, easing = Motion.Standard)
-    val spentAt by animateFloatAsState(spent.toFloat(), move, label = "spent")
-    val budgetAt by animateFloatAsState(budget.toFloat(), move, label = "budget")
-    val paceAt by animateFloatAsState((pace ?: 0L).toFloat(), move, label = "pace")
-    val scale = maxOf(budgetAt, spentAt, 1f)
-    val kept = if (pace == null || over) minOf(spentAt, budgetAt) else minOf(spentAt, paceAt)
-    Canvas(modifier.fillMaxWidth().height(20.dp).clearAndSetSemantics {}) {
-        fun x(n: Float) = n.coerceIn(0f, scale) / scale * size.width
-        // Past the ceiling, its mark stops 8 short of the end, so the overflow never hides under it.
-        val cap = if (over) minOf(x(budgetAt), size.width - 8.dp.toPx()) else x(budgetAt)
-        // The bar is 10 tall in the middle; the tick reaches 5 above and below it.
-        val top = 5.dp.toPx()
-        val bar = 10.dp.toPx()
-        val round = CornerRadius(3.dp.toPx())
-        val track = Path().apply { addRoundRect(RoundRect(0f, top, size.width, top + bar, round)) }
-        clipPath(track) {
-            drawRect(l.surface2, Offset(0f, top), Size(size.width, bar))
-            // The empty part is room still left: its edge holds 3:1 against the panel (WCAG 1.4.11).
-            val line = 1.dp.toPx()
-            drawRoundRect(l.borderInput, Offset(line / 2, top + line / 2), Size(size.width - line, bar - line), round, style = Stroke(line))
-            drawRect(l.text, Offset(0f, top), Size(if (over) cap else x(kept), bar))
-            if (pace != null && !over && spent > pace) drawRect(l.pastOr(l.warn), Offset(x(paceAt), top), Size(x(spentAt) - x(paceAt), bar))
-            if (over) drawRect(l.pastOr(l.neg), Offset(cap, top), Size(size.width - cap, bar))
-        }
-        // A 2-wide ink tick with a ring of the panel's colour, so it reads on ink and on the track.
-        val at = if (pace == null || over) cap else x(paceAt)
-        val w = 2.dp.toPx()
-        val ring = 2.dp.toPx()
-        drawRoundRect(if (l.tickRing.isSpecified) l.tickRing else l.surface, Offset(at - w / 2 - ring, -ring), Size(w + ring * 2, size.height + ring * 2), CornerRadius(1.dp.toPx() + ring))
-        drawRoundRect(l.text, Offset(at - w / 2, 0f), Size(w, size.height), CornerRadius(1.dp.toPx()))
-    }
 }
 
 /**

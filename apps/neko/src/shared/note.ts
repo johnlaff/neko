@@ -30,53 +30,63 @@ export const daysText = (dates: readonly string[]): string => {
 const TIMES = ["", "uma vez", "duas vezes", "três vezes"];
 const times = (n: number) => TIMES[n] ?? `${n} vezes`;
 
-/** What a finding says: the small title, the sentence, and the question a tap asks Mia. */
+/** What a finding says: the small title, the fact, the sentence with what to do about it, and the
+ *  question a tap asks Mia. */
 export interface NoteText {
   readonly titulo: string;
+  readonly curto: string;
   readonly texto: string;
   readonly pergunta: string;
 }
+const noteText = (titulo: string, curto: string, pergunta: string, advice = ""): NoteText => ({
+  titulo,
+  curto,
+  texto: `${curto}.${advice && ` ${advice}`}`,
+  pergunta,
+});
 
 export const watchText = (n: WatchNews): NoteText => {
   const store = bankText(n.description);
   if (n.kind === "repetida")
-    return {
-      titulo: "Cobrança repetida",
-      texto: `${store} cobrou ${money(n.amount)} ${times(n.dates.length)} no ${n.card}, em ${daysText(n.dates)}. Se foi uma compra só, conteste no banco.`,
-      pergunta: `O que eu faço com a cobrança repetida de ${store}?`,
-    };
+    return noteText(
+      "Cobrança repetida",
+      `${store} cobrou ${money(n.amount)} ${times(n.dates.length)} no ${n.card}, em ${daysText(n.dates)}`,
+      `O que eu faço com a cobrança repetida de ${store}?`,
+      "Se foi uma compra só, conteste no banco.",
+    );
   if (n.dispute)
-    return {
-      titulo: "Contestação",
-      texto: `O banco devolveu ${money(n.amount)} de uma contestação no ${n.card}, em ${day(n.date)}.`,
-      pergunta: `O que muda na fatura do ${n.card} com a contestação devolvida?`,
-    };
-  return {
-    titulo: "Estorno",
-    texto: `${store} devolveu ${money(n.amount)} no ${n.card}, em ${day(n.date)}.`,
-    pergunta: `O que muda na fatura do ${n.card} com o estorno de ${store}?`,
-  };
+    return noteText(
+      "Contestação",
+      `O banco devolveu ${money(n.amount)} de uma contestação no ${n.card}, em ${day(n.date)}`,
+      `O que muda na fatura do ${n.card} com a contestação devolvida?`,
+    );
+  return noteText(
+    "Estorno",
+    `${store} devolveu ${money(n.amount)} no ${n.card}, em ${day(n.date)}`,
+    `O que muda na fatura do ${n.card} com o estorno de ${store}?`,
+  );
 };
 
 export const subscriptionText = (n: SubscriptionNews): NoteText => {
   const store = bankText(n.description);
   if (n.kind === "cobrou")
-    return {
-      titulo: "Cobrou de novo",
-      texto: `${store} cobrou ${money(n.amount)} no ${n.card} em ${day(n.date)}, depois que você marcou para cancelar.`,
-      pergunta: `${store} cobrou de novo depois que marquei para cancelar. O que eu faço?`,
-    };
+    return noteText(
+      "Cobrou de novo",
+      `${store} cobrou ${money(n.amount)} no ${n.card} em ${day(n.date)}, depois que você marcou para cancelar`,
+      `${store} cobrou de novo depois que marquei para cancelar. O que eu faço?`,
+    );
   return n.kind === "nova"
-    ? {
-        titulo: "Assinatura nova",
-        texto: `${store} cobrou ${money(n.amount)} no ${n.card} em ${daysText([n.since, n.date])}. Não reconhece? Conteste no banco.`,
-        pergunta: `O que eu faço com a assinatura nova de ${store}?`,
-      }
-    : {
-        titulo: "Assinatura mais cara",
-        texto: `${store} passou de ${money(n.before ?? n.amount)} para ${money(n.amount)} por mês no ${n.card}.`,
-        pergunta: `Quanto a alta de ${store} pesa no mês?`,
-      };
+    ? noteText(
+        "Assinatura nova",
+        `${store} cobrou ${money(n.amount)} no ${n.card} em ${daysText([n.since, n.date])}`,
+        `O que eu faço com a assinatura nova de ${store}?`,
+        "Não reconhece? Conteste no banco.",
+      )
+    : noteText(
+        "Assinatura mais cara",
+        `${store} passou de ${money(n.before ?? n.amount)} para ${money(n.amount)} por mês no ${n.card}`,
+        `Quanto a alta de ${store} pesa no mês?`,
+      );
 };
 
 /** Her answer's first line, plain: no bold marks, no list mark. */
@@ -122,6 +132,7 @@ export const miaNote = (i: NoteInput): MiaNote | null => {
     tipo: "vigia",
     titulo: t.titulo,
     texto: t.texto,
+    curto: i.mia ? t.curto : null,
     pergunta: i.mia ? t.pergunta : null,
     abre: i.mia ? "mia" : "faturas",
   });
@@ -141,6 +152,7 @@ export const miaNote = (i: NoteInput): MiaNote | null => {
             tipo: "rotina",
             titulo: i.rotina.titulo,
             texto: line,
+            curto: null,
             pergunta: null,
             abre: "mia",
           } satisfies MiaNote,

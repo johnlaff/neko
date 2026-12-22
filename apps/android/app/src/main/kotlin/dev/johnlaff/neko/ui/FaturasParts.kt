@@ -93,6 +93,8 @@ internal fun Sheet(
     onClose: () -> Unit,
     /** What the sheet is about, in the title's place ([ItemHead]); the title still names the sheet. */
     item: (@Composable () -> Unit)? = null,
+    /** The title is the name of the one thing the sheet is about, at the answer size (DESIGN.md). */
+    named: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val l = LocalLedger.current
@@ -111,7 +113,7 @@ internal fun Sheet(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (item != null) item()
-            else Text(title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.semantics { heading() })
+            else Text(title, style = if (named) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.semantics { heading() })
             content()
         }
     }

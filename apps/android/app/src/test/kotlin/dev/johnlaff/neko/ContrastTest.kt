@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.luminance
 import dev.johnlaff.neko.ui.DarkLedger
 import dev.johnlaff.neko.ui.Ledger
 import dev.johnlaff.neko.ui.LightLedger
+import dev.johnlaff.neko.ui.PIX_PART
+import dev.johnlaff.neko.ui.TRACK
 import dev.johnlaff.neko.ui.bandColor
 import dev.johnlaff.neko.ui.onHero
 import org.junit.Assert.assertTrue
@@ -54,7 +56,7 @@ class ContrastTest {
             }
         }
         // The top in the colour of each state: every text white (or 88% white) on each stop of the
-        // ground (the glows are its brightest), and on the dark glass of a box or the ruler's track.
+        // ground (the glows are its brightest), and on the dark glass of a box.
         listOf("good" to l.heroGood, "attention" to l.heroAttention, "negative" to l.heroNegative, "neutral" to l.heroNeutral).forEach { (state, t) ->
             val h = l.onHero(t)
             listOf("glow" to t.glow, "side" to t.side, "top" to t.top, "bottom" to t.bottom).forEach { (g, stop) ->
@@ -65,11 +67,15 @@ class ContrastTest {
                         if (r < 4.5) failures += "$name $state top: $n on $where: %.2f".format(r)
                     }
                 }
-                // The ruler in the top: the room left (its outline), the ink and the past stretch on the track.
-                val outline = ratio(h.borderInput.compositeOver(glass), glass)
-                if (outline < 3.0) failures += "$name $state top: track outline on $g: %.2f".format(outline)
-                val past = h.past.compositeOver(glass)
-                if (ratio(past, glass) < 3.0) failures += "$name $state top: past stretch on the track at $g: %.2f".format(ratio(past, glass))
+                // The bar in the top: what is spent and what went past it, on the track. It sits past
+                // the middle of the top, below where the left glow ends (80% x 62% of its height).
+                val track = TRACK.compositeOver(stop)
+                if (g != "glow") listOf("spent" to h.text, "pix" to PIX_PART.compositeOver(track), "past" to h.past).forEach { (n, ink) ->
+                    if (ratio(ink, track) < 3.0) failures += "$name $state top: $n on the track at $g: %.2f".format(ratio(ink, track))
+                }
+                // The icon of the top's own box, in the same tint on the darker tile.
+                val tile = Color.Black.copy(alpha = 0.25f).compositeOver(glass)
+                if (ratio(h.past, tile) < 3.0) failures += "$name $state top: icon on its tile at $g: %.2f".format(ratio(h.past, tile))
             }
         }
         // A person's teal in Faturas: their part of a bar on the panel and in a sheet, and white on their card.

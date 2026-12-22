@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { banked, open, projection } from "./fixtures.ts";
+import { banked, ceiling, cycle, open, projection } from "./fixtures.ts";
 
 /**
  * The screens the PR's visual diff draws (playwright.visual.config.ts), each on phone and desktop,
@@ -18,36 +18,13 @@ interface Screen {
   reach?: (page: Page) => Promise<unknown>;
   /** The sheet's reading never answers: the screen as it waits for the first one. */
   waiting?: true;
-  /** A window of its own size (a tablet), drawn on the phone's projects only. */
+  /** A window of its own size (a tablet, a short phone), drawn on the phone's projects only. */
   viewport?: { width: number; height: number };
+  /** Only what the window shows: a sheet, or a page scrolled down. */
+  window?: true;
+  /** A state only a phone has. */
+  phone?: true;
 }
-
-/** Hoje with the month's ceiling for cards and Pix: R$ 2.500, of which `spent` is used. */
-const ceiling = (spent: number) => (d: ReturnType<typeof JSON.parse>) => {
-  const over = Math.max(0, spent - 250_000);
-  d.previsto.on = false;
-  d.projection.canSpend = {
-    ...d.projection.canSpend,
-    mode: "cards",
-    card: "",
-    budget: 250_000,
-    budgetSource: "configured",
-    accumulated: spent,
-    bills: Math.round(spent * 0.75),
-    pix: spent - Math.round(spent * 0.75),
-    daysLeft: 27,
-    perDay: over ? 0 : Math.floor((250_000 - spent) / 27),
-    closing: "2026-10-31",
-    due: "2026-11-30",
-    cycleDays: 31,
-    paceExpected: spent,
-    paceGap: 0,
-    overBy: over,
-    daysBehind: 0,
-    left: Math.max(0, 250_000 - spent),
-    used: Math.min(100, Math.floor((spent * 100) / 250_000)),
-  };
-};
 
 const SCREENS: Screen[] = [
   { name: "hoje", path: "/" },
@@ -67,9 +44,10 @@ const SCREENS: Screen[] = [
       cs.left = cs.budget - cs.accumulated;
       cs.paceGap = 8_000;
       cs.daysBehind = 0;
+      cs.usedPercent = Math.floor((cs.accumulated * 100) / cs.budget);
     },
   },
-  // From 75% of the month's ceiling the top turns amber, the chip says so.
+  // From 75% of the month's ceiling the top turns amber.
   { name: "hoje-teto-75", path: "/", data: ceiling(200_000) },
   {
     // The last reading kept when the connection is gone: said in the head, with its dot.
@@ -108,13 +86,55 @@ const SCREENS: Screen[] = [
     },
   },
   {
-    // A tablet: the top is a round card of its own and the ruler's words sit one after another.
+    // A tablet: the top is a round card of its own over two columns.
     name: "hoje-tablet",
     path: "/",
     viewport: { width: 820, height: 1180 },
   },
   { name: "hoje-teto", path: "/", data: ceiling(60_000) },
   { name: "hoje-passou-do-teto", path: "/", data: ceiling(290_000) },
+  // The usual card's cycle: its box says when it closes and which bill it goes to.
+  { name: "hoje-ciclo", path: "/", data: cycle(60_000) },
+  { name: "hoje-ciclo-passou", path: "/", data: cycle(290_000) },
+  {
+    // The top scrolled away: one line with the same words, figure and colour (phones only).
+    name: "hoje-faixa",
+    path: "/",
+    window: true,
+    phone: true,
+    data: ceiling(60_000),
+    reach: async (page) => {
+      // Once the answer is there: before it the page is too short to scroll this far.
+      await page.getByRole("heading", { name: "Próximos 7 dias" }).waitFor();
+      await page.evaluate(() => window.scrollTo(0, 640));
+      await page.locator(".top-strip").waitFor({ timeout: 5_000 });
+    },
+  },
+  {
+    // A short phone: the top gives way, so Lançar stays above the dock.
+    name: "hoje-celular-baixo",
+    path: "/",
+    viewport: { width: 390, height: 664 },
+    window: true,
+  },
+  {
+    name: "hoje-como-e-calculado",
+    path: "/",
+    window: true,
+    data: ceiling(60_000),
+    reach: (page) => page.getByRole("button", { name: /como é calculado$/ }).click(),
+  },
+  {
+    name: "hoje-sequencia",
+    path: "/",
+    window: true,
+    reach: (page) => page.getByRole("button", { name: /^Planilha em dia há/ }).click(),
+  },
+  {
+    name: "hoje-guardar-lancar",
+    path: "/",
+    reach: (page) => page.getByRole("button", { name: "Lançar na Economia" }).click(),
+  },
   {
     // No figure for the month yet (no ceiling or plan): the top in the neutral colour.
     name: "hoje-sem-teto",
@@ -339,10 +359,9 @@ for (const screen of SCREENS) {
       screen.data(d);
       body = JSON.stringify(d);
     }
-    if (screen.viewport) {
+    if (screen.viewport || screen.phone)
       test.skip(!variant.startsWith("celular"), "Desenhada só nos projetos do celular.");
-      await page.setViewportSize(screen.viewport);
-    }
+    if (screen.viewport) await page.setViewportSize(screen.viewport);
     await open(page, screen.path, body);
     await expect(page.locator("h1").first()).toBeAttached();
     if (screen.waiting) {
@@ -369,7 +388,8 @@ for (const screen of SCREENS) {
     // as the page draws it as a very tall phone would, the dock at the bottom.
     const size = page.viewportSize();
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
-    if (size && height > size.height) await page.setViewportSize({ width: size.width, height });
+    if (size && height > size.height && !screen.window)
+      await page.setViewportSize({ width: size.width, height });
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done(null))));
     await page.screenshot({
       path: join(OUT, side, "web", `${screen.name}-${variant}.png`),

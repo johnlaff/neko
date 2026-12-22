@@ -146,10 +146,12 @@ compra negada e reembolso que não veio. Assinatura nova ou mais cara continua e
 
 ### A linha da Mia em Hoje (`shared/note.ts`, `worker/note.ts`)
 
-Logo abaixo do topo de Hoje (numa visita que abre com algo para lançar, abaixo de Para lançar, para
-o Lançar caber na primeira tela), a marca da Mia, um título curto e, embaixo, a frase em até três linhas, onde o passo a dar ainda cabe (cortada com
-reticências quando não cabe; sem corte com texto grande ou quando o toque só abre Faturas, com a Mia
-desligada; a frase inteira está a um toque, e o leitor de tela lê tudo): a cobrança repetida
+Dentro do topo de Hoje, quando ele não tem uma caixa própria (001) e a janela tem 760 de altura ou
+não há nada para lançar; senão, num cartão logo abaixo do topo ou, numa visita que abre com algo
+para lançar, abaixo de Para lançar, para o Lançar caber na primeira tela. A marca da Mia diz quem fala; ao
+lado, um título curto e, embaixo, o fato em até três linhas (`MiaNote.curto`, sem o conselho, que
+espera a um toque; na rotina, a frase dela, cortada com reticências quando não cabe; sem corte com
+texto grande ou quando o toque só abre Faturas, com a Mia desligada; o leitor de tela lê tudo): a cobrança repetida
 mais nova primeiro, depois a assinatura fora do padrão, o estorno e, por fim, a rotina dela enquanto
 é novidade. Uma linha por vez. A frase é montada dos números das regras (`miaNote`), então não
 custa nada e nunca erra um valor.

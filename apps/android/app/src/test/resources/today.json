@@ -11,6 +11,8 @@
     "accumulated": 73220,
     "left": 221280,
     "overBy": 0,
+    "perDay": 8195,
+    "usedPercent": 24,
     "daysLeft": 27,
     "closing": "2026-10-31",
     "due": "2026-10-12",
@@ -18,8 +20,7 @@
     "paceExpected": 38000,
     "paceGap": -35220,
     "daysBehind": 4,
-    "pace": "ahead",
-    "perDay": 8195
+    "pace": "ahead"
   },
   "dailyForecast": 9500,
   "dailySource": "inferred",
@@ -63,6 +64,13 @@
   ],
   "upcomingCount": 4,
   "insights": [
+    {
+      "kind": "month-negative",
+      "year": 2026,
+      "month": 11,
+      "amount": 58028,
+      "share": 77
+    },
     {
       "kind": "bill-above-average",
       "card": "Cartão Azul",
@@ -130,6 +138,36 @@
       {
         "date": "2026-10-10",
         "state": "future"
+      }
+    ],
+    "recent": [
+      {
+        "date": "2026-09-29",
+        "state": "edited"
+      },
+      {
+        "date": "2026-09-30",
+        "state": "rest"
+      },
+      {
+        "date": "2026-10-01",
+        "state": "edited"
+      },
+      {
+        "date": "2026-10-02",
+        "state": "edited"
+      },
+      {
+        "date": "2026-10-03",
+        "state": "edited"
+      },
+      {
+        "date": "2026-10-04",
+        "state": "edited"
+      },
+      {
+        "date": "2026-10-05",
+        "state": "today"
       }
     ],
     "milestone": null,
@@ -604,6 +642,7 @@
     "tipo": "vigia",
     "titulo": "Cobrança repetida",
     "texto": "Cinema Estrela cobrou R$ 64,00 duas vezes no Cartão Azul, em 3 e 4 out. Se foi uma compra só, conteste no banco.",
+    "curto": "Cinema Estrela cobrou R$ 64,00 duas vezes no Cartão Azul, em 3 e 4 out",
     "pergunta": "O que eu faço com a cobrança repetida de Cinema Estrela?",
     "abre": "mia"
   }

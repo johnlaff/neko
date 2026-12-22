@@ -29,9 +29,14 @@ class TodayViewTest {
         // What still fits of the month's Diário, never split by the days left.
         assertEquals(294_500L - 73_220L, view.canSpend?.left)
         assertEquals(4, view.canSpend?.daysBehind)
+        // How much of it is used, and what that gives each day left, today counted.
+        assertEquals(24, view.canSpend?.usedPercent)
+        assertEquals(8_195L, view.canSpend?.perDay)
         assertEquals(10_000L, view.previsto?.review?.real)
         // Mia's line: a charge that came twice, a tap asks her.
         assertEquals("Cobrança repetida", view.nota?.titulo)
+        // The fact alone, for the line; what to do about it is in the whole text.
+        assertTrue(view.nota!!.texto.startsWith(view.nota!!.curto!!))
         assertEquals("mia", view.nota?.abre)
         assertTrue(view.nota?.id?.startsWith("vigia:") == true)
         assertEquals(2, view.upcoming.size)
@@ -61,6 +66,9 @@ class TodayViewTest {
         assertEquals(12, h.streak)
         assertEquals(7, h.week.size)
         assertEquals("today", h.week[1].state)
+        // The last seven days, today last: the streak's sheet.
+        assertEquals(7, h.recent.size)
+        assertEquals(view.today to "today", h.recent.last().let { it.date to it.state })
         assertEquals(21, h.next)
     }
 
@@ -85,14 +93,14 @@ class TodayViewTest {
 
     @Test fun widgetAndTileCarryTheStreak() {
         val t = widgetText(view)
-        assertEquals("Planilha em dia · 12 dias", t.streak)
+        assertEquals("Planilha em dia há 12 dias", t.streak)
         assertEquals(7, t.week.size)
         // What waits in Para lançar is the invitation; with nothing waiting, the streak speaks.
         assertEquals("${view.queue!!.size} para lançar", t.toLaunch)
         assertEquals(null, widgetText(view.copy(queue = emptyList())).toLaunch)
         assertEquals(null, widgetText(view.copy(queue = null)).toLaunch)
         val tile = dev.johnlaff.neko.tile.tileText(view)
-        assertEquals("Planilha em dia · 12 dias", tile.subtitle)
+        assertEquals("Planilha em dia há 12 dias", tile.subtitle)
         assertEquals(true, tile.active)
         val logged = view.copy(habit = view.habit!!.copy(editedToday = true))
         assertEquals(false, dev.johnlaff.neko.tile.tileText(logged).active)

@@ -37,8 +37,10 @@ export interface Habit {
   readonly atRisk: boolean;
   /** Today's edit mended yesterday: the day the repair is worth saying. */
   readonly mended: boolean;
-  /** This week, Sunday to Saturday. */
+  /** This week, Sunday to Saturday: the Android app up to 0.84 draws it; the screens use `recent`. */
   readonly week: readonly HabitDay[];
+  /** The last seven days, today last. */
+  readonly recent: readonly HabitDay[];
   /** The milestone the run reached on its last edit, while that edit is today or yesterday. */
   readonly milestone: number | null;
   /**
@@ -98,12 +100,13 @@ export const habit = (
       }
     }
   }
+  const seven = (from: LocalDate) =>
+    Array.from({ length: 7 }, (_, i): HabitDay => {
+      const date = addDays(from, i);
+      if (date > today) return { date, state: "future" };
+      return { date, state: state.get(date) ?? (date === today ? "today" : "missed") };
+    });
   const start = weekStart(today);
-  const week = Array.from({ length: 7 }, (_, i): HabitDay => {
-    const date = addDays(start, i);
-    const s = date > today ? "future" : (state.get(date) ?? (date === today ? "today" : "missed"));
-    return { date, state: s };
-  });
   const lastStart = addDays(start, -7);
   const lastWeek =
     since !== null && since <= lastStart
@@ -118,7 +121,8 @@ export const habit = (
     checkedToday: checked.has(today),
     atRisk: run > 0 && !counted.has(today) && !counted.has(addDays(today, -1)),
     mended: state.get(addDays(today, -1)) === "rest",
-    week,
+    week: seven(start),
+    recent: seven(addDays(today, -6)),
     milestone:
       recent && (HABIT_MILESTONES as readonly number[]).includes(runAtLastEdit)
         ? runAtLastEdit
