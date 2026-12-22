@@ -2,6 +2,7 @@ import type { ChangeEffect } from "@neko/engine";
 import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 import { institutionOf } from "../../shared/institutions.ts";
 import type { ScenarioView } from "../../shared/screens.ts";
+import { AmountInput } from "../AmountInput.tsx";
 import { CardAvatar } from "../CardAvatar.tsx";
 import {
   IconBag,
@@ -140,7 +141,7 @@ const ChangeBlock = ({
       <label className="sim-value">
         <span className="sr-only">Valor da {name}</span>
         <span aria-hidden="true">R$</span>
-        <input
+        <AmountInput
           ref={value}
           inputMode="decimal"
           autoComplete="off"
