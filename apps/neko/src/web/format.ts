@@ -97,7 +97,7 @@ export const stalledText = (stalled: readonly { label: string; since: string }[]
     : `${listed(stalled.map((b) => `${b.label} desde ${shortDate(b.since)}`))}. O que você gastou depois disso ainda não aparece em Para lançar.`;
 
 /**
- * Under the Saldo, the planned lines the bank does not show yet: "Aulas Inglês (R$ 199,00, 29 out)
+ * On a closed day, the planned lines the bank does not show yet: "Aulas Inglês (R$ 199,00, 29 out)
  * ainda não aparece no banco." Not paid yet, or paid and not listed yet: either way, nothing to
  * launch. The Android app (Format.waitingText) says it the same way.
  */

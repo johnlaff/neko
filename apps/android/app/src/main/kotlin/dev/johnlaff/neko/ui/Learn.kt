@@ -26,6 +26,7 @@ import androidx.core.content.edit
 import dev.johnlaff.neko.data.Habit
 import dev.johnlaff.neko.data.ReserveStep
 import dev.johnlaff.neko.data.ReserveSteps
+import dev.johnlaff.neko.data.SaldoWaiting
 import dev.johnlaff.neko.data.SavingStep
 
 /**
@@ -118,8 +119,9 @@ object Learn {
         val BANK_MORE = "O banco tem a mais" to "Entrou algo que não está na planilha?"
         val BANK_LESS = "O banco tem a menos" to "Saiu algo que não está na planilha?"
 
-        /** Nothing waits: the Saldo matches with no run to count, is being read, or has none to match. */
+        /** Nothing waits: the Saldo matches, its difference was ignored, it is being read, or has none. */
         const val EVEN = "O saldo da planilha bate com o do banco"
+        const val GAP_IGNORED = "A diferença do saldo foi ignorada"
         const val CHECKING = "Conferindo o saldo com o banco…"
         const val CHECKED_LATER = "O saldo é conferido na próxima leitura da planilha"
         const val NO_BALANCE = "Sem saldo do banco para conferir hoje"
@@ -140,6 +142,13 @@ object Learn {
         const val NOT_UNDERSTOOD = "A Mia não entendeu. Diga o valor e o tipo."
         const val RESTING = "A Mia descansa até o mês que vem. Preencha embaixo."
         const val SILENT = "A Mia não respondeu. Preencha embaixo."
+    }
+
+    /** Why the day is closed: the Saldo matches, waits on the bank, or its difference was set aside (web/learn.ts). */
+    fun closedText(diff: Long, waiting: List<SaldoWaiting>): String = when {
+        waiting.isNotEmpty() -> Format.waitingText(waiting)
+        diff == 0L -> Launch.EVEN
+        else -> Launch.GAP_IGNORED
     }
 
     /** Mês's totals, the method's, word for word with the site (web/learn.ts TOTALS). */

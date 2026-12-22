@@ -245,9 +245,10 @@ com valores diferentes, valor negativo.
    - Tocar em "5 de 6" abre uma folha com a lista do que falta (logo, nome, de onde veio e valor, o
      item da frente marcado) para ir direto a um. Deslizar o cartão para o lado passa ao próximo ou
      volta, sem perder a escolha feita em cada um.
-   - **Fila vazia:** "Dia fechado", porque o saldo da planilha bate com o do banco (a sequência tem a
-     sua linha em Hoje e não se repete aqui), e embaixo, já abertos, os lançados hoje e os ignorados.
-     Sem saldo do banco para conferir, "Nada para lançar". No pé, "Bancos lidos às 06:00" lê os
+   - **Fila vazia:** "Dia fechado" e o porquê: o saldo da planilha bate com o do banco, falta só uma
+     linha planejada aparecer no banco (dita com nome, valor e dia), ou a diferença foi ignorada. A
+     sequência tem a sua linha em Hoje e não se repete aqui. Embaixo, já abertos, os lançados hoje e
+     os ignorados. Sem saldo do banco para conferir, "Nada para lançar". No pé, "Bancos lidos às 06:00" lê os
      bancos de novo com um toque (003).
    - **Lançados hoje:** com itens na fila, "2 lançados hoje · 1 ignorado" no pé abre a mesma lista
      numa folha. Lista o que o Neko gravou hoje (`entry_op` das últimas 36 horas, só o dia de hoje em

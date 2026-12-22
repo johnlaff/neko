@@ -5,9 +5,9 @@ import { flushSync } from "react-dom";
 import { allLaunched, type QueueItemView, type SaldoView, saldoView } from "../../shared/queue.ts";
 import type { BankView } from "../../shared/types.ts";
 import { api, type ProjectionResponse, used } from "../api.ts";
-import { jumpLabel, money, signed, waitingText } from "../format.ts";
+import { jumpLabel, money, signed } from "../format.ts";
 import { IconCheck, IconChevron, IconPlus } from "../icons.tsx";
-import { LAUNCH } from "../learn.ts";
+import { closedText, LAUNCH } from "../learn.ts";
 import { Sheet } from "../Sheet.tsx";
 import { ManualLaunch } from "./EntryForm.tsx";
 import { HistoryLink, HistoryLists } from "./History.tsx";
@@ -477,8 +477,8 @@ const Closed = ({
           {closed ? "Dia fechado" : "Nada para lançar"}
         </h2>
         <span className="q-sub">
-          {closed
-            ? LAUNCH.even
+          {closed && saldo
+            ? closedText(saldo)
             : rereading
               ? reading
                 ? LAUNCH.checking
@@ -487,9 +487,6 @@ const Closed = ({
         </span>
       </span>
     </div>
-    {closed && saldo && saldo.waiting.length > 0 && (
-      <p className="q-note">{waitingText(saldo.waiting)}</p>
-    )}
     {children}
   </div>
 );

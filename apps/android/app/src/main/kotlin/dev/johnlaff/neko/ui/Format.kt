@@ -105,7 +105,7 @@ object Format {
     }
 
     /**
-     * Under the Saldo, the planned lines the bank does not show yet: "Aulas Inglês (R$ 199,00, 29
+     * On a closed day, the planned lines the bank does not show yet: "Aulas Inglês (R$ 199,00, 29
      * out) ainda não aparece no banco." Word for word with the site (web/format.ts waitingText).
      */
     fun waitingText(waiting: List<SaldoWaiting>): String {

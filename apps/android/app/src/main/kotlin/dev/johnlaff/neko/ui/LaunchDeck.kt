@@ -370,6 +370,7 @@ private fun PickRow(entry: Entry, now: Boolean, onClick: () -> Unit) {
 private fun Closed(v: TodayView, rereading: Boolean, readFailed: Boolean, title: Modifier, headline: TextStyle, history: @Composable () -> Unit) {
     val l = LocalLedger.current
     val closed = v.allLaunched && !rereading
+    val saldo = v.saldo
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // The tick in jade, the one thing here that means good.
@@ -380,7 +381,7 @@ private fun Closed(v: TodayView, rereading: Boolean, readFailed: Boolean, title:
                 Text(if (closed) "Dia fechado" else "Nada para lançar", title, color = l.text, style = headline)
                 Text(
                     when {
-                        closed -> Learn.Launch.EVEN
+                        closed && saldo != null -> Learn.closedText(saldo.diff, saldo.waiting)
                         rereading -> if (readFailed) Learn.Launch.CHECKED_LATER else Learn.Launch.CHECKING
                         else -> Learn.Launch.NO_BALANCE
                     },
@@ -388,8 +389,6 @@ private fun Closed(v: TodayView, rereading: Boolean, readFailed: Boolean, title:
                 )
             }
         }
-        val waiting = v.saldo?.waiting.orEmpty()
-        if (closed && waiting.isNotEmpty()) Note(Format.waitingText(waiting))
         history()
     }
 }

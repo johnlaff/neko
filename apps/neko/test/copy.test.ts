@@ -49,6 +49,7 @@ import {
 } from "../src/web/format.ts";
 import {
   CARDS_COME_FROM,
+  closedText,
   costLabel,
   dailySourceText,
   HABIT,
@@ -261,6 +262,17 @@ const contract = () => ({
         { date: "2026-11-10", column: "saida", description: "Aluguel", amount: 1_350_00 },
       ],
     ].map((w) => [w, waitingText(w as SaldoWaiting[])]),
+    // A closed day: the Saldo matches, waits on the bank, or its difference was set aside.
+    closed: [
+      { diff: 0, waiting: [] },
+      {
+        diff: 199_00,
+        waiting: [
+          { date: "2026-10-29", column: "saida", description: "Aulas Inglês", amount: 199_00 },
+        ],
+      },
+      { diff: -5_00, waiting: [] },
+    ].map((s) => [s.diff, s.waiting, closedText(s as Parameters<typeof closedText>[0])]),
     // Banks Meu Pluggy stopped reading: one, two and a few.
     stalled: [
       [{ label: "Inter", since: "2026-11-12" }],

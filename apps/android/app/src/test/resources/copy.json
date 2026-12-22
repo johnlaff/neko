@@ -103,6 +103,7 @@
         "Saiu algo que não está na planilha?"
       ],
       "even": "O saldo da planilha bate com o do banco",
+      "gapIgnored": "A diferença do saldo foi ignorada",
       "checking": "Conferindo o saldo com o banco…",
       "checkedLater": "O saldo é conferido na próxima leitura da planilha",
       "noBalance": "Sem saldo do banco para conferir hoje",
@@ -287,6 +288,30 @@
           }
         ],
         "Despesas de Casa (R$ 300,00, 10 nov) e Aluguel (R$ 1.350,00, 10 nov) ainda não aparecem no banco."
+      ]
+    ],
+    "closed": [
+      [
+        0,
+        [],
+        "O saldo da planilha bate com o do banco"
+      ],
+      [
+        19900,
+        [
+          {
+            "date": "2026-10-29",
+            "column": "saida",
+            "description": "Aulas Inglês",
+            "amount": 19900
+          }
+        ],
+        "Aulas Inglês (R$ 199,00, 29 out) ainda não aparece no banco."
+      ],
+      [
+        -500,
+        [],
+        "A diferença do saldo foi ignorada"
       ]
     ],
     "stalled": [

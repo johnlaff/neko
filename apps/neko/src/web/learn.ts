@@ -5,8 +5,9 @@ import {
   type ReserveSteps,
   type SavingStep,
 } from "@neko/engine";
+import type { SaldoView } from "../shared/queue.ts";
 import type { DailySource } from "../shared/types.ts";
-import { roundMoney } from "./format.ts";
+import { roundMoney, waitingText } from "./format.ts";
 
 /**
  * What Neko teaches, in its own words: one tip per screen the first time it has data, and the
@@ -70,8 +71,9 @@ export const LAUNCH = {
   /** The Saldo that is not the bank's: which way, over the figure, and the question under it. */
   bankMore: ["O banco tem a mais", "Entrou algo que não está na planilha?"],
   bankLess: ["O banco tem a menos", "Saiu algo que não está na planilha?"],
-  /** Nothing waits: the Saldo matches with no run to count, is being read, or has none to match. */
+  /** Nothing waits: the Saldo matches, its difference was ignored, it is being read, or has none. */
   even: "O saldo da planilha bate com o do banco",
+  gapIgnored: "A diferença do saldo foi ignorada",
   checking: "Conferindo o saldo com o banco…",
   checkedLater: "O saldo é conferido na próxima leitura da planilha",
   noBalance: "Sem saldo do banco para conferir hoje",
@@ -89,6 +91,14 @@ export const LAUNCH = {
   resting: "A Mia descansa até o mês que vem. Preencha embaixo.",
   silent: "A Mia não respondeu. Preencha embaixo.",
 } as const;
+
+/** Why the day is closed: the Saldo matches, waits on the bank, or its difference was set aside. */
+export const closedText = (saldo: Pick<SaldoView, "diff" | "waiting">) =>
+  saldo.waiting.length > 0
+    ? waitingText(saldo.waiting)
+    : saldo.diff === 0
+      ? LAUNCH.even
+      : LAUNCH.gapIgnored;
 
 /** Hoje's streak, in the same words on the site and the app (ui/Learn.kt). */
 export const HABIT = {

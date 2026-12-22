@@ -1597,6 +1597,25 @@ test("a Saldo that is not the bank's is the last card, and its entry comes fille
   expect(errors).toEqual([]);
 });
 
+test("a closed day whose Saldo is not even says why, never that it bate", async ({ page }) => {
+  const data = JSON.parse(projection);
+  const { saldo } = data.bank;
+  data.bank.queue = [];
+  Object.assign(saldo, { diff: 199_00, launching: 0, bank: saldo.sheet + 199_00 });
+  saldo.waiting = [
+    { date: "2026-10-04", column: "saida", description: "Aulas de inglês", amount: 199_00 },
+  ];
+  await open(page, "/", JSON.stringify(data));
+  const day = page.getByRole("region", { name: "Dia fechado" });
+  await expect(day).toContainText("Aulas de inglês (R$ 199,00, 4 out) ainda não aparece no banco.");
+  await expect(day).not.toContainText("bate");
+  // A difference the owner set aside closes the day too.
+  Object.assign(saldo, { waiting: [], ignored: true });
+  await open(page, "/", JSON.stringify(data));
+  await expect(day).toContainText("A diferença do saldo foi ignorada");
+  await expect(day).not.toContainText("bate");
+});
+
 test("nothing waiting and the Saldo even: the day is closed, with its launches open", async ({
   page,
 }) => {

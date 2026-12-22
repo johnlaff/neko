@@ -98,6 +98,7 @@ class CopyContractTest {
         assertEquals(pair("bankMore"), Learn.Launch.BANK_MORE)
         assertEquals(pair("bankLess"), Learn.Launch.BANK_LESS)
         assertEquals(launch.str("even"), Learn.Launch.EVEN)
+        assertEquals(launch.str("gapIgnored"), Learn.Launch.GAP_IGNORED)
         assertEquals(launch.str("checking"), Learn.Launch.CHECKING)
         assertEquals(launch.str("checkedLater"), Learn.Launch.CHECKED_LATER)
         assertEquals(launch.str("noBalance"), Learn.Launch.NO_BALANCE)
@@ -123,6 +124,9 @@ class CopyContractTest {
         f.cases("days").forEach { (n, want) -> assertEquals(want.s, Format.days(n.jsonPrimitive.int)) }
         f.cases("waiting").forEach { (w, want) ->
             assertEquals(want.s, Format.waitingText(json.decodeFromJsonElement(ListSerializer(SaldoWaiting.serializer()), w)))
+        }
+        f.cases("closed").forEach { (diff, w, want) ->
+            assertEquals(want.s, Learn.closedText(diff.jsonPrimitive.long, json.decodeFromJsonElement(ListSerializer(SaldoWaiting.serializer()), w)))
         }
         f.cases("stalled").forEach { (b, title, text) ->
             val stalled = json.decodeFromJsonElement(ListSerializer(StalledBank.serializer()), b)
