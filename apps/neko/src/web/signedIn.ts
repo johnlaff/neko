@@ -1,3 +1,6 @@
+import type { QueryClient } from "@tanstack/react-query";
+import { api } from "./api.ts";
+
 /**
  * Whether this device was signed in the last time the Worker said so. With it the app opens on its
  * own screen (the tabs already work, the sheet's reading starts at once) instead of a blank wait
@@ -21,4 +24,14 @@ export const keepSignedIn = (on: boolean) => {
   } catch {
     // Private mode: the next opening waits for the session's answer.
   }
+};
+
+/**
+ * Out of this device. What was asked before is dropped: the app opens before the session's answer
+ * (`wasSignedIn`), and one that left the server before the sign-out would bring the app back.
+ */
+export const signOut = async (queryClient: QueryClient) => {
+  await api.logout();
+  await queryClient.cancelQueries();
+  queryClient.setQueryData(["me"], { email: null });
 };

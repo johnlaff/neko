@@ -86,6 +86,9 @@ internal data class WidgetText(
 private const val AHEAD_OF_DIARIO = "acima do previsto"
 private const val AHEAD_OF_PACE = "acima do ritmo"
 
+/** Before the day of a reading that is not today's. */
+private const val READ = "lido "
+
 /** [today] is the phone's day: a copy read before it never counts the days as if it were now. */
 internal fun widgetText(v: TodayView?, today: String): WidgetText {
     if (v == null) return WidgetText(HeroState.Neutral, "Neko", "Neko", "Entrar", "Entrar", also = "Toque para abrir")
@@ -121,7 +124,7 @@ internal fun widgetText(v: TodayView?, today: String): WidgetText {
             a.tone == HeroState.Attention -> a.used
             else -> null
         },
-        read = if (kept) "lido ${Format.shortDate(v.today)}" else null,
+        read = if (kept) READ + Format.shortDate(v.today) else null,
         bar = barOf(cs),
         toLaunch = waiting,
     )
@@ -177,21 +180,24 @@ class TodayWidget : GlanceAppWidget() {
         val large = size.width >= LARGE_FROM
         val tall = size.height >= TALL_FROM
         val whole = large && tall && roomy(size)
+        val phone = LocalContext.current.resources.configuration.fontScale
+        val row = if (whole || (tall && !large)) null else rowWords(t, size, large, phone)
         Box(
             GlanceModifier
                 .fillMaxSize()
                 // Marks the background so the launcher opens the app from the widget's shape.
                 .appWidgetBackground()
-                .background(ImageProvider(ground(t.state)), ContentScale.FillBounds)
+                // A colour whose words found no room says nothing: the ground goes neutral.
+                .background(ImageProvider(ground(if (row?.mute == true) HeroState.Neutral else t.state)), ContentScale.FillBounds)
                 .cornerRadius(28.dp)
                 .clickable(actionStartActivity<MainActivity>())
                 // Read as one sentence; the count is a button of its own.
                 .semantics { contentDescription = listOfNotNull("${t.caption} ${if (large) t.figure else t.round}", t.used, t.also, t.read).joinToString(", ") },
         ) {
             when {
+                row != null -> Row(row)
                 whole -> Large(t, size)
-                tall && !large -> Small(t, size)
-                else -> Row(t, size, large)
+                else -> Small(t, size)
             }
             // Over the words, so the thumb has 48 to find; not where one row leaves no room for two targets.
             if (whole && t.toLaunch != null) {
@@ -228,9 +234,13 @@ class TodayWidget : GlanceAppWidget() {
         val (text, bar) = largeScale(size)
         val side = if (size.height < 150.dp) 16.dp else 18.dp
         val inner = size.width - side * 2
+        val room = inner - (t.toLaunch?.let { text.wide(it, 13f) + 12.dp } ?: 0.dp)
+        val foot = footer(t, room, text)
+        // The day of the reading goes up to the caption when the line under has no room for it.
+        val caption = if (t.read == null || t.read in foot) t.caption else dated(t, t.read, text, 14f, inner - 32.dp)
         Column(GlanceModifier.fillMaxSize().padding(horizontal = side, vertical = if (!bar) TIGHT else if (size.height < 150.dp) 14.dp else 18.dp)) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(t.caption, GlanceModifier.defaultWeight(), style = soft(text(14f)), maxLines = 1)
+                Text(caption, GlanceModifier.defaultWeight(), style = soft(if (caption == t.caption) text(14f) else text.fit(caption, 14f, inner - 32.dp)), maxLines = 1)
                 Image(ImageProvider(R.drawable.widget_mark), null, GlanceModifier.size(26.dp, 17.dp))
             }
             Spacer(GlanceModifier.defaultWeight())
@@ -241,8 +251,7 @@ class TodayWidget : GlanceAppWidget() {
                 Spacer(GlanceModifier.defaultWeight())
             }
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                val room = inner - (t.toLaunch?.let { text.wide(it, 13f) + 12.dp } ?: 0.dp)
-                Text(footer(t, room, text), GlanceModifier.defaultWeight(), style = soft(text(13f)), maxLines = 1)
+                Text(foot, GlanceModifier.defaultWeight(), style = soft(text.fit(foot, 13f, room)), maxLines = 1)
                 t.toLaunch?.let { Text(it, style = strong(text(13f)), maxLines = 1) }
             }
         }
@@ -262,39 +271,25 @@ class TodayWidget : GlanceAppWidget() {
             if (mark) Image(ImageProvider(R.drawable.widget_mark), null, GlanceModifier.size(28.dp, 18.dp))
             Spacer(GlanceModifier.defaultWeight())
             // What the colour means keeps the line under the figure; the day of the reading goes over it.
-            val over = listOfNotNull(t.short, t.read.takeIf { t.cue != null }).joinToString(" · ")
-            Text(if (text.wide(over, 13f) <= inner) over else t.short, style = soft(text(13f)), maxLines = 1)
+            val over = if (t.cue != null && t.read != null) dated(t, t.read, text, 13f, inner) else t.short
+            Text(over, style = soft(text.fit(over, 13f, inner)), maxLines = 1)
             Text(t.round, style = strong(text.fit(t.round, 26f, inner)), maxLines = 1)
             under?.let { Text(it, style = soft(text.fit(it, 13f, inner)), maxLines = 1) }
         }
     }
 
-    /**
-     * One launcher row: the caption over the figure and, with room beside them, what waits and how much
-     * is used, or what the amber means. The figure keeps its size: what does not fit beside it goes.
-     */
+    /** One launcher row, as [rowWords] laid it out. */
     @Composable
-    private fun Row(t: WidgetText, size: DpSize, large: Boolean) {
-        val inner = size.width - 28.dp
-        val figure = if (large) t.figure else t.round
-        val state = t.cue ?: t.read ?: t.used
-        val two = Scale(size, 6.dp, 16f + 27f, fixed = 0f)
-        val beside = listOf(listOfNotNull(state, t.toLaunch), listOfNotNull(t.cue ?: t.toLaunch)).takeIf { large }.orEmpty()
-            .firstOrNull { it.isNotEmpty() && two.wide(figure, 22f) + 12.dp + two.widest(it, 12f) <= inner }.orEmpty()
-        // With no room beside, the amber's words go under the figure, if the row is tall enough to read them.
-        val three = Scale(size, 6.dp, 16f + 27f + 16f, fixed = 0f)
-        val under = t.cue?.takeIf { it !in beside && three.most >= READABLE }
-        val text = if (under == null) two else three
-        val aside = if (beside.isEmpty()) 0.dp else text.widest(beside, 12f) + 12.dp
+    private fun Row(w: RowWords) {
+        val (text, room) = w.text to w.room
         Row(GlanceModifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(GlanceModifier.defaultWeight()) {
-                val caption = if (large && text.wide(t.caption, 12f) <= inner - aside) t.caption else t.short
-                Text(caption, style = soft(text(12f)), maxLines = 1)
-                Text(figure, style = strong(text.fit(figure, 22f, inner - aside)), maxLines = 1)
-                under?.let { Text(it, style = soft(text.fit(it, 12f, inner)), maxLines = 1) }
+                Text(w.caption, style = soft(text.fit(w.caption, 12f, room)), maxLines = 1)
+                Text(w.figure, style = strong(text.fit(w.figure, 22f, room)), maxLines = 1)
+                w.under?.let { Text(it, style = soft(text.fit(it, 12f, room)), maxLines = 1) }
             }
-            if (beside.isNotEmpty()) Column(horizontalAlignment = Alignment.End) {
-                beside.forEach { Text(it, style = if (it == t.toLaunch) strong(text(12f)) else soft(text(12f)), maxLines = 1) }
+            if (w.beside.isNotEmpty()) Column(horizontalAlignment = Alignment.End) {
+                w.beside.forEach { Text(it, style = if (it == w.toLaunch) strong(text(12f)) else soft(text(12f)), maxLines = 1) }
             }
         }
     }
@@ -340,6 +335,55 @@ class TodayWidget : GlanceAppWidget() {
     private fun strong(size: TextUnit) = TextStyle(color = ColorProvider(Color.White), fontSize = size, fontWeight = FontWeight.Bold)
 }
 
+/** What one launcher row says and where; [mute] when the state's words found no room, so its colour is not used. */
+private class RowWords(
+    val caption: String,
+    val figure: String,
+    val under: String?,
+    val beside: List<String>,
+    val toLaunch: String?,
+    val mute: Boolean,
+    val text: Scale,
+    val room: Dp,
+)
+
+/**
+ * One launcher row: the caption over the figure and, with room beside them, what the amber means, the
+ * day of an older reading, what waits and how much is used. With no room beside, the amber's words go
+ * under the figure if the row is tall enough to read them, and the day goes under it or over it. The
+ * figure keeps its size, and never stands without the day it is from.
+ */
+private fun rowWords(t: WidgetText, size: DpSize, large: Boolean, phone: Float): RowWords {
+    val inner = size.width - 28.dp
+    val figure = if (large) t.figure else t.round
+    val must = listOfNotNull(t.cue, t.read)
+    val two = scaleOf(phone, size, 6.dp, 16f + 27f, fixed = 0f)
+    val three = scaleOf(phone, size, 6.dp, 16f + 27f + 16f, fixed = 0f)
+    val tries = when (must.size) {
+        0 -> listOf(listOfNotNull(t.used, t.toLaunch), listOfNotNull(t.toLaunch ?: t.used))
+        1 -> listOf(must + listOfNotNull(t.toLaunch), must)
+        else -> listOf(must, must.take(1), must.drop(1))
+    }
+    val beside = tries.takeIf { large }.orEmpty()
+        .firstOrNull { it.isNotEmpty() && two.wide(figure, 22f) + 12.dp + two.widest(it, 12f) <= inner }.orEmpty()
+    val left = must - beside.toSet()
+    val under = left.firstOrNull()?.takeIf { three.most >= READABLE }
+    val text = if (under == null) two else three
+    val room = inner - if (beside.isEmpty()) 0.dp else text.widest(beside, 12f) + 12.dp
+    val caption = when {
+        t.read != null && t.read in left && t.read != under -> dated(t, t.read, text, 12f, room)
+        large && text.wide(t.caption, 12f) <= room -> t.caption
+        else -> t.short
+    }
+    return RowWords(caption, figure, under, beside, t.toLaunch, mute = t.cue != null && t.cue in left && t.cue != under, text, room)
+}
+
+/** "Cabem · lido 5 out", or "Cabem · 5 out" in less room: the day of the reading beside the figure's name. */
+private fun dated(t: WidgetText, read: String, text: Scale, size: Float, room: Dp): String {
+    val whole = "${t.short} · $read"
+    return if (text.wide(whole, size) <= room) whole else "${t.short} · ${read.removePrefix(READ)}"
+}
+
 /**
  * The text follows the phone's size as far as the widget's height lets it, and an amount is never cut:
  * it shrinks to the width there is. A widget cannot measure text, so widths are the font's own, by
@@ -367,10 +411,11 @@ private class Scale(val phone: Float, val most: Float) {
 
 /** The room [lines] (at their size on the board) have in a widget this tall, once padding and [fixed] parts are out. */
 @Composable
-private fun Scale(size: DpSize, pad: Dp, lines: Float, fixed: Float): Scale {
-    val phone = LocalContext.current.resources.configuration.fontScale
-    return Scale(phone, ((size.height - pad * 2).value - fixed) / lines)
-}
+private fun Scale(size: DpSize, pad: Dp, lines: Float, fixed: Float): Scale =
+    scaleOf(LocalContext.current.resources.configuration.fontScale, size, pad, lines, fixed)
+
+private fun scaleOf(phone: Float, size: DpSize, pad: Dp, lines: Float, fixed: Float) =
+    Scale(phone, ((size.height - pad * 2).value - fixed) / lines)
 
 class TodayWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = TodayWidget()

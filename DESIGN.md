@@ -740,7 +740,8 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
   days left, and "6 para lançar"; the small one (2x2) the figure alone, in whole reais, down when it
   fits and up when it went past. Amber always comes with words. On a short
   widget a part goes (the bar, then what waits) before the words shrink under 12. A figure from another day says so
-  ("lido 5 out"); once its month is over it leaves.
+  ("lido 5 out") at every size, in the caption if nowhere else ("Cabem · 5 out"); once its month is over it leaves. Where
+  one short row has no room for what the amber means, the ground goes neutral.
 - **Review (Revisar):** one subscription in front of the deck with its price a month and a year;
   Manter filled, Vou cancelar beside it, dragging left cancels and right keeps, "Pular esta"
   decides nothing. On a phone the tab bar steps aside while it lasts.

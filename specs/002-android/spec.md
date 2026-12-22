@@ -79,7 +79,7 @@ para o mesmo dia e o widget se atualiza sozinho ao longo do dia.
   nunca fica menor que 12; o antigo, de uma linha, continua na tela de
   quem já o tem. O amarelo sempre vem com palavras ("acima do previsto", "80% usado"). Os dias que
   faltam não contam hoje, como no ciclo do cartão em Hoje; o último dia diz "último dia". Uma leitura
-  de outro dia diz de quando é ("lido 5 out") em vez dos dias, junto das palavras do amarelo, e, depois que o mês vira, o número velho
+  de outro dia diz de quando é ("lido 5 out") em vez dos dias, em qualquer tamanho e junto das palavras do amarelo (numa linha baixa demais para essas palavras, o fundo fica neutro), e, depois que o mês vira, o número velho
   sai: "O mês virou", "Abra o Neko". Os próximos dias, a sequência e a semana saíram do widget: estão
   em Hoje. A fonte é a do celular, porque um widget não carrega a do app. A prévia do seletor usa
   números inventados.

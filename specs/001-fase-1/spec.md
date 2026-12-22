@@ -146,7 +146,8 @@ viram itens de saúde), e o "ainda cabem" faz sentido para o ciclo atual dos car
   "Entrar com digital ou rosto"; um erro aparece logo acima do botão, com o que fazer, e nada sai do
   lugar. Um aparelho que já entrou abre direto na tela, sem passar pela entrada nem por uma tela de
   espera, enquanto a sessão é conferida (o site guarda no aparelho só que já entrou, `neko.in`); se a
-  sessão acabou, a entrada toma o lugar, e entrar de novo pede a planilha outra vez. Sair apaga isso.
+  sessão acabou, a entrada toma o lugar, e entrar de novo pede a planilha outra vez. Sair apaga isso. Entrar e
+  sair largam o que foi pedido antes: uma resposta atrasada da sessão anterior não desfaz nenhum dos dois.
   Um convite vencido ou já usado diz isso e dá lugar ao botão de entrar, para quem já tem a chave. Num
   aparelho que nunca entrou, a marca espera a resposta e, depois de 8 segundos, oferece "Recarregar".
 - Plano Workers Paid desde 2026-10-19: a leitura completa passou do limite de CPU do plano gratuito.

@@ -1,9 +1,14 @@
 package dev.johnlaff.neko
 
 import android.content.Context
+import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.TextView
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.core.view.children
 import androidx.glance.GlanceId
 import androidx.glance.ExperimentalGlanceApi
 import androidx.glance.appwidget.GlanceAppWidget
@@ -14,6 +19,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.widget.PREVIEW
 import dev.johnlaff.neko.widget.TodayWidget
+import dev.johnlaff.neko.widget.WidgetText
 import dev.johnlaff.neko.widget.widgetText
 import androidx.compose.ui.graphics.Color
 import dev.johnlaff.neko.ui.DarkLedger
@@ -28,6 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -38,8 +45,16 @@ import org.robolectric.annotation.GraphicsMode
 class WidgetShotTest {
     private val view: TodayView = readJson(File("src/test/resources/today.json"), TodayView.serializer())
 
+    private fun draw(name: String, size: DpSize, night: Boolean, text: WidgetText) {
+        val host = lay(size, night, text)
+        // No activity hosts a widget here, so draw it straight to a bitmap, as the launcher does.
+        val bitmap = android.graphics.Bitmap.createBitmap(host.width, host.height, android.graphics.Bitmap.Config.ARGB_8888)
+        host.draw(android.graphics.Canvas(bitmap))
+        bitmap.captureRoboImage("screenshots/widget/$name.png")
+    }
+
     @OptIn(ExperimentalGlanceApi::class)
-    private fun draw(name: String, size: DpSize, night: Boolean, text: dev.johnlaff.neko.widget.WidgetText) = runBlocking {
+    private fun lay(size: DpSize, night: Boolean, text: WidgetText): FrameLayout = runBlocking {
         RuntimeEnvironment.setQualifiers(if (night) "+night" else "+notnight")
         val context = ApplicationProvider.getApplicationContext<Context>()
         val widget = object : GlanceAppWidget() {
@@ -57,10 +72,7 @@ class WidgetShotTest {
             android.view.View.MeasureSpec.makeMeasureSpec((size.height.value * density).toInt(), android.view.View.MeasureSpec.EXACTLY),
         )
         host.layout(0, 0, host.measuredWidth, host.measuredHeight)
-        // No activity hosts a widget here, so draw it straight to a bitmap, as the launcher does.
-        val bitmap = android.graphics.Bitmap.createBitmap(host.width, host.height, android.graphics.Bitmap.Config.ARGB_8888)
-        host.draw(android.graphics.Canvas(bitmap))
-        bitmap.captureRoboImage("screenshots/widget/$name.png")
+        host
     }
 
     private val now = view.today
@@ -104,6 +116,40 @@ class WidgetShotTest {
     @Test fun rowNarrow() = draw("linha-estreita-dark", DpSize(140.dp, 70.dp), true, widgetText(good, now))
     @Test fun rowNarrowNear() = draw("linha-estreita-ambar-dark", DpSize(140.dp, 70.dp), true, widgetText(near, now))
     @Test fun rowWide() = draw("linha-larga-light", DpSize(300.dp, 80.dp), false, widgetText(near, now))
+
+    @Test fun rowNarrowStale() = draw("linha-estreita-lido-dark", DpSize(140.dp, 70.dp), true, widgetText(good, "2026-10-06"))
+    @Test fun rowSmallest() = draw("linha-minima-ambar-dark", DpSize(110.dp, 50.dp), true, widgetText(near, now))
+    @Test fun rowSmallestStale() = draw("linha-minima-lido-light", DpSize(110.dp, 50.dp), false, widgetText(near, "2026-10-06"))
+    @Test fun rowWideStale() = draw("linha-larga-lido-dark", DpSize(300.dp, 80.dp), true, widgetText(near, "2026-10-06"))
+    @Test fun largeNarrowStale() = draw("grande-estreito-lido-dark", DpSize(230.dp, 130.dp), true, widgetText(view, "2026-10-06"))
+
+    /** At any size a launcher gives: a figure from another day says so, and the amber never speaks by colour alone. */
+    @Test fun noSizeDropsTheDayOrTheColoursWords() {
+        val missing = mutableListOf<String>()
+        for (font in listOf(1f, 2f)) {
+            RuntimeEnvironment.setFontScale(font)
+            for ((w, h) in listOf(110 to 50, 140 to 70, 110 to 110, 230 to 130, 300 to 80)) {
+                val size = DpSize(w.dp, h.dp)
+                for ((name, v) in listOf("coral" to past, "acima" to view)) for (day in listOf(now, "2026-10-06")) {
+                    val t = widgetText(v, day)
+                    val host = lay(size, true, t)
+                    val said = texts(host)
+                    val at = "$name ${w}x$h texto $font lido ${t.read}: $said"
+                    if (t.read != null && said.none { "5 out" in it }) missing += "sem o dia: $at"
+                    if (t.cue != null && said.none { t.cue!! in it } && !neutral(host)) missing += "cor sem palavras: $at"
+                    if (t.state == HeroState.Negative && said.none { "assou" in it }) missing += "sem passou: $at"
+                }
+            }
+        }
+        RuntimeEnvironment.setFontScale(1f)
+        assertEquals("", missing.joinToString("\n"))
+    }
+
+    private fun all(v: View): List<View> = listOf(v) + ((v as? ViewGroup)?.children?.flatMap { all(it) }?.toList().orEmpty())
+    private fun texts(host: View) = all(host).filterIsInstance<TextView>().map { it.text.toString() }.filter { it.isNotEmpty() }
+    private fun neutral(host: View) = all(host).any { v ->
+        listOfNotNull(v.background, (v as? ImageView)?.drawable).any { shadowOf(it).createdFromResId == R.drawable.widget_ground_neutral }
+    }
 
     @Test fun preview() = draw("previa-light", large, false, PREVIEW)
 

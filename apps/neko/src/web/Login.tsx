@@ -44,12 +44,15 @@ const passkeyError = (e: unknown, creating: boolean) => {
 };
 
 /**
- * Signed in: who it is, asked again. What the ended session refused (the first reading, asked before
- * the login showed) starts as new too, never shown as a sheet that could not be read.
+ * Signed in: who it is, asked again. What was asked before belongs to the ended session, so its
+ * refusals, already here or still on their way, are dropped: one landing now would undo the sign-in,
+ * or show as a sheet that could not be read. Only what no screen holds goes: the question about the
+ * session itself may have failed too, and it is the one that opens the app.
  */
-const askAgain = (queryClient: QueryClient) => {
-  queryClient.removeQueries({ predicate: (q) => q.state.status === "error" });
-  return queryClient.invalidateQueries({ queryKey: ["me"] });
+const askAgain = async (queryClient: QueryClient) => {
+  await queryClient.cancelQueries();
+  queryClient.removeQueries({ type: "inactive", predicate: (q) => q.state.status === "error" });
+  await queryClient.invalidateQueries({ queryKey: ["me"] });
 };
 
 const GoogleButton = ({
