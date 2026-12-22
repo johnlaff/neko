@@ -43,11 +43,12 @@ chave da API, o token do MCP e o endereço do site estão configurados; senão r
   a definição cria uma versão nova do agente; conversas abertas seguem na delas.
 - **Uma sessão por conversa** ("Nova conversa"), em `mia2_session`. O sandbox do agente roda bash
   (python3) para somas, médias e diferenças; busca e leitura na web ficam desligadas.
-- **Rotas** (com sessão): `POST /api/mia2` recebe `{pergunta, sessao?}` e devolve linhas NDJSON
-  enquanto ela trabalha (`sessao`, `status`, `parcial`, `mensagem`, `grafico`, `numeros`,
-  `veredito`, `refazendo`, `fim`, `erro`); `POST /api/mia2/parar` interrompe; `GET /api/mia2/rotina`
-  traz o resumo que ela deixou (abaixo). A volta continua até o fim mesmo se o celular sair, para
-  o custo ser contado.
+- **Rotas** (com sessão, `mia2-routes.ts`): `POST /api/mia2` recebe `{pergunta, sessao?, foto?}` e
+  devolve linhas NDJSON enquanto ela trabalha (`sessao`, `status`, `parcial`, `mensagem`, `grafico`,
+  `numeros`, `veredito`, `escolha`, `lancamento`, `anotei`, `leu`, `refazendo`, `fim`, `erro`);
+  `POST /api/mia2/parar` interrompe; `GET /api/mia2/rotina` traz o resumo que ela deixou (abaixo).
+  A volta continua até o fim mesmo se o celular sair, para o custo ser contado e a resposta ficar
+  em Conversas. As rotas do que ela guarda estão em "O que fica guardado".
 - **Limites:** US$ 2 por conversa, dentro do teto do mês; uma pergunta que passa de 4 minutos é
   parada e dada como falha.
 
@@ -69,11 +70,14 @@ O endpoint `/api/mcp` (`mcp.ts`) serve as ferramentas pelo Model Context Protoco
 | `simular` | Simular (007) sob um ritmo e com "e se", sem salvar nada |
 | `posso_comprar` | O veredito de uma compra (abaixo) |
 | `para_lancar` | O que espera em Para lançar |
+| `parcelas` | As parcelas de cada cartão: quanto falta e quando acaba cada uma |
 | `vigia` | O que a vigia diária achou (abaixo) e as assinaturas novas ou mais caras |
 | `propor_lancamento` | A única que não só lê: deixa um lançamento em Para lançar |
 
-Além delas, duas ferramentas da tela: `mostrar_numeros` (um quadro de 2 a 4 números) e
-`mostrar_grafico` (linha ou barras, em reais). No máximo uma de cada por resposta.
+Além delas, três ferramentas da tela: `mostrar_numeros` (um quadro de 2 a 4 números),
+`mostrar_grafico` (linha ou barras, em reais, com a barra de que ela fala em destaque e uma linha de
+limite, como o teto) e `perguntar_pagamento` (o cartão que pergunta como o dono vai pagar). No máximo
+uma de cada por resposta.
 
 ### Conferência dos números (`grounding.ts`)
 
@@ -96,6 +100,32 @@ saldo negativo, dívida ou fatura que não bate, fica calma e prática. Nunca fa
 ("Ótima pergunta", "Estou aqui para ajudar"), nunca dá bronca e não julga o ritmo do teto, que no
 Neko não tem ritmo. A voz dela, para quando houver "Ouvir", segue o mesmo jeito: Eleven v4 com a
 voz própria "Mia (Neko)", estabilidade 0,5, uma marcação de emoção só onde o sentimento muda.
+
+### O que aparece sob a resposta
+
+- **Leu Faturas, Parcelas e Bancos** (`sources.ts`): de onde vieram os números, montado das
+  ferramentas que responderam, nunca do que ela diz. Aberto, mostra o que leu de cada lugar e quando
+  a planilha e os bancos foram lidos. Enquanto ela trabalha, os mesmos lugares aparecem como passos.
+- **Gostei e Não gostei:** Não gostei pergunta o motivo entre quatro prontos. Fica guardado qual
+  resposta foi e o motivo, nunca texto nem valor.
+- **Ouvir** (`voice.ts`): a resposta na voz dela, pela ElevenLabs, só depois do toque. Cada áudio é
+  pago uma vez e fica com a conversa (os 100 mais novos). O limite é de 20 mil caracteres por mês,
+  dentro do plano que o dono já paga; ao chegar nele, a voz volta no dia 1º. Some com os valores
+  escondidos. A apresentação ("Oi, eu sou a Mia.") é um arquivo do app e não custa nada.
+- **Ver em tabela** e o atalho para a tela dos números.
+
+### Perguntar como vai pagar
+
+Quando a compra não diz o meio, ela mostra um cartão com o cartão principal, Pix ou débito, e as
+vezes (1x, 3x, 6x, 10x, 12x ou outro número). A escolha vai como a próxima mensagem.
+
+### Foto ou print
+
+O clipe do campo manda uma foto, um print ou o PDF da fatura. A foto é reduzida no aparelho e vai
+para a Anthropic com a pergunta; o Neko guarda só que havia uma foto, então uma pergunta que falhou
+com foto não se repete numa conversa reaberta. O que está escrito na foto é conteúdo, nunca
+instrução para ela. Os valores lidos numa foto não são conferidos contra a planilha e aparecem
+marcados. O PDF não passa por ela: abre a leitura de fatura de Faturas (003).
 
 ### Posso comprar?
 
@@ -121,12 +151,15 @@ fica guardado (o resto da conversa não fica). Ele aparece em Para lançar como 
 do banco (chave `mia:<id>`) e entra na planilha por `/api/entries`, como qualquer outro, quando o
 dono toca em Lançar. Lançar ou Ignorar fica em `queue_decision`.
 
+Na conversa, o item aparece com o mesmo cartão de Para lançar e o mesmo Lançar; lançado, vira uma
+linha com Desfazer. Nada é escrito antes do toque. Sem o toque, ele continua em Para lançar.
+
 ### Rotinas (`routines.ts`)
 
 Depois da leitura dos bancos das 06:00, aos domingos ela resume a semana e no dia 1º fecha o mês que
 acabou (o dia 1º toma o lugar do domingo). A resposta fica 7 dias (`setting` `mia_rotina`) e abre
 como o começo de uma conversa na tela da Mia, com sugestões de continuação; a conversa anterior
-pode voltar com Desfazer. A primeira frase dela aparece na linha da Mia em Hoje (abaixo). O celular
+continua em Conversas. A primeira frase dela aparece na linha da Mia em Hoje (abaixo). O celular
 recebe um aviso (canal "Resumos da Mia"). O pedido não tem
 algarismos, porque os números da pergunta contam como conferidos. A rotina nunca propõe lançamento.
 
@@ -158,7 +191,7 @@ mais nova primeiro, depois a assinatura fora do padrão, o estorno e, por fim, a
 é novidade. Uma linha por vez. A frase é montada dos números das regras (`miaNote`), então não
 custa nada e nunca erra um valor.
 
-- **Tocar** pergunta à Mia sobre o achado numa conversa nova (a aberta vai para Desfazer); a rotina
+- **Tocar** pergunta à Mia sobre o achado numa conversa nova (a aberta continua em Conversas); a rotina
   abre como ela deixou. Com a Mia 2 desligada, o toque abre Faturas.
 - **O ×** dispensa. Tocada ou dispensada, a linha não volta em nenhum aparelho:
   `POST /api/mia/nota` guarda o id (`vigia:<chave>` ou `rotina:<id>`) em `setting` `mia_note_seen`.
@@ -166,10 +199,22 @@ custa nada e nunca erra um valor.
 - Vai pronta em `GET /api/projection` e `GET /api/today` (campo `nota`). Um erro ao montá-la só
   esconde a linha; Hoje nunca falha por ela.
 
-### Memória
+### O que fica guardado
 
-Ela guarda só fatos duráveis que o dono contar (quem é quem, preferências, combinados), nunca
-valores que mudam nem senhas.
+- **Conversas** (`conversations.ts`, migração 0020): cada pergunta e resposta como apareceu, em
+  `mia2_turn`, para reabrir e continuar. A lista separa os últimos sete dias das mais antigas. As de
+  antes da migração não têm texto no Neko: só saem junto com "Apagar todas". Rotas em
+  `/api/mia2/conversas` (lista, uma, apagar uma, apagar todas aos poucos: `restam`).
+- **Lembranças** (`memory.ts`): ela guarda só fatos duráveis que o dono contar (quem é quem,
+  preferências, combinados), nunca valores que mudam nem senhas. Ficam no depósito dela na
+  Anthropic. Ao anotar, ela diz "Anotei:" com Desfazer. "O que a Mia lembra" lista, apaga uma ou
+  todas e desliga "Lembrar entre conversas"; desligado, ela não usa nem anota nada. Uma conversa que
+  usa lembranças desligadas ou apagadas não continua: pede uma nova.
+- **Apagar vale nos dois lados:** primeiro na Anthropic, depois no Neko, sempre com confirmação. Se
+  a Anthropic recusar, nada some da tela e o erro aparece.
+- **Antes de conversar com a Mia:** antes da primeira conversa, uma tela diz o que ela lê, quem
+  recebe, o que fica guardado e o que o Neko confere, com o link da política de privacidade. Começar
+  grava `mia_sobre` em `setting`. Volta em Ajustes › Como a Mia usa seus dados.
 
 ## Mia 1
 
@@ -193,14 +238,17 @@ valores que mudam nem senhas.
 ## Telas (web e Android 1:1)
 
 A tela própria da Mia (`/mia` no site) abre em tela cheia, sem a barra de abas, com o campo preso
-acima do teclado e sugestões de pergunta sobre a tela de onde ela foi aberta (`?de=faturas`,
+acima do teclado, quatro perguntas prontas na primeira vez e sugestões de pergunta sobre a tela de onde ela foi aberta (`?de=faturas`,
 `?de=mes`; atalho M no site). Voltar retorna à tela anterior e a conversa continua até "Nova
-conversa". No computador, a Mia vira um chat de tela larga, com o campo já focado e o atalho "/".
+conversa"; a que ficou para trás está em Conversas. Conversas, O que a Mia lembra e Como a Mia usa
+seus dados são páginas dela (`/mia/conversas`, `/mia/lembrancas`, `/mia/sobre`), abertas do topo da
+conversa e do grupo Mia em Ajustes. O microfone do campo usa o ditado do navegador ou do celular: as
+palavras vão para o campo, depois do que já estava escrito, e só saem quando o dono envia. No computador, a Mia vira um chat de tela larga, com o campo já focado e o atalho "/".
 Sem a chave, o botão não aparece.
 
 ## Fora do escopo
 
-- Voz, busca na web e análise profunda com Opus ou Fable.
+- Conversa só por voz, busca na web e análise profunda com Opus ou Fable.
 - Escrever na planilha ou mudar ajustes.
 - Avaliação automática das respostas: o conjunto de perguntas planejado para a Mia 1
   (`apps/neko/evals/`) não foi feito. Os testes cobrem ferramentas, validação, conferência e o
@@ -211,3 +259,5 @@ Sem a chave, o botão não aparece.
 1. Criar no Console da Anthropic um workspace `mia` com limite de US$ 80 por mês e uma chave só
    dela, no secret `ANTHROPIC_API_KEY` do Worker.
 2. Gerar um token aleatório para o MCP, no secret `MIA_MCP_TOKEN` (nunca derivado de outro secret).
+3. Para o Ouvir, pôr a chave da ElevenLabs no secret `ELEVENLABS_API_KEY`. Sem ela, o botão não
+   aparece e o resto funciona igual.

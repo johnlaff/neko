@@ -24,7 +24,6 @@ import dev.johnlaff.neko.data.MiaAsk
 import dev.johnlaff.neko.data.MiaReply
 import dev.johnlaff.neko.data.MiaStatus
 import dev.johnlaff.neko.data.MonthsView
-import dev.johnlaff.neko.data.StatementAnswer
 import dev.johnlaff.neko.data.Story
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.data.UsageSummary
@@ -487,6 +486,25 @@ class AppModel(
             routineSeen.last = id
             seeNote("rotina:$id")
         }
+
+        override fun ended(proposed: Boolean, rests: Boolean) {
+            if (proposed) readToday(shown = false, after = true)
+            if (rests) side { _mia.value = neko.api.mia() }
+        }
+
+        override suspend fun talks() = neko.api.miaTalks()
+        override suspend fun talk(id: String) = neko.api.miaTalk(id)
+        override suspend fun deleteTalk(id: String) = neko.api.deleteMiaTalk(id)
+        override suspend fun deleteTalks() = neko.api.deleteMiaTalks()
+        override suspend fun rate(sessao: String, n: Int, boa: Boolean?, motivo: String?) = neko.api.rateMia(sessao, n, boa, motivo)
+        override suspend fun hear(sessao: String, n: Int) = neko.api.hearMia(sessao, n)
+        override suspend fun memories() = neko.api.miaMemories()
+        override suspend fun deleteMemory(id: String) = neko.api.deleteMiaMemory(id)
+        override suspend fun deleteMemories() = neko.api.deleteMiaMemories()
+        override suspend fun undoMemory(texto: String, caminho: String) = neko.api.undoMiaMemory(texto, caminho)
+        override suspend fun savePrefs(sobre: Boolean, memoria: Boolean?) = neko.api.saveMiaPrefs(sobre, memoria).also { p ->
+            _mia.update { it?.copy(sobre = p.sobre, memoria = p.memoria) }
+        }
     }
 
     /** Mia 2's conversation, kept like the first one's. */
@@ -500,6 +518,10 @@ class AppModel(
 
     /** Screens with a read on its way, shown or silent: a second one is never started. */
     private val reading = mutableSetOf<MutableStateFlow<out ScreenState<*>>>()
+
+    /** Hoje is being read, silently or not: what Mia just left in Para lançar is on its way. */
+    private val _todayReading = MutableStateFlow(false)
+    val todayReading: StateFlow<Boolean> = _todayReading
 
     /**
      * Screens asked to read again while a read was on its way. That read may have left before a
@@ -527,6 +549,7 @@ class AppModel(
             return
         }
         if (spin) state.update { it.copy(loading = true) }
+        if (state === _today) _todayReading.value = true
         viewModelScope.launch(reads) {
             val result = runCatching { read() }
             // Signed out while it was read: nothing of it goes on screen.
@@ -558,6 +581,7 @@ class AppModel(
                 }
             }
             if (late) load(state, read, shown = false, done = done)
+            else if (state === _today) _todayReading.value = false
         }
     }
 
@@ -636,6 +660,7 @@ class AppModel(
     private fun signedOut() {
         reads.cancelChildren()
         reading.clear()
+        _todayReading.value = false
         again.clear()
         neko.today.clear()
         neko.caches.clear()
@@ -654,6 +679,7 @@ class AppModel(
         _usage.value = null
         miaChat.clear()
         miaChat.limited = false
+        mia2Chat.forget()
         _save.value = SaveState.Idle
         saved = null
         _session.value = Session.SignedOut

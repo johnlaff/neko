@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { localDate } from "@neko/engine";
 import { describe, expect, it } from "vitest";
+import { ANSWERS, MEMORIES, ROUTINE, TALKS } from "../e2e/mia.ts";
 import type { Mia2Conversas, Mia2Line, Mia2Turno } from "../src/shared/types.ts";
 import {
   deleteAllConversations,
@@ -636,5 +637,10 @@ describe("mia2 history contract", () => {
     expect(one?.turnos.map((t: Mia2Turno) => t.fim)).toEqual([null, "falhou"]);
     contract("mia2-conversa.json", `${JSON.stringify(one, null, 2)}\n`);
     expect(await spentThisMonth(d1(db), TODAY)).toBe(70_000);
+  });
+
+  it("hands the pictures of the Android app the site's own answers", () => {
+    const screens = { talks: TALKS, memories: MEMORIES, routine: ROUTINE, answers: ANSWERS };
+    contract("mia2-telas.json", `${JSON.stringify(screens, null, 2)}\n`);
   });
 });

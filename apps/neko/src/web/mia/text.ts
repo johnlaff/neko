@@ -10,7 +10,7 @@ import type { MiaTopic } from "../Mia.tsx";
 
 /**
  * The words of Mia's screens (specs/004-mia), one file so the web and the Android app say the same:
- * test/copy.test.ts compares them with ui/MiaText.kt.
+ * test/copy.test.ts compares them with ui/MiaWords.kt.
  */
 
 /** Her head, on every screen of hers. */

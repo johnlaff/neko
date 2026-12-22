@@ -255,7 +255,7 @@ export const Proposal = ({
     <p className="mia-note" role="status">
       {!answered && !isError && (isFetching || !settled) ? (
         LAUNCH_LOADING
-      ) : isError && !data ? (
+      ) : isError && !answered ? (
         <>
           {LAUNCH_WAITS} <Link to="/">Abrir Hoje</Link>
         </>

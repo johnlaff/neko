@@ -192,13 +192,14 @@ export const ask = async (queryClient: QueryClient, pergunta: string, foto?: str
     });
     if (!ended) end = "rede";
   } catch (e) {
-    if (controller.signal.aborted) return;
+    // Stopped: what she had already left in Para lançar shows with its card all the same.
+    if (controller.signal.aborted) return refresh();
     end = e instanceof ApiError && e.status === 429 ? "descansa" : "rede";
   } finally {
     if (reading === controller) reading = null;
   }
-  if (controller.signal.aborted) return;
   refresh();
+  if (controller.signal.aborted) return;
   // The question stays where it was asked, with a way on under it; a half answer goes.
   if (end) patch(n, (t) => ({ ...t, end, ...(end === "cheia" ? {} : { parts: [] }) }));
   if (end === "descansa") {

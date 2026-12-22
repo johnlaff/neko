@@ -11,6 +11,7 @@ import dev.johnlaff.neko.data.Insight
 import dev.johnlaff.neko.data.InvoiceRow
 import dev.johnlaff.neko.data.SaldoWaiting
 import dev.johnlaff.neko.data.StalledBank
+import dev.johnlaff.neko.data.Mia2Fonte
 import dev.johnlaff.neko.data.Win
 import dev.johnlaff.neko.data.MonthFall
 import dev.johnlaff.neko.data.MonthItem
@@ -23,6 +24,8 @@ import dev.johnlaff.neko.ui.Copy
 import dev.johnlaff.neko.ui.Format
 import dev.johnlaff.neko.ui.Learn
 import dev.johnlaff.neko.ui.MesText
+import dev.johnlaff.neko.ui.Mia2Veredicto
+import dev.johnlaff.neko.ui.MiaWords
 import dev.johnlaff.neko.ui.SimText
 import dev.johnlaff.neko.ui.answerOf
 import dev.johnlaff.neko.ui.billOwner
@@ -37,6 +40,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
@@ -332,6 +336,120 @@ class CopyContractTest {
             assertEquals(want.s, SimText.cutText(k.s, ScenarioChangeEffect(0, 0, counted = 3, of = 12), "2026-12-31", "2026-10-05"))
         }
         m.cases("title").forEach { (a, want) -> assertEquals(want.s, SimText.changeTitle("compra", a.jsonPrimitive.longOrNull)) }
+    }
+
+    /** The strings of one group of the site's words, whatever else it holds. */
+    private fun JsonObject.texts() = entries.mapNotNull { (k, v) -> (v as? kotlinx.serialization.json.JsonPrimitive)?.let { k to it.content } }.toMap()
+
+    private fun JsonElement.purchase(): Mia2Veredicto? = (this as? JsonObject)?.let { v ->
+        Mia2Veredicto(
+            "v", v.str("veredito"), v.getValue("valor").jsonPrimitive.double, v.getValue("parcelas").jsonPrimitive.int, v.str("meio"),
+            v["cartao"]?.jsonPrimitive?.contentOrNull, v["dura"]?.jsonPrimitive?.intOrNull,
+        )
+    }
+
+    @Test fun mia() {
+        val m = c.obj("mia")
+        val w = MiaWords
+        assertEquals(m.str("role"), w.ROLE)
+        assertEquals(m.str("hello"), w.HELLO)
+        assertEquals(m.str("helloLine"), w.HELLO_LINE)
+        assertEquals(m.obj("fills").mapValues { (_, f) -> MiaWords.Fill(f.jsonObject.str("text"), f.jsonObject.str("hint")) }, w.FILLS)
+        assertEquals(m.obj("verdict").mapValues { (_, v) -> v.jsonObject.str("word") to v.jsonObject.str("tone") }, w.VERDICT)
+        val r = MiaWords.Rate
+        assertEquals(m.obj("rate").texts(), mapOf("good" to r.GOOD, "bad" to r.BAD, "ask" to r.ASK, "note" to r.NOTE, "thanks" to r.THANKS))
+        assertEquals(m.obj("rate").obj("reasons").texts(), r.REASONS)
+        val p = MiaWords.Pay
+        assertEquals(m.obj("pay").texts(), mapOf("how" to p.HOW, "pix" to p.PIX, "times" to p.TIMES, "other" to p.OTHER, "otherField" to p.OTHER_FIELD, "go" to p.GO))
+        assertEquals(m.obj("launch").texts(), mapOf("waits" to w.LAUNCH_WAITS, "gone" to w.LAUNCH_GONE, "loading" to w.LAUNCH_LOADING))
+        assertEquals(m.obj("noted").texts(), mapOf("title" to w.NOTED, "undone" to w.NOTE_UNDONE, "changed" to w.NOTE_CHANGED))
+        assertEquals(
+            m.obj("ended").mapValues { (_, e) -> e.jsonObject.let { MiaWords.Ended(it.str("title"), it.str("line"), it.str("again")) } },
+            w.ENDED,
+        )
+        assertEquals(
+            m.obj("lines").texts(),
+            mapOf(
+                "stoppedValues" to w.STOPPED_VALUES, "photoGone" to w.PHOTO_GONE, "resting" to w.RESTING,
+                "held" to w.HELD, "voiceRest" to w.VOICE_REST, "voiceFailed" to w.VOICE_FAILED,
+            ),
+        )
+        val a = MiaWords.Attach
+        assertEquals(
+            m.obj("attach").texts(),
+            mapOf(
+                "open" to a.OPEN, "photo" to a.PHOTO, "camera" to a.CAMERA, "pdf" to a.PDF, "pdfLine" to a.PDF_LINE,
+                "remove" to a.REMOVE, "failed" to a.FAILED, "sent" to a.SENT,
+            ),
+        )
+        val s = MiaWords.Settings
+        assertEquals(m.obj("settings").texts(), mapOf("title" to s.TITLE, "memory" to s.MEMORY, "talks" to s.TALKS, "about" to s.ABOUT))
+        val about = m.obj("about")
+        assertEquals(about.texts(), mapOf("title" to MiaWords.About.TITLE, "start" to MiaWords.About.START, "policy" to MiaWords.About.POLICY))
+        assertEquals(
+            about.getValue("rows").jsonArray.map { it.jsonObject }.map { MiaWords.About.Row(it.str("icon"), it.str("title"), it.str("text")) },
+            MiaWords.About.ROWS,
+        )
+    }
+
+    @Test fun miasPages() {
+        val m = c.obj("mia")
+        val t = MiaWords.Talks
+        assertEquals(
+            m.obj("talks").texts(),
+            mapOf(
+                "title" to t.TITLE, "week" to t.WEEK, "older" to t.OLDER, "empty" to t.EMPTY, "swipe" to t.SWIPE, "delete" to t.DELETE,
+                "deleteAll" to t.DELETE_ALL, "askAll" to t.ASK_ALL, "askAllLine" to t.ASK_ALL_LINE, "ask" to t.ASK, "askLine" to t.ASK_LINE, "gone" to t.GONE,
+            ),
+        )
+        val y = MiaWords.Memory
+        assertEquals(
+            m.obj("memory").texts(),
+            mapOf(
+                "title" to y.TITLE, "line" to y.LINE, "empty" to y.EMPTY, "switch" to y.SWITCH, "switchLine" to y.SWITCH_LINE, "noted" to y.NOTED,
+                "forget" to y.FORGET, "ask" to y.ASK, "askLine" to y.ASK_LINE, "deleteAll" to y.DELETE_ALL, "askAll" to y.ASK_ALL, "askAllLine" to y.ASK_ALL_LINE,
+            ),
+        )
+        m.cases("older").forEach { (n, want) -> assertEquals(want.s, MiaWords.olderTalks(n.jsonPrimitive.int)) }
+        m.cases("day").forEach { (d, want) -> assertEquals(want.s, MiaWords.talkDay(d.s, "2026-10-05")) }
+    }
+
+    @Test fun miasSentences() {
+        val m = c.obj("mia")
+        m.cases("starters").forEach { (topic, qs) -> assertEquals(qs.jsonArray.map { it.s }, MiaWords.starters(topic.s)) }
+        m.cases("purchase").forEach { (v, seen, hidden) ->
+            assertEquals(seen.s, MiaWords.purchaseLabel(v.purchase()!!))
+            Format.hidden = true
+            try {
+                assertEquals(hidden.s, MiaWords.purchaseLabel(v.purchase()!!))
+            } finally {
+                Format.hidden = false
+            }
+        }
+        m.cases("hint").forEach { (chip, v, want) -> assertEquals(want.s, MiaWords.hintFor(MiaWords.FILLS.getValue(chip.s), v.purchase())) }
+        m.cases("stem").forEach { (typed, only, hint) ->
+            assertEquals(only.jsonPrimitive.boolean, MiaWords.onlyStem(typed.s))
+            assertEquals(hint.jsonPrimitive.contentOrNull, MiaWords.fillOf(typed.s)?.hint)
+        }
+        m.cases("next").forEach { (asked, topic, rotina, v, want) ->
+            assertEquals(
+                want.jsonArray.map { it.s },
+                MiaWords.nextQuestions(asked.jsonArray.map { it.s }, topic.s, rotina.jsonPrimitive.contentOrNull, v.purchase()),
+            )
+        }
+        m.cases("clock").forEach { (n, want) -> assertEquals(want.s, MiaWords.clock(n.jsonPrimitive.double)) }
+        m.cases("read").forEach { (fontes, want) ->
+            assertEquals(want.s, MiaWords.readTitle(json.decodeFromJsonElement(ListSerializer(Mia2Fonte.serializer()), fontes)))
+        }
+        m.cases("source").forEach { (fonte, at, want) ->
+            val whenRead = (at as? JsonObject)?.let { MiaWords.When(it.str("day"), it.str("time")) }
+            assertEquals(want.s, MiaWords.sourceLine(json.decodeFromJsonElement(Mia2Fonte.serializer(), fonte), whenRead, "2026-10-05"))
+        }
+        assertEquals(m.str("credit"), MiaWords.creditLabel("Cartão Azul"))
+        m.cases("answer").forEach { (card, times, want) ->
+            assertEquals(want.s, MiaWords.payAnswer(card.jsonPrimitive.contentOrNull, times.jsonPrimitive.intOrNull))
+        }
+        m.cases("launched").forEach { (line, want) -> assertEquals(want.s, MiaWords.launchedText(line.jsonPrimitive.contentOrNull)) }
     }
 
     @Test fun warnings() {

@@ -64,7 +64,7 @@ export const Composer = ({
   const pdf = useRef<HTMLInputElement>(null);
   const [failed, setFailed] = useState(false);
   const [opening, setOpening] = useState(false);
-  const voice = useDictation(onTyped);
+  const voice = useDictation(typed, onTyped);
   const take = async (file: File | undefined) => {
     if (!file) return;
     setFailed(false);

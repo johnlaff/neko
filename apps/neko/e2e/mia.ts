@@ -274,7 +274,7 @@ export const answerWith = async (page: Page, lines: readonly Mia2Line[]) => {
   return asked;
 };
 
-/** Her answer starts and stays open, with these lines so far. */
+/** Her answer starts and stays open until it is stopped, with these lines so far. */
 export const neverEnds = (page: Page, lines: readonly Mia2Line[]) =>
   page.evaluate((body) => {
     const real = window.fetch;
@@ -282,7 +282,15 @@ export const neverEnds = (page: Page, lines: readonly Mia2Line[]) =>
       to === "/api/mia2"
         ? Promise.resolve(
             new Response(
-              new ReadableStream({ start: (c) => c.enqueue(new TextEncoder().encode(body)) }),
+              new ReadableStream({
+                start: (c) => {
+                  c.enqueue(new TextEncoder().encode(body));
+                  // Parar ends it as the browser does.
+                  init?.signal?.addEventListener("abort", () =>
+                    c.error(new DOMException("Aborted", "AbortError")),
+                  );
+                },
+              }),
               { headers: { "content-type": "application/x-ndjson" } },
             ),
           )

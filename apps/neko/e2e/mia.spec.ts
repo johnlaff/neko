@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { changed, open, projection } from "./fixtures.ts";
-import { ANSWERS, answerWith, askMia, MEMORIES, MIA_API, MIA_ON, TALKS } from "./mia.ts";
+import { ANSWERS, answerWith, askMia, MEMORIES, MIA_API, MIA_ON, neverEnds, TALKS } from "./mia.ts";
 
 // Mia's screens (specs/004-mia): what she keeps, what she asks and what only a tap does.
 
@@ -78,6 +78,51 @@ test("a launch in the conversation is the owner's tap, said there and undone the
   await talk.locator(".mia-done").getByRole("button", { name: "Desfazer" }).click();
   await expect(talk.getByRole("button", { name: /^Lançar/ })).toBeVisible();
   expect(writes.filter((w) => w.path.endsWith("/undo"))).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
+test("stopped after she left an item in Para lançar, its card still comes", async ({ page }) => {
+  let left = false;
+  const errors = await open(page, "/mia", projection, MIA_API);
+  // The item is in the queue only once she left it there.
+  await page.route("**/api/projection*", (route) =>
+    route.fulfill({ contentType: "application/json", body: left ? waiting : projection }),
+  );
+  await neverEnds(page, ANSWERS.lancar.slice(0, 3));
+  await page.getByRole("textbox", { name: "Pergunta para a Mia" }).fill("Paguei R$ 18 na padaria");
+  await page.getByRole("button", { name: "Enviar", exact: true }).click();
+  await expect(page.getByText("Ainda não foi pra planilha.")).toBeVisible();
+  left = true;
+  // A tap this close to Enviar would be its second one, so it does not stop her.
+  await page.waitForTimeout(700);
+  await page.getByRole("button", { name: "Parar" }).click();
+  await expect(page.getByRole("button", { name: /^Lançar R/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("spoken words go after what was already typed, and wait to be sent", async ({ page }) => {
+  await page.addInitScript(() => {
+    class Fake {
+      onresult: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        setTimeout(() => {
+          this.onresult?.({ results: [[{ transcript: "uma cadeira de 600 reais" }]] });
+          this.onend?.();
+        });
+      }
+      stop() {}
+      abort() {}
+    }
+    Object.assign(window, { SpeechRecognition: Fake, webkitSpeechRecognition: Fake });
+  });
+  const asked = sent(page, "POST", /^\/api\/mia2$/);
+  const errors = await open(page, "/mia", projection, MIA_API);
+  const field = page.getByRole("textbox", { name: "Pergunta para a Mia" });
+  await field.fill("Posso comprar ");
+  await page.getByRole("button", { name: "Falar" }).click();
+  await expect(field).toHaveValue("Posso comprar uma cadeira de 600 reais");
+  expect(asked).toEqual([]);
   expect(errors).toEqual([]);
 });
 

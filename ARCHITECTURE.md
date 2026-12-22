@@ -84,14 +84,18 @@ returns the new formula and note exactly as the owner would type them.
 - Mia: `mia.ts` (Mia 1, Messages API), `mia2.ts` (Mia 2, managed agent), `mcp.ts` (her tools),
   `grounding.ts` (her number check), `routines.ts` (Sunday and month-end summaries),
   `proposals.ts` (entries she leaves in Para lançar), `note.ts` (Mia's line on Hoje: what was
-  tapped or set aside).
+  tapped or set aside). Around the agent: `mia2-routes.ts` (her routes), `conversations.ts`
+  (previous conversations and the marks on an answer), `sources.ts` ("Leu Faturas e Bancos"),
+  `memory.ts` (what she remembers), `voice.ts` (Ouvir) and `prefs.ts` (her two switches).
 - `src/shared/`: the API contract. `screens.ts`, `today.ts` and `queue.ts` build the views both
   clients draw; `note.ts` writes Mia's line from the watch's and her routine's own numbers;
   `stories.ts` writes every page of a moment (words, values and figures), so the clients only draw;
   `types.ts` holds the response types. `institutions.ts` has each bank's name, logo and colours and
   `categories.ts` the icon a purchase gets from its text; Android draws both from the same lists.
 - `src/web/`: React 19 SPA with TanStack Router and Query. Screens in `web/screens/` (Hoje,
-  Faturas, Mês, Simular, Ajustes) plus the Mia screen (`Mia.tsx`, `Mia2.tsx`). Faturas' pages
+  Faturas, Mês, Simular, Ajustes) plus Mia: `Mia.tsx` (Mia 1 and what
+  both share) and `web/mia/` (the conversation, its cards, Conversas, O que a Mia lembra, and every
+  word of hers in `text.ts`). Faturas' pages
   live in `web/faturas/` (a card's bill, a person's month, the subscriptions and their review,
   every parcel, the "De quem é?" form), opened through the URL's search (`?cartao=`, `?pessoa=`,
   `?assinaturas=true`, `?revisar=true`, `?parcelas=true`), with the parts they share beside them
@@ -190,7 +194,9 @@ conversation. The agent reads Neko through the MCP endpoint `/api/mcp` (bearer t
 in its sandbox and draws charts and number boards through custom tools. The Worker relays her
 events to the client as NDJSON, checks every R$ she writes against tool and code output
 (`grounding.ts`) and books the cost against a monthly cap. Her only non-read tool,
-`propor_lancamento`, leaves an item in Para lançar. Mia 1 (Haiku, then Sonnet, over the Messages
+`propor_lancamento`, leaves an item in Para lançar, and the conversation shows that item with the
+same card and the same Lançar as Hoje. Each answer is kept in D1 as it was shown, so a conversation
+opens again; deleting one, or a memory, goes to Anthropic first and only then here. Mia 1 (Haiku, then Sonnet, over the Messages
 API) still answers when Mia 2 is not configured, and parses the sentence in Lançar à mão.
 
 ## Invariants
@@ -227,7 +233,8 @@ These are mostly things that are absent, so they are easy to break without notic
 | D1 `bank_*`, `meu_pluggy`, `statement*`, `mailed_*` | What banks and e-mails said. Only fields a screen uses. |
 | D1 `entry_op`, `queue_decision`, `mia_proposal` | The write journal and what the owner decided in Para lançar. |
 | D1 `notice`, `phone_purchase`, `bank_notice`, `usage_day` | Pending notices, phone reads (15 days), usage counts (no amounts). |
-| D1 `mia_usage`, `mia2_setup`, `mia2_session` | Mia's spending and the Anthropic objects the Worker created. |
+| D1 `mia_usage`, `mia2_setup` | Mia's spending and the Anthropic objects the Worker created. |
+| D1 `mia2_session`, `mia2_turn`, `mia2_rating`, `mia2_voice` | Her conversations as shown (a photo is never kept), the marks on an answer (no words or amounts) and the audio already paid for. |
 | Anthropic | Mia 2's agent, sessions and memory store. |
 
 ## External services
@@ -237,6 +244,7 @@ These are mostly things that are absent, so they are easy to break without notic
 | Google Sheets and Drive API | Reading (and, on tap, writing) the sheet | Neko does not work |
 | Meu Pluggy / Pluggy API | Bank data | Bank checks and Para lançar stay empty |
 | Anthropic API | Mia, PDF bill reading | Mia is hidden; PDFs are not read |
+| ElevenLabs | Mia's voice (Ouvir), only on a tap | The button is not shown |
 | Cloudflare Email Routing | `fatura@` | Bills come only through the Faturas button |
 | Web Push (VAPID) | Browser notifications | The Android app still checks in |
 | Sentry | Error reports | Errors stay in Workers logs |

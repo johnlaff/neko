@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,8 +37,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
@@ -102,37 +105,53 @@ private fun short(name: String) = if (name.length > END_LABEL) "${name.take(END_
 
 /**
  * A chart Mia draws in the conversation (the site's MiaChart): money over time (linha) or side by
- * side (barras), up to three series in a fixed order of color. A finger reads any point; the table
- * under it carries every value, and is what TalkBack reads.
+ * side (barras), up to three series in a fixed order of color. A finger reads any point; the table,
+ * opened under the answer ("Ver em tabela"), carries every value, and is what TalkBack reads.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MiaChart(g: Mia2Grafico, fresh: Boolean = false) {
+fun MiaChart(g: Mia2Grafico, fresh: Boolean = false, table: Boolean = false) {
     val l = LocalLedger.current
     val bars = g.tipo == "barras"
     val n = g.rotulos.size
     val series = g.series
     if (n == 0 || series.isEmpty()) return
-    // One series needs no color to tell it apart: it reads in ink, red below zero.
-    val colorOf = { k: Int -> if (series.size == 1) l.muted else l.series.getOrElse(k) { l.muted } }
-    var table by remember(g) { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(Format.maskMoney(g.titulo), color = l.text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
+    // Bars of one series alone are read by touch, by their labels and in the table: no axis.
+    val plain = bars && series.size == 1
+    /** The label the answer is about: its bar in ink, the others quiet. */
+    val star = if (plain && g.destaque != null) g.rotulos.indexOfFirst { it.equals(g.destaque, ignoreCase = true) } else -1
+    // One series needs no color to tell it apart: neutral, red below zero.
+    val colorOf = { k: Int -> if (series.size == 1) (if (star >= 0) l.borderInput else l.muted) else l.series.getOrElse(k) { l.muted } }
+    Panel(padding = PaddingValues(16.dp), gap = 10.dp) {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                Format.maskMoney(g.titulo), Modifier.padding(end = 12.dp), color = l.text,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            )
             g.nota?.let { Text(Format.maskMoney(it), color = l.muted, style = MaterialTheme.typography.bodySmall) }
-            if (series.size > 1) {
-                FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    series.forEachIndexed { k, s ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Swatch(colorOf(k), bars)
-                            Text(s.nome, color = l.muted, style = MaterialTheme.typography.bodySmall)
-                        }
+        }
+        if (series.size > 1) {
+            FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                series.forEachIndexed { k, s ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Swatch(colorOf(k), bars)
+                        Text(s.nome, color = l.muted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
         }
-        Plot(g, bars, colorOf, fresh)
-        TextAction("Ver em tabela", { table = !table }, open = table)
+        Plot(g, bars, plain, star, colorOf, fresh)
+        g.limite?.let { x ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Canvas(Modifier.size(16.dp, 1.dp)) { limitLine(l.text, 0f, size.width, size.height / 2) }
+                Text("${x.nome} de ${money(cents(x.valor))}", color = l.muted, style = MaterialTheme.typography.bodySmall)
+            }
+        }
         if (table) Table(g)
     }
 }
@@ -145,7 +164,7 @@ private fun Swatch(color: Color, bars: Boolean) {
 }
 
 @Composable
-private fun Plot(g: Mia2Grafico, bars: Boolean, colorOf: (Int) -> Color, fresh: Boolean) {
+private fun Plot(g: Mia2Grafico, bars: Boolean, plain: Boolean, star: Int, colorOf: (Int) -> Color, fresh: Boolean) {
     val l = LocalLedger.current
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(cacheSize = 48)
@@ -153,14 +172,15 @@ private fun Plot(g: Mia2Grafico, bars: Boolean, colorOf: (Int) -> Color, fresh: 
     val tip = MaterialTheme.typography.labelMedium
     val n = g.rotulos.size
     val series = g.series
-    val values = series.flatMap { it.valores }
+    val values = series.flatMap { it.valores } + listOfNotNull(g.limite?.valor)
     val lo0 = values.minOrNull() ?: 0.0
     val hi0 = values.maxOrNull() ?: 0.0
     // Bars stand on zero; a line keeps zero in view only when it is near or crossed.
     val withZero = bars || lo0 < 0 || lo0 < hi0 * 0.3
     val ticks = miaTicks(if (withZero) min(0.0, lo0) else lo0, if (withZero) max(0.0, hi0) else hi0)
-    val lo = ticks.first()
-    val hi = ticks.last()
+    // With no axis to round to, the tallest bar takes the whole height.
+    val lo = if (plain) min(0.0, lo0) else ticks.first()
+    val hi = if (plain) max(0.0, hi0) else ticks.last()
     val step = (ticks.getOrNull(1) ?: hi) - lo
     // Names at the ends of the lines, unless two would read the same once cut (the legend says it).
     val ends = !bars && series.size > 1 && series.map { short(it.nome) }.distinct().size == series.size
@@ -182,8 +202,8 @@ private fun Plot(g: Mia2Grafico, bars: Boolean, colorOf: (Int) -> Color, fresh: 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width = constraints.maxWidth.toFloat()
         val px = { d: Float -> with(density) { d.dp.toPx() } }
-        val left = ticks.maxOf { measurer.measure(miaAxis(it, step), small).size.width } + px(10f)
-        val right = if (ends) min(width * 0.3f, series.maxOf { measurer.measure(short(it.nome), small).size.width } + px(12f)) else px(8f)
+        val left = if (plain) 0f else ticks.maxOf { measurer.measure(miaAxis(it, step), small).size.width } + px(10f)
+        val right = if (ends) min(width * 0.3f, series.maxOf { measurer.measure(short(it.nome), small).size.width } + px(12f)) else if (plain) 0f else px(8f)
         val plotW = width - left - right
         val slot = plotW / n
         // The month names take their own height under the axis, so large text never sits on it.
@@ -195,7 +215,7 @@ private fun Plot(g: Mia2Grafico, bars: Boolean, colorOf: (Int) -> Color, fresh: 
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(with(density) { (px(158f) + labelH).toDp() })
+                .height(with(density) { (px(if (plain) 118f else 158f) + labelH).toDp() })
                 .semantics { contentDescription = "${Format.maskMoney(g.titulo)}. Os valores estão em Ver em tabela." }
                 .pointerInput(g, width) { detectTapGestures { at = if (at == pick(it.x)) null else pick(it.x) } }
                 .pointerInput(g, width) {
@@ -207,9 +227,10 @@ private fun Plot(g: Mia2Grafico, bars: Boolean, colorOf: (Int) -> Color, fresh: 
             val plotH = bottom - padTop
             val y = { v: Double -> (padTop + (hi - v) / (if (hi - lo == 0.0) 1.0 else hi - lo) * plotH).toFloat() }
             val x = { i: Int -> if (bars) left + slot * (i + 0.5f) else left + if (n == 1) plotW / 2 else i.toFloat() / (n - 1) * plotW }
-            ticks.forEach { t ->
+            ticks.filter { !plain || it == 0.0 }.forEach { t ->
                 val ty = y(t)
                 drawLine(if (t == 0.0) l.borderInput else l.border, Offset(left, ty), Offset(size.width - right, ty), px(1f))
+                if (plain) return@forEach
                 val text = measurer.measure(miaAxis(t, step), small)
                 drawText(text, topLeft = Offset(left - px(8f) - text.size.width, ty - text.size.height / 2f))
             }
@@ -244,7 +265,7 @@ private fun Plot(g: Mia2Grafico, bars: Boolean, colorOf: (Int) -> Color, fresh: 
                         val end = if (abs(full - zero) < px(1f)) zero + if (v < 0) px(1f) else -px(1f) else full
                         val e = zero + (end - zero) * p
                         // One series of bars: a month below zero turns red, as everywhere else in the Neko.
-                        val color = if (v < 0 && k == 1) l.neg else colorOf(s)
+                        val color = if (v < 0 && k == 1) l.neg else if (i == star) l.text else colorOf(s)
                         drawPath(barPath(bx, barW, zero, e, px(4f)), color)
                     }
                 }
@@ -256,7 +277,7 @@ private fun Plot(g: Mia2Grafico, bars: Boolean, colorOf: (Int) -> Color, fresh: 
                         ser.valores.forEachIndexed { i, v -> if (i == 0) path.moveTo(x(i), y(v)) else path.lineTo(x(i), y(v)) }
                         drawPath(path, colorOf(s), style = line)
                         if (n <= 12) ser.valores.forEachIndexed { i, v ->
-                            drawCircle(l.bg, px(4f) + px(2f), Offset(x(i), y(v)))
+                            drawCircle(l.surface, px(4f) + px(2f), Offset(x(i), y(v)))
                             drawCircle(colorOf(s), px(4f), Offset(x(i), y(v)))
                         }
                     }
@@ -275,11 +296,12 @@ private fun Plot(g: Mia2Grafico, bars: Boolean, colorOf: (Int) -> Color, fresh: 
                     drawLine(l.faint, Offset(x(i), padTop), Offset(x(i), bottom), px(1f))
                     series.forEachIndexed { s, ser ->
                         val v = ser.valores.getOrElse(i) { 0.0 }
-                        drawCircle(l.bg, px(6f), Offset(x(i), y(v)))
+                        drawCircle(l.surface, px(6f), Offset(x(i), y(v)))
                         drawCircle(colorOf(s), px(4f), Offset(x(i), y(v)))
                     }
                 }
             }
+            g.limite?.let { limitLine(l.text, left, size.width - right, y(it.valor)) }
             // The point read, beside it on the side with more room, so it never covers the marks.
             val i = at ?: return@Canvas
             val rows = buildList {
@@ -314,6 +336,12 @@ private fun Plot(g: Mia2Grafico, bars: Boolean, colorOf: (Int) -> Color, fresh: 
         }
     }
 }
+
+/** The dashes of the line across the bars, and of its key under them. */
+private fun DrawScope.limitLine(color: Color, from: Float, to: Float, y: Float) = drawLine(
+    color, Offset(from, y), Offset(to, y), 1.dp.toPx(),
+    pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
+)
 
 /** A bar with its data end rounded, standing on the baseline (or hanging from it below zero). */
 private fun barPath(x: Float, w: Float, base: Float, end: Float, radius: Float): Path {

@@ -195,17 +195,14 @@ class StatementRead(answer: StatementAnswer? = null) {
     var failed by mutableStateOf<String?>(null)
 }
 
-/**
- * The bank's own bill, as a PDF: its lines fill in what Open Finance left out (a credit, the
- * second of two equal purchases). Optional: the bill e-mailed to the Neko address is read alone.
- */
+/** Asks for a bill's PDF and hands it over in base64; one that does not open says so where the read shows. */
 @Composable
-internal fun StatementUpload(s: StatementRead, month: String, onRead: (String) -> Unit, onPick: (String) -> Unit) {
-    val l = LocalLedger.current
+internal fun rememberBillPicker(s: StatementRead, onPicked: () -> Unit = {}, onRead: (String) -> Unit): () -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
+        onPicked()
         scope.launch {
             val bytes = runCatching {
                 withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }
@@ -216,37 +213,54 @@ internal fun StatementUpload(s: StatementRead, month: String, onRead: (String) -
             } else onRead(Base64.encodeToString(bytes, Base64.NO_WRAP))
         }
     }
+    return { pick.launch(arrayOf("application/pdf")) }
+}
+
+/**
+ * The bank's own bill, as a PDF: its lines fill in what Open Finance left out (a credit, the
+ * second of two equal purchases). Optional: the bill e-mailed to the Neko address is read alone.
+ */
+@Composable
+internal fun StatementUpload(s: StatementRead, month: String, onRead: (String) -> Unit, onPick: (String) -> Unit) {
+    val l = LocalLedger.current
     Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         TextAction(
             "Ler a fatura do banco (PDF)",
-            { pick.launch(arrayOf("application/pdf")) },
+            rememberBillPicker(s, onRead = onRead),
             color = if (s.reading) l.muted else l.text,
             enabled = !s.reading,
         )
-        Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (s.reading) Text("Lendo a fatura. Leva uns 2 minutos…", color = l.muted, style = MaterialTheme.typography.bodySmall)
-            s.answer?.let { a ->
-                Text(statementText(a), color = if (a.read) l.muted else l.warn, style = MaterialTheme.typography.bodySmall)
-                a.added.forEachIndexed { i, x ->
-                    if (i > 0) HorizontalDivider(color = l.border)
-                    TwoEnds(
-                        Modifier.padding(vertical = 8.dp),
-                        first = {
-                            Column {
-                                Text(bankLineName(BankLine(x.description, x.amount)), style = MaterialTheme.typography.bodyMedium)
-                                Text(x.card, color = l.faint, style = MaterialTheme.typography.labelMedium)
-                            }
-                        },
-                        second = { Text(money(x.amount), style = MaterialTheme.typography.bodyMedium) },
-                    )
-                }
-                // The lines landed on the bill's own month, which may not be the one on screen.
-                val due = a.due?.take(7)
-                if (a.read && a.added.isNotEmpty() && due != null && due != month) {
-                    TextAction("Ver ${monthWord(due)}", { onPick(due) }, color = l.text)
-                }
+        StatementStatus(s, month, onPick)
+    }
+}
+
+/** How the read of a bill's PDF is going, or what came of it; [month] is the one on screen, if any. */
+@Composable
+internal fun StatementStatus(s: StatementRead, month: String?, onPick: (String) -> Unit) {
+    val l = LocalLedger.current
+    Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (s.reading) Text("Lendo a fatura. Leva uns 2 minutos…", color = l.muted, style = MaterialTheme.typography.bodySmall)
+        s.answer?.let { a ->
+            Text(statementText(a), color = if (a.read) l.muted else l.warn, style = MaterialTheme.typography.bodySmall)
+            a.added.forEachIndexed { i, x ->
+                if (i > 0) HorizontalDivider(color = l.border)
+                TwoEnds(
+                    Modifier.padding(vertical = 8.dp),
+                    first = {
+                        Column {
+                            Text(bankLineName(BankLine(x.description, x.amount)), style = MaterialTheme.typography.bodyMedium)
+                            Text(x.card, color = l.faint, style = MaterialTheme.typography.labelMedium)
+                        }
+                    },
+                    second = { Text(money(x.amount), style = MaterialTheme.typography.bodyMedium) },
+                )
             }
-            s.failed?.let { Text(it, color = l.warn, style = MaterialTheme.typography.bodySmall) }
+            // The lines landed on the bill's own month, which may not be the one on screen.
+            val due = a.due?.take(7)
+            if (a.read && a.added.isNotEmpty() && due != null && due != month) {
+                TextAction("Ver ${monthWord(due)}", { onPick(due) }, color = l.text)
+            }
         }
+        s.failed?.let { Text(it, color = l.warn, style = MaterialTheme.typography.bodySmall) }
     }
 }

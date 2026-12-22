@@ -169,6 +169,9 @@ fun FaturasScreen(
     startPage: String? = null,
     /** Goes up at each tap on Faturas' own tab while it is open: back to its start, as the site's link. */
     home: Int = 0,
+    /** A bill Mia read asked for this month; taken once. */
+    ask: MonthAsk? = null,
+    onAsked: () -> Unit = {},
 ) {
     val places = rememberPlaces(startMonth, startPage)
     val saved = rememberSaveableStateHolder()
@@ -188,6 +191,13 @@ fun FaturasScreen(
         while (places.size > 1) back()
         returned = null
         places[0] = Place(null, null)
+    }
+    LaunchedEffect(ask) {
+        if (ask == null) return@LaunchedEffect
+        while (places.size > 1) back()
+        returned = null
+        places[0] = Place(ask.key, null)
+        onAsked()
     }
     BackHandler(enabled = places.size > 1) { back() }
     val reviewing = places.last().page == REVISAR

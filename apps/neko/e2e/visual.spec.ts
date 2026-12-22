@@ -763,6 +763,8 @@ const SCREENS: Screen[] = [
     path: "/mia",
     answers: { ...MIA_API, "/api/mia2/rotina": { rotina: ROUTINE } },
     reach: async (page) => {
+      // Shown once: read before it is forgotten, so the first page cannot mark it again.
+      await page.getByText("Fechamento de setembro").waitFor();
       await page.evaluate(() => localStorage.setItem("neko.hideValues", "1"));
       await page.evaluate(() => localStorage.removeItem("neko.mia2.rotina"));
       await page.reload();

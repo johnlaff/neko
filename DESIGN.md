@@ -761,6 +761,19 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
   It is the top's one box when the month has none of its own and the window has room (760 tall, or
   nothing to launch). Otherwise it is a card: first under the top, or under Para lançar on a visit
   that opens with something to launch, so Lançar fits the first screen.
+- **Mia's conversation:** her words sit on the page with no bubble; only your question has one. In
+  order: the verdict pill (a neutral pill with a dot and one word) with the purchase beside it, one
+  sentence with the number in semibold, then at most one card (her board of numbers, a chart, how to
+  pay, or the item to launch, which is Para lançar's own card). Under it, quiet: Ouvir, Ver em tabela
+  and the way to the screen; then "Leu Faturas e Bancos", closed, and the two thumbs. A value with no
+  origin is underlined in amber dots and said in a line below, never by colour alone. While she
+  works, the places she already read are ticked one by one; she never shows a bare spinner.
+  Her charts: bars in the muted ink with the one she talks about in full ink, the limit a dashed line
+  named under it.
+- **Mia's pages:** Conversas, O que a Mia lembra and Antes de conversar are lists on the page's own
+  ground under a round Voltar and the title. What deletes for good is a quiet button in the negative
+  ink that asks in its own place, Cancelar first; a row of Conversas also slides aside to show Apagar
+  (on a wide window the button is there on hover and focus).
 - **Moment (Virar o mês, Seu 2026, a goal, a last parcel):** the only full screen of colour, in the
   good state's ground (neutral when there is nothing to celebrate): one fact a page, its title at up
   to 36 and 10% of the screen's width, one sentence, one figure in white on dark glass and at most

@@ -18,9 +18,9 @@ const maker = (): Maker | undefined => {
 
 /**
  * Speaking instead of typing, with the browser's own recognition: the words go to the field, to be
- * read before they are sent. Null where the browser has none.
+ * read before they are sent, after what was already typed. Null where the browser has none.
  */
-export const useDictation = (onWords: (words: string) => void) => {
+export const useDictation = (typed: string, onWords: (words: string) => void) => {
   const [on, setOn] = useState(false);
   const current = useRef<Recognition | null>(null);
   const words = useRef(onWords);
@@ -33,12 +33,11 @@ export const useDictation = (onWords: (words: string) => void) => {
     const r = new Make();
     r.lang = "pt-BR";
     r.interimResults = true;
-    r.onresult = (e) =>
-      words.current(
-        Array.from(e.results)
-          .map((x) => x[0]?.transcript ?? "")
-          .join(""),
-      );
+    const start = typed.trim();
+    r.onresult = (e) => {
+      const said = Array.from(e.results).map((x) => x[0]?.transcript ?? "");
+      words.current([start, said.join("").trim()].filter(Boolean).join(" "));
+    };
     r.onend = () => {
       current.current = null;
       setOn(false);

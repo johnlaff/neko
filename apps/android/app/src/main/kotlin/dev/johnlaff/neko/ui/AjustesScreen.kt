@@ -174,6 +174,8 @@ fun AjustesScreen(
     purchases: PurchasesSwitch = PurchasesSwitch(),
     /** Back to Hoje, where Ajustes is opened from; null in the prints of the page alone. */
     onBack: (() -> Unit)? = null,
+    /** Opens one of Mia's pages; null while she is off, when there is nothing of hers to set. */
+    onMia: ((MiaPlace) -> Unit)? = null,
 ) {
     var undo by remember { mutableStateOf<Toast?>(null) }
     Box(Modifier.fillMaxSize()) {
@@ -227,6 +229,17 @@ fun AjustesScreen(
             }
         }
         item { Group("Momentos") { Moments(f) } }
+        onMia?.let { open ->
+            item {
+                Group(MiaWords.Settings.TITLE) {
+                    PageRow(MiaWords.Settings.MEMORY) { open(MiaPlace.Memories) }
+                    HorizontalDivider(color = LocalLedger.current.border)
+                    PageRow(MiaWords.Settings.TALKS) { open(MiaPlace.Talks) }
+                    HorizontalDivider(color = LocalLedger.current.border)
+                    PageRow(MiaWords.Settings.ABOUT) { open(MiaPlace.About) }
+                }
+            }
+        }
         column()
         banks.view?.takeIf { it.configured || it.items.isNotEmpty() }?.let { b ->
             item {
@@ -1070,24 +1083,22 @@ private fun Cards(f: AjustesForm) {
 /** The privacy policy the Worker serves next to the site, opened in the browser. */
 @Composable
 private fun Privacy() {
-    val l = LocalLedger.current
     val context = LocalContext.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClickLabel = "abrir no navegador", role = Role.Button) {
-                context.open(PRIVACY_URL)
-            }
-            .heightIn(min = 56.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text("Política de privacidade", modifier = Modifier.weight(1f))
-        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = l.faint, modifier = Modifier.size(16.dp))
-    }
+    PageRow("Política de privacidade", "abrir no navegador") { context.open(PRIVACY_URL) }
 }
 
-private val PRIVACY_URL = "${dev.johnlaff.neko.BuildConfig.NEKO_URL}/privacidade"
+/** A row that opens a page. */
+@Composable
+private fun PageRow(text: String, opens: String = "abrir", onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clickable(onClickLabel = opens, role = Role.Button, onClick = onClick).heightIn(min = 56.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+) {
+    Text(text, modifier = Modifier.weight(1f))
+    Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = LocalLedger.current.faint, modifier = Modifier.size(16.dp))
+}
+
+internal val PRIVACY_URL = "${dev.johnlaff.neko.BuildConfig.NEKO_URL}/privacidade"
 
 /** A sign-out text action that asks first: undoing it means signing in again on that phone. */
 @Composable

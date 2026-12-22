@@ -420,19 +420,32 @@ internal fun Spinner(color: Color, modifier: Modifier = Modifier) =
 
 /** "···": what else can be done with the item, in a small list. */
 @Composable
-internal fun MoreMenu(about: String, enabled: Boolean, content: @Composable (close: () -> Unit) -> Unit) {
+internal fun MoreMenu(about: String, enabled: Boolean, content: @Composable (close: () -> Unit) -> Unit) =
+    IconMenu(MoreIcon, "Mais opções, $about", enabled, content = content)
+
+/** A round button that opens a small list; [onPage], outside a card, it stands on the page's quiet tile. */
+@Composable
+internal fun IconMenu(
+    icon: ImageVector,
+    label: String,
+    enabled: Boolean,
+    size: Dp = 48.dp,
+    onPage: Boolean = false,
+    content: @Composable (close: () -> Unit) -> Unit,
+) {
     val l = LocalLedger.current
     var open by remember { mutableStateOf(false) }
     Box {
         Box(
-            Modifier.size(48.dp).graphicsLayer { alpha = if (enabled) 1f else 0.5f }.clip(CircleShape).background(l.surface2)
+            Modifier.size(size).graphicsLayer { alpha = if (enabled) 1f else 0.5f }.clip(CircleShape)
+                .then(if (onPage) Modifier.quietTile(CircleShape) else Modifier.background(l.surface2))
                 .clickable(enabled = enabled, role = Role.Button) { open = !open }
                 .semantics {
-                    contentDescription = "Mais opções, $about"
+                    contentDescription = label
                     stateDescription = if (open) "Aberto" else "Fechado"
                 },
             contentAlignment = Alignment.Center,
-        ) { Icon(MoreIcon, contentDescription = null, tint = l.text, modifier = Modifier.size(20.dp)) }
+        ) { Icon(icon, contentDescription = null, tint = l.text, modifier = Modifier.size(if (onPage) 22.dp else 20.dp)) }
         DropdownMenu(
             expanded = open,
             onDismissRequest = { open = false },
