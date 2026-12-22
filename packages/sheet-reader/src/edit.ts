@@ -37,7 +37,10 @@ export type EditPlan =
     }
   | { ok: false; reason: string };
 
-export type EditOp = Pick<Placement, "section" | "amount" | "description" | "target" | "was"> & {
+export type EditOp = Pick<
+  Placement,
+  "section" | "amount" | "description" | "target" | "was" | "rename"
+> & {
   /**
    * A real spending added to a Diário cell takes the day's forecast off (specs/005, Fase 3): the
    * `Previsto` line goes and the new line comes, in the same edit, so nothing counts twice.
@@ -226,11 +229,19 @@ const itemLines = (lines: readonly string[]) => {
   return out;
 };
 
-/** The same line with a new amount: the owner's spacing and description stay. */
-const withAmount = (raw: string, amount: Cents): string => {
+/** The same line with a new amount, and a new name if given: the rest stays as the owner typed it. */
+const withAmount = (raw: string, amount: Cents, name?: string): string => {
   const dash = raw.indexOf("-", raw.toLowerCase().indexOf("r$") + 2);
-  return `${raw.slice(0, raw.search(/\S/))}${noteAmount(amount)} ${raw.slice(dash)}`;
+  const rest = name === undefined ? raw.slice(dash) : `- ${name}`;
+  return `${raw.slice(0, raw.search(/\S/))}${noteAmount(amount)} ${rest}`;
 };
+
+/** A line's name with single spaces, as Neko writes it. */
+const oneSpaced = (name: string) => name.replace(/\s+/g, " ").trim();
+
+/** One line by its whole name, tags included: "Luz #casa" is not "Luz #loja". */
+const sameName = (a: string, b: string) =>
+  oneSpaced(a).toLowerCase() === oneSpaced(b).toLowerCase();
 
 /** Drops line `at`, and its header with the blank lines before it once the section is empty. */
 const dropLine = (lines: string[], at: number): string => {
@@ -259,6 +270,16 @@ const dropLine = (lines: string[], at: number): string => {
   return lines.every((l) => l.trim() === "") ? "" : lines.join("\n");
 };
 
+/** A planned cell as the sheet will hand it back, for the next edit to go on from. */
+const editedCell = (p: Extract<EditPlan, { ok: true }>): ApiCell =>
+  p.formula === ""
+    ? { note: p.note }
+    : {
+        userEnteredValue: { formulaValue: p.formula },
+        effectiveValue: { numberValue: p.after / 100 },
+        note: p.note,
+      };
+
 export const planCellEdit = (cell: ApiCell | undefined, op: EditOp): EditPlan => {
   if (op.target === "economia") return { ok: false, reason: "a Economia fica na aba Economia" };
   const check = checkCell(cell);
@@ -268,11 +289,15 @@ export const planCellEdit = (cell: ApiCell | undefined, op: EditOp): EditPlan =>
     !Number.isSafeInteger(op.amount) ||
     op.amount < 0 ||
     (!changing && op.amount === 0) ||
-    (changing && (!Number.isSafeInteger(op.was) || (op.was ?? 0) < 0 || op.was === op.amount))
+    (changing &&
+      (!Number.isSafeInteger(op.was) ||
+        (op.was ?? 0) < 0 ||
+        (op.was === op.amount && op.rename === undefined)))
   )
     return { ok: false, reason: "o valor precisa ser maior que zero" };
-  const description = op.description.replace(/\s+/g, " ").trim();
-  if (description === "" || /^r\$/i.test(description))
+  const description = oneSpaced(op.description);
+  const rename = op.rename === undefined ? undefined : oneSpaced(op.rename);
+  if ([description, rename].some((d) => d === "" || (d !== undefined && /^r\$/i.test(d))))
     return { ok: false, reason: "a descrição é inválida" };
 
   const formula = cell?.userEnteredValue?.formulaValue;
@@ -292,18 +317,9 @@ export const planCellEdit = (cell: ApiCell | undefined, op: EditOp): EditPlan =>
       amount: cents(0),
     });
     if (!off.ok) return off;
-    const without: ApiCell =
-      off.formula === ""
-        ? { note: off.note }
-        : {
-            userEnteredValue: { formulaValue: off.formula },
-            effectiveValue: { numberValue: off.after / 100 },
-            note: off.note,
-          };
-    const on = planCellEdit(without, { ...op, dropForecast: false });
+    const on = planCellEdit(editedCell(off), { ...op, dropForecast: false });
     return on.ok ? { ...on, before } : on;
   }
-  const key = normalizeName(description);
   let after: Cents;
   let next: { formula: string | null; note: string };
 
@@ -312,7 +328,7 @@ export const planCellEdit = (cell: ApiCell | undefined, op: EditOp): EditPlan =>
       (i) =>
         i.section !== null &&
         HEADERS.cartoes?.names.includes(i.section) &&
-        normalizeName(i.description) === key,
+        normalizeName(i.description) === normalizeName(description),
     );
     if (matches.length > 1)
       return { ok: false, reason: `a fatura tem mais de uma linha ${description}` };
@@ -338,11 +354,9 @@ export const planCellEdit = (cell: ApiCell | undefined, op: EditOp): EditPlan =>
       };
   } else if (changing) {
     const was = op.was ?? cents(0);
-    const old = itemLines(lines)
-      .filter(
-        (i) => i.section === op.section && i.amount === was && normalizeName(i.description) === key,
-      )
-      .at(-1);
+    const old = itemLines(lines).findLast(
+      (i) => i.section === op.section && i.amount === was && sameName(i.description, description),
+    );
     if (!old) return { ok: false, reason: `a linha ${description} não está mais lá` };
     after = cents(before - was + op.amount);
     const newFormula =
@@ -351,7 +365,7 @@ export const planCellEdit = (cell: ApiCell | undefined, op: EditOp): EditPlan =>
         : replaceTerm(formula, was, op.amount);
     if (op.amount === 0) next = { formula: newFormula, note: dropLine(lines, old.at) };
     else {
-      lines[old.at] = withAmount(lines[old.at] ?? "", op.amount);
+      lines[old.at] = withAmount(lines[old.at] ?? "", op.amount, rename);
       next = { formula: newFormula, note: lines.join("\n") };
     }
   } else {
@@ -364,19 +378,16 @@ export const planCellEdit = (cell: ApiCell | undefined, op: EditOp): EditPlan =>
   if (next.formula === null) return { ok: false, reason: "não achei o valor na fórmula" };
 
   // Read our own output back with the same rules: it must be a clean cell worth `after`.
-  const reread = checkCell(
-    next.formula === ""
-      ? { note: next.note }
-      : {
-          userEnteredValue: { formulaValue: next.formula },
-          effectiveValue: { numberValue: after / 100 },
-          note: next.note,
-        },
-  );
+  const plan = { ok: true, formula: next.formula, note: next.note, before, after } as const;
+  const reread = checkCell(editedCell(plan));
   if (!reread.ok || reread.total !== after)
     throw new Error(`planCellEdit produced an inconsistent cell: ${JSON.stringify(next)}`);
-  return { ok: true, formula: next.formula, note: next.note, before, after };
+  return plan;
 };
+
+type EconomiaCheck =
+  /** `terms` in order, what was drawn back as negative ones. */
+  { ok: true; total: number; terms: readonly number[] } | { ok: false; reason: string };
 
 const ECONOMIA = /^=\s*([-+]?\s*[\d,]+(?:\s*[-+]\s*[\d,]+)*)\s*$/;
 
@@ -384,25 +395,27 @@ const ECONOMIA = /^=\s*([-+]?\s*[\d,]+(?:\s*[-+]\s*[\d,]+)*)\s*$/;
  * A month's cell in the Economia tab: empty, a number, or `=500+500-300` (the method's own way of
  * keeping it, saved minus drawn back). Its value in cents, or why the writer must not touch it.
  */
-export const checkEconomia = (
-  cell: ApiCell | undefined,
-): { ok: true; total: number } | { ok: false; reason: string } => {
+export const checkEconomia = (cell: ApiCell | undefined): EconomiaCheck => {
   const entered = cell?.userEnteredValue ?? {};
   if (entered.stringValue !== undefined) return { ok: false, reason: "tem texto" };
-  if (entered.numberValue !== undefined) return { ok: true, total: fromReais(entered.numberValue) };
-  if (entered.formulaValue === undefined) return { ok: true, total: 0 };
+  if (entered.numberValue !== undefined) {
+    const total = fromReais(entered.numberValue);
+    return { ok: true, total, terms: [total] };
+  }
+  if (entered.formulaValue === undefined) return { ok: true, total: 0, terms: [] };
   const m = ECONOMIA.exec(entered.formulaValue);
   if (!m) return { ok: false, reason: "a fórmula não é só de somas" };
-  let total = 0;
+  const terms: number[] = [];
   for (const [, sign, raw] of (m[1] ?? "").matchAll(/([-+]?)\s*([\d,]+)/g)) {
     const c = termCents(raw ?? "");
     if (c === null) return { ok: false, reason: "tem um número que o Neko não entende" };
-    total += sign === "-" ? -c : c;
+    terms.push(sign === "-" ? -c : c);
   }
+  const total = terms.reduce((a, b) => a + b, 0);
   const shown = cell?.effectiveValue?.numberValue;
   if (shown === undefined || fromReais(shown) !== total)
     return { ok: false, reason: "o valor mostrado não é a soma da fórmula" };
-  return { ok: true, total };
+  return { ok: true, total, terms };
 };
 
 /**

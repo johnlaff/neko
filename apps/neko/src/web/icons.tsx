@@ -170,6 +170,36 @@ export const IconLaptop = () => (
     <path d="M2.5 19h19" />
   </Svg>
 );
+/** From what the sheet holds to what it will hold. */
+export const IconArrow = () => (
+  <Svg>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </Svg>
+);
+/** Pix, drawn as a line like the other icons: its diamond. */
+export const IconPix = () => (
+  <Svg>
+    <path d="M12 3.5 20.5 12 12 20.5 3.5 12z" />
+    <path d="M8.5 9.5 12 13l3.5-3.5" />
+  </Svg>
+);
+/** The rest of what can be done with an item. */
+export const IconMore = () => (
+  <Svg>
+    <g fill="currentColor">
+      <circle cx="5" cy="12" r="1.3" />
+      <circle cx="12" cy="12" r="1.3" />
+      <circle cx="19" cy="12" r="1.3" />
+    </g>
+  </Svg>
+);
+/** A bank that stopped being read. */
+export const IconClock = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </Svg>
+);
 export const IconShare = () => (
   <Svg>
     <path d="M12 3.5v11M7.5 8 12 3.5 16.5 8M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5" />

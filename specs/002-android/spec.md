@@ -121,7 +121,7 @@ ação clara, só com números da planilha e do banco (nada de previsão, nada d
   e Pix contra a anterior, `lastWeekSpend`, e dias lançados). Sem nada disso, silêncio: "Ainda
   cabem" fica no widget e no Hoje.
 - **Teto na hora da compra**: depois de cada leitura dos bancos (06:00, a da noite, o webhook da
-  Pluggy, Atualizar), se Cartões e Pix passaram de 75% ou de 100% do teto, sai um aviso (uma vez no
+  Pluggy, um toque em "Bancos lidos às …"), se Cartões e Pix passaram de 75% ou de 100% do teto, sai um aviso (uma vez no
   mês cada marca, guardado em `setting.ceiling_said`; tabela `notice`, `teto-75`/`teto-100`). O
   navegador recebe por push na hora; o celular, na próxima busca, no canal Contas e teto.
 - **Avisos de compra** (só no app, Ajustes › Neste aparelho): com a permissão de ler notificações do

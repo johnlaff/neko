@@ -19,12 +19,13 @@ import { insightView, issueText } from "../src/web/Alerts.tsx";
 import { answerOf, boxOf, howOf } from "../src/web/Answer.tsx";
 import { billOwner } from "../src/web/faturas/text.ts";
 import {
-  bankSaid,
+  banksRead,
   bankText,
-  billMove,
+  billGap,
+  billQuestion,
   closesIn,
   days,
-  detailsLabel,
+  goText,
   hideMoneyIn,
   historyCount,
   jumpLabel,
@@ -32,29 +33,31 @@ import {
   longDay,
   merchantName,
   money,
-  morePurchases,
+  notUndoneText,
   paybackFollows,
-  purchasesText,
   readAtLabel,
   readDayLabel,
   relativeDay,
   roundMoney,
+  saidText,
   shortDate,
   signed,
-  stalledShort,
   stalledText,
+  stalledTitle,
   toCents,
+  undoFirstText,
   undoneText,
-  unmatchedText,
   waitingText,
 } from "../src/web/format.ts";
 import {
   CARDS_COME_FROM,
+  closedText,
   costLabel,
   dailySourceText,
   HABIT,
   HINTS,
   IDEAS,
+  LAUNCH,
   LEARN_INTRO,
   RESERVE,
   resultNote,
@@ -225,6 +228,7 @@ const contract = () => ({
     habit: HABIT,
     reserve: RESERVE,
     totals: TOTALS,
+    launch: LAUNCH,
   },
   format: {
     money: [0, 1_234_56, 1_000_000_05, -7_50].map((c) => [c, money(c)]),
@@ -260,19 +264,22 @@ const contract = () => ({
         { date: "2026-11-10", column: "saida", description: "Aluguel", amount: 1_350_00 },
       ],
     ].map((w) => [w, waitingText(w as SaldoWaiting[])]),
-    // Banks Meu Pluggy stopped reading: one, and a few.
+    // A closed day: the Saldo matches, waits on the bank, or its difference was set aside.
+    closed: [
+      { diff: 0, waiting: [] },
+      {
+        diff: 199_00,
+        waiting: [
+          { date: "2026-10-29", column: "saida", description: "Aulas Inglês", amount: 199_00 },
+        ],
+      },
+      { diff: -5_00, waiting: [] },
+    ].map((s) => [s.diff, s.waiting, closedText(s as Parameters<typeof closedText>[0])]),
+    // Banks Meu Pluggy stopped reading: one, two and a few.
     stalled: [
       [{ label: "Inter", since: "2026-11-12" }],
       [
-        { label: "Bradesco", since: "2026-11-09" },
-        { label: "Inter", since: "2026-11-12" },
-        { label: "Itaú", since: "2026-11-12" },
-      ],
-    ].map((b) => [b, stalledText(b)]),
-    stalledShort: [
-      [{ label: "Inter", since: "2026-11-12" }],
-      [
-        { label: "Inter", since: "2026-11-12" },
+        { label: "Caixa", since: "2026-11-09" },
         { label: "Itaú", since: "2026-11-12" },
       ],
       [
@@ -280,7 +287,7 @@ const contract = () => ({
         { label: "Inter", since: "2026-11-12" },
         { label: "Itaú", since: "2026-11-12" },
       ],
-    ].map((b) => [b, stalledShort(b)]),
+    ].map((b) => [b, stalledTitle(b), stalledText(b)]),
     closesIn: [1, 2, 4].map((n) => [n, closesIn(n)]),
     // A bill the sheet has coming back, due 2 jan and read on 21 dez, 12 jan and 13 jan: it only
     // "came back" once its day passed.
@@ -333,49 +340,24 @@ const contract = () => ({
       "UBER  *TRIP",
       "DL *",
     ].map((t) => [t, merchantName(t)]),
-    // A bill's change on Para lançar: which way, what it is made of, and the row with the rest.
-    billMove: [42_104, -2_000].map((c) => [c, billMove(c)]),
-    purchases: [
-      [17, 0, "2026-12-11", "2026-12-14"],
-      [2, 1, "2026-10-03", "2026-10-03"],
-      [3, 0, "2026-11-28", "2026-12-02"],
-      [0, 1, "2026-10-05", "2026-10-05"],
-      [1, 0, null, null],
-    ].map(([buys, refunds, from, to]) => [
-      buys,
-      refunds,
-      from,
-      to,
-      purchasesText({
-        buys: buys as number,
-        refunds: refunds as number,
-        from: from as string | null,
-        to: to as string | null,
-      }),
-    ]),
-    latestPurchases: [
-      [1, "2026-10-02"],
-      [3, "2026-10-04"],
-      [2, null],
-    ].map(([n, to]) => [n, to, latestPurchases(n as number, to as string | null)]),
-    detailsLabel: (
-      [
-        [0, ["2026-11-12"]],
-        [0, ["2026-11-12", "2026-12-12"]],
-        [1, ["2026-11-12"]],
-        [2, []],
-      ] as const
-    ).map(([bank, days]) => [bank, days, detailsLabel(bank, days)]),
-    unmatchedText: [
-      ["2027-01-12", 331254, true],
-      ["2026-11-12", 200000, false],
-    ].map(([due, bill, other]) => [
-      due,
-      bill,
-      other,
-      unmatchedText(due as string, bill as number, other as boolean),
-    ]),
-    bankSaid: [[331254]].map(([bill]) => [bill, bankSaid(bill as number)]),
+    // Para lançar: how far a bill no purchase explains is from the sheet, and what it asks.
+    billGap: [163_781, -2_000].map((c) => [c, billGap(c)]),
+    billQuestion: [
+      { app: "app do Itaú", bill: "fatura", amount: cents(200_000), why: "" },
+      { app: "app da Caixa", bill: "fatura de 12 dez", amount: cents(9_990), why: "" },
+    ].map((ask) => [ask, billQuestion(ask)]),
+    saidText: ["Gastei 42,50 no mercado ontem"].map((said) => [said, saidText(said)]),
+    goText: [
+      { text: "Lançar", amount: 4_250 },
+      { text: "Lançar", amount: null },
+    ].map((go) => [go, goText(go)]),
+    // When the banks were read, on São Paulo's day: only the hour today, the day too before it.
+    banksRead: [
+      ["2026-10-05T09:00:00.000Z", "2026-10-05"],
+      ["2026-10-05T01:00:00.000Z", "2026-10-05"],
+      ["2026-10-04T21:30:00.000Z", "2026-10-05"],
+      [null, "2026-10-05"],
+    ].map(([iso, today]) => [iso, today, banksRead(iso as string | null, today as string)]),
     paybackFollows: [[0], [30000]].map(([ahead]) => [ahead, paybackFollows(ahead as number)]),
     historyCount: [
       [1, 0],
@@ -384,10 +366,16 @@ const contract = () => ({
       [2, 4],
     ].map(([launched, ignored]) => [launched, ignored, historyCount(launched, ignored)]),
     undoneText: [
-      "Lançado: Fatura Cartão Azul, R$ 3.259,11",
+      "Lançado: Fatura do Cartão Azul, R$ 421,04",
       "Ignorado: Pix Feira do Bairro",
+      "Não desfez: Feira do Bairro, R$ 42,50",
       "Lançado na planilha",
-    ].map((said) => [said, undoneText(said)]),
+    ].map((said) => [said, undoneText(said), notUndoneText(said)]),
+    undoFirstText: [["Sorveteria", 2350]].map(([title, amount]) => [
+      title,
+      amount,
+      undoFirstText({ title: title as string, amount: amount as number }),
+    ]),
     toCents: [
       "42,50",
       "2.000",
@@ -407,11 +395,6 @@ const contract = () => ({
       "",
     ].map((typed) => [typed, toCents(typed)]),
     jumpLabel: [[5, 6]].map(([at, total]) => [at, total, jumpLabel(at as number, total as number)]),
-    morePurchases: [
-      [14, 3],
-      [1, 3],
-      [3, 0],
-    ].map(([hidden, shown]) => [hidden, shown, morePurchases(hidden as number, shown as number)]),
   },
   labels: {
     streak: [
@@ -485,6 +468,7 @@ describe("copy contract", () => {
       ...c.answers.flatMap((a) => [a.title, a.said, ...a.how]),
       ...c.answers.flatMap((a) => (a.box ? [a.box.title, a.box.text] : [])),
       ...Object.values(c.learn.totals),
+      ...Object.values(c.learn.launch).flat(),
       ...c.insights.flatMap((i) => [i.title ?? "", i.detail ?? ""]),
       ...c.issues.flatMap((i) => [i.title, i.detail]),
       ...c.wins.map((w) => w.text),

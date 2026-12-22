@@ -1,0 +1,230 @@
+{
+  "question": {
+    "key": "conta:outra",
+    "kind": "conta-propria",
+    "date": "2026-10-02",
+    "title": "Conta Banco Verde",
+    "sub": "Entre suas contas · 2 out",
+    "hint": "Entre suas contas · 2 out",
+    "brand": "Nubank",
+    "said": null,
+    "options": [
+      {
+        "label": "Guarda",
+        "draft": null,
+        "answer": "guardado",
+        "lines": [],
+        "name": "Conta Banco Verde",
+        "amount": null,
+        "go": {
+          "text": "Lançar",
+          "amount": null
+        }
+      },
+      {
+        "label": "Dia a dia",
+        "draft": null,
+        "answer": "corrente",
+        "lines": [],
+        "name": "Conta Banco Verde",
+        "amount": null,
+        "go": {
+          "text": "Lançar",
+          "amount": null
+        }
+      }
+    ],
+    "bank": [
+      {
+        "date": "2026-10-02",
+        "amount": -50000,
+        "description": "PIX ENVIADO MESMA TITULARIDADE",
+        "label": "Nubank"
+      },
+      {
+        "date": "2026-10-02",
+        "amount": 50000,
+        "description": "PIX RECEBIDO MESMA TITULARIDADE",
+        "label": "Banco Verde"
+      }
+    ],
+    "atBank": null,
+    "adjustable": false,
+    "origin": null,
+    "note": "Dinheiro passou entre suas contas. A conta Banco Verde guarda dinheiro ou é do dia a dia?",
+    "purchases": [],
+    "amount": null,
+    "ask": null,
+    "ref": null
+  },
+  "mia": {
+    "key": "mia:11111111-2222-4333-8444-777777777777",
+    "kind": "diario",
+    "date": "2026-10-03",
+    "title": "Padaria",
+    "sub": "Da sua conversa com a Mia · 3 out",
+    "hint": "Da sua conversa com a Mia · 3 out",
+    "brand": null,
+    "said": "Gastei 18 na padaria ontem",
+    "options": [
+      {
+        "label": "",
+        "draft": {
+          "type": "new",
+          "kind": "diario",
+          "amount": 1800,
+          "date": "2026-10-03",
+          "description": "Padaria"
+        },
+        "lines": [
+          {
+            "label": "Diário de 3 out",
+            "what": "Diário",
+            "day": "3 out",
+            "change": "new",
+            "before": 5638,
+            "after": 7438
+          }
+        ],
+        "name": "Padaria",
+        "amount": 1800,
+        "go": {
+          "text": "Lançar",
+          "amount": 1800
+        }
+      }
+    ],
+    "bank": [],
+    "atBank": null,
+    "adjustable": true,
+    "origin": null,
+    "note": "",
+    "purchases": [],
+    "amount": 1800,
+    "ask": null,
+    "ref": {
+      "tab": "2026",
+      "a1": "g7"
+    }
+  },
+  "reserve": {
+    "key": "mov:reserva",
+    "kind": "guardar",
+    "date": "2026-10-04",
+    "title": "Reserva",
+    "sub": "Débito · 4 out",
+    "hint": "Débito · 4 out",
+    "brand": "Nubank",
+    "said": null,
+    "options": [
+      {
+        "label": "",
+        "draft": {
+          "type": "new",
+          "kind": "reserva",
+          "amount": 30000,
+          "date": "2026-10-04",
+          "description": "Reserva"
+        },
+        "lines": [
+          {
+            "label": "Saída de 4 out",
+            "what": "Saída",
+            "day": "4 out",
+            "change": "new",
+            "before": 0,
+            "after": 30000
+          },
+          {
+            "label": "Economia de out",
+            "what": "Economia",
+            "day": null,
+            "change": "economia",
+            "before": null,
+            "after": 30000
+          }
+        ],
+        "name": "Reserva",
+        "amount": 30000,
+        "go": {
+          "text": "Lançar",
+          "amount": 30000
+        }
+      }
+    ],
+    "bank": [
+      {
+        "date": "2026-10-04",
+        "amount": -30000,
+        "description": "APLICACAO CAIXINHA",
+        "label": "Nubank"
+      }
+    ],
+    "atBank": {
+      "text": "Aplicacao Caixinha",
+      "amount": -30000
+    },
+    "adjustable": true,
+    "origin": "aplicacao caixinha",
+    "note": "Você guardou dinheiro e a planilha não tem.",
+    "purchases": [],
+    "amount": 30000,
+    "ask": null,
+    "ref": {
+      "tab": "2026",
+      "a1": "f8"
+    }
+  },
+  "forecast": {
+    "key": "previsto:mes",
+    "kind": "previsto",
+    "date": "2026-10-06",
+    "title": "Diário previsto",
+    "sub": "Os dias que vêm",
+    "hint": "Os dias que vêm",
+    "brand": null,
+    "said": null,
+    "options": [
+      {
+        "label": "",
+        "draft": {
+          "type": "forecast",
+          "value": 9500,
+          "days": [
+            "2026-10-06",
+            "2026-10-07",
+            "2026-10-08"
+          ]
+        },
+        "lines": [
+          {
+            "label": "Diário de 3 dias",
+            "what": "Diário",
+            "day": null,
+            "change": "edit",
+            "before": 28500,
+            "after": 28500
+          }
+        ],
+        "name": "Diário previsto",
+        "amount": null,
+        "go": {
+          "text": "Lançar",
+          "amount": null
+        }
+      }
+    ],
+    "bank": [],
+    "atBank": null,
+    "adjustable": false,
+    "origin": null,
+    "note": "Os dias que vêm recebem o Diário previsto.",
+    "purchases": [],
+    "amount": null,
+    "ask": null,
+    "ref": {
+      "tab": "2026",
+      "a1": "g10"
+    }
+  }
+}

@@ -16,7 +16,7 @@ import {
 } from "@neko/engine";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { QueueItemView } from "../shared/queue.ts";
+import { type QueueItemView, typedLines } from "../shared/queue.ts";
 import { retryD1 } from "./d1.ts";
 import type { AppEnv, Env } from "./env.ts";
 import { accessToken, WRITE_SCOPES } from "./google.ts";
@@ -115,6 +115,7 @@ export const DraftSchema = z.discriminatedUnion("type", [
 ]);
 
 const Preview = z.object({ draft: DraftSchema });
+const Adjust = z.object({ due: Day, amount: Money });
 /**
  * A queue key's longest: a card item names each bill it moves, and a purchase in 12 parcels moves
  * 12 bills (`card:<name>:<due>=<was>><amount>,…`).
@@ -128,8 +129,11 @@ const Commit = z.object({
   fingerprints: z.array(z.string().max(64)).max(60).optional(),
   key: z.string().max(KEY_MAX).optional(),
   /** Outro valor on a card bill (`QueueItemView.adjust`): the value typed for the bill due `due`. */
-  adjust: z.object({ due: Day, amount: Money }).optional(),
+  adjust: Adjust.optional(),
 });
+
+/** What is being typed, before Lançar: the same body, with nothing to write yet. */
+const Typing = Commit.pick({ draft: true, key: true, adjust: true });
 
 /** The same draft whatever order its keys came in. */
 const canonical = (v: unknown): unknown =>
@@ -302,6 +306,28 @@ entries.post("/preview", async (c) => {
   if (!api) throw new WriteError("o Neko ainda não pode gravar");
   const parts = await previewEntry(api, place(draft as CellDraft, cardsKnown));
   return c.json({ parts });
+});
+
+/**
+ * What the lines of the sheet go from and to while the owner types (Lançar à mão, Ajustar, Outro
+ * valor). From the days Neko already read, so a value typed digit by digit never spends Google's
+ * reads: the write checks the cells again anyway.
+ */
+entries.post("/lines", async (c) => {
+  const { draft, key, adjust } = Typing.parse(await c.req.json());
+  if (draft.type === "forecast") return c.json({ lines: [] });
+  const data = await getProjection(c.env, todayIn(new Date()));
+  const typed = adjust
+    ? adjustedLaunch(data.bank?.queue ?? [], key, draft as Draft, adjust, "").draft
+    : (draft as Draft);
+  try {
+    const lines = typedLines(typed as CellDraft, data.projection, data.cardsKnown);
+    if (!lines) throw new WriteError("a planilha ainda não tem esse dia");
+    return c.json({ lines });
+  } catch (e) {
+    if (e instanceof EntryError) throw new WriteError(e.message);
+    throw e;
+  }
 });
 
 /** Launches a draft whose preview the owner saw; the same id sent twice writes once. */

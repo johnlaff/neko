@@ -10,6 +10,7 @@ import {
   type EntryInput,
   ignoredGaps,
   type LocalDate,
+  launchingMoves,
   localDate,
   originKey,
   ownerKey,
@@ -72,7 +73,14 @@ describe("Para lançar: account movements", () => {
         key: "mov:2026-10-15--1890",
         kind: "diario",
         date: "2026-10-15",
-        bank: [{ date: "2026-10-15", amount: -1890, description: "PIX ENVIADO 1510 PADARIA" }],
+        bank: [
+          {
+            date: "2026-10-15",
+            amount: -1890,
+            description: "PIX ENVIADO 1510 PADARIA",
+            label: "Banco A",
+          },
+        ],
         options: [
           {
             label: "",
@@ -1034,6 +1042,18 @@ describe("Para lançar: card bills", () => {
     });
   });
 
+  it("says each bill that moves with no purchase to explain it, a later or a lower one too", () => {
+    const closed = [
+      { cards: ["Visa"], billMonth: "2026-11", total: cents(30000) },
+      { cards: ["Visa"], billMonth: "2026-12", total: cents(90000) },
+    ];
+    const [i] = queue({ ledger: days, closed });
+    expect(i?.purchases?.map((p) => [p.due, p.exact, p.lines.length, p.bill])).toEqual([
+      ["2026-11-10", false, 0, 30000],
+      ["2026-12-10", false, 0, 90000],
+    ]);
+  });
+
   it("asks whether the reimbursement of someone else's card follows its bill", () => {
     const [i] = queue({ ledger: days, lines: [line("Banco Lia", 25000, "2026-12")] });
     // She pays it back: that is what Lançar does unless the owner picks "Só a fatura".
@@ -1370,7 +1390,7 @@ describe("placeDraft", () => {
     description: "Salário",
     amount: cents(600000),
   } as const;
-  it("changes a line in place, or moves it when the day or the name changes", () => {
+  it("changes a line in place, with a new name if it has one, or moves it to another day", () => {
     expect(
       placeDraft(
         { type: "fix", line, amount: cents(605000), date: line.date, description: "Salário" },
@@ -1382,6 +1402,23 @@ describe("placeDraft", () => {
         column: "entrada",
         section: null,
         description: "Salário",
+        target: "line",
+        was: 600000,
+        amount: 605000,
+      },
+    ]);
+    expect(
+      placeDraft(
+        { type: "fix", line, amount: cents(605000), date: line.date, description: "Bônus" },
+        [],
+      ),
+    ).toEqual([
+      {
+        date: "2026-10-29",
+        column: "entrada",
+        section: null,
+        description: "Salário",
+        rename: "Bônus",
         target: "line",
         was: 600000,
         amount: 605000,
@@ -1546,6 +1583,7 @@ describe("saldo bate", () => {
       sheet: 100000,
       bank: 100000,
       diff: 0,
+      launching: 0,
       stale: ["Banco B"],
       waiting: [],
     });
@@ -1777,6 +1815,90 @@ describe("saldo bate", () => {
   });
 });
 
+describe("saldo bate while Para lançar still has items", () => {
+  const until = d("2026-10-19");
+  const moves = (over: Partial<QueueInput>, days = ledger("2026-10-01", 92, 100000)) =>
+    launchingMoves(queue({ ledger: days, ...over }), days, [visa, lia], until);
+
+  it("counts what launching them does to that day's Saldo, not what lands after it", () => {
+    expect(
+      moves({
+        movements: [
+          mov("2026-10-15", -4250, "PIX ENVIADO FEIRA"),
+          mov("2026-10-18", 15000, "PIX RECEBIDO ANA"),
+          mov(today, -1000, "PIX ENVIADO PADARIA"),
+        ],
+      }),
+    ).toBe(10750);
+    expect(moves({})).toBe(0);
+  });
+
+  it("takes the day's Diário previsto off once, however many Pix that day has", () => {
+    const days = ledger("2026-10-01", 92, 100000, {
+      "2026-10-15": { diario: cell(10000, [item(10000, "Previsto", null)]) },
+      "2026-10-16": { diario: cell(10000, [item(10000, "Previsto", null)]) },
+    });
+    // The 15th trades its 100,00 for the two Pix; the 16th closes with nothing spent.
+    expect(
+      moves(
+        {
+          movements: [
+            mov("2026-10-15", -4250, "PIX ENVIADO FEIRA"),
+            mov("2026-10-15", -1000, "PIX ENVIADO PADARIA"),
+          ],
+        },
+        days,
+      ),
+    ).toBe(10000 - 5250 + 10000);
+  });
+
+  it("does not know while a question is open", () => {
+    expect(
+      moves({
+        accounts: [
+          { id: "cc", label: "Banco A", use: "corrente" },
+          { id: "cx", label: "Banco B", use: null },
+        ],
+        movements: [
+          mov("2026-10-15", -5000, "TRANSFERENCIA ENVIADA", { id: "out" }),
+          mov("2026-10-15", 5000, "TRANSFERENCIA RECEBIDA", { id: "in", account: "cx" }),
+        ],
+      }),
+    ).toBeNull();
+  });
+
+  it("leaves out what Mia proposed: the bank has not shown it", () => {
+    expect(
+      moves({
+        proposals: [
+          {
+            id: "p1",
+            entry: {
+              kind: "diario",
+              amount: cents(4250),
+              description: "Mercado",
+              date: d("2026-10-18"),
+            },
+          },
+        ],
+      }),
+    ).toBe(0);
+  });
+
+  it("takes it off the difference, so the same Pix is never counted twice", () => {
+    const days = ledger("2026-10-01", 30, 100000);
+    const accounts = [{ label: "Banco A", balance: cents(95750), readOn: today }];
+    expect(saldoCheck(days, today, accounts, [], cents(-4250))).toMatchObject({
+      sheet: 100000,
+      bank: 95750,
+      launching: -4250,
+      diff: 0,
+      waiting: [],
+    });
+    expect(saldoCheck(days, today, accounts)?.diff).toBe(-4250);
+  });
+});
+
 describe("Para lançar: what Mia proposed", () => {
   const entry = (over: Partial<EntryInput> = {}): EntryInput => ({
     kind: "diario",
@@ -1800,6 +1922,13 @@ describe("Para lançar: what Mia proposed", () => {
     expect(
       queue({ proposals: [{ id: "p1", entry: entry() }], decided: new Set(["mia:p1"]) }),
     ).toEqual([]);
+  });
+
+  it("keeps the owner's own sentence beside it, when she passed it on", () => {
+    const [i] = queue({
+      proposals: [{ id: "p1", entry: entry(), said: "Gastei 52,30 no mercado ontem" }],
+    });
+    expect(i?.said).toBe("Gastei 52,30 no mercado ontem");
   });
 
   it("names the item by the line it makes: a card purchase, an Entrada, a bill", () => {

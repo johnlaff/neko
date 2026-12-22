@@ -261,8 +261,10 @@ describe("mcp", () => {
 
   it("leaves an entry in Para lançar through propor_lancamento, never in the sheet", async () => {
     const kept: EntryInput[] = [];
-    const propose = async (e: EntryInput) => {
+    const phrases: (string | undefined)[] = [];
+    const propose = async (e: EntryInput, said?: string) => {
       kept.push(e);
+      phrases.push(said);
     };
     const listed = await result(await serveMcp(modern("tools/list"), load, propose));
     const tool = listed.tools.find((t: { name: string }) => t.name === "propor_lancamento");
@@ -283,10 +285,13 @@ describe("mcp", () => {
       lancamento: { tipo: "pix", valor: 52.3, dia: today, nome: "Mercado" },
     });
     expect(kept).toEqual([{ kind: "diario", amount: 5230, date: today, description: "Mercado" }]);
+    // The owner's own words go beside it, when she passes them on.
+    await ask({ tipo: "pix", valor: 12.5, nome: "Padaria", frase: " Gastei 12,50 na padaria " });
+    expect(phrases).toEqual([undefined, "Gastei 12,50 na padaria"]);
     // A card it does not know, or a day far from today, is refused and nothing is kept.
     expect(await ask({ tipo: "cartao", valor: 100, nome: "Tênis", cartao: "Outro" })).toBeNull();
     expect(await ask({ tipo: "pix", valor: 10, nome: "Feira", dia: "1999-01-05" })).toBeNull();
-    expect(kept).toHaveLength(1);
+    expect(kept).toHaveLength(2);
   });
 
   it("is off without the secret and closed to a wrong token", async () => {

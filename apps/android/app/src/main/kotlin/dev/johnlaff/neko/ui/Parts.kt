@@ -172,6 +172,8 @@ fun BigMoney(
     color: Color = LocalLedger.current.text,
     /** On a page over a screen (Parcelas, a person): a step under the screen's own answer (site .page-figure). */
     secondary: Boolean = false,
+    /** On a card of Para lançar, over what it writes: between the two (site .q-figure). */
+    card: Boolean = false,
     /** Hoje's answer: a short phone draws it smaller (the site's `.state-top` figure). */
     inTop: Boolean = false,
 ) {
@@ -194,22 +196,31 @@ fun BigMoney(
     val width = with(density) { window.toDp() }
     fun capped(size: TextUnit, share: Float): TextUnit = with(density) { minOf(size.toDp(), width * share).toSp() }
     // Currency and cents stay muted whatever the tone, as on the site: only the integer takes it.
-    val bigSize = if (inTop) topFigureSize() else figureSize(secondary)
-    val small = base.copy(lineHeight = if (secondary) bigSize else base.lineHeight, fontSize = if (secondary) capped(18.sp, 0.047f) else capped(20.sp, 0.052f), fontWeight = FontWeight.Medium, color = LocalLedger.current.muted)
-    val cents = small.copy(fontSize = if (secondary) capped(22.sp, 0.058f) else capped(26.sp, 0.0675f), fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em)
+    val bigSize = if (card) capped(44.sp, 0.12f) else if (inTop) topFigureSize() else figureSize(secondary)
+    val small = base.copy(
+        lineHeight = if (secondary) bigSize else base.lineHeight,
+        fontSize = if (card) capped(17.sp, 0.046f) else if (secondary) capped(18.sp, 0.047f) else capped(20.sp, 0.052f),
+        fontWeight = FontWeight.Medium,
+        color = LocalLedger.current.muted,
+    )
+    val cents = small.copy(
+        fontSize = if (card) capped(21.sp, 0.057f) else if (secondary) capped(22.sp, 0.058f) else capped(26.sp, 0.0675f),
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.01).em,
+    )
     val big = base.copy(fontSize = bigSize, fontWeight = FontWeight.SemiBold, lineHeight = bigSize)
     // The site's −0.045em on the integer: each character is its own text here (the digits roll),
     // so the tracking is taken from each one's box instead.
     val track = with(density) { bigSize.toPx() * 0.045f }
     val int = m.groupValues[2]
-    // In the top the row is as tall as the integer (the site's line-height 1), so the bar sits close
-    // under it: a single line keeps the font's own ascent and descent whatever its line height.
+    // In the top and on a card, as tall as its digits' size (the site's line-height 1), so what is
+    // over and under it stays close: the font's own line is a third taller, whatever its line height.
     val tight = Modifier.layout { measurable, constraints ->
         val p = measurable.measure(constraints)
         val h = minOf(p.height, bigSize.roundToPx())
         layout(p.width, h) { p.place(0, (h - p.height) / 2) }
     }
-    Row(if (inTop) describe.then(tight) else describe) {
+    Row(if (inTop || card) describe.then(tight) else describe) {
         // The site's gaps: 7 after R$ (its 4 and 3), 4 before the cents.
         Text("${m.groupValues[1]}R$", style = small, modifier = Modifier.alignByBaseline().padding(end = 7.dp))
         int.forEach { ch ->

@@ -1,8 +1,10 @@
 import type { Cents, LocalDate, Saving, SavingStep } from "@neko/engine";
 import { useEffect, useRef, useState } from "react";
+import type { ProjectionResponse } from "./api.ts";
 import { money, shortDate } from "./format.ts";
 import { IconClose, IconPiggy } from "./icons.tsx";
-import { EntryForm } from "./Launch.tsx";
+import { EntryForm } from "./lancar/EntryForm.tsx";
+import { useLaunch } from "./lancar/launch.tsx";
 import { saveStepText } from "./learn.ts";
 
 /** The payday whose tip this device set aside: the next one shows again. */
@@ -34,6 +36,7 @@ export const SaveTip = ({
   step,
   today,
   writing,
+  data,
   sheetUrl,
   onGone,
 }: {
@@ -41,12 +44,14 @@ export const SaveTip = ({
   step: SavingStep | null;
   today: LocalDate;
   writing: boolean;
+  data: Pick<ProjectionResponse, "projection" | "cardsKnown">;
   /** The sheet on today's row, where to write it by hand while Neko does not launch. */
   sheetUrl: string | null;
   /** Set aside: told where the tip stood, so the keyboard can land next to it. */
   onGone: (tip: Element | null) => void;
 }) => {
   const [open, setOpen] = useState(false);
+  const launch = useLaunch();
   // The amount in the form; null while the field has none.
   const [typed, setTyped] = useState<Cents | null>(save.amount);
   const past = open && typed !== null && typed > save.amount;
@@ -58,6 +63,10 @@ export const SaveTip = ({
     closed.current = false;
     opener.current?.focus({ preventScroll: true });
   }, [open]);
+  const close = () => {
+    closed.current = true;
+    setOpen(false);
+  };
   return (
     <section className="panel save" aria-labelledby="h-save">
       <div className="save-head">
@@ -91,20 +100,22 @@ export const SaveTip = ({
         <>
           {step && typed === save.amount && <p className="muted">{saveStepText(step)}.</p>}
           <EntryForm
-            draft={{
-              type: "new",
-              kind: "reserva",
-              amount: save.amount as Cents,
-              date: today,
-              description: "Reserva",
+            use={{
+              by: "save",
+              draft: {
+                type: "new",
+                kind: "reserva",
+                amount: save.amount as Cents,
+                date: today,
+                description: "Reserva",
+              },
             }}
+            data={data}
             today={today}
-            onValor={false}
+            launch={launch}
             onAmount={setTyped}
-            onClose={() => {
-              closed.current = true;
-              setOpen(false);
-            }}
+            onDone={close}
+            onCancel={close}
           />
         </>
       ) : writing ? (
@@ -115,6 +126,7 @@ export const SaveTip = ({
           onClick={() => {
             // The offer may have changed since the last time (a launch, a new reading).
             setTyped(save.amount);
+            launch.reset();
             setOpen(true);
           }}
         >

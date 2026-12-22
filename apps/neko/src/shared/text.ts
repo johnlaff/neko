@@ -18,3 +18,26 @@ export const bankText = (text: string) => {
     })
     .join(" ");
 };
+
+/**
+ * How a movement is named on screen: the bank's text without what its line already says ("PIX
+ * ENVIADO 1510 FEIRA DO BAIRRO" reads "Feira do Bairro", over "Pix · 15 out"). Only shown: what
+ * goes into the sheet keeps the whole name.
+ */
+const PIX_HEAD =
+  /^(?:pix|ted)\b[\s:-]*(?:(?:enviad|recebid)[oa]\b|transf\w*|qr\s?codes?\b|qrs\b)?[\s:-]*(?:(?:des|rem)\b:?)?[\s:-]*(?:\d{2}\/?\d{2}\b)?[\s:-]*(?:(?:de|da|do|para)\s+)?/i;
+const DAY_TAIL = /\s+\d{2}\/\d{2}$/;
+export const shownName = (text: string): string => {
+  const whole = bankText(text.replace(/\s+/g, " ").trim());
+  const name = whole.replace(PIX_HEAD, "").replace(DAY_TAIL, "").trim();
+  return name === "" ? whole : name.charAt(0).toLocaleUpperCase("pt-BR") + name.slice(1);
+};
+
+/** Names a sentence calls "a": the rest of the banks and cards are "o". */
+const SHE = /^(?:caixa|xp)\b/i;
+
+/** "do Itaú", "da Caixa". */
+export const ofThe = (name: string): string => `${SHE.test(name) ? "da" : "do"} ${name}`;
+
+/** "O Itaú", "A Caixa", opening a sentence. */
+export const theName = (name: string): string => `${SHE.test(name) ? "A" : "O"} ${name}`;

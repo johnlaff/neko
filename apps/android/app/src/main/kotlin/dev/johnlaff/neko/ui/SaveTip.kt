@@ -1,7 +1,6 @@
 package dev.johnlaff.neko.ui
 
 import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,12 +35,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
-import androidx.core.net.toUri
 import dev.johnlaff.neko.R
 import dev.johnlaff.neko.data.Saving
 import dev.johnlaff.neko.data.SavingStep
 import dev.johnlaff.neko.ui.Format.money
 import dev.johnlaff.neko.ui.Format.shortDate
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -68,9 +67,12 @@ internal fun SaveTip(
     today: String,
     /** Null while Neko does not launch: the tip opens the sheet instead. */
     launcher: Launcher?,
+    /** The launch, kept by the screen: the tip scrolled away still hears its answer. */
+    launch: Action,
     /** The sheet on today's row, where to write it by hand. */
     sheetUrl: String?,
-    onLaunched: (String) -> Unit,
+    /** The entry as it was typed, and the id Desfazer takes. */
+    onLaunched: (JsonObject, String) -> Unit,
     onGone: () -> Unit,
 ) {
     val l = LocalLedger.current
@@ -114,28 +116,29 @@ internal fun SaveTip(
         )
         if (open && launcher != null) {
             step?.takeIf { typed == s.amount }?.let { Text("${Learn.saveStepText(it)}.", color = l.muted, style = MaterialTheme.typography.bodyMedium) }
-            EntryForm(
-                launcher, today,
-                { open = false },
-                onLaunched,
-                onAmount = { typed = it },
-                draft = buildJsonObject {
-                    put("type", "new")
-                    put("kind", "reserva")
-                    put("amount", s.amount)
-                    put("date", today)
-                    put("description", "Reserva")
-                },
-            )
+            val draft = buildJsonObject {
+                put("type", "new")
+                put("kind", "reserva")
+                put("amount", s.amount)
+                put("date", today)
+                put("description", "Reserva")
+            }
+            EntryForm(EntryUse.Save(draft), launcher, today, emptyList(), launch, onAmount = { typed = it }, onCancel = { open = false }) { entry ->
+                launch.run {
+                    onLaunched(entry, launcher.launch(entry, null))
+                    open = false
+                }
+            }
         } else if (launcher != null) {
             SoftButton("Lançar na Economia", Modifier.fillMaxWidth().padding(top = 4.dp)) {
                 // The offer may have changed since the last time (a launch, a new reading).
                 typed = s.amount
+                launch.reset()
                 open = true
             }
         } else sheetUrl?.let { url ->
             SoftButton("Abrir a planilha", Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+                context.open(url)
             }
         }
     }

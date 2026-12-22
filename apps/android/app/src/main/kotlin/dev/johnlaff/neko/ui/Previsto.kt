@@ -242,7 +242,7 @@ internal fun PrevistoReview(
             }
             if (writing && r.real != p.value) {
                 val wide = if (large) Modifier.fillMaxWidth() else Modifier.weight(1f)
-                Small(if (busy == "change") "Trocando…" else "Usar ${money(r.real)}", filled = true, enabled = busy == null, modifier = wide.heightIn(min = 48.dp)) {
+                Answer(if (busy == "change") "Trocando…" else "Usar ${money(r.real)}", wide, filled = true, enabled = busy == null) {
                     act("change") { onLaunched(it.previsto(r.real)) }
                 }
                 SoftButton("Manter", if (large) Modifier.fillMaxWidth() else Modifier, enabled = busy == null, onClick = keep)

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { INSTITUTIONS } from "../src/shared/institutions.ts";
@@ -26,6 +27,23 @@ interface Screen {
   /** A state only a phone has. */
   phone?: true;
 }
+
+/** Para lançar on this item, from the list behind "1 de 6"; before the list, one page at a time. */
+const toItem = async (page: Page, name: string) => {
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  const next = queue.getByRole("button", { name: "Próximo" });
+  for (let i = 0; (await next.count()) > 0 && i < 5; i++) {
+    if ((await queue.getByText(name, { exact: true }).count()) > 0) return;
+    await next.click();
+  }
+  await queue.getByRole("button", { name: /^Escolher item/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name }).click();
+  await page.getByRole("dialog").waitFor({ state: "detached" });
+};
+
+const states: Record<"question" | "mia", unknown> = JSON.parse(
+  readFileSync(join(import.meta.dirname, "queue-states.json"), "utf8"),
+);
 
 const SCREENS: Screen[] = [
   { name: "hoje", path: "/" },
@@ -151,15 +169,47 @@ const SCREENS: Screen[] = [
     reach: (page) => page.getByRole("button", { name: "Esconder valores" }).first().click(),
   },
   {
-    // A bank not read for days: said once, next to the figure it leaves behind.
+    // A bank not read for days: its own card over Para lançar, with the two ways out.
     name: "hoje-banco-parado",
     path: "/",
     data: (d) => {
-      d.bank.stalled = [{ label: "Banco Azul", since: "2026-09-28" }];
+      d.bank.stalled = [{ label: "Nubank", since: "2026-10-02" }];
     },
   },
   {
-    // What was launched and ignored today, opened from the foot of Para lançar.
+    // Every item waiting, in a sheet, with the one in front marked.
+    name: "hoje-lista-de-itens",
+    path: "/",
+    reach: (page) => page.getByRole("button", { name: "Escolher item, 1 de 6" }).click(),
+  },
+  {
+    // "···": the day in the sheet, and Ignorar.
+    name: "hoje-mais-opcoes",
+    path: "/",
+    reach: (page) =>
+      page
+        .getByRole("region", { name: "Para lançar" })
+        .getByRole("button", { name: "Mais opções" })
+        .click(),
+  },
+  {
+    // What came from Mia, with the sentence said to her.
+    name: "hoje-veio-da-mia",
+    path: "/",
+    data: (d) => {
+      d.bank.queue.unshift(states.mia);
+    },
+  },
+  {
+    // An account Neko does not know yet: two even answers.
+    name: "hoje-pergunta-da-conta",
+    path: "/",
+    data: (d) => {
+      d.bank.queue.unshift(states.question);
+    },
+  },
+  {
+    // What was launched and ignored today, while other items wait.
     name: "hoje-lancados-hoje",
     path: "/",
     reach: (page) =>
@@ -169,15 +219,56 @@ const SCREENS: Screen[] = [
         .click(),
   },
   {
-    // Atualizar while Neko itself is down: the longest notice of the foot, off the line above it.
+    // Nothing waits and the Saldo is the bank's: the day is closed, its launches open, one of them
+    // behind a later one of the same day.
+    name: "hoje-dia-fechado",
+    path: "/",
+    data: (d) => {
+      d.bank.queue = [];
+      const [sorvete] = d.bank.launched;
+      const undoFirst = { title: sorvete.title, amount: sorvete.amount };
+      d.bank.launched.splice(1, 0, {
+        ...sorvete,
+        entryId: "22222222-2222-4333-8444-555555555555",
+        title: "Padaria",
+        amount: 1280,
+        changed: true,
+        undoFirst,
+      });
+      d.bank.saldo.diff = 0;
+      d.bank.saldo.launching = 0;
+      d.bank.saldo.bank = d.bank.saldo.sheet;
+    },
+  },
+  {
+    // The banks asked again while Neko itself is down: the longest notice, clear of what is around it.
     name: "hoje-bancos-sem-resposta",
     path: "/",
+    data: (d) => {
+      d.bank.queue = [];
+      d.bank.saldo.diff = 0;
+      d.bank.saldo.launching = 0;
+      d.bank.saldo.bank = d.bank.saldo.sheet;
+    },
     reach: async (page) => {
       await page.route("**/api/banks/refresh", (route) => route.fulfill({ status: 500 }));
       const queue = page.getByRole("region", { name: "Para lançar" });
-      await queue.getByRole("button", { name: "Atualizar" }).click();
-      // The base drawn before this PR blames a bank: draw it as it was.
-      await queue.getByText("O que foi lido antes continua aqui").waitFor();
+      const closed = page.getByRole("region", { name: "Dia fechado" });
+      await queue
+        .or(closed)
+        .getByRole("button", { name: /^(Atualizar|Bancos lidos)/ })
+        .click();
+      await page.getByText("O que foi lido antes continua aqui").waitFor();
+    },
+  },
+  {
+    // Yesterday's Saldo is not the bank's: by how much, both balances, and the entry that closes it.
+    name: "hoje-saldo-nao-bate",
+    path: "/",
+    data: (d) => {
+      d.bank.queue = [];
+      d.bank.saldo.launching = 0;
+      d.bank.saldo.bank = d.bank.saldo.sheet + d.bank.saldo.diff;
     },
   },
   {
@@ -190,16 +281,47 @@ const SCREENS: Screen[] = [
     reach: (page) => page.getByRole("button", { name: "Lançar à mão", exact: true }).click(),
   },
   {
-    // Someone else's card: the bill and her payback, or only the bill, and what each writes.
+    // By hand from a sentence: Mia fills the fields, the box says what goes to the sheet.
+    name: "hoje-lancar-a-mao-preenchido",
+    path: "/",
+    data: (d) => {
+      d.cardsKnown[0].closingEstimated = false;
+    },
+    reach: async (page) => {
+      await page.route("**/api/mia/lancamento", (route) =>
+        route.fulfill({
+          json: {
+            lancamento: {
+              amount: 1250,
+              kind: "diario",
+              date: "2026-10-05",
+              description: "Padaria",
+            },
+          },
+        }),
+      );
+      await page.getByRole("button", { name: "Lançar à mão", exact: true }).click();
+      await page.getByPlaceholder("Padaria 12,50 no Pix").fill("Padaria 12,50 no Pix");
+      await page.getByRole("button", { name: "Preencher" }).click();
+      await page.getByText("Preenchido", { exact: true }).waitFor();
+    },
+  },
+  {
+    name: "hoje-ajustar",
+    path: "/",
+    reach: (page) => page.getByRole("button", { name: "Ajustar" }).click(),
+  },
+  {
+    // A bill its new purchases explain: how much, the biggest ones, and the rest in one row.
+    name: "hoje-fatura-que-subiu",
+    path: "/",
+    reach: (page) => toItem(page, "Fatura do Cartão Azul"),
+  },
+  {
+    // Someone else's card, with a total no purchase explains: the pick, then a yes or no.
     name: "hoje-escolha-da-fatura",
     path: "/",
-    reach: async (page) => {
-      const queue = page.getByRole("region", { name: "Para lançar" });
-      for (let i = 0; i < 4; i++) await queue.getByRole("button", { name: "Próximo" }).click();
-      // The base drawn before this PR has no help under the choice: draw it as it was.
-      const how = queue.getByText("Como é calculado");
-      if ((await how.count()) > 0) await how.click();
-    },
+    reach: (page) => toItem(page, "Fatura do Cartão Verde"),
   },
   {
     // The same pick in Windows high contrast: the chosen segment in the selection colour.
@@ -207,8 +329,17 @@ const SCREENS: Screen[] = [
     path: "/",
     reach: async (page) => {
       await page.emulateMedia({ forcedColors: "active" });
-      const queue = page.getByRole("region", { name: "Para lançar" });
-      for (let i = 0; i < 4; i++) await queue.getByRole("button", { name: "Próximo" }).click();
+      await toItem(page, "Fatura do Cartão Verde");
+    },
+  },
+  {
+    // The value on the bank's app, typed in place of the bank's own total.
+    name: "hoje-outro-valor",
+    path: "/",
+    reach: async (page) => {
+      await toItem(page, "Fatura do Cartão Verde");
+      await page.getByRole("button", { name: "Não, outro valor" }).click();
+      await page.getByRole("textbox").fill("1.874,30");
     },
   },
   { name: "faturas", path: "/faturas" },
@@ -390,7 +521,9 @@ for (const screen of SCREENS) {
       await expect(page.locator("h1").first()).toBeAttached();
     }
     if (screen.reach) {
-      // A state added by the PR may not exist before it: then it only shows up as new.
+      // A state added by the PR may not exist before it: then it only shows up as new. The wait is
+      // short there, so a missing button ends the state and not the test's own 30 s.
+      if (side === "antes") page.setDefaultTimeout(5_000);
       const reached = await screen.reach(page).then(
         () => true,
         (e: unknown) => {

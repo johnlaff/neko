@@ -114,48 +114,58 @@ com valores diferentes, valor negativo.
      candidatos iguais: o dono escolhe.
    - A linha de cada cartão vai ao total do banco em cada fatura futura, num item por cartão, com as
      parcelas até a última. Sobe sempre; baixa só com a fatura fechada ou por arredondamento (até
-     R$ 0,10). No cartão de outra pessoa, o dono diz se o reembolso planejado acompanha ("Fatura e
-     reembolso" ou "Só a fatura", com "Como é calculado" embaixo dizendo o que cada um escreve e que,
-     com só a fatura, o reembolso fica em Para lançar), e a linha
-     do reembolso diz por quê, numa linha só dela ("Reembolso igual ao total da fatura", ou
-     "Reembolso: fatura menos o que já voltou"). O item
-     diz quanto a fatura subiu ou caiu ("Subiu R$ 639,90", "17 compras de 11 a 14 dez") e mostra
-     as compras do banco que fazem essa diferença (`linesBehind`), as maiores primeiro, como um
-     recibo: três à vista, o resto numa linha "Mais 14 compras" com a soma, e os centavos que o
-     banco arredonda nas parcelas (até R$ 0,10) numa linha "Arredondamento do banco". Assim as
-     linhas à vista sempre somam a diferença, mesmo com a lista fechada. Se nenhuma compra soma a
-     diferença, um aviso com triângulo diz que as compras do banco não somam essa diferença e
-     manda conferir no app do banco se a fatura é o valor novo, em negrito ("se a fatura de 12 jan
-     é R$ 3.312,54", `bill` em `BillPurchases`), e diz o que fazer se não for ("use Outro
-     valor", ou "use Ignorar" quando a fatura já fechou, `closed`); o botão diz o valor que
-     grava ("Lançar R$ 3.312,54", ou "Lançar o total do banco" com mais de uma fatura), contornado
-     e não cheio, ao lado de Outro valor, para nenhum dos dois parecer o toque seguro, e as
-     compras recentes ("3 compras recentes, até 4 out") ficam atrás de um toque, para ninguém
-     tentar somá-las. Com os valores escondidos, esse botão vira "Mostrar valores para conferir":
-     um total a conferir nunca é lançado às cegas.
-   - **Outro valor** (fatura aberta que não bate, como o ajuste de conciliação do YNAB): um campo
-     vazio "Valor da fatura no app do banco", com "O banco informou R$ X" embaixo e, com reembolso,
-     "O reembolso segue o valor que você escrever" (ou "…, menos R$ Y que já voltou"). O app manda o rascunho
+     R$ 0,10). No cartão de outra pessoa, o dono diz se o reembolso planejado acompanha ("O que
+     lançar": "Fatura e reembolso" ou "Só a fatura"; com só a fatura, o reembolso fica em Para
+     lançar), e a caixa mostra o que cada escolha escreve.
+   - **Fatura que subiu ou caiu.** O item diz o que mudou e quanto ("6 compras novas na fatura",
+     R$ 421,04) e mostra as compras do banco que fazem essa diferença (`linesBehind`), as maiores
+     primeiro: três à vista, o resto numa linha "Mais 3 compras e um ajuste" com a soma. O ajuste é o
+     centavo que o banco arredonda nas parcelas (até R$ 0,10), e aparece como "Arredondamento do
+     banco" com a lista aberta. Assim as linhas à vista sempre somam a diferença, mesmo com a lista
+     fechada. O botão diz quanto lança ("Lançar R$ 421,04").
+   - **Fatura que não bate.** Se nenhuma compra soma a diferença, o cartão mostra o total do banco,
+     quanto ele fica acima ou abaixo do valor da planilha e uma pergunta: "No app do Itaú, a fatura é
+     R$ 2.000,00?", com o porquê embaixo (`ask`, `QueueItem`). Vale para toda fatura do item que muda
+     sem compra que explique, para mais ou para menos: a pergunta é sobre a primeira ainda aberta
+     (`unsureOf`), a mesma que Outro valor corrige. As respostas são os botões, iguais entre si, para
+     nenhum dos dois parecer o toque seguro: "Sim, lançar" e "Não, outro valor" (ou "Não, ignorar"
+     quando a fatura já fechou e o total é o final). O Ignorar de uma fatura aberta fica no "···" do
+     alto. Com os valores escondidos, a única resposta é "Mostrar valores para conferir": um total a
+     conferir nunca é lançado às cegas.
+   - **Outro valor** (fatura aberta que não bate, como o ajuste de conciliação do YNAB): a pergunta
+     vira "Quanto está no app do Itaú?" com um campo vazio e, com reembolso, "Como o cartão é de
+     outra pessoa, o reembolso vai para o mesmo valor." (ou diz quanto já voltou e sai da conta). A
+     caixa mostra o que vai para a planilha enquanto o valor é digitado. O app manda o rascunho
      de sempre e `adjust: { due, amount }`; o Worker relê a fila, confere que o item e o rascunho
      são os mesmos (`adjustedLaunch`) e refaz o rascunho com o valor digitado (`adjustCardDraft`,
      reembolso menos `paidAhead`, mesmo o que já estava no valor do banco). Junto com a decisão de lançado, guarda a diferença do banco
      como ignorada (`adjustKey`: a chave do cartão com `:ajuste:<id>`, ligada ao lançamento), para
      a fatura não voltar à fila até o banco mudar de novo; essa chave não aparece em "N
      ignorados" e sai com o Desfazer. Repetir o mesmo envio devolve o resultado guardado.
-     Enquanto ele está aberto, o deck não pagina (setas, contagem e deslizar somem) para nada
-     digitado se perder; Esc (no site) e Voltar (no Android) são Cancelar, e um valor que não dá
-     para ler marca o campo com erro ("Escreva o valor como 42,50").
-     Com o campo aberto, o recibo da fatura, as linhas da planilha, "Ver o dia" e Ignorar saem da
+     Enquanto ele está aberto, o deck não pagina (contagem e deslizar param) para nada digitado se
+     perder; Esc (no site) e Voltar (no Android) são Cancelar, e um valor que não dá para ler marca o
+     campo com erro ("Escreva o valor como 42,50"). O total do banco, a pergunta e o "···" saem da
      tela, para nada contradizer o valor digitado; o botão diz o valor lido ("Lançar R$ 1.950,00",
      na mesma fileira do Cancelar); no Android, o Concluído do teclado guarda o teclado e leva ao
      Lançar, que é quem grava. O valor aceita "1.950,00", "1950" e "42.50" (um ponto com um ou dois
      dígitos no fim é decimal); "42.50." ou "1.950.5" não são valor (`toCents`), para uma marca a
      mais nunca virar cem vezes o valor.
-   - Embaixo, sem movimento do banco, o toque que abre as células inteiras da planilha diz "Ver o
-     dia na planilha" (ou "Ver os 2 dias na planilha"); as datas curtas vêm como "12 nov". O aviso
-     de Desfazer diz o que foi feito e quanto ("Lançado: Fatura Cartão Azul, R$ 3.259,11",
-     "Ignorado: Pix Feira do Bairro"), e a tecla Z aperta Desfazer de qualquer ponto de Hoje
-     enquanto ele está na tela (fora de um campo de texto).
+   - **O cartão de cada item** é o mesmo: de quem é (logo, nome, de onde veio e quando), o valor, a
+     caixa com antes → depois de cada célula (`lines`, `linesOf`) e as respostas. Uma cheia por
+     cartão (Lançar, com o valor da opção escolhida), Ajustar quando o item deixa, e "···" com "Ver o dia na planilha" e
+     Ignorar. O aviso de Desfazer diz o que foi feito e quanto ("Lançado: Fatura do Cartão Azul,
+     R$ 421,04", "Ignorado: Feira do Bairro"), com o nome e o valor da opção lançada, e a tecla Z
+     aperta Desfazer de qualquer ponto de Hoje enquanto ele está na tela (fora de um campo de texto).
+     Se o Desfazer falha, o aviso diz por quê e o botão continua ali; a resposta de um Desfazer que
+     chega depois do lançamento seguinte não tira o aviso dele, e a falha espera a vez e diz de qual
+     item é ("Não desfez: Feira do Bairro, R$ 42,50"). Enter segurado lança um item só.
+     Com os valores escondidos, a frase dita à Mia some inteira: o valor pode estar por extenso.
+   - **Ajustar e Lançar à mão** são a mesma folha: o valor grande, como pagou, o nome, o dia (Hoje,
+     Ontem, Outro dia) e a caixa com antes → depois. No site a conta da caixa é feita na hora, com o
+     motor; o Android pergunta ao Worker (`POST /api/entries/lines`, que não grava nada), mostra a
+     linha com "—" enquanto espera e diz quando a prévia não veio. O que falta é dito acima do Lançar
+     ("Falta o nome"), e um dia que a planilha ainda não tem desliga o botão. Ajustar muda só valor,
+     dia e nome; trocar o nome no mesmo dia troca a linha no lugar (`rename`), sem tirar e pôr outra.
    - Reembolso pago aos poucos: um Pix antes do vencimento, de quem já pagou o cartão de volta (ou
      de nome parecido com o do cartão), vem como "Reembolso adiantado": Entrada com o nome do
      cartão no dia do Pix, e o reembolso planejado da fatura seguinte baixa o mesmo tanto. A
@@ -193,30 +203,32 @@ com valores diferentes, valor negativo.
      dos últimos dias que ainda não se moveram e somam a diferença (um Pix do dono para si mesmo
      no valor das faturas não as paga: só leva o dinheiro à conta que o banco debita no dia útil
      seguinte), ou linhas planejadas de hoje que o banco ainda não listou, do lado da diferença
-     (Saídas se o banco tem menos, Entradas se tem mais). Um banco pode tirar um pagamento do saldo antes de listá-lo (o Mercado Pago lista
-     com atraso), e aí o Saldo de ontem não se separa do que saiu hoje. Nesses casos Para lançar
-     diz "Tudo lançado" e "Aluguel (R$ 1.350,00, 10 nov) ainda não aparece no banco.", sem botão;
-     no dia seguinte a conta confere de novo. Um débito pendente conta como já saído do saldo,
-     menos a fatura do cartão pendente no dia (o banco agenda o débito automático de manhã e tira
-     à noite). Um débito automático de conta (luz, seguro) faz o mesmo e às vezes só sai no dia
-     útil seguinte: quando débitos pendentes da última semana somam a diferença inteira, o saldo
-     ainda os tem, e eles contam como saídos (bate com o banco, sem botão).
-   - Banco parado: um banco que o Meu Pluggy não lê há 2 dias ou mais é dito uma vez na tela
-     ("Sem atualizar: Inter desde 12 nov", `stalledBanks`): em âmbar embaixo do número de Hoje,
-     porque "Ainda cabem" conta o que os bancos mostram e a fila calma pode estar só sem notícia
-     dele. Só sem esse número (nenhum cartão na planilha) o aviso desce para Para lançar, ou para o
-     Saldo com a fila vazia. Com banco parado, "Lançar a diferença" vem contornado e não cheio: a
-     diferença pode ser só o banco atrasado. Sem aviso no celular: quando ele volta, o que chegar
-     entra na fila e o aviso da noite já conta.
-   - Dia conferido: com Hoje aberto e Para lançar dizendo "Tudo lançado" (fila vazia e Saldo
+     (Saídas se o banco tem menos, Entradas se tem mais). Um banco pode tirar um pagamento do saldo
+     antes de listá-lo (o Mercado Pago lista com atraso), e aí o Saldo de ontem não se separa do que
+     saiu hoje. Nesses casos o dia fecha ("Dia fechado") e diz "Aluguel (R$ 1.350,00, 10 nov) ainda
+     não aparece no banco.", sem botão; no dia seguinte a conta confere de novo. Um débito pendente
+     conta como já saído do saldo, menos a fatura do cartão pendente no dia (o banco agenda o débito
+     automático de manhã e tira à noite). Um débito automático de conta (luz, seguro) faz o mesmo e às
+     vezes só sai no dia útil seguinte: quando débitos pendentes da última semana somam a diferença
+     inteira, o saldo ainda os tem, e eles contam como saídos (bate com o banco, sem botão).
+     Quando a diferença pode ser lançada, ela é o último cartão da fila, "Saldo do Nubank": quanto o
+     banco tem a mais ou a menos, uma pergunta ("Entrou algo que não está na planilha?"), os dois
+     saldos e o que os itens à frente ainda vão mover ("Ainda em Para lançar"), para a conta fechar à
+     vista. "Conferir e lançar" abre Lançar à mão preenchido com a diferença; nada é gravado antes.
+   - Banco parado: um banco que o Meu Pluggy não lê há 2 dias ou mais ganha um cartão só dele, acima
+     de Para lançar ("O Nubank não atualiza desde 2 out", `stalledBanks`), que diz o que falta por
+     causa disso e dá as duas saídas: "Tentar agora" e "Ver no Meu Pluggy". Com banco parado,
+     "Conferir e lançar" não vem cheio: a diferença pode ser só o banco atrasado. Sem aviso no
+     celular: quando ele volta, o que chegar entra na fila e o aviso da noite já conta.
+   - Dia conferido: com Hoje aberto e Para lançar dizendo "Dia fechado" (fila vazia e Saldo
      batendo, ou só esperando o banco), o dia conta na sequência mesmo sem a planilha mudar
      (`POST /api/habit/check`, que confere a fila de novo; guarda o dia em `setting`
      `habit_checks`). Só a tela aberta pede; widget, bloco e leitura em segundo plano nunca. Nada
      é escrito na planilha.
    O app manda um rascunho (`Draft`), nunca células: o Worker transforma em lançamentos
    (`placeDraft`), mostra a prévia e grava (`/api/entries`, um por vez, trava no D1), com Desfazer
-   e o interruptor em Ajustes. Lançar à mão no botão de mesmo nome da tela Hoje, logo abaixo de Para lançar (cheio quando
-   não há nada para lançar). O aviso da noite (na hora
+   e o interruptor em Ajustes. Lançar à mão fica no pé da fila, em Hoje (um botão cheio quando não há
+   fila nenhuma para mostrar, como sem banco ligado). O aviso da noite (na hora
    escolhida em Ajustes, 21h por padrão) abre o Neko em Para lançar.
    - Um item por vez ("5 de 6"): cada item guarda o número com que apareceu, e o que foi
      respondido nesta visita continua na conta, mesmo quando Hoje lê de novo sem ele; só volta com
@@ -226,26 +238,33 @@ com valores diferentes, valor negativo.
      um item com decisão de lançado por outro envio é recusado ("Este item já está na planilha")
      até o Desfazer. Respondido, o
      foco vai para a primeira resposta do próximo item, ou para o título Para lançar quando não há
-     resposta para tocar (Lançar desligado, celular em modo toque, fila no fim, ou o Lançar e o
-     Outro valor de uma fatura que não bate, que nunca pegam o foco sozinhos para um Enter não
+     resposta para tocar ou quando o cartão é mais alto que a tela, para o nome do item ficar à vista
+     (Lançar desligado, celular em modo toque, fila no fim, ou uma fatura
+     que não bate, cujas respostas nunca pegam o foco sozinhas para um Enter não
      gravar um total sem conferir).
-   - Tocar em "5 de 6" abre a lista do que falta (o número de cada um, nome e valor, o item da
-     frente marcado) para ir direto a um; ↑ ↓ Home End andam nela, Esc ou um toque fora fecha e
-     devolve o foco à contagem, e o foco saindo dela também fecha. Pular continua sendo →.
-   - **Lançados hoje:** com Lançar ligado, "N lançados hoje" divide uma linha só com "N
-     ignorados" ("2 lançados hoje · 1 ignorado", atrás de um toque, debaixo de Atualizar, que fica
-     à vista); aberta com os dois, cada lista leva o nome ("Lançados hoje", "Ignorados"). Lista o
-     que o Neko gravou hoje (`entry_op` das últimas 36 horas, só o dia de hoje
-     em São Paulo, sem os Fechar o dia), o mais novo primeiro: nome e valor, e o dia e a coluna
-     ("4 out · Diário"). Desfazer funciona depois do aviso de 10 s enquanto a célula ainda guarda o
-     que o Neko escreveu (`launchedView`), e o aviso diz o que voltou ("Desfeito: Sorveteria,
-     R$ 23,50", e o mesmo no Desfazer do aviso); se ela mudou, uma terceira linha diz "Mudou na
-     planilha · desfaça lá" e não há Desfazer. Desfazer e Trazer de volta ficam no tom do Ignorar.
+   - Tocar em "5 de 6" abre uma folha com a lista do que falta (logo, nome, de onde veio e valor, o
+     item da frente marcado) para ir direto a um. Deslizar o cartão para o lado passa ao próximo ou
+     volta, sem perder a escolha feita em cada um.
+   - **Fila vazia:** "Dia fechado" e o porquê: o saldo da planilha bate com o do banco, falta só uma
+     linha planejada aparecer no banco (dita com nome, valor e dia), ou a diferença foi ignorada. A
+     sequência tem a sua linha em Hoje e não se repete aqui. Embaixo, já abertos, os lançados hoje e
+     os ignorados. Sem saldo do banco para conferir, "Nada para lançar". No pé, "Bancos lidos às 06:00" lê os
+     bancos de novo com um toque (003).
+   - **Lançados hoje:** com itens na fila, "2 lançados hoje · 1 ignorado" no pé abre a mesma lista
+     numa folha. Lista o que o Neko gravou hoje (`entry_op` das últimas 36 horas, só o dia de hoje em
+     São Paulo, sem os Fechar o dia), o mais novo primeiro: nome e valor, e o dia e a coluna
+     ("4 out · Diário"). Desfazer funciona depois do aviso de 10 s enquanto a célula ainda está como
+     o Neko deixou, linha por linha (`launchedView`), e o aviso diz o que voltou ("Desfeito:
+     Sorveteria, R$ 23,50", e o mesmo no Desfazer do aviso). Lançamentos na mesma célula voltam do
+     último para o primeiro: o de antes não tem botão e diz "Desfaça antes: Sorveteria, R$ 23,50"
+     (duas guardadas do mesmo mês também, pela célula da Economia). Se o dono mexeu na célula, a
+     linha diz "Mudou na planilha depois. Desfazer daqui apagaria a sua mudança." e leva à planilha.
+     "Trazer de volta" devolve um ignorado à fila, na frente.
    - Aba Economia: guardar soma e resgatar subtrai na célula Economia do mês, do jeito do método
      (`=500+500-300`), no mesmo envio da linha em `Reserva:` (`withEconomia`). Ou as duas gravam,
      ou nenhuma. O gravador acha o mês pelo bloco do ano na linha 4 (`ano | Entradas | Economia`)
-     e para se a aba mudou ou o ano não tem bloco. A fila mostra a mudança ("Economia de out:
-     +R$ 500,00"), porque o Neko não lê essa aba.
+     e para se a aba mudou ou o ano não tem bloco. A caixa mostra só o que soma ("Economia de out:
+     +R$ 500,00"), sem o antes, porque o Neko não lê essa aba.
 3. **Diário previsto.** Para quem paga quase tudo no cartão, o método põe no Diário dos dias
    futuros o que um dia costuma custar, para o Saldo à frente não parecer folgado
    (`packages/engine/src/forecast.ts`).
@@ -271,14 +290,15 @@ com valores diferentes, valor negativo.
    - **A cada 3 meses:** Hoje mostra o gasto real por dia ("Seu dia tem custado R$ X") ao lado do
      previsto, com "Usar R$ X" e "Manter" (que conta mais 3 meses).
    - **Desligar:** apaga só as linhas Previsto dos dias que vêm; o que o dono escreveu fica.
-4. **Mia.** Uma frase vira um item da fila, com o mesmo toque para aprovar. Em Lançar, com a Mia
-   ligada, "Numa frase" ("farmácia 120 no azul em 3x ontem") preenche valor, como pagou, parcelas,
+4. **Mia.** Uma frase vira um item da fila, com o mesmo toque para aprovar. Em Lançar à mão, com a Mia
+   ligada, um campo recebe a frase ("farmácia 120 no azul em 3x ontem"), que preenche valor, como pagou, parcelas,
    nome e dia; o dono confere e toca em Lançar, como sempre. Uma chamada ao Haiku com a ferramenta
    `lancamento` obrigatória (`fillEntry`, rota `/api/mia/lancamento`), contada no limite do mês da
    Mia. O motor (`entryFromMia`) só aceita o que confere: cartão que o dono tem, valor positivo, dia
    a menos de um ano de hoje, até 24 parcelas; o resto fica em branco para o dono escolher. A Mia
    nunca grava. Na conversa, a Mia 2 também deixa um lançamento em Para lançar quando o dono pede
-   (`propor_lancamento`, 004), aprovado com o mesmo toque.
+   (`propor_lancamento`, 004), aprovado com o mesmo toque; o cartão mostra, entre aspas, a frase em que
+   ele contou o gasto.
 
 ## Proteções da gravação (Fases 1+)
 

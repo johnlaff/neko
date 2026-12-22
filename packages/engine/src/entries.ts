@@ -58,6 +58,8 @@ export interface Placement {
   readonly description: string;
   readonly target: "line" | "card" | "economia";
   readonly was?: Cents;
+  /** The name the line gets in place of `description`, when it changes without leaving its day. */
+  readonly rename?: string;
 }
 
 export class EntryError extends Error {
