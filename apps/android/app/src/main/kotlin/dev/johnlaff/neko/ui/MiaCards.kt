@@ -27,7 +27,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -116,11 +118,11 @@ internal fun PayChoice(card: String?, onPick: (String) -> Unit) {
                     PlainField(
                         typed, { typed = it.filter(Char::isDigit).take(2) }, LaunchType.answer, "",
                         Modifier.width(72.dp).align(Alignment.CenterVertically).focusRequester(field)
-                            .semantics { contentDescription = MiaWords.Pay.OTHER_FIELD },
+                            .semantics { contentDescription = "${MiaWords.Pay.OTHER_FIELD}, ${MiaWords.Pay.LIMIT.lowercase()}" },
                         keyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                         actions = KeyboardActions(onDone = { go() }),
                     ) { focused, input ->
-                        FieldBox(focused, Modifier.heightIn(min = 44.dp).padding(horizontal = 14.dp)) {
+                        FieldBox(focused, Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 androidx.compose.foundation.layout.Box(Modifier.weight(1f)) { input() }
                                 Text("x", color = l.muted, style = LaunchType.answer)
@@ -130,8 +132,9 @@ internal fun PayChoice(card: String?, onPick: (String) -> Unit) {
                     LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
                 }
             }
+            if (other) Text(MiaWords.Pay.LIMIT, Modifier.padding(top = 6.dp), color = l.muted, style = LaunchType.sub)
         }
-        Answers { Answer(MiaWords.Pay.GO, filled = true, enabled = ready) { go() } }
+        Answer(MiaWords.Pay.GO, Modifier.fillMaxWidth(), filled = true, enabled = ready) { go() }
     }
 }
 
@@ -144,7 +147,11 @@ private fun SmallCard(card: String) {
         if (bank != null) Icon(
             androidx.compose.ui.res.painterResource(bank.mark), contentDescription = null,
             tint = androidx.compose.ui.graphics.Color(bank.fg), modifier = Modifier.size(15.dp),
-        ) else Icon(CardIcon, contentDescription = null, tint = l.muted, modifier = Modifier.size(15.dp))
+        ) else Text(
+            monogram(card), Modifier.clearAndSetSemantics {}, color = l.muted,
+            // A picture, not words: it keeps to its tile at any text size.
+            style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(fontSize = with(LocalDensity.current) { 9.dp.toSp() }), maxLines = 1, softWrap = false,
+        )
     }
 }
 

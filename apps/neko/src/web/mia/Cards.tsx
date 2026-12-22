@@ -115,6 +115,7 @@ export const PayChoice = ({
                 <span className="sr-only">{PAY.otherField}</span>
                 <input
                   ref={field}
+                  aria-describedby={`${id}-limit`}
                   inputMode="numeric"
                   autoComplete="off"
                   maxLength={2}
@@ -125,6 +126,11 @@ export const PayChoice = ({
               </label>
             )}
           </div>
+          {other && (
+            <p className="mia-note" id={`${id}-limit`}>
+              {PAY.limit}
+            </p>
+          )}
         </fieldset>
       )}
       <button type="submit" disabled={!ready}>

@@ -32,6 +32,7 @@ const Row = ({ memory: m }: { memory: Memory }) => {
     return (
       <AskDelete
         question={MEMORY.ask}
+        item={maskMoney(m.texto)}
         detail={MEMORY.askLine}
         confirm={MEMORY.forget}
         busy={remove.isPending}

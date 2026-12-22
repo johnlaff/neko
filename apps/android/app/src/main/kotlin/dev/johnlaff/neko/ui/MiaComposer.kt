@@ -54,6 +54,12 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -115,7 +121,7 @@ internal fun Composer(
         toast()
         if (next.isNotEmpty() && !chat.typing) key(chat.turns.size) { Suggestions(next, fresh, onPick) }
         chat.photo?.let { PhotoReady(it) { chat.photo = null } }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             IconMenu(ClipIcon, MiaWords.Attach.OPEN, enabled = !attach.opening, size = 52.dp, onPage = true) { close ->
                 AttachItem(MiaWords.Attach.PHOTO, ImageIcon) { close(); attach.pick() }
                 if (attach.camera != null) AttachItem(MiaWords.Attach.CAMERA, CameraIcon) { close(); attach.camera.invoke() }
@@ -173,7 +179,8 @@ private fun Field(chat: Mia2Chat, input: FocusRequester, speak: (() -> Unit)?, m
             chat.typed = field.text
             if (field.text.isBlank()) chat.held = false
         },
-        singleLine = true,
+        // It grows with the question, up to four lines, so it is read whole before it goes.
+        maxLines = 4,
         textStyle = style,
         cursorBrush = SolidColor(l.text),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
@@ -181,20 +188,26 @@ private fun Field(chat: Mia2Chat, input: FocusRequester, speak: (() -> Unit)?, m
         modifier = modifier
             .focusRequester(input)
             .onFocusChanged { chat.typing = it.isFocused }
+            // Enter on a keyboard sends, as in every chat; with Shift it starts a line.
+            .onPreviewKeyEvent {
+                val enter = it.key == Key.Enter && !it.isShiftPressed
+                if (enter && it.type == KeyEventType.KeyDown) onDone()
+                enter
+            }
             .semantics { contentDescription = "Pergunta para a Mia" },
     ) { inner ->
         Row(
             Modifier.heightIn(min = 52.dp).quietTile(shape)
                 .then(if (chat.typing) Modifier.border(1.5.dp, l.text, shape) else Modifier)
                 .padding(start = 18.dp, end = if (speak == null) 18.dp else 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Bottom,
         ) {
-            Box(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            Box(Modifier.weight(1f).heightIn(min = 52.dp).padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
                 if (chat.typed.isEmpty()) Text(hint, color = l.muted, style = style, maxLines = 1)
                 inner()
             }
             if (speak != null) Box(
-                Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = speak)
+                Modifier.padding(bottom = 2.dp).size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = speak)
                     .semantics { contentDescription = "Falar a pergunta" },
                 contentAlignment = Alignment.Center,
             ) { Icon(MicIcon, contentDescription = null, tint = l.text, modifier = Modifier.size(20.dp)) }

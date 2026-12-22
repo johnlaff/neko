@@ -656,6 +656,8 @@ class ScreenshotTest {
 
     @Test fun mia2GraficoLight() = mia2("grafico-light", night = false, Fakes.mia2Answer("grafico", sixMonths))
     @Test fun mia2GraficoDark() = mia2("grafico-dark", night = true, Fakes.mia2Answer("grafico", sixMonths))
+    // A long question, whole in the field before it goes.
+    @Test fun mia2PerguntaLongaLight() = mia2("pergunta-longa-light", night = false, dev.johnlaff.neko.ui.Mia2Chat().apply { typed = "Posso comprar uma geladeira de R$ 3.000 no Pix ou em 5x no cartão, sem passar do teto?" })
     @Test fun mia2TabelaLight() = mia2("tabela-light", night = false, Fakes.mia2Answer("grafico", sixMonths), tap = "Ver em tabela")
 
     // Two questions, the last with two lines on its chart; typed and ready, Enviar reads in its ink.

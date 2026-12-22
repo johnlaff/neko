@@ -180,6 +180,7 @@ object MiaWords {
         const val TIMES = "Em quantas vezes?"
         const val OTHER = "Outro"
         const val OTHER_FIELD = "Quantas vezes"
+        const val LIMIT = "De 1 a 48 vezes"
         const val GO = "Ver se cabe"
         val OPTIONS = listOf(1, 3, 6, 10, 12)
         const val MAX_TIMES = 48
@@ -311,7 +312,7 @@ object MiaWords {
             ),
             Row(
                 "nuvem", "Quem recebe",
-                "A Anthropic, que faz o Claude, recebe suas mensagens, fotos e os dados que a Mia consultar. Ela não usa isso para treinar o modelo. Se você tocar em Ouvir, a ElevenLabs recebe o texto daquela resposta.",
+                "A Anthropic, que faz o Claude, recebe suas mensagens, fotos e os dados que a Mia consultar. Essa empresa não usa isso para treinar o modelo. Se você usar o Ouvir, a ElevenLabs recebe o texto daquela resposta.",
             ),
             Row(
                 "relogio", "O que fica guardado",

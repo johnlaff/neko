@@ -170,6 +170,28 @@ const ReadAndRate = ({ t }: { t: Turn }) => {
   );
 };
 
+/** "Ver em tabela": the numbers of a chart, opened over it. */
+export const TableWay = ({
+  id,
+  open,
+  onTable,
+}: {
+  id: string;
+  open: boolean;
+  onTable: () => void;
+}) => (
+  <button
+    type="button"
+    className="mia-way"
+    aria-expanded={open}
+    aria-controls={id}
+    onClick={onTable}
+  >
+    Ver em tabela
+    <IconChevron />
+  </button>
+);
+
 export const Foot = ({
   t,
   sessao,
@@ -199,18 +221,7 @@ export const Foot = ({
       {(hear || charts || ways.length > 0) && (
         <div className="mia-ways">
           {hear && <Listen {...hear} />}
-          {charts && (
-            <button
-              type="button"
-              className="mia-way"
-              aria-expanded={table}
-              aria-controls={tableId}
-              onClick={onTable}
-            >
-              Ver em tabela
-              <IconChevron />
-            </button>
-          )}
+          {charts && <TableWay id={tableId} open={table} onTable={onTable} />}
           {ways.map((w) => (
             <ScreenLink key={w.key} v={w} className="mia-way">
               {w.label}

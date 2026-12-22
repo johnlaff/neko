@@ -1,4 +1,4 @@
-import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   IconArrow,
   IconCamera,
@@ -13,7 +13,7 @@ import { MoreMenu } from "../lancar/parts.tsx";
 import { useDictation } from "./dictate.ts";
 import { photoUrl, shrink } from "./photo.ts";
 import { atDesk } from "./Rich.tsx";
-import { ATTACH, HELD } from "./text.ts";
+import { ATTACH, HEARING, HELD } from "./text.ts";
 
 /** Where a question is written, spoken or shown: the clip, the field with its microphone, and Enviar. */
 export const Composer = ({
@@ -35,7 +35,7 @@ export const Composer = ({
   onBlocked,
   children,
 }: {
-  input: RefObject<HTMLInputElement | null>;
+  input: RefObject<HTMLTextAreaElement | null>;
   typed: string;
   onTyped: (typed: string) => void;
   /** The picture to send, already small (base64). */
@@ -65,6 +65,14 @@ export const Composer = ({
   const [failed, setFailed] = useState(false);
   const [opening, setOpening] = useState(false);
   const voice = useDictation(typed, onTyped);
+  // The field grows with the question, up to four lines, so it is read whole before it goes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the words are what changes the height.
+  useLayoutEffect(() => {
+    const field = input.current;
+    if (!field) return;
+    field.style.height = "0";
+    field.style.height = `${field.scrollHeight}px`;
+  }, [typed, input]);
   const take = async (file: File | undefined) => {
     if (!file) return;
     setFailed(false);
@@ -108,6 +116,11 @@ export const Composer = ({
       {failed && (
         <p className="mia-held" role="alert">
           {ATTACH.failed}
+        </p>
+      )}
+      {voice?.failed && (
+        <p className="mia-held" role="alert">
+          {HEARING[voice.failed]}
         </p>
       )}
       {children}
@@ -179,9 +192,9 @@ export const Composer = ({
         {picker(camera, "image/*", (f) => void take(f), "environment")}
         {picker(pdf, "application/pdf", (f) => f && onPdf(f))}
         <span className="mia-field">
-          <input
+          <textarea
             ref={input}
-            type="text"
+            rows={1}
             value={typed}
             maxLength={1000}
             placeholder={
@@ -200,9 +213,12 @@ export const Composer = ({
             enterKeyHint="send"
             onChange={(e) => onTyped(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !canSend) {
+              // Enter sends, as in every chat; with Shift it starts a line.
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
-                return onBlocked();
+                if (canSend) e.currentTarget.form?.requestSubmit();
+                else onBlocked();
+                return;
               }
               if (e.key === "ArrowUp" && !typed && onUp()) return e.preventDefault();
               if (e.key !== "Escape") return;

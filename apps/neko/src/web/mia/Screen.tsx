@@ -31,7 +31,7 @@ import { useValuesHidden } from "../privacy.ts";
 import { About } from "./About.tsx";
 import { Answer, lastPurchase, verdictIn } from "./Answer.tsx";
 import { Composer } from "./Composer.tsx";
-import { Foot, Listen } from "./Foot.tsx";
+import { Foot, Listen, TableWay } from "./Foot.tsx";
 import { MiaHead, useBack } from "./Head.tsx";
 import { photoUrl } from "./photo.ts";
 import { atDesk, lessMotion, moving, useMoving } from "./Rich.tsx";
@@ -260,7 +260,7 @@ const Talk = ({ topic }: { topic: MiaTopic }) => {
   const readBill = useReadStatement();
   const last = useRef<HTMLLIElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const seconds = useSeconds(pending?.since);
   /** Questions asked while the screen is open: only their answers move; the rest were read. */
@@ -459,6 +459,12 @@ const Talk = ({ topic }: { topic: MiaTopic }) => {
               const done = !working && !(newest && showing);
               const open = tables.has(t.n);
               const tableId = `mia-table-${t.n}`;
+              const onTable = () =>
+                setTables((all) => {
+                  const to = new Set(all);
+                  if (!to.delete(t.n)) to.add(t.n);
+                  return to;
+                });
               return (
                 <li
                   key={t.n}
@@ -476,6 +482,12 @@ const Talk = ({ topic }: { topic: MiaTopic }) => {
                     onPay={newest && !pending && composing ? (a) => send(a, null) : null}
                   />
                   {working && <Working label={label.replace(/…$/, "")} steps={steps} />}
+                  {/* Cut short after its chart came: the numbers are still one tap away. */}
+                  {done && t.end !== null && t.parts.some((p) => p.t === "grafico") && (
+                    <div className="mia-ways">
+                      <TableWay id={tableId} open={open} onTable={onTable} />
+                    </div>
+                  )}
                   {t.end === "descansa" ? (
                     <p className="mia-status" role="status">
                       {RESTING}
@@ -503,13 +515,7 @@ const Talk = ({ topic }: { topic: MiaTopic }) => {
                       voice={Boolean(s?.voz) && !hidden}
                       tableId={tableId}
                       table={open}
-                      onTable={() =>
-                        setTables((all) => {
-                          const to = new Set(all);
-                          if (!to.delete(t.n)) to.add(t.n);
-                          return to;
-                        })
-                      }
+                      onTable={onTable}
                     />
                   )}
                 </li>

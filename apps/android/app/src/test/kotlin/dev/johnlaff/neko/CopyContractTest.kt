@@ -360,7 +360,7 @@ class CopyContractTest {
         assertEquals(m.obj("rate").texts(), mapOf("good" to r.GOOD, "bad" to r.BAD, "ask" to r.ASK, "note" to r.NOTE, "thanks" to r.THANKS))
         assertEquals(m.obj("rate").obj("reasons").texts(), r.REASONS)
         val p = MiaWords.Pay
-        assertEquals(m.obj("pay").texts(), mapOf("how" to p.HOW, "pix" to p.PIX, "times" to p.TIMES, "other" to p.OTHER, "otherField" to p.OTHER_FIELD, "go" to p.GO))
+        assertEquals(m.obj("pay").texts(), mapOf("how" to p.HOW, "pix" to p.PIX, "times" to p.TIMES, "other" to p.OTHER, "otherField" to p.OTHER_FIELD, "limit" to p.LIMIT, "go" to p.GO))
         assertEquals(m.obj("launch").texts(), mapOf("waits" to w.LAUNCH_WAITS, "gone" to w.LAUNCH_GONE, "loading" to w.LAUNCH_LOADING))
         assertEquals(m.obj("noted").texts(), mapOf("title" to w.NOTED, "undone" to w.NOTE_UNDONE, "changed" to w.NOTE_CHANGED))
         assertEquals(

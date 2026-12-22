@@ -3,13 +3,14 @@ package dev.johnlaff.neko.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.background
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -360,13 +361,13 @@ private fun barPath(x: Float, w: Float, base: Float, end: Float, radius: Float):
     }
 }
 
-/** Every value of the chart, to the cent, as she wrote them. */
+/** Every value of the chart, to the cent, as she wrote them. A row is read whole, each value with its series. */
 @Composable
 private fun Table(g: Mia2Grafico) {
     val l = LocalLedger.current
     val style = MaterialTheme.typography.bodyMedium
     Column {
-        Row(Modifier.padding(vertical = 6.dp)) {
+        Row(Modifier.padding(vertical = 6.dp).clearAndSetSemantics {}) {
             Spacer(Modifier.weight(1f))
             g.series.forEach { s ->
                 Text(s.nome, Modifier.weight(1.4f), color = l.faint, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End)
@@ -374,10 +375,12 @@ private fun Table(g: Mia2Grafico) {
         }
         g.rotulos.forEachIndexed { i, r ->
             HorizontalDivider(color = l.border)
-            Row(Modifier.padding(vertical = 6.dp)) {
+            val values = g.series.map { s -> money(cents(s.valores.getOrElse(i) { 0.0 })) }
+            val said = "${capitalize(r)}: " + g.series.indices.joinToString { "${g.series[it].nome} ${values[it]}" }
+            Row(Modifier.padding(vertical = 6.dp).clearAndSetSemantics { contentDescription = said }) {
                 Text(capitalize(r), Modifier.weight(1f), color = l.muted, style = style)
-                g.series.forEach { s ->
-                    Text(money(cents(s.valores.getOrElse(i) { 0.0 })), Modifier.weight(1.4f), color = l.text, style = style, textAlign = TextAlign.End)
+                values.forEach { v ->
+                    Text(v, Modifier.weight(1.4f), color = l.text, style = style, textAlign = TextAlign.End)
                 }
             }
         }

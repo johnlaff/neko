@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -90,6 +92,8 @@ private fun MiaPage(
     title: String,
     onBack: () -> Unit,
     line: String? = null,
+    /** How many were deleted here: each takes its row away, so the page's name takes the focus. */
+    deleted: Int = 0,
     action: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) = Column(
@@ -103,7 +107,9 @@ private fun MiaPage(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             RoundButton(R.drawable.ic_chevron_left, "Voltar", onBack)
-            PageTitle(title, Modifier.weight(1f), MaterialTheme.typography.headlineSmall.copy(fontSize = 23.sp, lineHeight = 28.sp))
+            Box(Modifier.weight(1f)) {
+                key(deleted) { PageTitle(title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 23.sp, lineHeight = 28.sp)) }
+            }
             action?.invoke()
         }
         Column(
@@ -153,11 +159,12 @@ private fun rememberRead(read: suspend () -> Unit): PageRead {
 @Composable
 private fun Unread(r: PageRead, opening: String, title: String, text: String) {
     val l = LocalLedger.current
+    // Said aloud too when it fails: it takes the place of the words that said it was opening.
     if (!r.failed) return Text(opening, Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = l.muted)
     Panel {
         val centre = Modifier.align(Alignment.CenterHorizontally)
         QuietMark(64.dp, centre)
-        Text(title, centre, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(title, centre.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Text(text, centre, color = l.muted, textAlign = TextAlign.Center)
         SoftButton(if (r.busy) "Tentando…" else "Tentar de novo", centre, onClick = r::go)
     }
@@ -165,11 +172,16 @@ private fun Unread(r: PageRead, opening: String, title: String, text: String) {
 
 /** What Mia keeps goes away for good, so every way to delete it asks first, in its own place. */
 @Composable
-private fun AskDelete(question: String, detail: String, confirm: String, action: Action, modifier: Modifier = Modifier, onCancel: () -> Unit, onConfirm: () -> Unit) {
+private fun AskDelete(
+    question: String, detail: String, confirm: String, action: Action, modifier: Modifier = Modifier,
+    /** Which one, in its own words: the row it takes the place of is no longer there to say it. */
+    item: String? = null, onCancel: () -> Unit, onConfirm: () -> Unit,
+) {
     val l = LocalLedger.current
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(question, color = l.text, style = LaunchType.name)
+            item?.let { Text(it, color = l.text, style = LaunchType.sub) }
             Text(detail, color = l.muted, style = LaunchType.sub)
         }
         Answers {
@@ -192,8 +204,9 @@ private fun Danger(text: String, modifier: Modifier = Modifier, onClick: () -> U
 @Composable
 private fun DeleteAll(text: String, question: String, detail: String, confirm: String, action: Action, onConfirm: () -> Unit) {
     var asking by remember { mutableStateOf(false) }
-    if (asking) Panel { AskDelete(question, detail, confirm, action, onCancel = { asking = false }, onConfirm = onConfirm) }
-    else Danger(text, Modifier.fillMaxWidth()) { asking = true }
+    var back by remember { mutableStateOf(false) }
+    if (asking) Panel { AskDelete(question, detail, confirm, action, onCancel = { asking = false; back = true }, onConfirm = onConfirm) }
+    else Danger(text, Modifier.fillMaxWidth().takesFocus(back)) { asking = true }
 }
 
 /** Conversas: the previous ones, to open again or to delete. */
@@ -213,8 +226,9 @@ fun MiaTalks(
     val removing = remember { Action(scope) }
     var which by remember { mutableStateOf<String?>(null) }
     var gone by remember { mutableStateOf(false) }
+    var deleted by remember { mutableIntStateOf(0) }
     MiaPage(
-        MiaWords.Talks.TITLE, onBack,
+        MiaWords.Talks.TITLE, onBack, deleted = deleted,
         action = { RoundButton(rememberVectorPainter(PlusIcon), MiaWords.NEW_TALK, { onOpen(null) }) },
     ) {
         val d = chat.talks ?: return@MiaPage Unread(read, "Abrindo as conversas…", "As conversas não abriram", "Pode ser a conexão. Elas continuam guardadas.")
@@ -249,6 +263,7 @@ fun MiaTalks(
                             ) {
                                 talk.deleteTalk(c.id)
                                 chat.forgetTalk(c.id, scope, talk)
+                                deleted++
                             }
                         }
                     }
@@ -270,6 +285,7 @@ fun MiaTalks(
                     throw e
                 }
                 chat.forgetTalk(null, scope, talk)
+                deleted++
             }
         }
     }
@@ -286,9 +302,11 @@ private fun TalkRow(c: Mia2Conversa, today: String, opening: Boolean, onOpen: ()
     val scope = rememberCoroutineScope()
     val remove = remember { Action(scope) }
     var asking by remember { mutableStateOf(false) }
+    // Cancelar gives the focus back to the row it came from.
+    var back by remember { mutableStateOf(false) }
     if (asking) return AskDelete(
         MiaWords.Talks.ASK, MiaWords.Talks.ASK_LINE, MiaWords.Talks.DELETE, remove, Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-        onCancel = { asking = false },
+        item = Format.maskMoney(c.titulo), onCancel = { asking = false; back = true },
     ) { remove.run { onDelete() } }
     val apart = with(LocalDensity.current) { APART.toPx() }
     var at by remember { mutableFloatStateOf(0f) }
@@ -311,7 +329,7 @@ private fun TalkRow(c: Mia2Conversa, today: String, opening: Boolean, onOpen: ()
             }
         }
         Row(
-            Modifier.fillMaxWidth().offset { IntOffset(shown.roundToInt(), 0) }.background(l.surface)
+            Modifier.fillMaxWidth().offset { IntOffset(shown.roundToInt(), 0) }.background(l.surface).takesFocus(back)
                 .draggable(
                     rememberDraggableState { at = (at + it).coerceIn(-apart, 0f) },
                     Orientation.Horizontal,
@@ -344,7 +362,8 @@ fun MiaMemories(chat: Mia2Chat, talk: Mia2Talk, onBack: () -> Unit, today: Strin
     val read = rememberRead { chat.memories = talk.memories() }
     val turning = remember { Action(scope) }
     val removing = remember { Action(scope) }
-    MiaPage(MiaWords.Memory.TITLE, onBack, line = MiaWords.Memory.LINE) {
+    var deleted by remember { mutableIntStateOf(0) }
+    MiaPage(MiaWords.Memory.TITLE, onBack, line = MiaWords.Memory.LINE, deleted = deleted) {
         val d = chat.memories ?: return@MiaPage Unread(read, "Abrindo as lembranças…", "As lembranças não abriram", "Pode ser a conexão. Nada foi alterado.")
         if (d.lembrancas.isEmpty()) Panel { Text(MiaWords.Memory.EMPTY, color = l.muted) }
         else Panel(padding = PaddingValues(horizontal = 16.dp), gap = 0.dp) {
@@ -354,6 +373,7 @@ fun MiaMemories(chat: Mia2Chat, talk: Mia2Talk, onBack: () -> Unit, today: Strin
                     MemoryRow(m, today) {
                         talk.deleteMemory(m.id)
                         chat.memories = chat.memories?.let { x -> x.copy(lembrancas = x.lembrancas.filter { it.id != m.id }) }
+                        deleted++
                     }
                 }
             }
@@ -381,6 +401,7 @@ fun MiaMemories(chat: Mia2Chat, talk: Mia2Talk, onBack: () -> Unit, today: Strin
                     throw e
                 }
                 chat.memories = chat.memories?.copy(lembrancas = emptyList())
+                deleted++
             }
         }
     }
@@ -392,9 +413,10 @@ private fun MemoryRow(m: Mia2Lembranca, today: String, onDelete: suspend () -> U
     val scope = rememberCoroutineScope()
     val remove = remember { Action(scope) }
     var asking by remember { mutableStateOf(false) }
+    var back by remember { mutableStateOf(false) }
     if (asking) return AskDelete(
         MiaWords.Memory.ASK, MiaWords.Memory.ASK_LINE, MiaWords.Memory.FORGET, remove, Modifier.padding(vertical = 14.dp),
-        onCancel = { asking = false },
+        item = Format.maskMoney(m.texto), onCancel = { asking = false; back = true },
     ) { remove.run { onDelete() } }
     Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -402,7 +424,7 @@ private fun MemoryRow(m: Mia2Lembranca, today: String, onDelete: suspend () -> U
             MiaWords.whenOf(m.em)?.let { Text("${MiaWords.Memory.NOTED} ${Format.dayLabel(it.day, today)}", color = l.muted, style = LaunchType.sub) }
         }
         Box(
-            Modifier.offset(x = 12.dp, y = (-4).dp).size(48.dp).clip(CircleShape).clickable(role = Role.Button) { asking = true }
+            Modifier.offset(x = 12.dp, y = (-4).dp).size(48.dp).clip(CircleShape).takesFocus(back).clickable(role = Role.Button) { asking = true }
                 .semantics { contentDescription = "${MiaWords.Memory.FORGET}: ${Format.maskMoney(m.texto)}" },
             contentAlignment = Alignment.Center,
         ) { Icon(TrashIcon, contentDescription = null, tint = l.muted, modifier = Modifier.size(18.dp)) }
@@ -428,8 +450,8 @@ fun MiaAbout(onBack: () -> Unit, onStart: (suspend () -> Unit)? = null) {
     ) {
         Column(Modifier.widthIn(max = MIA_WIDTH).fillMaxWidth().weight(1f)) {
             Box(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) { RoundButton(R.drawable.ic_chevron_left, "Voltar", onBack) }
-            Column(
-                Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+            BoxWithConstraints(Modifier.weight(1f)) { Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 MiaMark(56.dp)
@@ -447,11 +469,12 @@ fun MiaAbout(onBack: () -> Unit, onStart: (suspend () -> Unit)? = null) {
                         }
                     }
                 }
-                Spacer(Modifier.size(4.dp))
+                // What to do next stands at the foot of the screen, as on the site.
+                Spacer(Modifier.heightIn(min = 4.dp).weight(1f))
                 if (start.error != null) Failed(MiaWords.NOT_SAVED)
                 if (onStart != null) Answer(MiaWords.About.START, Modifier.fillMaxWidth(), filled = true, busy = start.busy) { start.run(stays = true) { onStart() } }
                 TextAction(MiaWords.About.POLICY, { context.open(PRIVACY_URL) }, color = l.text, modifier = Modifier.align(Alignment.CenterHorizontally))
-            }
+            } }
         }
     }
 }

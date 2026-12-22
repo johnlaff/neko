@@ -200,6 +200,9 @@ class Mia2Chat {
     /** The answers whose charts show their table. */
     var tables by mutableStateOf(emptySet<Int>())
 
+    /** Where the conversation was being read, to come back to from Faturas or Conversas: a turn, and how far into it. */
+    var at = 0 to 0
+
     /** A bill's PDF was picked here: how its reading goes shows in the conversation. */
     var bill by mutableStateOf(false)
 
@@ -338,6 +341,7 @@ class Mia2Chat {
 
     private fun open(sessao: String?, turns: List<Mia2Turno>) {
         seen.clear()
+        at = 0 to 0
         tables = emptySet()
         bill = false
         held = false

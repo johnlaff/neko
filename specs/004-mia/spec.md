@@ -241,8 +241,8 @@ A tela própria da Mia (`/mia` no site) abre em tela cheia, sem a barra de abas,
 acima do teclado, quatro perguntas prontas na primeira vez e sugestões de pergunta sobre a tela de onde ela foi aberta (`?de=faturas`,
 `?de=mes`; atalho M no site). Voltar retorna à tela anterior e a conversa continua até "Nova
 conversa"; a que ficou para trás está em Conversas. Conversas, O que a Mia lembra e Como a Mia usa
-seus dados são páginas dela (`/mia/conversas`, `/mia/lembrancas`, `/mia/sobre`), abertas do topo da
-conversa e do grupo Mia em Ajustes. O microfone do campo usa o ditado do navegador ou do celular: as
+seus dados são páginas dela (`/mia/conversas`, `/mia/lembrancas`, `/mia/sobre`): Conversas abre do topo da
+conversa, e as três do grupo Mia em Ajustes. O campo cresce com a pergunta, até quatro linhas. O microfone do campo usa o ditado do navegador ou do celular: as
 palavras vão para o campo, depois do que já estava escrito, e só saem quando o dono envia. No computador, a Mia vira um chat de tela larga, com o campo já focado e o atalho "/".
 Sem a chave, o botão não aparece.
 

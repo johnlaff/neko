@@ -3126,6 +3126,7 @@
       "times": "Em quantas vezes?",
       "other": "Outro",
       "otherField": "Quantas vezes",
+      "limit": "De 1 a 48 vezes",
       "go": "Ver se cabe"
     },
     "launch": {
@@ -3222,7 +3223,7 @@
         {
           "icon": "nuvem",
           "title": "Quem recebe",
-          "text": "A Anthropic, que faz o Claude, recebe suas mensagens, fotos e os dados que a Mia consultar. Ela não usa isso para treinar o modelo. Se você tocar em Ouvir, a ElevenLabs recebe o texto daquela resposta."
+          "text": "A Anthropic, que faz o Claude, recebe suas mensagens, fotos e os dados que a Mia consultar. Essa empresa não usa isso para treinar o modelo. Se você usar o Ouvir, a ElevenLabs recebe o texto daquela resposta."
         },
         {
           "icon": "relogio",

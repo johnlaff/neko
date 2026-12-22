@@ -46,6 +46,7 @@ const Row = ({
     return (
       <AskDelete
         question={TALKS.ask}
+        item={maskMoney(talk.titulo)}
         detail={TALKS.askLine}
         confirm={TALKS.delete}
         busy={remove.isPending}

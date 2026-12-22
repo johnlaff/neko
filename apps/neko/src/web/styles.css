@@ -4394,6 +4394,7 @@ p.mia-q {
   color: var(--text);
   font-size: 1rem;
   line-height: 1.35;
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 img.mia-photo {
@@ -5095,7 +5096,7 @@ form.mia-pay {
 form.mia-form {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 8px;
 }
 form.mia-form > .q-more {
@@ -5128,40 +5129,44 @@ button.mia-send:disabled {
   flex: 1;
   min-width: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   min-height: 52px;
   border-radius: 26px;
   background: var(--surface-2);
 }
-main.mia-page .mia-field > input {
+main.mia-page .mia-field > textarea {
   flex: 1;
   min-width: 0;
   min-height: 52px;
-  padding: 6px 4px 6px 18px;
+  /* Four lines, then it scrolls. */
+  max-height: calc(6em + 28px);
+  padding: 14px 4px 14px 18px;
   border: 0;
   border-radius: 26px;
   background: transparent;
-  font-size: 1rem;
+  color: var(--text);
+  font: 400 1rem / 1.5 var(--sans);
+  resize: none;
 }
-main.mia-page .mia-field > input:last-child {
+main.mia-page .mia-field > textarea:last-child {
   padding-right: 18px;
 }
-main.mia-page .mia-field > input::placeholder {
+main.mia-page .mia-field > textarea::placeholder {
   color: var(--muted);
 }
 /* The pill's own edge turns to the ring, one line round what reads as the field. The clear outline
    shows only where forced colors drop the shadow. */
-main.mia-page .mia-field > input:focus-visible {
+main.mia-page .mia-field > textarea:focus-visible {
   outline: none;
 }
-.mia-field:has(> input:focus-visible) {
+.mia-field:has(> textarea:focus-visible) {
   outline: 2px solid transparent;
   box-shadow: inset 0 0 0 1.5px var(--text);
 }
 button.icon.mia-mic {
   width: 48px;
   height: 48px;
-  margin-right: 2px;
+  margin: 0 2px 2px 0;
   background: none;
   color: var(--text);
 }
@@ -5387,6 +5392,10 @@ button.mia-delete-all {
   color: var(--muted);
   font-size: 0.8125rem;
 }
+.mia-ask > p > .mia-ask-item {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
 .mia-ask-acts {
   display: flex;
   flex-wrap: wrap;
@@ -5476,11 +5485,11 @@ button.mia-delete-all {
   .mia-field,
   form.mia-form :is(.round, .mia-send:disabled),
   .mia-about-icon,
-  button.mia-delete-all {
+  button.danger.mia-delete-all {
     background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--border);
   }
-  .mia-field:has(> input:focus-visible) {
+  .mia-field:has(> textarea:focus-visible) {
     box-shadow: inset 0 0 0 1.5px var(--text);
   }
   @media (hover: hover) {
@@ -5488,7 +5497,7 @@ button.mia-delete-all {
     button.mia-listen:hover,
     .mia-suggest > button.chip-button:hover,
     form.mia-form .round:hover,
-    button.mia-delete-all:hover {
+    button.danger.mia-delete-all:hover {
       background: var(--surface-3);
     }
   }

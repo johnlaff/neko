@@ -6,11 +6,17 @@ interface Recognition {
   interimResults: boolean;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
   onend: (() => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
   start: () => void;
   stop: () => void;
   abort: () => void;
 }
 type Maker = new () => Recognition;
+/** Why nothing was heard: the microphone is not allowed, or the browser's service did not answer. */
+export type HearingFailed = "bloqueado" | "falhou";
+/** Nothing was said, or the owner stopped: not a failure. */
+const QUIET = new Set(["aborted", "no-speech"]);
+const BLOCKED = new Set(["not-allowed", "service-not-allowed"]);
 const maker = (): Maker | undefined => {
   const w = window as unknown as { SpeechRecognition?: Maker; webkitSpeechRecognition?: Maker };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition;
@@ -22,6 +28,7 @@ const maker = (): Maker | undefined => {
  */
 export const useDictation = (typed: string, onWords: (words: string) => void) => {
   const [on, setOn] = useState(false);
+  const [failed, setFailed] = useState<HearingFailed | null>(null);
   const current = useRef<Recognition | null>(null);
   const words = useRef(onWords);
   words.current = onWords;
@@ -42,16 +49,21 @@ export const useDictation = (typed: string, onWords: (words: string) => void) =>
       current.current = null;
       setOn(false);
     };
+    r.onerror = ({ error }) => {
+      if (!QUIET.has(error)) setFailed(BLOCKED.has(error) ? "bloqueado" : "falhou");
+    };
     current.current = r;
+    setFailed(null);
     setOn(true);
     r.start();
   };
   /** The question was sent, or the field cleared: what is still being heard is not for the next. */
   const drop = () => {
+    setFailed(null);
     const r = current.current;
     if (!r) return;
     r.onresult = null;
     r.abort();
   };
-  return { on, toggle, drop };
+  return { on, failed, toggle, drop };
 };

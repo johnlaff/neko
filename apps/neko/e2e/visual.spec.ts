@@ -785,6 +785,18 @@ const SCREENS: Screen[] = [
     },
   },
   {
+    // A long question, whole in the field before it goes.
+    name: "mia-pergunta-longa",
+    path: "/mia",
+    answers: MIA_API,
+    reach: (page) =>
+      page
+        .getByRole("textbox", { name: "Pergunta para a Mia" })
+        .fill(
+          "Posso comprar uma geladeira de R$ 3.000 no Pix ou em 5x no cartão, sem passar do teto?",
+        ),
+  },
+  {
     // Large text on a small phone: the longest answer, the card with the most choices.
     ...mia("mia-pequeno", "Posso comprar um celular de R$ 1.800?", ANSWERS.escolha),
     viewport: { width: 320, height: 640 },

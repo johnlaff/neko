@@ -199,6 +199,12 @@ export const RATE_REASON: Record<Mia2Motivo, string> = {
 export const RATE_NOTE = "Fica guardado o motivo e qual resposta foi, para revisar depois.";
 export const RATE_THANKS = "Guardado para revisar depois.";
 
+/** Under the field, when the microphone brought no words. */
+export const HEARING = {
+  bloqueado: "O microfone está bloqueado. Libere nas permissões do site ou escreva a pergunta.",
+  falhou: "Não deu para ouvir agora. Escreva a pergunta.",
+} as const;
+
 /** How to pay, when the question did not say. */
 export const PAY = {
   how: "Como você vai pagar?",
@@ -206,6 +212,7 @@ export const PAY = {
   times: "Em quantas vezes?",
   other: "Outro",
   otherField: "Quantas vezes",
+  limit: "De 1 a 48 vezes",
   go: "Ver se cabe",
 } as const;
 export const PAY_TIMES = [1, 3, 6, 10, 12] as const;
@@ -346,7 +353,7 @@ export const ABOUT = {
     {
       icon: "nuvem",
       title: "Quem recebe",
-      text: "A Anthropic, que faz o Claude, recebe suas mensagens, fotos e os dados que a Mia consultar. Ela não usa isso para treinar o modelo. Se você tocar em Ouvir, a ElevenLabs recebe o texto daquela resposta.",
+      text: "A Anthropic, que faz o Claude, recebe suas mensagens, fotos e os dados que a Mia consultar. Essa empresa não usa isso para treinar o modelo. Se você usar o Ouvir, a ElevenLabs recebe o texto daquela resposta.",
     },
     {
       icon: "relogio",

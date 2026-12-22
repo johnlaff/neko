@@ -207,7 +207,8 @@ internal fun AnswerParts(
                     is Mia2Anotei -> Noted(card, room.talk, room.scope)
                     else -> Unit
                 }
-            } else Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+            } else Box(if (t.n in room.chat.tables) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                // With its table open it was read already: the table is not read aloud by itself.
                 // Read aloud once it is whole, not word by word as it comes: quiet until all of it is
                 // on screen, arrived and with its last words shown.
                 Column(
@@ -270,6 +271,13 @@ private fun Way(text: String, open: Boolean? = null, onClick: () -> Unit) {
     }
 }
 
+/** "Ver em tabela": the numbers of an answer's charts, opened over them. */
+@Composable
+internal fun TableWay(n: Int, chat: Mia2Chat) {
+    val open = n in chat.tables
+    Way("Ver em tabela", open) { chat.tables = if (open) chat.tables - n else chat.tables + n }
+}
+
 /** What comes under an answer: her voice, the ways out, what she read and what the owner thought. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -284,10 +292,7 @@ internal fun Foot(t: Mia2Turno, newest: Boolean, voice: Boolean, player: MiaPlay
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             if (hear != null) Listen(player, hear, t.segundos!!)
-            if (charts) {
-                val open = t.n in chat.tables
-                Way("Ver em tabela", open) { chat.tables = if (open) chat.tables - t.n else chat.tables + t.n }
-            }
+            if (charts) TableWay(t.n, chat)
             ways.forEach { w -> Way(w.label) { room.open(w.tela, w.mes) } }
         }
         if (hear != null) player.error?.takeIf { it.first == hear.key }?.let { Failed(it.second) }

@@ -23,10 +23,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -105,10 +106,10 @@ fun Mia2Screen(
     val focus = LocalFocusManager.current
     val density = LocalDensity.current
     val input = remember { FocusRequester() }
-    val list = rememberLazyListState()
+    val list = remember { LazyListState(chat.at.first, chat.at.second) }
     val player = rememberMiaPlayer(chat, talk)
     var seconds by remember { mutableStateOf(0) }
-    DisposableEffect(Unit) { onDispose { chat.typing = false } }
+    DisposableEffect(Unit) { onDispose { chat.typing = false; chat.at = list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset } }
     LaunchedEffect(chat.pending) {
         while (chat.pending != null) {
             seconds = ((System.currentTimeMillis() - chat.sentAt) / 1000).toInt()
@@ -209,6 +210,7 @@ fun Mia2Screen(
                 // Stays put while an answer is on its way, so the bar does not jump; usable again after.
                 if (turns.isNotEmpty()) RoundButton(rememberVectorPainter(PlusIcon), MiaWords.NEW_TALK, ::newChat, enabled = chat.pending == null)
             }
+            HorizontalDivider(color = l.border)
             LazyColumn(
                 Modifier.weight(1f).fillMaxWidth(),
                 state = list,
@@ -243,7 +245,11 @@ fun Mia2Screen(
                                 Foot(t, newest, voice = status?.voz == true && !Format.hidden, player, room, today)
                             }
                             "descansa" -> Quiet(MiaWords.RESTING)
-                            else -> Ended(t, act, Modifier.rise(on = fresh))
+                            else -> {
+                                // Cut short after its chart came: the numbers are still one tap away.
+                                if (t.parts.any { it is Mia2Desenho }) TableWay(t.n, chat)
+                                Ended(t, act, Modifier.rise(on = fresh))
+                            }
                         }
                     }
                 }

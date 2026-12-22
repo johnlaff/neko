@@ -6,6 +6,7 @@ import { reasonOf } from "../api.ts";
 /** "Apagar esta conversa?", with Cancelar and Apagar; the keys start on Cancelar. */
 export const AskDelete = ({
   question,
+  item,
   detail,
   confirm,
   busy,
@@ -14,6 +15,8 @@ export const AskDelete = ({
   onConfirm,
 }: {
   question: string;
+  /** Which one, in its own words: the row it takes the place of is no longer there to say it. */
+  item?: string;
   detail: string;
   confirm: string;
   busy: boolean;
@@ -27,6 +30,7 @@ export const AskDelete = ({
     <div className="mia-ask">
       <p role="status">
         <strong>{question}</strong>
+        {item && <span className="mia-ask-item">{item}</span>}
         <span>{detail}</span>
       </p>
       <span className="mia-ask-acts">

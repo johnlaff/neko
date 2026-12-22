@@ -126,6 +126,66 @@ test("spoken words go after what was already typed, and wait to be sent", async 
   expect(errors).toEqual([]);
 });
 
+test("a microphone that is not allowed says so, and the field is still there", async ({ page }) => {
+  await page.addInitScript(() => {
+    class Fake {
+      onerror: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        setTimeout(() => {
+          this.onerror?.({ error: "not-allowed" });
+          this.onend?.();
+        });
+      }
+      stop() {}
+      abort() {}
+    }
+    Object.assign(window, { SpeechRecognition: Fake, webkitSpeechRecognition: Fake });
+  });
+  const errors = await open(page, "/mia", projection, MIA_API);
+  await page.getByRole("button", { name: "Falar" }).click();
+  await expect(page.getByRole("alert")).toContainText("O microfone está bloqueado");
+  await expect(page.getByRole("button", { name: "Falar" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  expect(errors).toEqual([]);
+});
+
+test("a long question is read whole before it goes, and Enter sends it", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const asked = sent(page, "POST", /^\/api\/mia2$/);
+  const errors = await open(page, "/mia", projection, MIA_API);
+  await answerWith(page, ANSWERS.aperta);
+  const field = page.getByRole("textbox", { name: "Pergunta para a Mia" });
+  const long = "Posso comprar uma geladeira de R$ 3.000 no Pix ou em 5x no cartão?";
+  await field.fill(long);
+  const fits = await field.evaluate((f) => f.scrollHeight <= f.clientHeight && f.clientHeight > 60);
+  expect(fits).toBe(true);
+  await field.press("Shift+Enter");
+  expect(asked).toEqual([]);
+  await field.fill(long);
+  await field.press("Enter");
+  await expect(field).toHaveValue("");
+  await expect.poll(() => field.evaluate((f) => f.clientHeight)).toBe(52);
+  expect(asked.map((a) => (a.body as { pergunta: string }).pergunta)).toEqual([long]);
+  expect(errors).toEqual([]);
+});
+
+test("stopped after her chart came, its numbers still open in a table", async ({ page }) => {
+  const errors = await open(page, "/mia", projection, MIA_API);
+  const upTo = ANSWERS.grafico.findIndex((l) => l.t === "grafico") + 1;
+  await neverEnds(page, ANSWERS.grafico.slice(0, upTo));
+  await page.getByRole("textbox", { name: "Pergunta para a Mia" }).fill("Como foram os meses?");
+  await page.getByRole("button", { name: "Enviar", exact: true }).click();
+  await expect(page.getByText("Saídas por mês").first()).toBeVisible();
+  await page.waitForTimeout(700);
+  await page.getByRole("button", { name: "Parar" }).click();
+  await page.getByRole("button", { name: "Ver em tabela" }).click();
+  await expect(page.getByRole("table")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("what she noted is undone in a tap", async ({ page }) => {
   const undone = sent(page, "POST", /lembrancas\/desfazer/);
   const errors = await open(page, "/mia", waiting, MIA_API);
@@ -200,6 +260,8 @@ test("Conversas opens one where it stopped, and deletes only after asking", asyn
   await page.getByRole("link", { name: "Conversas" }).click();
   await page.getByRole("button", { name: "Apagar Resumo da semana" }).click();
   await expect(page.getByText("Apagar esta conversa?")).toBeVisible();
+  // Which one: the row that said it gave its place to the question.
+  await expect(page.locator(".mia-ask")).toContainText("Resumo da semana");
   await expect(page.getByRole("button", { name: "Cancelar" })).toBeFocused();
   expect(deleted).toEqual([]);
   await page.getByRole("button", { name: "Apagar", exact: true }).click();
