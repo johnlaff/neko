@@ -72,6 +72,15 @@ class ContrastTest {
                 if (ratio(past, glass) < 3.0) failures += "$name $state top: past stretch on the track at $g: %.2f".format(ratio(past, glass))
             }
         }
+        // A person's teal in Faturas: their part of a bar on the panel and in a sheet, and white on their card.
+        listOf("bg" to l.bg, "surface" to l.surface).forEach { (g, ground) ->
+            val r = ratio(l.person, ground)
+            if (r < 3.0) failures += "$name person on $g: %.2f".format(r)
+        }
+        listOf("top" to l.personTop, "bottom" to l.personBottom).forEach { (g, ground) ->
+            val r = ratio(Color.White, ground)
+            if (r < 4.5) failures += "$name white on person $g: %.2f".format(r)
+        }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 

@@ -1,5 +1,5 @@
 import { Link, useCanGoBack, useRouter, useRouterState } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ApiError, used } from "./api.ts";
 import { readAtLabel } from "./format.ts";
 import { IconChevronLeft, IconEye, IconEyeOff, IconSettings, IconSheetRefresh } from "./icons.tsx";
@@ -15,14 +15,34 @@ export const TITLES: Record<string, string> = {
   "/simular": "Simular",
 };
 
+/** A page over a screen (a card's bill in Faturas): its own name, and the way back. */
+export interface Page {
+  title: string;
+  /** A line about it, where the screens say when the sheet was read. */
+  sub?: string | undefined;
+  /** At the end of the row: `1 de 5` in a review. */
+  right?: ReactNode;
+  onBack: () => void;
+}
+
 /**
  * The screen's name, when the sheet was read and a way to read it again: the same head as the
  * Android app, on every screen. Hoje's sits inside its top, in the colour of the month's state,
  * with the way to Ajustes (no longer a tab); Ajustes has the way back. Mia is the round button
  * beside the tabs, not part of the head. In the top (inTop) the screen's name is for screen
  * readers only and the line of when the sheet was read leads the row, as on the approved canvas.
+ * A `page` over a screen puts its own name there, the keys on it as it opens; its buttons show only
+ * on a wide screen, and the line of the sheet only when a reading was asked for or failed.
  */
-export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: boolean }) => {
+export const Masthead = ({
+  screen,
+  inTop = false,
+  page,
+}: {
+  screen?: string;
+  inTop?: boolean;
+  page?: Page;
+}) => {
   const q = useProjection();
   const router = useRouter();
   const canGoBack = useCanGoBack();
@@ -44,8 +64,27 @@ export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: b
     setAsked(true);
     q.refetch().finally(() => setAsked(false));
   };
+  const name = useRef<HTMLHeadingElement>(null);
+  const title = page?.title;
+  useEffect(() => {
+    if (title === undefined) return;
+    document.title = `${title} · Neko`;
+    name.current?.focus({ preventScroll: true });
+  }, [title]);
   return (
-    <header className="masthead">
+    <header className={page ? "masthead of-page" : "masthead"}>
+      {page && (
+        <button
+          type="button"
+          onClick={page.onBack}
+          className="icon back"
+          aria-label="Voltar"
+          aria-keyshortcuts="Escape"
+          title="Voltar (Esc)"
+        >
+          <IconChevronLeft />
+        </button>
+      )}
       {path === "/ajustes" && (
         <Link
           to="/"
@@ -68,26 +107,29 @@ export const Masthead = ({ screen, inTop = false }: { screen?: string; inTop?: b
         </Link>
       )}
       <div className="masthead-title">
-        <h1 tabIndex={-1} className={inTop ? "sr-only" : undefined}>
-          {TITLES[path] ?? "Neko"}
+        <h1 ref={name} tabIndex={-1} className={inTop ? "sr-only" : undefined}>
+          {title ?? TITLES[path] ?? "Neko"}
         </h1>
         {/* Before the first reading it already says the sheet is being read, so the line is in
         place and the reading only changes its words. */}
         <p className={warn ? "read warn" : "read"} role="status">
           {warn && !reading && <span className="read-dot" aria-hidden="true" />}
-          {reading
-            ? "Lendo a planilha…"
-            : !q.data
-              ? // Nothing read yet: the error under the head says why and how to try again.
-                q.error instanceof ApiError
-                ? "Falha ao ler"
-                : "Sem conexão"
-              : // The day stays whole and so does the time: a narrow head breaks before the day,
-                // and with large text after its comma too. A read that failed keeps the last one
-                // on screen and says so here, in the offline pattern.
-                `${q.data.offline ? "Sem conexão · Lida" : q.isError ? "Falha ao ler · Lida" : "Planilha lida"} ${readAtLabel(q.data.sheet.readAt).replace(/(?<!,) /g, "\u00a0")}`}
+          {page && !reading && !warn
+            ? page.sub
+            : reading
+              ? "Lendo a planilha…"
+              : !q.data
+                ? // Nothing read yet: the error under the head says why and how to try again.
+                  q.error instanceof ApiError
+                  ? "Falha ao ler"
+                  : "Sem conexão"
+                : // The day stays whole and so does the time: a narrow head breaks before the day,
+                  // and with large text after its comma too. A read that failed keeps the last one
+                  // on screen and says so here, in the offline pattern.
+                  `${q.data.offline ? "Sem conexão · Lida" : q.isError ? "Falha ao ler · Lida" : "Planilha lida"} ${readAtLabel(q.data.sheet.readAt).replace(/(?<!,) /g, "\u00a0")}`}
         </p>
       </div>
+      {page?.right && <span className="masthead-right">{page.right}</span>}
       {/* The buttons keep together: where the line beside them has no room (a phone at 200%),
       they go under it as one row, not one by one. */}
       <div className="masthead-actions">

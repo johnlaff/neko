@@ -36,6 +36,8 @@ export default defineConfig({
   fullyParallel: true,
   reporter: process.env.CI ? "github" : "list",
   use: {
+    // Shorter than a test's 30 s: a state the base does not have yet is left out, not a failure.
+    actionTimeout: 10_000,
     serviceWorkers: "block",
     reducedMotion: "reduce",
     locale: "pt-BR",

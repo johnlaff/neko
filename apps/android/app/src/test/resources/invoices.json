@@ -11,6 +11,7 @@
       "cards": [
         {
           "card": "Cartão Azul",
+          "last4": "4321",
           "due": "2026-05-12",
           "closing": "2026-05-05",
           "amount": 265412,
@@ -21,6 +22,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": true,
           "bank": null,
           "limit": null,
           "history": [
@@ -60,6 +62,7 @@
         },
         {
           "card": "Cartão Verde",
+          "last4": null,
           "due": "2026-05-12",
           "closing": "2026-05-05",
           "amount": 58336,
@@ -70,6 +73,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": false,
           "bank": null,
           "limit": null,
           "history": [
@@ -119,6 +123,7 @@
       "cards": [
         {
           "card": "Cartão Azul",
+          "last4": "4321",
           "due": "2026-06-12",
           "closing": "2026-06-05",
           "amount": 341194,
@@ -129,6 +134,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": true,
           "bank": null,
           "limit": null,
           "history": [
@@ -168,6 +174,7 @@
         },
         {
           "card": "Cartão Verde",
+          "last4": null,
           "due": "2026-06-12",
           "closing": "2026-06-05",
           "amount": 65330,
@@ -178,6 +185,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": false,
           "bank": null,
           "limit": null,
           "history": [
@@ -227,6 +235,7 @@
       "cards": [
         {
           "card": "Cartão Azul",
+          "last4": "4321",
           "due": "2026-07-12",
           "closing": "2026-07-05",
           "amount": 296051,
@@ -237,6 +246,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": true,
           "bank": null,
           "limit": null,
           "history": [
@@ -276,6 +286,7 @@
         },
         {
           "card": "Cartão Verde",
+          "last4": null,
           "due": "2026-07-12",
           "closing": "2026-07-05",
           "amount": 57732,
@@ -286,6 +297,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": false,
           "bank": null,
           "limit": null,
           "history": [
@@ -335,6 +347,7 @@
       "cards": [
         {
           "card": "Cartão Azul",
+          "last4": "4321",
           "due": "2026-08-12",
           "closing": "2026-08-05",
           "amount": 260071,
@@ -345,6 +358,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": true,
           "bank": null,
           "limit": null,
           "history": [
@@ -384,6 +398,7 @@
         },
         {
           "card": "Cartão Verde",
+          "last4": null,
           "due": "2026-08-12",
           "closing": "2026-08-05",
           "amount": 50021,
@@ -394,6 +409,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": false,
           "bank": null,
           "limit": null,
           "history": [
@@ -443,6 +459,7 @@
       "cards": [
         {
           "card": "Cartão Azul",
+          "last4": "4321",
           "due": "2026-09-12",
           "closing": "2026-09-05",
           "amount": 361629,
@@ -453,6 +470,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": true,
           "bank": null,
           "limit": null,
           "history": [
@@ -492,6 +510,7 @@
         },
         {
           "card": "Cartão Verde",
+          "last4": null,
           "due": "2026-09-12",
           "closing": "2026-09-05",
           "amount": 69096,
@@ -502,6 +521,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": false,
           "bank": null,
           "limit": null,
           "history": [
@@ -551,6 +571,7 @@
       "cards": [
         {
           "card": "Cartão Azul",
+          "last4": "4321",
           "due": "2026-10-12",
           "closing": "2026-10-05",
           "amount": 360031,
@@ -561,6 +582,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": true,
           "bank": null,
           "limit": null,
           "history": [
@@ -600,6 +622,7 @@
         },
         {
           "card": "Cartão Verde",
+          "last4": null,
           "due": "2026-10-12",
           "closing": "2026-10-05",
           "amount": 52770,
@@ -610,6 +633,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": false,
           "bank": null,
           "limit": null,
           "history": [
@@ -659,6 +683,7 @@
       "cards": [
         {
           "card": "Cartão Azul",
+          "last4": "4321",
           "due": "2026-11-12",
           "closing": "2026-11-05",
           "amount": 283807,
@@ -677,6 +702,7 @@
               }
             ]
           },
+          "linked": true,
           "bank": {
             "amount": 87990,
             "parcels": 57990,
@@ -695,6 +721,7 @@
                 "key": "cartao azul|comprasdociclo|30000|2026-10-02",
                 "person": null,
                 "part": null,
+                "mine": null,
                 "endsIn": null,
                 "fromStatement": false
               },
@@ -707,6 +734,7 @@
                 "key": "cartao azul|lojademoveisparc|45000|6x",
                 "person": "Bia",
                 "part": 22500,
+                "mine": 22500,
                 "endsIn": "2027-02",
                 "fromStatement": false
               },
@@ -719,6 +747,7 @@
                 "key": "cartao azul|foneparc|12990|3x",
                 "person": "Bia",
                 "part": 12990,
+                "mine": null,
                 "endsIn": "2027-01",
                 "fromStatement": false
               }
@@ -762,6 +791,7 @@
         },
         {
           "card": "Cartão Verde",
+          "last4": null,
           "due": "2026-11-12",
           "closing": "2026-11-05",
           "amount": 36219,
@@ -772,6 +802,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": false,
           "bank": null,
           "limit": null,
           "history": [
@@ -861,6 +892,7 @@
       "cards": [
         {
           "card": "Cartão Azul",
+          "last4": "4321",
           "due": "2026-12-12",
           "closing": "2026-12-05",
           "amount": 370432,
@@ -879,6 +911,7 @@
               }
             ]
           },
+          "linked": true,
           "bank": {
             "amount": 57990,
             "parcels": 57990,
@@ -897,6 +930,7 @@
                 "key": "cartao azul|lojademoveisparc|45000|6x",
                 "person": "Bia",
                 "part": 22500,
+                "mine": 22500,
                 "endsIn": "2027-02",
                 "fromStatement": false
               },
@@ -909,6 +943,7 @@
                 "key": "cartao azul|foneparc|12990|3x",
                 "person": "Bia",
                 "part": 12990,
+                "mine": null,
                 "endsIn": "2027-01",
                 "fromStatement": false
               }
@@ -952,6 +987,7 @@
         },
         {
           "card": "Cartão Verde",
+          "last4": null,
           "due": "2026-12-12",
           "closing": "2026-12-05",
           "amount": 62738,
@@ -962,6 +998,7 @@
           "owner": null,
           "reimbursed": false,
           "split": null,
+          "linked": false,
           "bank": null,
           "limit": null,
           "history": [
@@ -1075,7 +1112,13 @@
           }
         ],
         "before": null,
+        "rise": null,
         "isNew": false,
+        "history": {
+          "since": "2026-06-05",
+          "charges": 4,
+          "older": true
+        },
         "cancel": false,
         "kept": false,
         "again": null,
@@ -1109,7 +1152,13 @@
           }
         ],
         "before": 10000,
+        "rise": 1000,
         "isNew": false,
+        "history": {
+          "since": "2026-07-01",
+          "charges": 4,
+          "older": true
+        },
         "cancel": false,
         "kept": false,
         "again": null,
@@ -1139,7 +1188,13 @@
           }
         ],
         "before": null,
+        "rise": null,
         "isNew": false,
+        "history": {
+          "since": "2026-07-25",
+          "charges": 3,
+          "older": false
+        },
         "cancel": false,
         "kept": false,
         "again": null,
@@ -1165,7 +1220,13 @@
           }
         ],
         "before": null,
+        "rise": null,
         "isNew": true,
+        "history": {
+          "since": "2026-08-28",
+          "charges": 2,
+          "older": false
+        },
         "cancel": false,
         "kept": false,
         "again": null,
@@ -1195,7 +1256,13 @@
           }
         ],
         "before": null,
+        "rise": null,
         "isNew": false,
+        "history": {
+          "since": "2026-08-03",
+          "charges": 3,
+          "older": false
+        },
         "cancel": true,
         "kept": false,
         "again": "2026-10-03",
@@ -1225,7 +1292,13 @@
           }
         ],
         "before": null,
+        "rise": null,
         "isNew": false,
+        "history": {
+          "since": "2026-07-12",
+          "charges": 3,
+          "older": false
+        },
         "cancel": false,
         "kept": false,
         "again": null,
@@ -1258,7 +1331,13 @@
           }
         ],
         "before": null,
+        "rise": null,
         "isNew": false,
+        "history": {
+          "since": "2026-07-16",
+          "charges": 3,
+          "older": false
+        },
         "cancel": false,
         "kept": true,
         "again": null,
@@ -1274,7 +1353,8 @@
         {
           "key": "appdetreino|1990",
           "description": "APP DE TREINO",
-          "amount": 1990
+          "amount": 1990,
+          "on": "2026-07-28"
         }
       ],
       "total": 1990
@@ -1296,6 +1376,7 @@
         "ofCeiling": null,
         "previous": null,
         "left": 112500,
+        "after": 90000,
         "last": "2027-02",
         "months": [
           {
@@ -1376,6 +1457,7 @@
         "ofCeiling": null,
         "previous": null,
         "left": 151470,
+        "after": 128970,
         "last": "2027-02",
         "months": [
           {

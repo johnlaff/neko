@@ -41,6 +41,11 @@
   --series-1: #3f9e6a;
   --series-2: #7b8ae6;
   --series-3: #d26a2e;
+  /* Someone else's part of a purchase, and who they are: teal, so jade keeps meaning "good". The
+     two stops are the ground of their avatar and of their card, white text on both. */
+  --person: #7fd6cb;
+  --person-top: #1d6a63;
+  --person-bottom: #11433f;
   /* The top in the colour of the state (Visor's aurora): a glow at the top left, a second one at
      the top right, over a dark wash. White text holds 4.5:1 on the brightest stop. */
   --hero-good-glow: #1f7a50;
@@ -95,6 +100,9 @@
     --series-1: #2e8b57;
     --series-2: #4a63c9;
     --series-3: #c4571c;
+    --person: #1d6a63;
+    --person-top: #1d6a63;
+    --person-bottom: #11433f;
     --hero-good-glow: #20774d;
     --hero-good-side: #1c6c47;
     --hero-good-top: #1c6c47;
@@ -1834,11 +1842,12 @@ fieldset.panel > legend {
 .bill > .avatar {
   grid-row: span 2;
 }
-/* A person, not a card: round, one initial, on the neutral tile. */
+/* A person, not a card: round, one initial, on their teal. */
 .avatar.person {
+  flex: none;
   border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--text);
+  background: linear-gradient(135deg, var(--person-top), var(--person-bottom));
+  color: #ffffff;
   font-size: 0.8125rem;
   font-weight: 600;
 }
@@ -4869,69 +4878,6 @@ form.entry > p.hint:empty {
   margin: 0;
 }
 
-/* Faturas: each card's bill opens its details; the whole line is one button under the content, as
-   on Mês. */
-.invoices > li > .avatar {
-  grid-area: 1 / 1 / 3 / 2;
-}
-.invoices > li > .name {
-  grid-area: 1 / 2;
-}
-.invoices > li > .value {
-  grid-area: 1 / 3;
-  text-align: right;
-}
-.invoices > li > .meta {
-  grid-area: 2 / 2 / 3 / -1;
-}
-.invoices > li > :not(.row-toggle) {
-  pointer-events: none;
-}
-.invoices > li > .row-toggle {
-  grid-area: 1 / 1 / 3 / -1;
-  align-self: stretch;
-  min-height: 0;
-  margin: -6px -8px;
-  padding: 0;
-  border-radius: var(--radius-inner);
-  background: transparent;
-}
-.invoices > li > .row-toggle:hover {
-  background: color-mix(in oklch, var(--surface-2) 50%, transparent);
-}
-.invoices > li > .row-toggle:active {
-  scale: 1;
-}
-.invoices > li > .value > .opens {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.invoices > li > .value > .opens > svg {
-  width: 16px;
-  height: 16px;
-  rotate: 90deg;
-  color: var(--faint);
-  transition: rotate 180ms ease-out;
-}
-.invoices > li.open > .value > .opens > svg {
-  rotate: -90deg;
-}
-/* A row that opens a page of its own points right, as a list item that navigates does. */
-.invoices > li.nav > .value > .opens > svg {
-  rotate: none;
-}
-/* The bill's facts on their own tinted block, set apart from the purchases. */
-.bill-head .ledger {
-  margin: 0;
-  font-size: 0.875rem;
-  padding: 4px 12px;
-  border-radius: var(--radius-inner);
-  background: var(--surface-2);
-}
-.bill-head .ledger > :nth-last-child(-n + 2) {
-  border-bottom: 0;
-}
 /* A tap target, so not as faint as the captions around it. */
 details.bank-lines summary {
   justify-content: space-between;
@@ -4940,22 +4886,6 @@ details.bank-lines summary {
 }
 .bank-lines > ul {
   margin-top: 8px;
-}
-.bill-head > .trend {
-  padding-top: 0;
-}
-.bill-head .ledger dt,
-.bill-head .ledger dd {
-  padding: 8px 0;
-}
-.bill-head .ledger dd.warn {
-  color: var(--warn);
-}
-.bill-head h3.label {
-  margin: 0 0 6px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--faint);
 }
 .bank-lines ul {
   display: grid;
@@ -5006,13 +4936,6 @@ details.bank-lines summary {
 }
 .columns-key .key.dashed {
   margin-right: 0;
-}
-.more-buy > .rows {
-  margin-top: 12px;
-}
-/* Faturas' "Corrigir em Para lançar": a full tap target that sits close to the warning it fixes. */
-.figure-stack > .text-link {
-  margin: -10px 0;
 }
 /* How a bill moves and why, like a receipt: the change on top, the purchases under it, the rows in
    sight always adding up to it, plain ledger rows above what the sheet gets */
@@ -5679,16 +5602,6 @@ dl.mia-numbers + p.mia-sources {
   margin-top: -14px;
 }
 
-/* Faturas › a card, a person, the review: pages over the month's bills, with a way back on top. */
-.back-link {
-  gap: 4px;
-  margin: -12px 0 -8px -6px;
-  padding-inline: 2px;
-}
-.back-link > svg {
-  width: 18px;
-  height: 18px;
-}
 /* A row that opens something: the whole row is the button, its tint reaching past the text. */
 .rows.lead > li > .row-link {
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -5723,44 +5636,6 @@ dl.mia-numbers + p.mia-sources {
 .rows .value.theirs {
   color: var(--muted);
 }
-/* And its category icon in green, the colour of someone else's part in the bar above. A store's
-   letter stays grey, so it never reads as the person's own avatar. */
-.rows.lead > li.theirs .avatar:has(> svg) {
-  color: var(--accent);
-  background: var(--surface-2);
-}
-
-/* What a sheet or a page is about: its icon, name and value, the facts under the name. */
-.sheet-item {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  column-gap: 12px;
-  align-items: center;
-}
-.sheet-item > .avatar {
-  grid-row: span 2;
-  align-self: start;
-}
-/* The name of the one thing a sheet or a page head is about, at the answer size. */
-.sheet-item > .name {
-  min-width: 0;
-  font: 600 1.25rem / 1.25 var(--sans);
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-}
-.sheet-item > h2.name:focus {
-  outline: none;
-}
-.sheet-item > .value {
-  font-weight: 500;
-  white-space: nowrap;
-}
-.sheet-item > .meta {
-  grid-column: 2 / -1;
-  color: var(--faint);
-  font-size: 0.8125rem;
-}
-
 /* The sheet: from the bottom on a phone, with a grab bar; a drawer on the right on a wide
    screen. The page behind dims, and a tap there closes it. */
 dialog.sheet {
@@ -5778,6 +5653,8 @@ dialog.sheet {
   box-shadow: 0 -1px 0 var(--border);
   overflow: auto;
   overscroll-behavior: contain;
+  /* What the keyboard reaches stops below the head that stays. */
+  scroll-padding-block: 64px 16px;
 }
 dialog.sheet::backdrop {
   background: rgb(0 0 0 / 0.55);
@@ -5821,6 +5698,30 @@ dialog.sheet:not([open]) {
 .sheet-head > h2 {
   font-size: 1rem;
 }
+/* About one thing: its head goes up with the rest, and only the way out stays, over it. */
+.sheet-head.of-item {
+  position: relative;
+  padding-right: 62px;
+}
+.sheet-close {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 0;
+  max-width: 34rem;
+  margin: 0 auto;
+}
+.sheet-close > button.icon {
+  position: absolute;
+  top: 14px;
+  right: 6px;
+  background: var(--surface);
+}
+@media (hover: hover) {
+  .sheet-close > button.icon:hover {
+    background: var(--surface-2);
+  }
+}
 .sheet-head > h2.named {
   font: 600 1.25rem / 1.25 var(--sans);
   letter-spacing: -0.01em;
@@ -5843,6 +5744,13 @@ dialog.sheet:not([open]) {
   }
   .sheet-head::before {
     display: none;
+  }
+  .sheet-head.of-item {
+    padding-right: 68px;
+  }
+  .sheet-close > button.icon {
+    top: 12px;
+    right: 12px;
   }
 }
 /* An alert on a wide screen: a yes or no is no drawer, so it sits small in the middle. */
@@ -5930,664 +5838,857 @@ dialog.sheet:not([open]) {
   }
 }
 
-/* De quem é?: people as chips, the split under its switch, the bill's day in the note. */
-.owner-form {
+/* A page over the month's bills (a card, a person, every parcel): its own head, the name of the
+   thing and a line about it, with the way back; the shared buttons only where there is room. */
+.masthead.of-page {
+  justify-content: flex-start;
+  gap: 8px 12px;
+}
+.masthead.of-page h1:focus-visible {
+  outline: none;
+}
+.masthead.of-page h1 {
+  overflow-wrap: anywhere;
+}
+.masthead.of-page .read:empty {
+  display: none;
+}
+.masthead-right {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+@media (max-width: 47.99rem) {
+  .masthead.of-page > .masthead-actions {
+    display: none;
+  }
+}
+
+/* What a page answers first: its question in muted words, the figure under it. */
+.bills,
+.page-figure {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: 16px;
 }
-.owner-form > p {
-  margin: 0;
+.bills > h2,
+.page-figure > h2 {
+  padding-inline: 4px;
+  margin-bottom: -8px;
+  color: var(--muted);
+  font-weight: 400;
 }
-fieldset.chip-radios.owner-who {
+.bills > .big-money,
+.page-figure > .big-money {
+  justify-self: start;
+  margin-inline: 4px;
+}
+/* A page's figure is a step under the month's own. */
+.page-figure > .big-money .int,
+.person-card > .big-money .int,
+.review-card > .big-money .int {
+  font-size: min(2.75rem, 11.5vw);
+}
+.page-figure > .big-money .cur,
+.person-card > .big-money .cur,
+.review-card > .big-money .cur {
+  font-size: min(1.125rem, 4.7vw);
+}
+.page-figure > .big-money .dec,
+.person-card > .big-money .dec,
+.review-card > .big-money .dec {
+  font-size: min(1.375rem, 5.8vw);
+}
+
+/* A bank's colour in a bar: one shade for each theme, both 3:1 against the panel. */
+.paint {
+  background: var(--paint-dark);
+}
+@media (prefers-color-scheme: light) {
+  .paint {
+    background: var(--paint-light);
+  }
+}
+/* How much of the month each bank takes; the cards under it say the amounts. */
+.bank-share {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 3px;
+  height: 8px;
+  margin-inline: 4px;
 }
-.owner-form > label.setting {
-  min-height: 56px;
-  padding: 4px 0;
-  border-bottom: 0;
+.bank-share > i {
+  flex: 1 1 0;
+  min-width: 4px;
+  border-radius: 4px;
 }
-.owner-parts {
+
+/* The month's bills as cards side by side: on a phone the next one peeks at the edge, on a wide
+   screen they wrap. The room around the row is the shadows', which a scroller would cut. */
+.wallet {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+}
+.wallet > ul {
+  display: flex;
   gap: 12px;
-  padding: 14px;
-  border-radius: var(--radius-inner);
-  background: var(--surface-2);
+  margin: -12px calc(-1 * var(--gutter)) 0;
+  padding: 12px var(--gutter) 26px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--gutter);
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
-.owner-parts .chip-radio {
-  background: var(--surface);
+.wallet > ul::-webkit-scrollbar {
+  display: none;
 }
-.owner-parts .chip-radio:has(> input:checked) {
+.wallet > ul > li {
+  flex: none;
+  display: grid;
+  width: min(17.875rem, 100% - 44px);
+  scroll-snap-align: start;
+}
+.wallet > ul.only > li {
+  width: 100%;
+}
+.wallet a {
+  display: grid;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 22px;
+}
+.wallet a:focus-visible {
+  outline-offset: 3px;
+}
+.wallet-dots {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  margin-top: -10px;
+}
+.wallet-dots > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border-input);
+}
+.wallet-dots > i.on {
+  width: 16px;
   background: var(--text);
 }
-fieldset.chip-radios.owner-modes {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+@media (prefers-reduced-motion: no-preference) {
+  .wallet-dots > i {
+    transition:
+      width var(--t-change) var(--ease-change),
+      background-color var(--t-change) var(--ease-change);
+  }
 }
-.owner-modes .chip-radio {
-  padding: 0 8px;
-  white-space: normal;
-  text-align: center;
-  line-height: 1.2;
+@media (min-width: 48rem) {
+  .wallet > ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0 0 8px;
+    overflow: visible;
+  }
+  .wallet > ul > li {
+    width: auto;
+  }
+  .wallet-dots {
+    display: none;
+  }
 }
-.owner-amount {
+
+/* A bill as the card it belongs to, in its bank's colours (institutions.ts keeps every pair of
+   ink and ground at 4.5:1). Its hairline is for the banks as dark as the page. */
+.bank-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 176px;
+  padding: 18px;
+  border-radius: 22px;
+  background: linear-gradient(
+    135deg,
+    var(--card-from) 0%,
+    var(--card-mid) 48%,
+    var(--card-to) 100%
+  );
+  color: var(--card-ink);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    0 14px 24px -6px color-mix(in srgb, var(--card-to) 40%, transparent);
+}
+.bank-card-top {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
+  gap: 8px;
+  min-height: 28px;
+}
+.bank-mark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.bank-card-name {
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.bank-card-pill {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--card-pill);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.bank-card-mid {
+  display: grid;
+  gap: 2px;
+}
+.bank-card-line {
+  font-size: 0.8125rem;
   font-weight: 500;
 }
-.owner-amount input {
-  width: 8rem;
-  min-height: 44px;
+.bank-card-mid > b {
+  font-size: min(1.75rem, 8vw);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.bank-card-end {
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+}
+/* No digits known: their line stays, so amounts side by side keep one height. */
+.bank-card-end:empty {
+  height: 1lh;
+}
+
+/* Rows that open a page or a sheet: a round icon, what it is, a line about it, the way in. */
+.nav-rows {
+  gap: 0;
+  margin: 0;
+  padding-block: 4px;
+  list-style: none;
+}
+.nav-rows > li,
+.rows.lead > li.buy {
+  position: relative;
+}
+/* The hairline starts at the text's column: past the icon and its gap. */
+.nav-rows > li + li::before,
+.rows.lead > li.buy + li.buy::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 48px;
+  border-top: 1px solid var(--border);
+}
+.nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-weight: 400;
+  text-align: left;
+  text-decoration: none;
+}
+.nav-row:active {
+  scale: 1;
+}
+.nav-row:focus-visible {
+  border-radius: 8px;
+}
+.nav-row > .avatar.person {
+  width: 36px;
+  height: 36px;
+}
+.nav-row > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  color: var(--faint);
+}
+.nav-row-text {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.nav-row-text > b {
+  font-weight: 600;
+  line-height: 1.35;
+}
+.nav-row-text > span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+@media (hover: hover) {
+  .nav-row:hover,
+  button.nav-row:hover {
+    background: transparent;
+  }
+  .nav-row:hover > svg {
+    color: var(--text);
+  }
+}
+.round-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+.round-icon > svg {
+  width: 18px;
+  height: 18px;
+}
+/* Asks for a look: the colour stays on the icon, the box is neutral (DESIGN.md, no tinted boxes). */
+.round-icon.warn {
+  background: var(--surface-3);
+  color: var(--warn);
+}
+.nav-notice {
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+@media (hover: hover) {
+  .nav-notice:hover,
+  button.nav-notice:hover {
+    background: var(--surface-2);
+  }
+}
+
+/* The months: each bar split by the banks' colours, the ones ahead only dashed. */
+fieldset.bill-columns {
+  --plot: 96px;
+}
+.bill-columns .tick-label {
+  /* Capped by the screen, so eight months of large text stay apart. */
+  font-size: min(0.75rem, 4.8vw);
+}
+.bill-columns .bar {
+  width: 20px;
+  border-radius: 7px;
+}
+.bill-columns .bar.parts {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1.5px;
+  overflow: hidden;
+  background: none;
+}
+.bill-columns .bar.parts > i {
+  flex: 1 1 0;
+  min-height: 1px;
+}
+.bill-columns .bar:is(.faint, .outline) {
+  min-height: 10px;
+  border: 1.5px dashed var(--faint);
+  box-shadow: none;
+}
+.bill-columns .bar.outline {
+  border-color: var(--text);
+}
+.columns-key .swatch.ahead {
+  width: 8px;
+  height: 13px;
+  border: 1.5px dashed var(--faint);
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+/* A card's bill: the card, what the bank has, the purchases. */
+.bill-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.bank-card.of-page {
+  min-height: 184px;
+}
+.bill-bank {
+  gap: 12px;
+}
+.bill-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 16px;
+}
+.bill-line > span:first-child {
+  color: var(--muted);
+}
+.bill-line > b {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.bill-line.quiet {
+  font-size: 0.8125rem;
+}
+.bill-bank > .split + .hint {
+  margin-top: -2px;
+}
+.bill-buys {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 4px 4px 0;
+}
+.section-head > h2 {
+  font: 600 1.125rem / 1.25 var(--sans);
+  letter-spacing: -0.015em;
+}
+.section-head > .meta {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.bill-buys > p.muted {
+  padding-inline: 4px;
+}
+fieldset.bill-filters,
+fieldset.owner-modes,
+fieldset.owner-who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bill-filters .chip-radio,
+.owner-modes .chip-radio,
+.owner-who .chip-radio {
+  gap: 8px;
+  padding: 0 16px;
+  font-weight: 600;
+}
+/* On the page the chips are outlined, as on the board: a second grey would read as a panel. */
+.bill-filters .chip-radio:not(:has(> input:checked)),
+.owner-modes .chip-radio:not(:has(> input:checked)),
+.owner-who .chip-radio:not(:has(> input:checked)) {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--border-input);
+}
+@media (hover: hover) {
+  :is(.bill-filters, .owner-modes, .owner-who) .chip-radio:not(:has(> input:checked)):hover {
+    background: var(--pill-active);
+  }
+}
+.chip-radio > .avatar.person,
+.segments .avatar.person {
+  width: 1.25rem;
+  height: 1.25rem;
+  font-size: 0.6875rem;
+}
+.owner-who > button.chip-button {
+  flex: none;
+  padding: 0 16px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--border-input);
+  font-weight: 600;
+}
+.buys {
+  gap: 4px;
+  padding-block: 6px;
+}
+.buys > .nav-row {
+  border-bottom: 1px solid var(--border);
+}
+
+/* A purchase: its kind on a tile, name and value on top, what is known of it under both. */
+.rows.lead > li.buy {
+  padding: 0;
+  border-bottom: 0;
+}
+.panel.rows.lead:has(> li.buy) {
+  gap: 0;
+  padding: 4px 18px;
+}
+.rows.lead > li.buy > .row-link {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  margin: 0;
+  padding: 12px 0;
+  border-radius: 12px;
+  color: var(--text);
+}
+.rows.lead > li.buy > .row-link > .avatar {
+  flex: none;
+  align-self: center;
+  width: 36px;
+  height: 36px;
+}
+.rows.lead > li.buy > .row-link > .avatar:not(.brand) {
+  color: var(--text);
+}
+.rows.lead > li.buy > .row-link > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--faint);
+}
+.row-lines {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  min-width: 0;
+}
+/* With large text the value goes under the name instead of squeezing it. */
+.row-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+.row-line > :first-child {
+  flex: 1 1 4.5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.row-line > :is(.name, .value) {
+  font-weight: 600;
+}
+.row-line > :is(.meta, .value-meta) {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.value-meta {
   text-align: right;
 }
-.owner-parts > .hint.error {
-  margin: -4px 0 0;
+@media (hover: hover) {
+  .rows.lead > li.buy > .row-link:hover {
+    background: transparent;
+  }
+  .rows.lead > li.buy > .row-link:hover > svg {
+    color: var(--text);
+  }
 }
-/* The owner's part in ink, the other person's in the tint their avatar wears. */
+
+/* The owner's part in ink, someone else's in teal, with the key that says the amounts. */
+.split {
+  display: grid;
+  gap: 8px;
+}
 .split-bar {
   display: flex;
   gap: 3px;
   height: 8px;
 }
 .split-bar > i {
+  flex: 1 1 0;
   min-width: 4px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--text);
 }
 .split-bar > i.them {
-  background: var(--accent);
+  background: var(--person);
 }
-.owner-kv {
+.split-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  font-size: 0.8125rem;
+}
+.split-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.split-key > span::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.split-key > span.them::before {
+  background: var(--person);
+}
+
+/* Two or three answers on one track, the picked one filled in ink (faturas/Segments.tsx). */
+fieldset.segments {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
+  gap: 10px;
+  min-width: 0;
   margin: 0;
-  font-size: 0.875rem;
+  padding: 0;
+  border: 0;
 }
-.owner-kv dt {
+.segments > legend:not(.sr-only) {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-weight: 600;
+}
+.stack > .segments > legend {
+  padding-inline: 4px;
+}
+.segments-track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 34rem;
+  padding: 4px;
+  border-radius: 26px;
+  background: var(--surface-2);
+}
+.segments-track > label {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: min-content;
+  min-height: 44px;
+  padding: 4px 12px;
+  border-radius: 22px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.segments-track > label > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.segments-track > label:has(> input:checked) {
+  background: var(--text);
+  color: var(--bg);
+}
+.segments-track > label:has(> input:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .segments-track > label:not(:has(> input:checked)):hover {
+    color: var(--text);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .segments-track > label {
+    transition:
+      background-color 160ms ease-out,
+      color 160ms ease-out;
+  }
+}
+
+/* What a sheet is about, in its head: icon, name and value, a line under the name. */
+.item-head {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding-block: 8px;
+}
+.item-head > .avatar {
+  width: 40px;
+  height: 40px;
+  color: var(--text);
+}
+.item-head > .avatar > svg {
+  width: 20px;
+  height: 20px;
+}
+.item-head h2 {
+  font: 600 1.0625rem / 1.3 var(--sans);
+}
+.item-head b {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.item-head .meta {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* De quem é?: the answer on a track, then who and how much, and what it does to the ceiling. */
+.owner-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.owner-person,
+.owner-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.owner-person > b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.owner-person > .text-link {
   color: var(--muted);
 }
-.owner-kv dd {
-  margin: 0;
-  text-align: right;
-  font-weight: 500;
+.owner-name > input {
+  flex: 1 1 10rem;
+  min-width: 0;
 }
-.owner-kv dd.them {
-  color: var(--accent);
+.owner-amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.owner-note {
+  margin-top: -4px;
 }
 .owner-form > button[type="submit"] {
   width: 100%;
 }
 
-/* Assinaturas: half a screen. The chips say only what asks for a look. */
-.subs-panel .rows.lead .name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  white-space: normal;
-}
-.subs-panel .rows.lead .name > .chip,
-.sub-figure > .chip,
-.review-chips > .chip {
-  height: 22px;
-  min-height: 0;
-  padding: 0 8px;
-  font-size: 0.75rem;
-}
-.subs-panel > .text-link {
-  margin: -8px 0;
-}
-.subs-status:empty {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.subs-status > p {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 8px;
-  margin: -8px 0;
-}
-.subs-again {
-  margin: 0;
-  font-weight: 500;
-}
-.subs-foot {
+/* Parcelas: two facts beside the figure, then each plan with a piece for every parcel. */
+.facts {
   display: grid;
-  gap: 4px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
-.subs-foot > p {
-  margin: 0;
-}
-/* What the marks will take off is a plan, not money saved yet: in ink; "Você já cortou" is the fact. */
-.subs-foot > p.due {
-  font-weight: 500;
-}
-.subs-foot > p.hint > svg {
-  width: 14px;
-  height: 14px;
-  margin-right: 2px;
-  vertical-align: -2px;
-  color: var(--pos);
-}
-.subs-panel > .button.ghost {
-  justify-self: stretch;
-  flex-wrap: wrap;
-  gap: 0 8px;
-}
-.subs-panel > .button.ghost > .faint {
-  color: var(--faint);
-  font-weight: 500;
-}
-.subs-hidden .rows > li {
-  align-items: center;
-}
-.subs-hidden button.ghost.small {
-  justify-self: end;
-}
-.text-link.quiet {
-  justify-self: center;
-  color: var(--muted);
-}
-
-/* One subscription in its sheet. */
-.sub-detail {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-}
-.sub-detail > p {
-  margin: 0;
-}
-.sub-figure {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-}
-/* A secondary panel's figure stays under the screen's answer (Assinaturas, Parcelas). */
-.sub-figure > .big-money .int,
-.parcel-figure > .big-money .int {
-  /* Capped by the width like the screen's figure, so large text never makes it the bigger one. */
-  font-size: min(2.5rem, 11vw);
-}
-/* Its cents at the size of R$, as on Android, so they stay half the smaller integer. */
-.sub-figure > .big-money .dec,
-.parcel-figure > .big-money .dec {
-  font-size: min(1.25rem, 5.2vw);
-}
-.sub-detail > .hint {
-  margin-top: -10px;
-}
-.sub-charges {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.875rem;
-}
-.sub-charges > li {
-  display: grid;
-  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-}
-.sub-charges > li > i {
-  height: 6px;
-  border-radius: 999px;
-  background: var(--border-input);
-}
-.sub-charges > li:last-child > i {
-  background: var(--text);
-}
-fieldset.chip-radios.sub-choice {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
   gap: 8px;
-}
-.sub-choice .chip-radio {
-  gap: 6px;
-}
-.sub-choice .chip-radio > svg {
-  width: 16px;
-  height: 16px;
-}
-button.setting.sub-split {
-  width: 100%;
-  min-height: 56px;
-  padding: 8px 0;
-  border-top: 1px solid var(--border);
-  border-radius: 0;
-  background: none;
-  color: var(--text);
-  text-align: left;
-}
-button.setting.sub-split > svg {
-  width: 16px;
-  height: 16px;
-  color: var(--faint);
-}
-.sub-owner {
-  display: grid;
-  gap: 10px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
-
-/* Revisar uma a uma: one card at a time, a swipe or a button decides. */
-.review,
-.review-done {
-  width: 100%;
-  max-width: 34rem;
-  justify-self: center;
-}
-.review-progress {
-  display: flex;
-  gap: 3px;
-}
-.review-progress > i {
-  flex: 1;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--border);
-}
-.review-progress > i.done {
-  background: var(--muted);
-}
-.review-progress > i.cut {
-  background: var(--warn);
-}
-.review-progress > i.now {
-  background: var(--text);
-}
-.review-card {
-  position: relative;
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-  padding: 22px 20px 20px;
-  border-radius: var(--radius-inner);
-  background: var(--surface-2);
-  touch-action: pan-y;
-  user-select: none;
-  cursor: grab;
-  transition:
-    translate 200ms ease-out,
-    rotate 200ms ease-out;
-}
-.review-card:active {
-  cursor: grabbing;
-}
-.review-card > h3 {
-  margin: 4px 0 0;
-  font: 600 1.25rem / 1.25 var(--sans);
-  letter-spacing: -0.01em;
-  color: var(--text);
-}
-.review-card > p {
   margin: 0;
 }
-.review-year {
-  font-weight: 500;
-}
-.review-chips:empty {
-  display: none;
-}
-.review-card .verdict {
-  position: absolute;
-  top: 18px;
-  padding: 2px 10px;
-  border-radius: 8px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  opacity: 0;
-  transition: opacity 120ms ease-out;
-}
-/* The stamp shows on the side the card leaves from, as in a swipe deck. */
-.review-card .verdict.keep {
-  right: 18px;
-  color: var(--pos);
-  box-shadow: inset 0 0 0 2px var(--pos);
-}
-.review-card .verdict.cut {
-  right: 18px;
-  color: var(--warn);
-  box-shadow: inset 0 0 0 2px var(--warn);
-}
-.review-card.keeping .verdict.keep,
-.review-card.cutting .verdict.cut {
-  opacity: 1;
-}
-.review-acts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-.review-how {
-  margin: -6px 0 0;
-  text-align: center;
-}
-.review-how > .coarse {
-  display: none;
-}
-@media (pointer: coarse) {
-  .review-how > .coarse {
-    display: inline;
-  }
-  .review-how > .fine {
-    display: none;
-  }
-}
-.review-sum {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.875rem;
-  text-align: center;
-}
-.review-sum:empty {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.review > .text-link {
-  justify-self: center;
-  margin: -8px 0;
-}
-.review-nav {
-  display: flex;
-  justify-content: center;
-  gap: 24px;
-  margin: -8px 0;
-}
-.review-done > h2 {
-  font: 600 1.25rem / 1.25 var(--sans);
-  letter-spacing: -0.01em;
-}
-.review-done > h2:focus {
-  outline: none;
-}
-.review-done > p.pos {
-  font-weight: 500;
-}
-.review-done > p:empty {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-/* A card's page: the bill, then the purchases by day with the parcels apart. */
-.bill-head > .big-money,
-.person-head > .big-money {
-  margin: -4px 0;
-}
-.bill-split {
-  display: grid;
-  gap: 8px;
-}
-.bill-split > h3.label {
-  margin: 0;
-}
-.split-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 0;
-  font-size: 0.8125rem;
-  color: var(--muted);
-}
-/* The key's dots are the bar's colours: the owner's part in ink, someone else's green. */
-.split-key > span::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: var(--text);
-  vertical-align: 0.05em;
-}
-.split-key > span.them::before {
-  background: var(--accent);
-}
-fieldset.chip-radios.bill-filters {
-  display: flex;
-  gap: 8px;
-  margin: 0 -18px;
-  padding: 2px 18px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.bill-filters .chip-radio {
-  flex: none;
-  gap: 6px;
-}
-.bill-filters .chip-radio > small {
-  color: var(--faint);
-  font-size: 0.75rem;
-}
-.bill-filters .chip-radio:has(> input:checked) > small {
-  color: inherit;
-  opacity: 0.7;
-}
-.day-group {
+.facts > div {
   display: grid;
   gap: 2px;
-}
-.day-group > h3 {
-  margin: 0;
-  padding-top: 4px;
-}
-
-/* A person's page: their month in one place, the message one tap away. */
-.person-head > button.send {
-  justify-self: start;
-}
-.person-head > button.send > svg {
-  width: 18px;
-  height: 18px;
-}
-.person-head [aria-live]:empty {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.person-head [aria-live] {
-  display: grid;
-  gap: 8px;
-}
-pre.message {
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: var(--radius-inner);
-  background: var(--surface-2);
-  font: inherit;
-  font-size: 0.875rem;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.person-lines > .panel-head > h3 {
-  margin: 0;
-}
-fieldset.chip-radios.person-when {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px 8px;
-}
-.person-when > legend {
-  grid-column: 1 / -1;
-  margin-bottom: 10px;
-  font-size: 0.875rem;
-}
-.person-when .chip-radio {
-  white-space: normal;
-  text-align: center;
-  line-height: 1.2;
-}
-
-/* Parcelas (specs/008-parcelas): the month's parcels and their weight, the months ahead going
-   down, and when each plan ends. Ink for now, quieter for what was paid, no new colour. */
-.parcels-head {
-  display: grid;
-  gap: 12px;
-}
-.parcels-head > h2 {
-  font: 600 1.25rem / 1.25 var(--sans);
-  letter-spacing: -0.01em;
-}
-.parcels-head > h2:focus {
-  outline: none;
-}
-/* On the page, the chips bleed to the page's gutter, not to a panel's 18px. */
-.parcels-head > fieldset.bill-filters {
-  margin-inline: calc(-1 * var(--gutter));
-  padding-inline: var(--gutter);
-}
-.chips.parcel-weight {
-  justify-content: start;
-}
-.parcel-figure {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-/* The panel's columns: a glance at the months ahead, read in full on the page. */
-.mini-cols {
-  display: flex;
-  justify-content: space-between;
-  align-items: end;
-  gap: 3px;
-  height: 40px;
-}
-.mini-cols > span {
-  flex: 0 1 10px;
-  min-width: 3px;
-  min-height: 2px;
-  border-radius: 999px;
-  background: var(--border-input);
-}
-.mini-cols > span:first-child {
-  background: var(--text);
-}
-.mini-x {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 6px;
-  font-size: 0.75rem;
-  color: var(--faint);
-}
-.parcel-pick,
-.parcel-sum {
-  display: grid;
-  gap: 6px;
   padding: 12px 14px;
   border-radius: var(--radius-inner);
   background: var(--surface-2);
 }
-.parcel-pick .chip {
-  background: var(--surface);
+.facts dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
 }
-.parcel-sum > .text-link {
-  min-height: 36px;
-}
-.parcel-pick-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-}
-.parcel-pick-top > b,
-.parcel-pick-top > span:last-child {
+.facts dd {
+  margin: 0;
   font-weight: 600;
 }
-.parcel-sum .parcel-pick-top > b {
-  font-size: 1rem;
+.rows.lead > li.plan > .row-link > .avatar {
+  align-self: flex-start;
 }
-.parcels-list .plan-group + .plan-group {
-  margin-top: 10px;
+.plan-track {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
 }
-.plan-group-head {
+.plan-track > i {
+  flex: 1 1 0;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--surface-3);
+}
+/* Paid is done: jade. In the plan's own sheet, this month's in ink. */
+.plan-track > :is(i.on, i.paid) {
+  background: var(--pos);
+}
+.plan-track > i.now {
+  background: var(--text);
+}
+.plan-steps {
+  container: plan / inline-size;
+}
+/* A long plan: the same track, taller, with its first and last month under it. */
+.plan-long {
+  display: grid;
+  gap: 8px;
+}
+.plan-long > .plan-track {
+  gap: 3px;
+  margin-top: 0;
+}
+.plan-long > .plan-track > i {
+  height: 8px;
+  border-radius: 4px;
+}
+.plan-long > p {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: baseline;
-  gap: 2px 12px;
-  padding-top: 4px;
-}
-.plan-group-head > h3 {
-  margin: 0;
-}
-.plan-group-head > span {
-  font-size: 0.8125rem;
+  gap: 0 12px;
   color: var(--muted);
+  font-size: 0.8125rem;
 }
-.rows.lead > li.plan > .row-link > .plan-progress {
-  grid-column: 2 / -1;
+/* A plan's months, one dot each: paid filled, this month's with its ring, the ones ahead hollow. */
+.plan-line {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(2.5rem, 1fr));
+  gap: 10px 0;
 }
-.plan-progress {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.plan-line > span {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--muted);
   font-size: 0.75rem;
-  color: var(--faint);
 }
-.plan-dots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
+.plan-line > span::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: calc(50% + 8px);
+  width: calc(100% - 16px);
+  height: 2px;
+  background: var(--surface-3);
 }
-.plan-dots > i {
-  width: 6px;
-  height: 6px;
+.plan-line > span:first-child::before {
+  display: none;
+}
+.plan-line > span > i {
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1.5px var(--border-input);
 }
-.plan-dots > i.on {
-  background: var(--text);
-  box-shadow: none;
-}
-/* A plan's timeline in its sheet: one step per bill, the current one in ink. */
-.plan-line {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
-  gap: 10px 4px;
-}
-.plan-line > span {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  font-size: 0.75rem;
-  color: var(--faint);
-}
-.plan-line > span > i {
-  width: 100%;
-  height: 6px;
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 1px var(--border-input);
-}
 .plan-line > span.paid > i {
-  background: var(--muted);
+  background: var(--pos);
   box-shadow: none;
 }
 .plan-line > span.now {
@@ -6598,15 +6699,508 @@ fieldset.chip-radios.person-when {
   background: var(--text);
   box-shadow: none;
 }
-.plan-owner {
+
+/* Eight months need 20rem in one line: in two, a dash would tie the end of one to nothing. */
+@container plan (width < 20rem) {
+  .plan-line > span::before {
+    display: none;
+  }
+}
+
+/* When each plan ends: a line down the months, the last dot hollow, free of parcels. */
+.ends-panel {
+  container: ends / inline-size;
+}
+.ends {
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ends > li {
+  position: relative;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  padding: 0 0 16px 24px;
+}
+.ends > li:last-child {
+  padding-bottom: 0;
+}
+.ends > li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: calc((1lh - 12px) / 2);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.ends > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: calc((1lh + 12px) / 2 + 2px);
+  bottom: calc((12px - 1lh) / 2 + 2px);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--surface-3);
+}
+.ends > li.past::before {
+  background: var(--border-input);
+}
+.ends > li.free::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+.ends > li > b {
+  font-weight: 600;
+}
+.ends > li > .amount {
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+}
+.ends > li.free > span {
+  grid-column: 2 / -1;
+}
+.ends > li.past > :is(b, span) {
+  color: var(--muted);
+}
+/* On a small phone or with large text the amount goes under what ends. */
+@container ends (max-width: 17rem) {
+  .ends > li > .amount {
+    grid-column: 2 / -1;
+    text-align: left;
+    white-space: normal;
+  }
+  .ends > li > span:not(.amount) {
+    grid-column: 2 / -1;
+  }
+}
+
+/* Narrower still, everything goes under its month. */
+@container ends (max-width: 10rem) {
+  .ends > li > .amount,
+  .ends > li > span:not(.amount) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* One person's part, on their own teal: what they owe on top and the message to send. */
+.person-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 18px;
+  border-radius: 28px;
+  background: linear-gradient(135deg, var(--person-top), var(--person-bottom));
+  color: #ffffff;
+}
+.person-card-head {
+  display: flex;
+  align-items: center;
   gap: 10px;
 }
-.plan-owner > h3 {
+.person-card-head > h2 {
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.person-card-head > .avatar.person {
+  width: 36px;
+  height: 36px;
+  background: rgb(0 0 0 / 0.25);
+}
+.person-card > .big-money,
+.person-card > .big-money :is(.cur, .dec) {
+  justify-self: start;
+  color: inherit;
+}
+.person-card p {
+  font-size: 0.875rem;
+}
+/* Empty, the live line takes no room but stays: removed, what it says next would not be read. */
+.person-card > [aria-live]:not(:has(p)) {
+  position: absolute;
+}
+.person-card > button.text-link {
+  justify-self: start;
+  color: #ffffff;
+}
+.person-card > button.send {
+  width: 100%;
+  background: #ffffff;
+  color: #0d2b28;
+}
+.person-card > button.send > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+@media (hover: hover) {
+  .person-card > button.send:hover {
+    background: #e3efed;
+  }
+}
+.person-card :focus-visible {
+  outline-color: #ffffff;
+}
+.person-card > .message {
   margin: 0;
-  color: var(--text);
+  padding: 12px 14px;
+  border-radius: var(--radius-inner);
+  background: rgb(0 0 0 / 0.3);
+  font: 400 0.875rem / 1.5 var(--sans);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* Assinaturas: what went up says so beside its amount, the colour only on the arrow. */
+.rise {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.rise > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--warn);
+}
+.sub-again {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+.sub-again > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: calc((1lh - 16px) / 2);
+  color: var(--warn);
+}
+.subs-cut {
+  padding-inline: 4px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+/* As in the person's card: out of the way while empty, and still there to be read. */
+.subs-status:not(:has(p)) {
+  position: absolute;
+}
+.subs-hidden > .rows > li {
+  align-items: center;
+}
+.sub-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.sub-charges {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sub-charges > li {
+  display: grid;
+  grid-template-columns: 3.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.875rem;
+}
+.sub-charges .meta {
+  color: var(--muted);
+}
+.sub-charges i {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border-input);
+}
+.sub-charges > li:last-child i {
+  background: var(--text);
+}
+fieldset.sub-choice {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 8px;
+}
+.sub-choice .chip-radio {
+  gap: 8px;
+  min-height: 48px;
   font-size: 0.9375rem;
   font-weight: 600;
+}
+.sub-choice svg {
+  width: 16px;
+  height: 16px;
+}
+button.setting.sub-split {
+  flex-wrap: nowrap;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  border-block: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+button.sub-split > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--faint);
+}
+.sub-owner {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.text-link.quiet {
+  color: var(--muted);
+}
+
+/* Revisar: one subscription a card, the next ones behind it, the two answers under the thumb. */
+.review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  max-width: 34rem;
+  margin-inline: auto;
+}
+.review-progress {
+  display: flex;
+  gap: 4px;
+}
+.review-progress > i {
+  flex: 1 1 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-3);
+}
+.review-progress > i.on {
+  background: var(--pos);
+}
+.review-deck {
+  position: relative;
+  margin: 8px 4px 24px;
+}
+.review-deck::before,
+.review-deck::after {
+  content: "";
+  position: absolute;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sheet);
+}
+.review-deck::before {
+  inset: 24px 18px -20px;
+  background: var(--surface-2);
+}
+.review-deck::after {
+  z-index: 0;
+  inset: 12px 8px -10px;
+  background: color-mix(in srgb, var(--surface) 50%, var(--surface-2));
+}
+.review-deck[data-behind="1"]::before,
+.review-deck[data-behind="0"]::before,
+.review-deck[data-behind="0"]::after {
+  display: none;
+}
+.review-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: min(26rem, 52dvh);
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sheet);
+  background: var(--surface);
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+.review-card > .avatar {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 12px;
+  color: var(--text);
+}
+.review-card > .avatar > svg {
+  width: 20px;
+  height: 20px;
+}
+.review-card > h2 {
+  font: 600 1.375rem / 1.2 var(--sans);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.review-card > p.muted {
+  font-size: 0.875rem;
+}
+.review-card > .big-money {
+  align-self: start;
+  margin: 18px 0 2px;
+}
+.review-card > .rise {
+  align-self: start;
+  margin-top: 6px;
+}
+.review-card > .sub-again {
+  margin-top: 6px;
+}
+/* Last on the card, at its foot however little there is above. */
+.review-since {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: auto 0 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-inner);
+  background: var(--surface-2);
+  font-size: 0.875rem;
+}
+.review-since > dt {
+  color: var(--muted);
+}
+.review-since > dd {
+  margin: 0;
+  font-weight: 600;
+}
+/* While it is dragged, the card says what letting go does. */
+.verdict {
+  position: absolute;
+  top: 24px;
+  right: 22px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 0.875rem;
+  font-weight: 600;
+  opacity: 0;
+}
+.review-card.keeping > .verdict.keep,
+.review-card.cutting > .verdict.cut {
+  opacity: 1;
+}
+.review-acts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 10px;
+}
+.review-acts > button {
+  min-height: 56px;
+  padding: 0 14px;
+}
+.review-acts > button > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.review-acts > button.quiet {
+  background: var(--surface-2);
+  color: var(--text);
+}
+@media (hover: hover) {
+  .review-acts > button.quiet:hover {
+    background: var(--surface-3);
+  }
+}
+.review-how {
+  text-align: center;
+}
+@media (pointer: fine) {
+  .review-how > .coarse {
+    display: none;
+  }
+}
+@media not (pointer: fine) {
+  .review-how > .fine {
+    display: none;
+  }
+}
+.review-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 28px;
+  margin-top: -8px;
+}
+.review-nav > .text-link {
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .review-card {
+    animation: review-in var(--t-enter) var(--ease-enter);
+    transition:
+      translate var(--t-change) var(--ease-change),
+      rotate var(--t-change) var(--ease-change);
+  }
+  @keyframes review-in {
+    from {
+      translate: 0 12px;
+      scale: 0.97;
+    }
+  }
+}
+/* On a phone the answers sit at the bottom, by the thumb, with the card taking the room. */
+@media (max-width: 47.99rem) {
+  .page.pushed:has(> .review) {
+    grid-template-rows: auto 1fr;
+    min-height: 100dvh;
+  }
+  .page.pushed > .review {
+    grid-template-rows: auto 1fr;
+  }
+  .review > .review-deck {
+    align-self: start;
+  }
+}
+.review-done {
+  max-width: 34rem;
+  width: 100%;
+  margin-inline: auto;
+}
+.review-done > .avatar {
+  width: 44px;
+  height: 44px;
+}
+.review-done > .avatar > svg {
+  width: 20px;
+  height: 20px;
+}
+.review-done > h2 {
+  font: 600 1.375rem / 1.2 var(--sans);
+}
+.review-done > h2:focus-visible {
+  outline: none;
+}
+.review-done > p:empty {
+  display: none;
+}
+
+/* On the light page a quiet grey fades into it: there these are a card's white with its hairline. */
+@media (prefers-color-scheme: light) {
+  .segments-track:not(dialog *),
+  .facts > div,
+  .review-acts > button.quiet {
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
 }
 
 /* Hoje's answer: the figure first, then the month on a ruler (length reads truer than an arc's
@@ -6901,27 +7495,48 @@ details.formula > summary.top-toggle:focus-visible {
     box-shadow: inset 0 0 0 2px Highlight;
   }
   .split-bar > i,
-  .plan-dots > i,
+  .bank-share > i,
+  .bill-columns .bar.parts > i,
+  .plan-track > i,
   .plan-line > span > i,
+  .plan-line > span::before,
+  .wallet-dots > i,
+  .review-progress > i,
+  .sub-charges i,
+  .ends > li::before,
+  .ends > li::after,
   .timeline::before,
   .timeline > li.step::before {
     forced-color-adjust: none;
   }
-  .plan-dots > i,
+  .plan-track > i,
   .plan-line > span > i,
+  .wallet-dots > i,
+  .review-progress > i,
+  .ends > li.free::before,
   .timeline > li.step::before {
     background: Canvas;
     box-shadow: inset 0 0 0 1.5px CanvasText;
   }
   .split-bar > i,
-  .plan-dots > i.on,
+  .bank-share > i,
+  .bill-columns .bar.parts > i,
+  .plan-track > i.on,
+  .plan-line > span::before,
   .plan-line > span.now > i,
+  .wallet-dots > i.on,
+  .review-progress > i.on,
+  .sub-charges i,
+  .ends > li:not(.free)::before,
+  .ends > li::after,
   .timeline::before,
   .timeline > li.step.now::before {
     background: CanvasText;
     box-shadow: none;
   }
   .split-bar > i.them,
+  .bank-share > i:nth-child(even),
+  .bill-columns .bar.parts > i:nth-child(even),
   .plan-line > span.paid > i {
     background: repeating-linear-gradient(135deg, CanvasText 0 2px, Canvas 2px 4px);
     box-shadow: inset 0 0 0 1px CanvasText;
@@ -6937,6 +7552,7 @@ details.formula > summary.top-toggle:focus-visible {
     button.add,
     button.small,
     button.chip-button,
+    .review-acts > button.quiet,
     .masthead .icon,
     .month-nav button.icon,
     .mia-bar button.icon,
@@ -6949,13 +7565,14 @@ details.formula > summary.top-toggle:focus-visible {
   /* The chosen chip and a switch that is on keep their fill, in the system's selection colour. */
   button.chip-button[aria-pressed="true"],
   .chip-radio:has(> input:checked),
+  .segments-track > label:has(> input:checked),
   input.switch,
   input.switch::after {
     forced-color-adjust: none;
   }
   button.chip-button[aria-pressed="true"],
   .chip-radio:has(> input:checked),
-  .owner-parts .chip-radio:has(> input:checked) {
+  .segments-track > label:has(> input:checked) {
     background: Highlight;
     color: HighlightText;
   }
@@ -7031,15 +7648,9 @@ details.formula > summary.top-toggle:focus-visible {
   fieldset.q-choice {
     border-color: CanvasText;
   }
-  /* Parcelas' glance: this month filled, the months ahead outlined. */
-  .mini-cols > span {
-    forced-color-adjust: none;
-    background: Canvas;
-    box-shadow: inset 0 0 0 1px CanvasText;
-  }
-  .mini-cols > span:first-child {
-    background: CanvasText;
-    box-shadow: none;
+  /* The bank's mark on its card, whatever ink it takes there. */
+  .bank-mark {
+    fill: CanvasText;
   }
   /* A chip keeps its outline and its dot; the words carry the state. */
   .chip {
@@ -7052,10 +7663,6 @@ details.formula > summary.top-toggle:focus-visible {
     forced-color-adjust: none;
     background: CanvasText;
   }
-  /* The count on a chosen chip keeps the user's own colour pair, at full strength. */
-  .bill-filters .chip-radio:has(> input:checked) > small {
-    opacity: 1;
-  }
   /* What Lançar writes keeps its box: its fill is gone here. So do the floating bar, the sheets
      and the undo bar, drawn as shadows or fills elsewhere, and the panel rules. */
   .masthead a.icon,
@@ -7066,6 +7673,10 @@ details.formula > summary.top-toggle:focus-visible {
   .dock-tabs,
   a.mia-tab:not(:focus-visible),
   .state-top,
+  .segments-track,
+  .facts > div,
+  .person-card,
+  .bank-card,
   dialog.sheet,
   .toast {
     outline: 1px solid CanvasText;
@@ -7104,6 +7715,7 @@ details.formula > summary.top-toggle:focus-visible {
   /* A focus ring on what keeps its own colours here is drawn in the system's, not the theme's. */
   :root :focus-visible,
   .chip-radio:has(> input:focus-visible),
+  .segments-track > label:has(> input:focus-visible),
   fieldset.q-choice > label:has(> input:focus-visible) {
     outline-color: CanvasText;
   }

@@ -20,7 +20,7 @@ data class InvoicesView(
     val buyToday: List<BuyGroup> = emptyList(),
     /** Last bank read; null with no bank linked. */
     val bank: BankRead? = null,
-    /** Monthly charges found on the bank, with the marks to cancel; null with none. */
+    /** Monthly charges found on the bank, with the marks to cancel; null with none left nor taken out. */
     val subscriptions: Subscriptions? = null,
     /** Names already used for someone else's purchases, most recent first, to pick again. */
     val people: List<String> = emptyList(),
@@ -61,6 +61,8 @@ data class ParcelSide(
     val ofCeiling: Int? = null,
     val previous: ParcelPrevious? = null,
     val left: Long = 0,
+    /** Of `left`, what comes after the month's bills; a copy kept by an older version lacks it. */
+    val after: Long = left - now,
     val last: String,
     val months: List<ParcelMonth> = emptyList(),
     val groups: List<ParcelGroup> = emptyList(),
@@ -135,7 +137,13 @@ data class Subscriptions(
 data class CutSubscriptions(val items: List<CutSubscription> = emptyList(), val total: Long = 0)
 
 @Serializable
-data class CutSubscription(val key: String, val description: String, val amount: Long)
+data class CutSubscription(
+    val key: String,
+    val description: String,
+    val amount: Long,
+    /** The day it was marked to cancel; null for an old mark. */
+    val on: String? = null,
+)
 
 @Serializable
 data class Charge(val date: String, val amount: Long)
@@ -156,6 +164,8 @@ data class Subscription(
     val charged: List<Charge> = emptyList(),
     /** What it charged before it went up; null when it did not. */
     val before: Long? = null,
+    /** How much more it charges than before; null when it did not go up. */
+    val rise: Long? = null,
     val isNew: Boolean = false,
     val cancel: Boolean = false,
     val kept: Boolean = false,
@@ -165,7 +175,13 @@ data class Subscription(
     val splitKey: String? = null,
     /** Someone pays part of it each month. */
     val split: SubscriptionSplit? = null,
+    /** Since when it charges and how many times, as far as the bank's records go. */
+    val history: ChargeHistory? = null,
 )
+
+/** `older`: the bank's own records begin about then, so it may be older than they say. */
+@Serializable
+data class ChargeHistory(val since: String, val charges: Int, val older: Boolean = false)
 
 /** Every card due in one month (shared/screens.ts InvoiceMonthView). */
 @Serializable
@@ -225,6 +241,8 @@ data class MonthBank(val disagree: Int = 0, val parcels: Long = 0, val fresh: Lo
 @Serializable
 data class InvoiceRow(
     val card: String,
+    /** The card's last four digits, as the bank says; null without a bank or with more than one. */
+    val last4: String? = null,
     val due: String,
     val closing: String,
     val amount: Long,
@@ -238,8 +256,14 @@ data class InvoiceRow(
     val reimbursed: Boolean = false,
     /** Of the bank's lines, the owner's and each other person's part; null when all the owner's. */
     val split: BillSplit? = null,
+    /** The bank's side of this bill; null while the bank has nothing on it. */
     val bank: RowBank? = null,
     val limit: CardLimit? = null,
+    /**
+     * One of the linked banks has this card, so its purchases can show up here. A copy kept by an
+     * older version does not say it, but what the bank sent does.
+     */
+    val linked: Boolean = bank != null || limit != null,
     val history: List<MonthAmount> = emptyList(),
 )
 
@@ -275,6 +299,8 @@ data class BankLine(
     val person: String? = null,
     /** What that person pays of it: all of it, or their share when split; null for yours. */
     val part: Long? = null,
+    /** What is left of it for the owner, when split; null for a purchase that is all one person's. */
+    val mine: Long? = null,
     /** A parcel's last bill, `yyyy-MM`; null for anything else. */
     val endsIn: String? = null,
     /** Only on the bank's bill PDF: Open Finance left it out (or put it on another bill). */
