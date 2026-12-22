@@ -14,7 +14,7 @@ import {
 } from "../src/worker/entries.ts";
 import type { Env } from "../src/worker/env.ts";
 import worker from "../src/worker/index.ts";
-import { loadSettings, saveSettings } from "../src/worker/settings.ts";
+import { loadSettings, updateSettings } from "../src/worker/settings.ts";
 import { hashToken } from "../src/worker/token.ts";
 import { WriteError } from "../src/worker/writer.ts";
 import { sqliteD1 } from "./d1.ts";
@@ -78,7 +78,7 @@ describe("launch routes", () => {
     const off = await setup();
     expect((await off.post("/entries/preview", { draft })).status).toBe(503);
     const on = await setup({ NEKO_WRITER_SERVICE_ACCOUNT_JSON: "{}" });
-    await saveSettings(on.db, { ...(await loadSettings(on.db)), writing: false });
+    await updateSettings(on.db, (s) => ({ ...s, writing: false }));
     const res = await on.post("/entries/preview", { draft });
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ error: "writing-off" });
@@ -168,7 +168,7 @@ describe("one write at a time", () => {
     const second = writeTurn(db, async () => {
       wrote = true;
     });
-    await saveSettings(db, { ...(await loadSettings(db)), writing: false });
+    await updateSettings(db, (s) => ({ ...s, writing: false }));
     release();
     await first;
     await expect(second).rejects.toBeInstanceOf(WritingOff);

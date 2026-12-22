@@ -22,7 +22,7 @@ import { retryD1 } from "./d1.ts";
 import type { AppEnv, Env } from "./env.ts";
 import { accessToken, WRITE_SCOPES } from "./google.ts";
 import { getProjection } from "./pipeline.ts";
-import { loadSettings, saveSettings } from "./settings.ts";
+import { loadSettings, updateSettings } from "./settings.ts";
 import {
   begunEntry,
   commitEntry,
@@ -449,12 +449,12 @@ entries.post("/", async (c) => {
 const learnSavings = async (db: D1Database, item: QueueItemView | undefined, draft: Draft) => {
   if (item?.kind !== "diario" || draft.type !== "new" || draft.kind !== "reserva") return;
   const origin = item.origin ?? "";
-  const settings = await loadSettings(db);
-  if (origin !== "" && !settings.savedOrigins.includes(origin))
-    await saveSettings(db, {
-      ...settings,
-      savedOrigins: [...settings.savedOrigins, origin].slice(-100),
-    });
+  if (origin === "") return;
+  await updateSettings(db, (s) =>
+    s.savedOrigins.includes(origin)
+      ? s
+      : { ...s, savedOrigins: [...s.savedOrigins, origin].slice(-100) },
+  );
 };
 
 /**
@@ -488,20 +488,13 @@ entries.post("/previsto", async (c) => {
       if (result.state === "done" && !again) await keep(result.entryId);
       return result;
     });
-  const keep = async (entry: string) => {
-    const settings = await loadSettings(env.DB);
-    const undo = {
-      entry,
-      dailyForecast: settings.dailyForecast,
-      since: settings.previstoSince,
-    };
-    await saveSettings(
-      env.DB,
-      value > 0
-        ? { ...settings, dailyForecast: value, previstoSince: today, previstoUndo: undo }
-        : { ...settings, previstoSince: null, previstoUndo: undo },
-    );
-  };
+  const keep = (entry: string) =>
+    updateSettings(env.DB, (s) => {
+      const undo = { entry, dailyForecast: s.dailyForecast, since: s.previstoSince };
+      return value > 0
+        ? { ...s, dailyForecast: value, previstoSince: today, previstoUndo: undo }
+        : { ...s, previstoSince: null, previstoUndo: undo };
+    });
   return c.json(await finish(c, fill()));
 });
 
@@ -518,15 +511,17 @@ entries.post("/:id/undo", async (c) => {
       return undone;
     });
     // Desfazer after filling or changing the Diário previsto puts its setting back too.
-    const settings = await loadSettings(env.DB);
-    const before = settings.previstoUndo;
-    if (result.state === "undone" && before?.entry === id)
-      await saveSettings(env.DB, {
-        ...settings,
-        dailyForecast: before.dailyForecast,
-        previstoSince: before.since,
-        previstoUndo: null,
-      });
+    if (result.state === "undone")
+      await updateSettings(env.DB, (s) =>
+        s.previstoUndo?.entry === id
+          ? {
+              ...s,
+              dailyForecast: s.previstoUndo.dailyForecast,
+              previstoSince: s.previstoUndo.since,
+              previstoUndo: null,
+            }
+          : s,
+      );
     return result;
   };
   return c.json(await finish(c, undo()));
@@ -556,9 +551,10 @@ queue.post("/unignore", async (c) => {
 
 /** The review every 3 months, answered "keep it": the next one comes 3 months from today. */
 queue.post("/previsto/manter", async (c) => {
-  const settings = await loadSettings(c.env.DB);
-  if (settings.previstoSince !== null)
-    await saveSettings(c.env.DB, { ...settings, previstoSince: todayIn(new Date()) });
+  const today = todayIn(new Date());
+  await updateSettings(c.env.DB, (s) =>
+    s.previstoSince === null ? s : { ...s, previstoSince: today },
+  );
   return c.json({ ok: true });
 });
 
@@ -566,10 +562,9 @@ queue.post("/account", async (c) => {
   const { account, use } = z
     .object({ account: z.string().min(1).max(64), use: z.enum(["guardado", "corrente"]) })
     .parse(await c.req.json());
-  const settings = await loadSettings(c.env.DB);
-  await saveSettings(c.env.DB, {
-    ...settings,
-    accountUse: { ...settings.accountUse, [account]: use },
-  });
+  await updateSettings(c.env.DB, (s) => ({
+    ...s,
+    accountUse: { ...s.accountUse, [account]: use },
+  }));
   return c.json({ ok: true });
 });

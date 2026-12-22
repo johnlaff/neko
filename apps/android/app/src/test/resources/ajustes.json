@@ -18,6 +18,8 @@
     "notSubs": [],
     "onArrival": [],
     "owners": [],
+    "people": [],
+    "ownName": "",
     "savedOrigins": [],
     "previstoSince": null,
     "previstoUndo": null
@@ -55,5 +57,24 @@
     },
     "lastYear": 2026
   },
-  "phone": []
+  "phone": [],
+  "people": [],
+  "canSpend": {
+    "mode": "month",
+    "card": "Cartão Azul",
+    "budget": 294500,
+    "budgetSource": "diario",
+    "accumulated": 73220,
+    "left": 221280,
+    "overBy": 0,
+    "perDay": 8195,
+    "usedPercent": 24,
+    "daysLeft": 27,
+    "closing": "2026-10-31",
+    "due": "2026-10-12",
+    "cycleDays": 31,
+    "paceExpected": 38000,
+    "paceGap": -35220,
+    "daysBehind": 4
+  }
 }

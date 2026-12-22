@@ -20,6 +20,7 @@ import type {
   WeekSpend,
 } from "@neko/engine";
 import { z } from "zod";
+import { Person } from "./people.ts";
 import type { IgnoredItem, LaunchedView, QueueItemView, SaldoRead } from "./queue.ts";
 
 /** Shared by the Worker and the web app; no runtime-specific types here. */
@@ -58,6 +59,8 @@ export interface ProjectionResponse {
   readonly habit?: Habit;
   /** Neko may write to the sheet now (specs/005-lancamentos); attached fresh, never cached. */
   readonly writing?: boolean;
+  /** Who the owner splits with, as Ajustes has them; attached fresh, absent from older copies. */
+  readonly people?: readonly Person[];
   /** Bank against sheet (specs/003-open-finance); absent with no bank linked. */
   readonly bank?: BankView | null;
   /** The Diário previsto (specs/005-lancamentos, Fase 3); absent from older copies. */
@@ -344,6 +347,10 @@ export const UserSettings = z.object({
     )
     .max(200)
     .default([]),
+  /** Who the owner splits with (Ajustes › Pessoas); a name only on a mark is a person too. */
+  people: z.array(Person).max(20).default([]),
+  /** What Neko calls the owner; empty until they say. */
+  ownName: z.string().trim().max(40).default(""),
   /** Origins (bank text, see `originKey`) the owner launched as savings: proposed so next time. */
   savedOrigins: z.array(z.string().min(1).max(80)).max(100).default([]),
   /**

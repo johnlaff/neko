@@ -1380,6 +1380,14 @@
   "people": [
     "Bia"
   ],
+  "profiles": [
+    {
+      "name": "Bia",
+      "color": "teal",
+      "phone": null,
+      "cards": []
+    }
+  ],
   "onArrival": [],
   "parcels": {
     "month": "2026-10",

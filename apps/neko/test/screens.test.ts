@@ -543,6 +543,30 @@ describe("ajustes view", () => {
     expect(v.settings).toBe(settings);
     expect(v.cards.map((c) => c.name)).toEqual(["Cartão Azul", "Cartão Verde"]);
     expect(v.dailyAuto).toBe(fixture.projection.dailyForecast);
+    expect(v.canSpend).toBe(fixture.projection.canSpend);
+  });
+
+  it("lists the people in Ajustes, then the ones known only from a purchase", () => {
+    const settings = UserSettings.parse({
+      othersCards: ["Cartão Verde"],
+      people: [{ name: "Bia", color: "rose", cards: ["Cartão Verde", "Cartão Azul"] }],
+      owners: [
+        { key: "a", person: "Bia", share: 10_00 },
+        { key: "b", person: "Rafa" },
+      ],
+    });
+    // The blue card is the owner's again: an old answer on the person does not take it back.
+    expect(ajustesView(fixture, settings).people).toMatchObject([
+      { name: "Bia", color: "rose", cards: ["Cartão Verde"], splits: 1, named: true },
+      { name: "Rafa", color: "teal", cards: [], splits: 1, named: true },
+    ]);
+  });
+
+  it("a card's owner in Faturas is the one Ajustes says", () => {
+    const people = [{ name: "Bia", color: "teal" as const, phone: null, cards: ["Cartão Verde"] }];
+    const rows = invoicesView({ ...fixture, people }).months.flatMap((m) => m.cards);
+    expect(rows.find((c) => c.card === "Cartão Verde" && c.others)?.owner).toBe("Bia");
+    expect(invoicesView({ ...fixture, people }).people).toContain("Bia");
   });
 });
 
