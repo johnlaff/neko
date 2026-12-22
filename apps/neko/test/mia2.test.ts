@@ -7,7 +7,6 @@ import type { Env } from "../src/worker/env.ts";
 import worker from "../src/worker/index.ts";
 import { spentThisMonth } from "../src/worker/mia.ts";
 import {
-  ANSWER_NOW,
   agentConfig,
   CHART_TOOL,
   ensureSetup,
@@ -409,23 +408,38 @@ describe("mia2 turn", () => {
       .posted("/events")
       .flatMap((s) => (s.body as { events: Ev[] }).events)
       .filter((e) => e.type === "user.custom_tool_result");
-    expect(JSON.stringify(results)).toContain(ANSWER_NOW);
+    expect(JSON.stringify(results)).toContain("Depois da última ferramenta, escreva a resposta");
     expect(SYSTEM).toContain("Escreva uma vez só, depois da última ferramenta");
   });
 
-  it("says it failed when Claude refuses, even over what looks like an ordinary end", async () => {
-    const refusal = { type: "refusal", category: null, explanation: null };
-    for (const end of [
-      { ...idle("end_turn"), stop_details: refusal },
-      { ...idle("refusal"), stop_details: refusal },
-      idle("refusal"),
-    ]) {
-      const api = fakeApi({ streams: [[message("m1", "Gastou R$ 9.999,00."), end]] });
+  it("says it failed when Claude refuses without a word, even over an ordinary end", async () => {
+    const stop_details = { type: "refusal", category: null, explanation: null };
+    const ends = [
+      { ...idle("end_turn"), stop_details },
+      { ...idle("refusal"), stop_details },
+    ];
+    for (const end of ends) {
+      const api = fakeApi({ streams: [[toolUse("u1", "hoje", {}), end]] });
       const lines = await turn(api, sqliteD1(), { pergunta: "Oi" });
       expect(lines.at(-1)).toEqual({ t: "erro", motivo: "falha" });
-      // She is not asked again for the value without a source.
-      expect(lines.some((l) => l.t === "refazendo")).toBe(false);
     }
+    // One that left an entry keeps its card and offers no retry, which would propose it twice.
+    const proposed = {
+      em_para_lancar: true,
+      chave: "mia:p1",
+      lancamento: { tipo: "pix", valor: 38, dia: TODAY, nome: "Almoço" },
+    };
+    const left = [
+      toolUse("u1", "propor_lancamento", { valor: 38 }),
+      toolResult("u1", proposed),
+      ends[0] as Ev,
+    ];
+    const kept = await turn(fakeApi({ streams: [left] }), sqliteD1(), { pergunta: "Lança 38" });
+    expect(kept.map((l) => l.t).slice(-2)).toEqual(["lancamento", "fim"]);
+    // Words with a value from nowhere are redone, as in any answer.
+    const loose = [message("m1", "Gastou R$ 9.999,00."), ends[0] as Ev, idle("end_turn")];
+    const redone = await turn(fakeApi({ streams: [loose] }), sqliteD1(), { pergunta: "Oi" });
+    expect(redone.some((l) => l.t === "refazendo")).toBe(true);
   });
 
   it("says when the conversation or the month reached its limit", async () => {
@@ -440,6 +454,15 @@ describe("mia2 turn", () => {
       { t: "erro", motivo: "limite_mes" },
     ]);
     expect(broke.sent).toHaveLength(0);
+  });
+
+  it("books a conversation under the model it was opened with", async () => {
+    const db = sqliteD1();
+    const api = fakeApi({ streams: [[idle("end_turn")]], cost: ["5"], model: "claude-antigo" });
+    await turn(api, db, { pergunta: "Oi" });
+    expect(db.sqlite.prepare("SELECT model, micro_usd FROM mia_usage").all()).toMatchObject([
+      { model: "mia2:claude-antigo", micro_usd: 50_000 },
+    ]);
   });
 
   it("gives a conversation no more than what is left of the month", async () => {

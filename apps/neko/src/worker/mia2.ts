@@ -36,7 +36,8 @@ export const CHART_TOOL = "mostrar_grafico";
 export const NUMBERS_TOOL = "mostrar_numeros";
 export const PAYMENT_TOOL = "perguntar_pagamento";
 /** Said back with each board or chart: what she wrote before calling it may never arrive. */
-export const ANSWER_NOW = "Agora escreva a resposta inteira, começando pela frase principal.";
+const ANSWER_NOW =
+  "Depois da última ferramenta, escreva a resposta inteira uma vez só, começando pela frase principal.";
 
 export const SYSTEM = `Você é a Mia, a assistente do Neko. O Neko lê a planilha financeira do dono, preenchida à mão no método do gasto diário, e mostra o dia, as faturas, os meses e a reserva. Você conversa com o dono em português do Brasil.
 
@@ -787,6 +788,8 @@ const relay = async (deps: TurnDeps, id: string, ask: Ask, reads: Read[]): Promi
     write(l);
   };
   const notes = new Map<string, Extract<Mia2Line, { t: "anotei" }>>();
+  /** She wrote something the owner can read, in the answer that stands. */
+  let said = false;
   let unchecked: string[] = [];
   // What a picture says has no tool behind it: its values are marked, never redone.
   let corrected = ask.foto !== undefined;
@@ -861,6 +864,7 @@ const relay = async (deps: TurnDeps, id: string, ask: Ask, reads: Read[]): Promi
         previews.delete(ev.id);
         const texto = textOf(ev.content);
         if (!texto) continue;
+        said = true;
         const checked = await check(texto);
         unchecked.push(...checked.filter((v) => !v.conferido).map((v) => v.texto));
         write({ t: "mensagem", id: ev.id, texto, valores: valuesOf(checked) });
@@ -878,13 +882,16 @@ const relay = async (deps: TurnDeps, id: string, ask: Ask, reads: Read[]): Promi
         const why = ev.stop_reason.type;
         if (why === "requires_action") continue;
         if (why === "budget_reached") return "cheia";
-        // A refusal may say so only here, over what looks like an ordinary end.
-        if (ev.stop_details?.type === "refusal") return stopped ? "parou" : "falhou";
+        // A refusal may say so only here, over what looks like an ordinary end. One that left words
+        // or cards ends as any answer does: a retry would propose the same entry again.
+        if (ev.stop_details?.type === "refusal" && !said && done.length === 0)
+          return stopped ? "parou" : "falhou";
         if (why === "end_turn" && unchecked.length > 0 && !corrected && !stopped) {
           // One more try: she is told which values had no source, and the owner sees the new answer.
           corrected = true;
           const missing = [...new Set(unchecked)].join(", ");
           unchecked = [];
+          said = false;
           write({ t: "refazendo" });
           // The Neko's verdicts stand: her new words come under them again.
           for (const v of verdicts.values()) write(v);
@@ -1065,7 +1072,7 @@ const bookCost = async (deps: TurnDeps, id: string) => {
           `INSERT INTO mia_usage (at, month, model, input_tokens, output_tokens, cache_write_tokens,
            cache_read_tokens, micro_usd) VALUES (?, ?, ?, 0, 0, 0, 0, ?)`,
         )
-        .bind(at, ledgerMonth(deps.today), `mia2:${MIA2_MODEL}`, delta * 10_000),
+        .bind(at, ledgerMonth(deps.today), `mia2:${session.agent.model.id}`, delta * 10_000),
     );
   await deps.db.batch(statements);
 };

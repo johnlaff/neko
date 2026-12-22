@@ -99,7 +99,8 @@ Ela escreve uma vez só, depois da última ferramenta. Desde o Sonnet 5.5, o que
 de chamar uma ferramenta pode chegar como `agent.thinking`, sem o texto, e a frase principal sumia
 quando vinha antes do quadro ou do gráfico. Por isso o prompt pede a resposta inteira no fim, a
 resposta de cada quadro e gráfico repete o pedido (`ANSWER_NOW`), e o Worker põe as palavras dela
-acima deles. Uma recusa do modelo termina a volta como `falhou`, mesmo quando vem como um fim comum.
+acima deles. Uma recusa que não deixa texto nem cartão termina a volta como `falhou`, mesmo quando vem
+como um fim comum.
 
 Ela tem um jeito só, em todo lugar: a gata que lê a planilha e fala como uma amiga que entende de
 dinheiro. Começa pela resposta, em frases curtas de português falado ("pra", "tá", "a gente"),

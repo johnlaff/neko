@@ -20,6 +20,8 @@ export const fakeApi = (
     title?: string;
     /** The conversation it opens. */
     session?: string;
+    /** The model that conversation runs on. */
+    model?: string;
     /** Answers what the fake does not know, by method and path. */
     answer?: (method: string, path: string, body: unknown, url: URL) => unknown;
   } = {},
@@ -65,7 +67,11 @@ export const fakeApi = (
     if (method === "GET" && path.endsWith("/events")) return json({ data: opts.history ?? [] });
     if (method === "GET" && path.startsWith("/v1/sessions/")) {
       const amount = costs.length > 1 ? costs.shift() : costs[0];
-      return json({ id: path.split("/")[3], usage: { list_cost: { amount, currency: "USD" } } });
+      return json({
+        id: path.split("/")[3],
+        agent: { model: { id: opts.model ?? "claude-teste" } },
+        usage: { list_cost: { amount, currency: "USD" } },
+      });
     }
     const own = opts.answer?.(method, path, body, url);
     if (own !== undefined) return own instanceof Response ? own : json(own);
