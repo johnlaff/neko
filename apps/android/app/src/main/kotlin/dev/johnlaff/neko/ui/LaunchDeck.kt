@@ -120,6 +120,8 @@ internal fun ParaLancar(
     /** Scroll Hoje to this panel once (the widget's "N para lançar"), then say so with `onBrought`. */
     bring: Boolean = false,
     onBrought: () -> Unit = {},
+    /** Ajustes › Planilha e lançamentos, where writing is switched on. */
+    onAjustes: () -> Unit = {},
     /** Lançar à mão, or the day in the sheet while Neko does not write. */
     onByHand: () -> Unit,
 ) {
@@ -273,7 +275,12 @@ internal fun ParaLancar(
                     null -> Closed(v, rereading = all.isNotEmpty(), readFailed, title, headline) { HistoryLists(history) }
                 }
             }
-            if (!v.writing && entry != null) Text(Learn.Launch.OFF, color = l.faint, style = LaunchType.sub)
+            if (!v.writing && entry != null) FlowRow(
+                Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(Learn.Launch.OFF, color = l.faint, style = LaunchType.sub)
+                TextAction(Learn.Launch.OFF_LINK, onAjustes, color = l.text)
+            }
             // Where the deck is, said after each page, pick or answer, as the site's hidden live line.
             Box(Modifier.size(1.dp).semantics {
                 liveRegion = LiveRegionMode.Polite

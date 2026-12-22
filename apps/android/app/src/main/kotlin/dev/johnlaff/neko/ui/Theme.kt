@@ -50,6 +50,12 @@ data class Ledger(
     val person: Color,
     val personTop: Color,
     val personBottom: Color,
+    /** The owner's own initial, on the warm neutral of the page (the site's --own-*). */
+    val ownTop: Color,
+    val ownBottom: Color,
+    /** Ajustes only: the icon of Cartões, and of Bancos e contas and the lock (the site's --tint-*). */
+    val tintPurple: Color,
+    val tintBlue: Color,
     /** Mia's charts: up to three series, always in this order (the site's --series-1..3, checked for color blindness). */
     val series: List<Color>,
     /** A track or a quiet box on a panel (the site's --pill-active). */
@@ -119,6 +125,7 @@ val DarkLedger = Ledger(
     faint = Color(0xFF8D877D), accent = Color(0xFF6FCF98), pos = Color(0xFF6FCF98),
     warn = Color(0xFFECB75C), neg = Color(0xFFF18A76), mia = Color(0xFFE8B062),
     person = Color(0xFF7FD6CB), personTop = Color(0xFF1D6A63), personBottom = Color(0xFF11433F),
+    ownTop = Color(0xFF4A4237), ownBottom = Color(0xFF2A251F), tintPurple = Color(0xFFB98CF5), tintBlue = Color(0xFF7FB2F0),
     series = listOf(Color(0xFF3F9E6A), Color(0xFF7B8AE6), Color(0xFFD26A2E)),
     pill = Color(0xFFF7F5F0).copy(alpha = 0.13f), segOn = Color(0xFF4D4B48), segEdge = Color(0xFF878582),
     heroGood = HeroTone(Color(0xFF1F7A50), Color(0xFF146B5E), Color(0xFF10402B), Color(0xFF0C1F16), Color.White),
@@ -133,6 +140,7 @@ val LightLedger = Ledger(
     faint = Color(0xFF6B665E), accent = Color(0xFF1F7A4C), pos = Color(0xFF1F7A4C),
     warn = Color(0xFF93560C), neg = Color(0xFFB13E29), mia = Color(0xFFA8661A),
     person = Color(0xFF1D6A63), personTop = Color(0xFF1D6A63), personBottom = Color(0xFF11433F),
+    ownTop = Color(0xFF6B5F50), ownBottom = Color(0xFF4A4237), tintPurple = Color(0xFF6A32B8), tintBlue = Color(0xFF2A5FA8),
     series = listOf(Color(0xFF2E8B57), Color(0xFF4A63C9), Color(0xFFC4571C)),
     pill = Color(0xFF191714).copy(alpha = 0.09f), segOn = Color(0xFFF0EDE7), segEdge = Color(0xFF757472),
     heroGood = HeroTone(Color(0xFF20774D), Color(0xFF1C6C47), Color(0xFF1C6C47), Color(0xFF14543A), Color.White),

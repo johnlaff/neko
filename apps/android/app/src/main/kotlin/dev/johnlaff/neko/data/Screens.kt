@@ -24,6 +24,8 @@ data class InvoicesView(
     val subscriptions: Subscriptions? = null,
     /** Names already used for someone else's purchases, most recent first, to pick again. */
     val people: List<String> = emptyList(),
+    /** Colour and phone of each one, as Ajustes › Pessoas keeps them. */
+    val profiles: List<Person> = emptyList(),
     /** People whose part goes into the sheet when their Pix lands, not on the due day. */
     val onArrival: List<String> = emptyList(),
     /** Every purchase in parcels (specs/008-parcelas); null with none. */
@@ -502,6 +504,35 @@ data class AjustesView(
     val previsto: PrevistoView? = null,
     /** Avisos de compra: how each bank app's reads fared against the bank. */
     val phone: List<PhoneTrust> = emptyList(),
+    /** Everyone the owner splits with, the ones named only on a purchase included. */
+    val people: List<PersonSetting> = emptyList(),
+    /** Hoje's figure, for the picture of its top; null when Hoje has none. */
+    val canSpend: CanSpend? = null,
+)
+
+/** Someone the owner shares purchases with (shared/people.ts Person); the photo is only on the device. */
+@Serializable
+data class Person(
+    val name: String,
+    /** A key of `PERSON_COLORS` (ui/People.kt). */
+    val color: String = "teal",
+    /** Digits with the country's, as a WhatsApp link takes them. */
+    val phone: String? = null,
+    /** Their cards, by the name in the sheet. */
+    val cards: List<String> = emptyList(),
+)
+
+/** A person as Ajustes › Pessoas lists them (shared/screens.ts PersonSetting). */
+@Serializable
+data class PersonSetting(
+    val name: String,
+    val color: String = "teal",
+    val phone: String? = null,
+    val cards: List<String> = emptyList(),
+    /** Purchases marked as theirs, or split with them. */
+    val splits: Int = 0,
+    /** Their name is on purchases, so on lines of the sheet too: it no longer changes. */
+    val named: Boolean = false,
 )
 
 /** One bank app's reads against the bank (engine phone.ts PhoneTrust). */
@@ -516,7 +547,7 @@ data class PhoneTrust(
     val trusted: Boolean = false,
 )
 
-/** The Worker's UserSettings (apps/neko/src/shared/types.ts), sent back whole on PUT. */
+/** The Worker's UserSettings (apps/neko/src/shared/types.ts), the part the app shows. */
 @Serializable
 data class UserSettings(
     val dailyForecast: Long? = null,
@@ -525,10 +556,12 @@ data class UserSettings(
     val cards: List<CardDays> = emptyList(),
     val othersCards: List<String> = emptyList(),
     val reviewed: List<String> = emptyList(),
-    /** Lançar pelo Neko; left out (null), the Worker keeps it as it is. */
+    /** Lançar pelo Neko. */
     val writing: Boolean? = null,
-    /** The moments' switch; left out (null), the Worker keeps it as it is. */
+    /** The moments' switch. */
     val moments: Boolean? = null,
+    /** What Neko and Mia call the owner; empty until they say. */
+    val ownName: String = "",
 )
 
 @Serializable

@@ -185,6 +185,8 @@ class Page(
     val right: String? = null,
     /** The tabs stay under it; not in a review, whose answers sit there. */
     val dock: Boolean = true,
+    /** Two words more than a screen's name (Ajustes' pages): one line on a phone. */
+    val long: Boolean = false,
     val onBack: () -> Unit,
 )
 
@@ -337,7 +339,10 @@ fun <T> ScreenFrame(
                         }
                     } else Modifier
                     Column(Modifier.weight(1f).then(named)) {
-                        if (page != null) PageTitle(page.title, style = MaterialTheme.typography.displayLarge)
+                        if (page != null) PageTitle(
+                            page.title,
+                            style = MaterialTheme.typography.displayLarge.let { if (page.long) it.copy(fontSize = 22.sp, lineHeight = 26.sp) else it },
+                        )
                         else if (!inTop) Text(title, style = MaterialTheme.typography.displayLarge, modifier = Modifier.semantics { heading() })
                         val ledger = LocalLedger.current
                         (lead ?: read)?.let {
@@ -1018,6 +1023,9 @@ private fun ErrorPanel(state: ScreenState<*>, onRetry: () -> Unit) {
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             modifier = centre,
         )
+        // The Worker says where the sheet is when something in it is what to fix.
+        val context = androidx.compose.ui.platform.LocalContext.current
+        state.url?.let { url -> Answer("Abrir a planilha", centre, filled = true) { context.open(url) } }
         // Still focusable while it runs (said as off), so the keys stay on it if it fails again, as the site's.
         androidx.compose.material3.OutlinedButton(
             onClick = { if (!state.loading) onRetry() },

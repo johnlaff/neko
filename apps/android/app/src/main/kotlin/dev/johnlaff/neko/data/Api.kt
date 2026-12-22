@@ -26,7 +26,13 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 
 /** A failed answer from the Worker: `code` is its `error` field ("unauthorized", "sheet-structure"…). */
-class ApiException(val status: Int, val code: String, message: String) : IOException(message) {
+class ApiException(
+    val status: Int,
+    val code: String,
+    message: String,
+    /** Where to see what is wrong: the sheet, when it is out of its format. */
+    val url: String? = null,
+) : IOException(message) {
     /**
      * The Worker failed on its side or asked to wait (5xx, 408, 429), not a refusal: the same call
      * may pass in a while (NEKO-8: D1 failed for a moment while checking the sign-in).
@@ -75,6 +81,7 @@ class Api(
                         res.code,
                         err?.get("error")?.jsonPrimitive?.content ?: "unknown",
                         err?.get("message")?.jsonPrimitive?.content ?: res.message,
+                        (err?.get("url") as? JsonPrimitive)?.content,
                     )
                 }
                 text
@@ -145,10 +152,31 @@ class Api(
 
     suspend fun settings(): UserSettings = json.decodeFromString(call("/settings"))
 
-    suspend fun saveSettings(settings: UserSettings): UserSettings {
-        val body = json.encodeToString(UserSettings.serializer(), settings).toRequestBody(jsonType)
-        return json.decodeFromString(call("/settings", body, "PUT"))
-    }
+    /** One change made in Ajustes: only the fields it sends, over the settings as they are now. */
+    suspend fun patchSettings(change: JsonObject): UserSettings =
+        json.decodeFromString(call("/settings", change.asBody(), "PATCH"))
+
+    /** Ajustes › Pessoas: a person saved; [was] is the name their page opened with, null when new. */
+    suspend fun savePerson(was: String?, person: Person): UserSettings =
+        json.decodeFromString(
+            call(
+                "/settings/person",
+                buildJsonObject {
+                    put("was", was)
+                    // Written whole: a field left at its default would keep nothing on the Worker's side.
+                    put("person", buildJsonObject {
+                        put("name", person.name)
+                        put("color", person.color)
+                        put("phone", person.phone)
+                        put("cards", JsonArray(person.cards.map(::JsonPrimitive)))
+                    })
+                }.asBody(),
+                "PUT",
+            ),
+        )
+
+    suspend fun removePerson(name: String): UserSettings =
+        json.decodeFromString(call("/settings/person/${part(name)}", method = "DELETE"))
 
     suspend fun banks(): BanksView = json.decodeFromString(call("/banks"))
 
@@ -417,7 +445,8 @@ class Api(
         return json.decodeFromString(call("/mia2/preferencias", body, "PUT"))
     }
 
-    private fun part(id: String) = java.net.URLEncoder.encode(id, "UTF-8")
+    /** A name or id as one part of a path: a space is %20 there, not the form's "+". */
+    private fun part(id: String) = java.net.URLEncoder.encode(id, "UTF-8").replace("+", "%20")
 
     /** WebAuthn request options, as JSON for Credential Manager. */
     suspend fun passkeyLoginOptions(): String = call("/passkey/login/options", JsonObject(emptyMap()).asBody())

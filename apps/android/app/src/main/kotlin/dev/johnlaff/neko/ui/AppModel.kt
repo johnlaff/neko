@@ -30,18 +30,28 @@ import dev.johnlaff.neko.data.UsageSummary
 import dev.johnlaff.neko.data.UserSettings
 import dev.johnlaff.neko.data.Effects
 import dev.johnlaff.neko.data.Neko
+import dev.johnlaff.neko.data.Person
+import dev.johnlaff.neko.data.Photos
+import dev.johnlaff.neko.data.normalizeName
 import dev.johnlaff.neko.shortcuts.Shortcuts
 import dev.johnlaff.neko.widget.WidgetRefresh
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 sealed interface Session {
     data object Checking : Session
@@ -60,6 +70,8 @@ data class ScreenState<T>(
     val error: ReadError? = null,
     /** The sheet's message when its structure changed. */
     val detail: String? = null,
+    /** The sheet itself, to put right what [detail] says. */
+    val url: String? = null,
     /** The reading this phone kept, on screen until the first read of the visit lands. */
     val kept: Boolean = false,
 )
@@ -74,9 +86,6 @@ const val FRESH_FOR = 60_000L
 
 /** Moments this phone remembers telling; the Worker keeps the rest. */
 private const val TOLD_KEPT = 20
-
-/** How the Ajustes autosave went, for the chip next to the title. */
-enum class SaveState { Idle, Saving, Saved, Failed }
 
 class AppModel(
     private val neko: Neko,
@@ -111,8 +120,8 @@ class AppModel(
     /** Ajustes › Uso do Neko; null until read, or from a Worker that predates it. */
     private val _usage = MutableStateFlow<UsageSummary?>(null)
     val usage: StateFlow<UsageSummary?> = _usage
-    private val _save = MutableStateFlow(SaveState.Idle)
-    val save: StateFlow<SaveState> = _save
+    /** The owner's photo and the people's, on this phone only. */
+    val photos: StateFlow<Map<String, String>> = neko.photos.all
 
     /** Every read runs under it, so signing out stops the ones on their way. */
     private val reads = SupervisorJob(viewModelScope.coroutineContext.job)
@@ -234,7 +243,7 @@ class AppModel(
     }
 
     /** The evening message's hour, for the account (Ajustes › Neste aparelho). */
-    fun saveEveningHour(hour: Int) = side { neko.api.saveEveningHour(hour) }
+    fun saveEveningHour(hour: Int, after: (Throwable?) -> Unit) = alter(after) { neko.api.saveEveningHour(hour) }
 
     /**
      * A tab shown or the app back in front: a fresh reading is kept as is, an older one is read
@@ -262,8 +271,8 @@ class AppModel(
         Tab.Ajustes -> {
             load(_ajustes, { neko.caches.ajustes.keep { neko.api.ajustes() } }, shown, after)
             readDevices()
-            side { _banks.value = neko.api.banks() }
-            side { _usage.value = neko.api.usage() }
+            readBanks()
+            listed("usage") { _usage.value = neko.api.usage() }
         }
     }
 
@@ -276,49 +285,71 @@ class AppModel(
         }
     }
 
-    private fun readDevices() = side { _devices.value = neko.api.sessions() }
+    /** Ajustes' own lists that did not open when last read ("devices", "banks", "usage"): each says so on its page. */
+    private val _closed = MutableStateFlow(emptySet<String>())
+    val closed: StateFlow<Set<String>> = _closed
 
-    /** Which Ajustes group's last change failed ("banks", "devices"), so it can say so in place. */
-    private val _changeFailed = MutableStateFlow<String?>(null)
-    val changeFailed: StateFlow<String?> = _changeFailed
+    private fun listed(name: String, read: suspend () -> Unit) = side {
+        val failed = runCatching { read() }.exceptionOrNull()
+        _closed.update { if (failed == null) it - name else it + name }
+        failed?.let { throw it }
+    }
+
+    fun readDevices() = listed("devices") { _devices.value = neko.api.sessions() }
+
+    fun readBanks() = listed("banks") { _banks.value = neko.api.banks() }
 
     /**
-     * A change the owner asked for: unlike a read, its failure is said, under its own group.
-     * `after` hears whether it saved, for the place that asked (a sheet closes, a choice goes back).
+     * A change the owner asked for: unlike a read, its failure is said, by the place that asked.
+     * [after] hears why it failed, or null once done (a sheet closes, a choice goes back).
      */
-    private fun change(group: String, after: (Boolean) -> Unit = {}, run: suspend () -> Unit) {
+    private fun alter(after: (Throwable?) -> Unit, run: suspend () -> Unit) {
         viewModelScope.launch {
-            _changeFailed.value = null
-            runCatching { run() }
-                .onSuccess { after(true) }
-                .onFailure { e ->
-                    if (e is ApiException && e.status == 401) signedOut() else _changeFailed.value = group
-                    after(false)
-                }
+            val failed = runCatching { run() }.exceptionOrNull()
+            if (failed is kotlinx.coroutines.CancellationException) throw failed
+            if (failed is ApiException && failed.status == 401) signedOut()
+            after(failed)
         }
     }
 
-    fun endSession(id: String) = change("devices") {
+    private fun change(after: (Boolean) -> Unit, run: suspend () -> Unit) = alter({ after(it == null) }, run)
+
+    fun endSession(id: String, after: (Throwable?) -> Unit) = alter(after) {
         neko.api.endSession(id)
-        _devices.value = neko.api.sessions()
+        _devices.update { list -> list?.filterNot { it.id == id } }
+        readDevices()
     }
 
-    /** Ajustes › Bancos: the Worker reads a newly linked bank in the background. */
-    fun saveBanks(items: List<BankLink>) = change("banks") {
-        neko.api.saveBanks(items)
-        _banks.value = neko.api.banks()
+    fun endOtherSessions(after: (Throwable?) -> Unit) = alter(after) {
+        neko.api.endOtherSessions()
+        _devices.update { list -> list?.filter { it.current } }
+        readDevices()
     }
 
-    fun saveBankCards(cards: List<BankCard>) = change("banks") {
-        neko.api.saveBankCards(cards)
-        _banks.value = neko.api.banks()
-    }
-
-    /** Ajustes › Bancos: whether an account keeps savings; Para lançar changes with it. */
-    fun saveAccountUse(account: String, use: String) = change("banks") {
-        neko.api.accountUse(account, use)
-        _banks.value = neko.api.banks()
+    /** The banks after a change that is already saved: a reading that fails leaves them as [now] says. */
+    private suspend fun banksAre(now: (BanksView) -> BanksView) {
+        _banks.update { it?.let(now) }
+        runCatching { neko.api.banks() }.onSuccess { if (_session.value == Session.SignedIn) _banks.value = it }
+        // Which bank is read, whose card it is and what is savings all change the day.
         readToday(shown = false, after = true)
+        read(Tab.Faturas, shown = false, after = true)
+    }
+
+    /** Ajustes › Bancos e contas: the Worker reads a newly linked bank in the background. */
+    fun saveBanks(items: List<BankLink>, after: (Throwable?) -> Unit) = alter(after) {
+        neko.api.saveBanks(items)
+        banksAre { v -> v.copy(items = v.items.filter { i -> items.any { it.itemId == i.itemId } }) }
+    }
+
+    fun saveBankCards(cards: List<BankCard>, after: (Throwable?) -> Unit) = alter(after) {
+        neko.api.saveBankCards(cards)
+        banksAre { it.copy(cards = cards) }
+    }
+
+    /** Ajustes › Bancos e contas: whether an account keeps savings; Para lançar changes with it. */
+    fun saveAccountUse(account: String, use: String, after: (Throwable?) -> Unit) = alter(after) {
+        neko.api.accountUse(account, use)
+        banksAre { v -> v.copy(items = v.items.map { i -> i.copy(accounts = i.accounts.map { if (it.id == account) it.copy(use = use) else it }) }) }
     }
 
     /**
@@ -331,7 +362,7 @@ class AppModel(
         hidden: Boolean? = null,
         reread: Boolean = true,
         after: (Boolean) -> Unit = {},
-    ) = change("subscriptions", after) {
+    ) = change(after) {
         neko.api.markSubscription(key, mark, hidden)
         if (reread) read(Tab.Faturas, shown = false, after = true)
     }
@@ -342,20 +373,15 @@ class AppModel(
     }
 
     /** Faturas › De quem é: a purchase marked as someone else's (or split), then the screen read again. */
-    fun markOwner(key: String, person: String?, share: Long? = null, after: (Boolean) -> Unit = {}) = change("owners", after) {
+    fun markOwner(key: String, person: String?, share: Long? = null, after: (Boolean) -> Unit = {}) = change(after) {
         neko.api.markOwner(key, person, share)
         read(Tab.Faturas, shown = false, after = true)
     }
 
     /** Faturas › a person: when their part goes into the sheet, then the screen read again. */
-    fun markPerson(person: String, onArrival: Boolean, after: (Boolean) -> Unit = {}) = change("person", after) {
+    fun markPerson(person: String, onArrival: Boolean, after: (Boolean) -> Unit = {}) = change(after) {
         neko.api.markPerson(person, onArrival)
         read(Tab.Faturas, shown = false, after = true)
-    }
-
-    fun endOtherSessions() = change("devices") {
-        neko.api.endOtherSessions()
-        _devices.value = neko.api.sessions()
     }
 
     /** Ids of writes whose answer never came: tapping again sends the same id, which writes once. */
@@ -577,7 +603,7 @@ class AppModel(
                     // Out of its format until a reading lands: a later failure (the connection, Google)
                     // says nothing of the format, and taken alone it would bring the old figures back.
                     if (it.error == ReadError.SheetStructure && error != ReadError.SheetStructure) it.copy(loading = false)
-                    else it.copy(loading = false, error = error, detail = (e as? ApiException)?.message)
+                    else it.copy(loading = false, error = error, detail = (e as? ApiException)?.message, url = (e as? ApiException)?.url)
                 }
             }
             if (late) load(state, read, shown = false, done = done)
@@ -585,35 +611,52 @@ class AppModel(
         }
     }
 
-    private var saved: UserSettings? = null
-    private var saving: kotlinx.coroutines.Job? = null
+    /** One change of the settings at a time, in the order asked: an answer never lands over a later one. */
+    private val settling = Mutex()
 
     /**
-     * Saves Ajustes whole, as the site does; the same settings twice in a row send nothing. The
-     * latest call wins: a save still on its way is cancelled by a newer one.
+     * A change made in Ajustes: it goes on when its page is left. [after] hears why it failed, or
+     * null once Ajustes has it.
      */
-    fun saveSettings(form: UserSettings) {
-        // Conferência points are set aside on Hoje: the latest list wins over the one the form read.
-        val settings = form.copy(reviewed = (saved ?: _ajustes.value.view?.settings)?.reviewed ?: form.reviewed)
-        if (settings == (saved ?: _ajustes.value.view?.settings)) return
-        saved = settings
-        saving?.cancel()
-        _save.value = SaveState.Saving
-        saving = viewModelScope.launch {
-            val result = runCatching { neko.api.saveSettings(settings) }
-            result.onSuccess { s ->
-                _ajustes.update { st -> st.copy(view = st.view?.copy(settings = s)) }
-                _ajustes.value.view?.let { neko.caches.ajustes.write(it) }
-                _save.value = SaveState.Saved
-                // Settings change Hoje (pace, diário): read it again so the widget follows.
-                readToday(shown = false)
-            }
-            result.onFailure { e ->
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                saved = null
-                if (e is ApiException && e.status == 401) signedOut() else _save.value = SaveState.Failed
-            }
+    private fun settle(after: (Throwable?) -> Unit, save: suspend () -> UserSettings) {
+        viewModelScope.launch {
+            val failed = runCatching { settling.withLock { settled(save()) } }.exceptionOrNull()
+            if (failed is kotlinx.coroutines.CancellationException) throw failed
+            if (failed is ApiException && failed.status == 401) signedOut()
+            after(failed)
         }
+    }
+
+    /** Ajustes with what was just saved, then the screens whose figures follow it (and the widget). */
+    private suspend fun settled(s: UserSettings) {
+        // A read already on its way may have left before the change.
+        if (_ajustes in reading) again.add(_ajustes)
+        val view = runCatching { neko.caches.ajustes.keep { neko.api.ajustes() } }.getOrNull()
+        if (_session.value != Session.SignedIn) return
+        _ajustes.update { st -> if (view != null) ScreenState(view = view) else st.copy(view = st.view?.copy(settings = s)) }
+        if (view != null) readAt[_ajustes] = clock() else readAt.remove(_ajustes)
+        readToday(shown = false, after = true)
+        read(Tab.Faturas, shown = false, after = true)
+    }
+
+    /** One change of Ajustes, only with the fields it sends. */
+    fun patchSettings(change: JsonObject, after: (Throwable?) -> Unit) = settle(after) { neko.api.patchSettings(change) }
+
+    /**
+     * Ajustes › Pessoas: [was] is the name the page opened with, null when new. The photo stays on
+     * this phone, and goes with the person when the name changes.
+     */
+    fun savePerson(was: String?, person: Person, photo: String?, after: (Throwable?) -> Unit) = settle(after) {
+        neko.api.savePerson(was, person).also { neko.photos.set(normalizeName(person.name), photo, was?.let(::normalizeName)) }
+    }
+
+    fun removePerson(name: String, after: (Throwable?) -> Unit) = settle(after) {
+        neko.api.removePerson(name).also { neko.photos.set(normalizeName(name), null) }
+    }
+
+    /** Ajustes › Você: what Neko calls the owner, and their photo. */
+    fun saveOwner(name: String, photo: String?, after: (Throwable?) -> Unit) = settle(after) {
+        neko.api.patchSettings(buildJsonObject { put("ownName", name) }).also { neko.photos.set(Photos.OWN, photo) }
     }
 
     /**
@@ -621,28 +664,14 @@ class AppModel(
      * Worker has them now, since the site may have checked others. True once saved; Hoje is then
      * read again, as the Worker filters the points it sends.
      */
-    suspend fun review(keys: List<String>, hide: Boolean): Boolean =
-        editReviewed { if (hide) (it + keys).takeLast(300) else it - keys.toSet() }
-
-    /** Ajustes › Como funciona: every point set aside comes back on Hoje at once (as on the site). */
-    suspend fun restoreReviewed(): Boolean = editReviewed { emptyList() }
-
-    private suspend fun editReviewed(change: (List<String>) -> List<String>): Boolean {
-        val result = runCatching {
-            val s = neko.api.settings()
-            neko.api.saveSettings(s.copy(reviewed = change(s.reviewed)))
+    suspend fun review(keys: List<String>, hide: Boolean): Boolean {
+        val done = CompletableDeferred<Boolean>()
+        settle({ done.complete(it == null) }) {
+            val now = neko.api.settings().reviewed
+            val next = if (hide) (now + keys).takeLast(300) else now - keys.toSet()
+            neko.api.patchSettings(buildJsonObject { put("reviewed", JsonArray(next.map(::JsonPrimitive))) })
         }
-        result.onSuccess { s ->
-            saved = s
-            _ajustes.update { st -> st.copy(view = st.view?.copy(settings = s)) }
-            _ajustes.value.view?.let { neko.caches.ajustes.write(it) }
-            readToday(shown = false)
-        }
-        result.onFailure { e ->
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            if (e is ApiException && e.status == 401) signedOut()
-        }
-        return result.isSuccess
+        return done.await()
     }
 
     fun signedIn() {
@@ -665,6 +694,7 @@ class AppModel(
         neko.today.clear()
         neko.caches.clear()
         neko.cookies.clear()
+        neko.photos.clear()
         prefetched = false
         readAt.clear()
         _today.value = TodayState()
@@ -677,11 +707,10 @@ class AppModel(
         _story.value = null
         _mia.value = null
         _usage.value = null
+        _closed.value = emptySet()
         miaChat.clear()
         miaChat.limited = false
         mia2Chat.forget()
-        _save.value = SaveState.Idle
-        saved = null
         _session.value = Session.SignedOut
         effects.todayChanged(null)
     }
@@ -696,6 +725,7 @@ class AppModel(
             _months.value = ScreenState(view = neko.caches.months.read())
             _ajustes.value = ScreenState(view = neko.caches.ajustes.read())
             _history.value = neko.caches.history.read()
+            neko.photos.read()
             // A cached Hoje means this phone signed in before: show it while the session is checked.
             if (_today.value.view != null) _session.value = Session.SignedIn
             val signedIn = runCatching { neko.api.me().email != null }

@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import dev.johnlaff.neko.R
 import dev.johnlaff.neko.data.BankLine
 import dev.johnlaff.neko.data.Owed
@@ -91,31 +93,31 @@ internal fun messageOf(o: Owed, month: String): String = (
 /** What the send came to when Android had nothing to share with. */
 private enum class Sent { Copied, ByHand }
 
-/** The words on the white button of the person's card, dark on their teal's hue (the site's). */
+/** The words on the white button of the person's card, dark ink (the site's). */
 private val SEND_INK = Color(0xFF0D2B28)
 
 /**
  * One person's month on the owner's bills (the site's Person, web/faturas/Person.tsx), as Splitwise
- * shows a friend's balance: what they owe on top, on their own teal, and the message to send them.
- * Neko sends nothing by itself: Android's share sheet does, on the owner's tap.
+ * shows a friend's balance: what they owe on top, in their own colour, and the message to send them.
+ * Neko sends nothing by itself: WhatsApp (when their phone is in Ajustes) or Android's share sheet
+ * does, on the owner's tap.
  */
 @Composable
 internal fun PersonHead(o: Owed, month: String) {
     val page = LocalLedger.current
     val context = LocalContext.current
     var sent by remember { mutableStateOf<Sent?>(null) }
-    val ground = remember(page) { diagonal(listOf(page.personTop, page.personBottom)) }
-    // White on the teal, as inside a top: the figure's currency and cents too.
+    val who = LocalPeople.current.of(o.person)
+    val color = PersonColor.of(who?.color)
+    // White on their colour, as inside a top: the figure's currency and cents too.
     CompositionLocalProvider(LocalLedger provides page.copy(text = Color.White, muted = Color.White, faint = Color.White)) {
         Column(
-            Modifier.fillMaxWidth().background(ground, RoundedCornerShape(Radii.sheet)).padding(18.dp),
+            Modifier.fillMaxWidth().background(color.ground, RoundedCornerShape(Radii.sheet)).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val words = MaterialTheme.typography.bodyMedium.copy(color = Color.White)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(36.dp).background(Color.Black.copy(alpha = 0.25f), CircleShape).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-                    Text(personInitial(o.person), style = MaterialTheme.typography.labelMedium.copy(color = Color.White, fontWeight = FontWeight.SemiBold))
-                }
+                PersonAvatar(o.person, onOwn = true)
                 Text("Nas faturas de ${monthWord(month)}", style = words, modifier = Modifier.semantics { heading() })
             }
             BigMoney(o.total, secondary = true)
@@ -128,12 +130,16 @@ internal fun PersonHead(o: Owed, month: String) {
             Button(
                 onClick = {
                     val text = messageOf(o, month)
+                    // Their own conversation, with the message written and nothing sent.
+                    val chat = who?.phone?.let { Intent(Intent.ACTION_VIEW, "https://wa.me/$it?text=${Uri.encode(text)}".toUri()) }
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, text)
                     }
                     sent = null
-                    runCatching { context.startActivity(Intent.createChooser(send, "Mandar a conta para ${o.person}")) }.onFailure {
+                    runCatching { context.startActivity(chat!!) }.recoverCatching {
+                        context.startActivity(Intent.createChooser(send, "Mandar a conta para ${o.person}"))
+                    }.onFailure {
                         sent = runCatching {
                             val board = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             board.setPrimaryClip(ClipData.newPlainText("Conta de ${o.person}", text))

@@ -113,7 +113,8 @@ object Learn {
     /** What Para lançar says besides each item's own words, word for word with the site (web/learn.ts LAUNCH). */
     object Launch {
         /** Writing is off in Ajustes. */
-        const val OFF = "Para lançar daqui, ligue Lançar pelo Neko em Ajustes."
+        const val OFF = "Para lançar daqui, ligue Lançar pelo Neko."
+        const val OFF_LINK = "Abrir Ajustes"
 
         /** The Saldo that is not the bank's: which way, over the figure, and the question under it. */
         val BANK_MORE = "O banco tem a mais" to "Entrou algo que não está na planilha?"

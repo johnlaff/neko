@@ -104,7 +104,13 @@ internal object LaunchType {
  * text at 150% or more, and whenever it would leave a word of theirs broken in two.
  */
 @Composable
-private fun WordsAndEnd(modifier: Modifier, end: (@Composable () -> Unit)?, words: @Composable ColumnScope.() -> Unit) {
+internal fun WordsAndEnd(
+    modifier: Modifier,
+    end: (@Composable () -> Unit)?,
+    /** Under the words it stays at the row's end, as a switch or a choice does in Ajustes. */
+    atEnd: Boolean = false,
+    words: @Composable ColumnScope.() -> Unit,
+) {
     val large = LocalDensity.current.fontScale >= 1.5f
     Layout(
         {
@@ -122,7 +128,7 @@ private fun WordsAndEnd(modifier: Modifier, end: (@Composable () -> Unit)?, word
         val height = maxOf(text.height, under + (edge?.height ?: 0))
         layout(c.maxWidth, height) {
             text.place(0, if (beside) (height - text.height) / 2 else 0)
-            edge?.place(if (beside) c.maxWidth - edge.width else 0, if (beside) (height - edge.height) / 2 else under)
+            edge?.place(if (beside || atEnd) c.maxWidth - edge.width else 0, if (beside) (height - edge.height) / 2 else under)
         }
     }
 }

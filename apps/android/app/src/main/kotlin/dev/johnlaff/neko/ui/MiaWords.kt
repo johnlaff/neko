@@ -330,6 +330,7 @@ object MiaWords {
     /** Mia's group in Ajustes. */
     object Settings {
         const val TITLE = "Mia"
+        const val LINE = "O que ela lembra, as conversas e seus dados"
         const val MEMORY = Memory.TITLE
         const val TALKS = Talks.TITLE
         const val ABOUT = "Como a Mia usa seus dados"

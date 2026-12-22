@@ -181,7 +181,7 @@ internal fun statementText(a: StatementAnswer): String {
         a.reason == "mismatch" -> "As somas do PDF não fecharam" +
             (a.problems.firstNotNullOfOrNull { it.card }?.let { " no cartão final\u00a0$it" } ?: "") +
             ", então nada foi guardado. Envie de novo para outra leitura."
-        a.reason == "account" -> "Esses cartões não aparecem nos bancos ligados. Confira os cartões em Ajustes › Bancos."
+        a.reason == "account" -> "Esses cartões não aparecem nos bancos ligados. Confira em Ajustes › Bancos e contas."
         a.reason == "paused" -> "O limite de IA do mês acabou. Volta em ${shortDate(a.pausedUntil ?: "")}."
         else -> "Esse PDF não pôde ser lido. Se ele pede senha, salve uma cópia sem senha e envie de novo."
     }
