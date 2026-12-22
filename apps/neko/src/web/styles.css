@@ -8510,7 +8510,7 @@ button.sub-split > svg {
   height: 44px;
   border-radius: var(--radius-inner);
 }
-.board-shape > .panel {
+.board-shape > * + .panel {
   display: none;
 }
 @media (min-width: 48rem) {
