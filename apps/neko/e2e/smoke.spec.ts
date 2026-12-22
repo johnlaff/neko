@@ -1567,6 +1567,23 @@ test("Lançados hoje undoes a launch after its toast is gone, and brings back an
   expect(errors).toEqual([]);
 });
 
+test("undone from the keyboard, the notice says so and goes away by itself", async ({ page }) => {
+  await page.clock.install();
+  await open(page, "/");
+  const queue = page.getByRole("region", { name: "Para lançar" });
+  await queue.getByRole("button", { name: "Lançar R$ 42,50" }).click();
+  const undo = page.getByRole("button", { name: "Desfazer" });
+  await undo.focus();
+  // Held while the keyboard is on Desfazer.
+  await page.clock.runFor(30_000);
+  await undo.press("Enter");
+  const said = page.getByText("Desfeito: Feira do Bairro, R$ 42,50");
+  await expect(said).toBeVisible();
+  // Desfazer left with the focus on it: nothing holds the notice any more.
+  await page.clock.runFor(11_000);
+  await expect(said).toHaveCount(0);
+});
+
 test("a Saldo that is not the bank's is the last card, and its entry comes filled in", async ({
   page,
 }) => {

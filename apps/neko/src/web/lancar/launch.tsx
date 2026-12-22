@@ -143,10 +143,12 @@ export const LaunchToast = () => {
   const undoing = undo.isPending && undo.variables === t;
   // The clock stops while the pointer or the keyboard is on Desfazer, and starts over after.
   const [held, setHeld] = useState(false);
-  // A toast that leaves under the pointer gets no mouseleave: the next one starts unheld.
+  // Desfazer that leaves with the focus or the pointer on it tells nobody: with nothing to press,
+  // the notice is held no more, and the next one starts free.
+  const canUndo = Boolean(t?.entryId || t?.ignored);
   useEffect(() => {
-    if (!t) setHeld(false);
-  }, [t]);
+    if (!canUndo) setHeld(false);
+  }, [canUndo]);
   useEffect(() => {
     if (!t || undoing || held) return;
     const timer = setTimeout(() => showToast(null), UNDO_MS);
@@ -163,7 +165,7 @@ export const LaunchToast = () => {
       onBlur={() => setHeld(false)}
     >
       <span>{t.failed ?? maskMoney(t.text)}</span>
-      {(t.entryId || t.ignored) && (
+      {canUndo && (
         <button
           type="button"
           className="ghost small"
