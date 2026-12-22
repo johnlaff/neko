@@ -29,8 +29,8 @@ export const Streak = ({ habit }: { habit: Habit }) => {
   const [open, setOpen] = useState(false);
   const title = streakLabel(habit.streak, habit.atRisk === true);
   const note = streakNote(habit);
-  // Missing on a copy kept on the device before it existed.
-  const recent = habit.recent ?? habit.week;
+  // Missing on a copy kept before it existed: then the sheet has only the words.
+  const recent = habit.recent ?? [];
   const states = new Set(recent.map((d) => drawn(d.state)));
   return (
     <>
@@ -52,17 +52,19 @@ export const Streak = ({ habit }: { habit: Habit }) => {
       <Sheet open={open} title={title} named onClose={() => setOpen(false)}>
         <div className="streak-sheet">
           {note && <p className="muted">{note}</p>}
-          <ol className="week" aria-label="Últimos 7 dias">
-            {recent.map((d) => (
-              <li key={d.date} className={d === recent.at(-1) ? "now" : undefined}>
-                <Mark state={drawn(d.state)} />
-                <span aria-hidden="true">{WEEKDAYS[dayOfWeek(d.date)]}</span>
-                <span className="sr-only">
-                  {WEEKDAY_NAMES[dayOfWeek(d.date)]}: {HABIT.days[d.state]}
-                </span>
-              </li>
-            ))}
-          </ol>
+          {recent.length > 0 && (
+            <ol className="week" aria-label="Últimos 7 dias">
+              {recent.map((d) => (
+                <li key={d.date} className={d === recent.at(-1) ? "now" : undefined}>
+                  <Mark state={drawn(d.state)} />
+                  <span aria-hidden="true">{WEEKDAYS[dayOfWeek(d.date)]}</span>
+                  <span className="sr-only">
+                    {WEEKDAY_NAMES[dayOfWeek(d.date)]}: {HABIT.days[d.state]}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
           <ul className="week-legend" aria-hidden="true">
             {LEGEND.filter((s) => states.has(s)).map((s) => (
               <li key={s}>

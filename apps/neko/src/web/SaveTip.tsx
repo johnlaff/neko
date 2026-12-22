@@ -1,5 +1,5 @@
 import type { Cents, LocalDate, Saving, SavingStep } from "@neko/engine";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { money, shortDate } from "./format.ts";
 import { IconClose, IconPiggy } from "./icons.tsx";
 import { EntryForm } from "./Launch.tsx";
@@ -7,11 +7,18 @@ import { saveStepText } from "./learn.ts";
 
 /** The payday whose tip this device set aside: the next one shows again. */
 const KEY = "neko.saveTipGone";
-const goneFor = () => {
+export const saveTipGone = () => {
   try {
     return localStorage.getItem(KEY);
   } catch {
     return null;
+  }
+};
+export const keepSaveTipGone = (payday: LocalDate) => {
+  try {
+    localStorage.setItem(KEY, payday);
+  } catch {
+    // Private mode: it stays away until the page closes.
   }
 };
 
@@ -36,15 +43,21 @@ export const SaveTip = ({
   writing: boolean;
   /** The sheet on today's row, where to write it by hand while Neko does not launch. */
   sheetUrl: string | null;
-  /** Told where the tip stood, before it goes, so the keyboard can land next to it. */
+  /** Set aside: told where the tip stood, so the keyboard can land next to it. */
   onGone: (tip: Element | null) => void;
 }) => {
-  const [gone, setGone] = useState(() => goneFor() === save.date);
   const [open, setOpen] = useState(false);
   // The amount in the form; null while the field has none.
   const [typed, setTyped] = useState<Cents | null>(save.amount);
   const past = open && typed !== null && typed > save.amount;
-  if (gone) return null;
+  // The form closed: the keyboard goes back to the button that opened it, not to the page.
+  const opener = useRef<HTMLButtonElement>(null);
+  const closed = useRef(false);
+  useEffect(() => {
+    if (open || !closed.current) return;
+    closed.current = false;
+    opener.current?.focus({ preventScroll: true });
+  }, [open]);
   return (
     <section className="panel save" aria-labelledby="h-save">
       <div className="save-head">
@@ -57,15 +70,7 @@ export const SaveTip = ({
           className="icon"
           aria-label="Dispensar até o próximo salário"
           title="Dispensar até o próximo salário"
-          onClick={(e) => {
-            try {
-              localStorage.setItem(KEY, save.date);
-            } catch {
-              // Private mode: it stays away until the page closes.
-            }
-            onGone(e.currentTarget.closest(".save"));
-            setGone(true);
-          }}
+          onClick={(e) => onGone(e.currentTarget.closest(".save"))}
         >
           <IconClose />
         </button>
@@ -94,15 +99,25 @@ export const SaveTip = ({
               description: "Reserva",
             }}
             today={today}
+            onValor={false}
             onAmount={setTyped}
             onClose={() => {
+              closed.current = true;
               setOpen(false);
-              setTyped(save.amount);
             }}
           />
         </>
       ) : writing ? (
-        <button type="button" className="soft" onClick={() => setOpen(true)}>
+        <button
+          ref={opener}
+          type="button"
+          className="soft"
+          onClick={() => {
+            // The offer may have changed since the last time (a launch, a new reading).
+            setTyped(save.amount);
+            setOpen(true);
+          }}
+        >
           Lançar na Economia
         </button>
       ) : (

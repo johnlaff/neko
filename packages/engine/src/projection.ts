@@ -117,9 +117,14 @@ export interface CanSpend {
   readonly closingEstimated?: boolean;
 }
 
-/** The last of 50%, 75% and 100% of the ceiling that the spending reached; 0 below half. */
-export const ceilingMark = (spent: Cents, budget: Cents): 0 | 50 | 75 | 100 =>
-  spent >= budget ? 100 : spent * 4 >= budget * 3 ? 75 : spent * 2 >= budget ? 50 : 0;
+/**
+ * The last of 50%, 75% and 100% of the ceiling that the spending reached; 0 below half, and with
+ * nothing spent (a ceiling of zero is not reached before the first purchase).
+ */
+export const ceilingMark = (spent: Cents, budget: Cents): 0 | 50 | 75 | 100 => {
+  if (spent <= 0) return 0;
+  return spent >= budget ? 100 : spent * 4 >= budget * 3 ? 75 : spent * 2 >= budget ? 50 : 0;
+};
 
 export interface Simulation {
   /** Budget left for the cycle after the purchase; below zero when it goes past it. */

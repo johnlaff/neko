@@ -315,6 +315,8 @@ describe("Ainda cabem with the Diário previsto", () => {
         ceilingMark(cents(s), cents(100_00)),
       ),
     ).toEqual([0, 0, 50, 50, 75, 75, 100, 100]);
+    // A ceiling of zero with nothing spent is not reached.
+    expect([0, 1].map((s) => ceilingMark(cents(s), cents(0)))).toEqual([0, 100]);
     const p = project(ledger("2026-10-01", 92, 0), today, {
       ...settings,
       cycleBudget: cents(310000),

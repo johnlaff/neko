@@ -1,5 +1,8 @@
 package dev.johnlaff.neko
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -48,6 +51,16 @@ class SaveTipTest {
         // Put away with another amount in it, the tip is back to its own.
         amount.performTextReplacement("${s.amount / 100 + 1},00")
         compose.onNodeWithText("Cancelar").performClick()
+        says("ficam pelo menos", 1)
+        says("Passa do que", 0)
+    }
+
+    @Test fun theOfferThatChangedOpensWithItsOwnWords() {
+        val s = view.saving!!
+        var offer by mutableStateOf(s)
+        compose.setContent { NekoTheme { SaveTip(offer, view.savingStep, view.today, Fakes.launcher, null, {}, {}) } }
+        offer = s.copy(amount = s.amount - 100_00)
+        compose.onNodeWithText("Lançar na Economia").performClick()
         says("ficam pelo menos", 1)
         says("Passa do que", 0)
     }

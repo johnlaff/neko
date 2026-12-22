@@ -172,6 +172,7 @@ internal fun PrevistoForm(
  * Hoje, every 3 months: what a day really cost beside the value, and whether to change it. Using
  * the real cost writes the days ahead, so it needs writing on; keeping writes nothing (as on the site).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PrevistoReview(
     p: PrevistoView?,
@@ -230,7 +231,9 @@ internal fun PrevistoReview(
                 )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // With large text the two take a line each, as on the site.
+        val large = largeText()
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val keep: () -> Unit = {
                 act("keep") {
                     it.keepPrevisto()
@@ -238,10 +241,11 @@ internal fun PrevistoReview(
                 }
             }
             if (writing && r.real != p.value) {
-                Small(if (busy == "change") "Trocando…" else "Usar ${money(r.real)}", filled = true, enabled = busy == null, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                val wide = if (large) Modifier.fillMaxWidth() else Modifier.weight(1f)
+                Small(if (busy == "change") "Trocando…" else "Usar ${money(r.real)}", filled = true, enabled = busy == null, modifier = wide.heightIn(min = 48.dp)) {
                     act("change") { onLaunched(it.previsto(r.real)) }
                 }
-                SoftButton("Manter", enabled = busy == null, onClick = keep)
+                SoftButton("Manter", if (large) Modifier.fillMaxWidth() else Modifier, enabled = busy == null, onClick = keep)
             } else SoftButton("Manter", Modifier.weight(1f), enabled = busy == null, onClick = keep)
         }
         error?.let { Failed(it) }

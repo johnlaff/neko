@@ -828,6 +828,64 @@ test("the payday's tip opens the launch already filled, and its cross puts it aw
   expect(errors).toEqual([]);
 });
 
+test("the tip's form keeps a hidden amount hidden, writes nothing by itself and gives the keys back", async ({
+  page,
+}) => {
+  const writes: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET" && r.url().endsWith("/api/entries")) writes.push(r.url());
+  });
+  await page.addInitScript(() => localStorage.setItem("neko.hideValues", "1"));
+  const errors = await open(page, "/");
+  const opener = page.getByRole("button", { name: "Lançar na Economia" });
+  await opener.focus();
+  // An Enter held a moment too long opens the form, and only that.
+  await page.keyboard.down("Enter");
+  await page.keyboard.down("Enter");
+  await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  const form = page.getByRole("form", { name: "Ajustar antes de lançar" });
+  await expect(form).toBeFocused();
+  const amount = form.getByRole("textbox", { name: "Valor" });
+  await expect(amount).toHaveValue("••••");
+  // Going into the field is what shows it.
+  await amount.focus();
+  await expect(amount).toHaveValue("11200,00");
+  await form.getByRole("button", { name: "Cancelar" }).press("Enter");
+  await expect(opener).toBeFocused();
+  expect(writes).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("the tip's words follow the offer when a new reading changes it", async ({ page }) => {
+  const errors = await open(page, "/");
+  const opener = page.getByRole("button", { name: "Lançar na Economia" });
+  await expect(opener).toBeVisible();
+  await page.route("**/api/projection*", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: changed((d) => {
+        d.projection.saving.amount = 900_000;
+      }),
+    }),
+  );
+  await page.keyboard.press("r");
+  const tip = page.getByRole("region", { name: "Dá pra guardar R$ 9.000,00 hoje" });
+  await opener.click();
+  await expect(tip.getByRole("textbox", { name: "Valor" })).toHaveValue("9000,00");
+  await expect(tip).toContainText("ficam pelo menos");
+  await expect(tip).not.toContainText("Passa do que");
+  expect(errors).toEqual([]);
+});
+
+test("past the ceiling, the way to the bills hands the keyboard to Faturas", async ({ page }) => {
+  const errors = await open(page, "/", changed(ceiling(290_000)));
+  await page.getByRole("button", { name: "116% usado, como é calculado" }).click();
+  await page.getByRole("link", { name: "Ver as faturas" }).press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Faturas" })).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
 test("once the top scrolls away, a strip keeps its words in sight and out of the keyboard's way", async ({
   page,
 }) => {
@@ -935,6 +993,10 @@ test("in Windows high contrast the strip has a ground and an edge of its own", a
   await expect(strip).toBeVisible();
   await expect(strip).toHaveCSS("background-color", "rgb(0, 0, 0)");
   await expect(strip).toHaveCSS("border-bottom-width", "1px");
+  // A quiet button keeps an edge, since its fill goes, and never takes the main one's fill.
+  const quiet = page.getByRole("button", { name: "Lançar na Economia" });
+  await expect(quiet).toHaveCSS("outline-style", "solid");
+  await expect(quiet).toHaveCSS("background-color", "rgb(0, 0, 0)");
   expect(errors).toEqual([]);
 });
 
@@ -953,6 +1015,9 @@ test("Hoje keeps to its fixed panels on a day with nothing special", async ({ pa
   await expect(page.getByText(/guardar/)).toHaveCount(0);
   // The closed month lives in Mês.
   await expect(page.getByText("Setembro fechou")).toHaveCount(0);
+  // On a wide window the empty middle column drops out: no hole between the two left.
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await expect(page.locator(".board")).toHaveCSS("--three", "2");
   expect(errors).toEqual([]);
 });
 
@@ -1437,6 +1502,14 @@ test("Mia's line on Hoje goes with its cross, the next panel takes the focus and
   const line = page.getByRole("complementary", { name: "Mia" });
   await expect(line).toContainText("Cobrança repetida");
   await expect(line).toContainText("Cinema Estrela cobrou R$ 64,00 duas vezes no Cartão Azul");
+  // The cross stands on its own: a tap on her words opens them, never puts them away.
+  const words = await line.locator(".mia-line-text").evaluate((e) => {
+    const r = document.createRange();
+    r.selectNodeContents(e);
+    return Math.max(...[...r.getClientRects()].map((c) => c.right));
+  });
+  const cross = await line.getByRole("button", { name: "Dispensar" }).boundingBox();
+  expect(words).toBeLessThanOrEqual(cross?.x ?? 0);
   await line.getByRole("button", { name: "Dispensar" }).click();
   await expect(line).toHaveCount(0);
   // The keyboard lands on the panel that takes the line's place, in view.

@@ -116,10 +116,7 @@ internal fun SaveTip(
             step?.takeIf { typed == s.amount }?.let { Text("${Learn.saveStepText(it)}.", color = l.muted, style = MaterialTheme.typography.bodyMedium) }
             EntryForm(
                 launcher, today,
-                {
-                    open = false
-                    typed = s.amount
-                },
+                { open = false },
                 onLaunched,
                 onAmount = { typed = it },
                 draft = buildJsonObject {
@@ -131,7 +128,11 @@ internal fun SaveTip(
                 },
             )
         } else if (launcher != null) {
-            SoftButton("Lançar na Economia", Modifier.fillMaxWidth().padding(top = 4.dp)) { open = true }
+            SoftButton("Lançar na Economia", Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                // The offer may have changed since the last time (a launch, a new reading).
+                typed = s.amount
+                open = true
+            }
         } else sheetUrl?.let { url ->
             SoftButton("Abrir a planilha", Modifier.fillMaxWidth().padding(top = 4.dp)) {
                 context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))

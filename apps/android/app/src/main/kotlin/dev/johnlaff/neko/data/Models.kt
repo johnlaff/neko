@@ -263,7 +263,7 @@ data class Habit(
     val mended: Boolean = false,
     /** Sunday to Saturday of this week: the widget's marks. */
     val week: List<HabitDay>,
-    /** The last seven days, today last; empty from an older Worker, which has only `week`. */
+    /** The last seven days, today last; empty on a copy kept before it existed. */
     val recent: List<HabitDay> = emptyList(),
     val milestone: Int? = null,
     /** The best run before this one, the day this run passed it and the day after. */

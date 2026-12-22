@@ -32,7 +32,7 @@ import { CARDS_COME_FROM } from "../learn.ts";
 import { Masthead } from "../Masthead.tsx";
 import { MiaLine } from "../MiaLine.tsx";
 import { PrevistoReview } from "../Previsto.tsx";
-import { SaveTip } from "../SaveTip.tsx";
+import { keepSaveTipGone, SaveTip, saveTipGone } from "../SaveTip.tsx";
 import { type Stage, StateTop } from "../StateTop.tsx";
 import { Streak } from "../Streak.tsx";
 import { useMedia } from "../useMedia.ts";
@@ -338,6 +338,7 @@ const hojeLoading = (
 export const Hoje = () => {
   // On a window this tall Mia's line fits in the top with Lançar still in sight, as on the board.
   const tall = useMedia("(min-height: 47.5rem)");
+  const [tipGone, setTipGone] = useState(saveTipGone);
   return (
     <WithProjection
       loading={hojeLoading}
@@ -363,6 +364,10 @@ export const Hoje = () => {
         const busy = busyVisit((bank?.queue?.length ?? 0) > 0 || gap);
         const [shown, rest] = splitDays(groupUpcomingByDay(p.upcoming));
         const answer = cs && answerOf(cs);
+        // Over the plan, the top already says the bill is high: no second notice.
+        const alerts = (p.insights ?? []).filter(
+          (i) => inHoje(i) && !(answer?.over && i.kind === "bill-above-average"),
+        );
         // One box in the top at a time: its own (the days ahead, the cycle's end) or Mia's line. On a
         // short window with items to launch the line waits under Para lançar, so Lançar stays in sight.
         const inTop = nota && cs && !boxOf(cs, p.dailyForecast) && (tall || !busy);
@@ -449,25 +454,21 @@ export const Hoje = () => {
                   </div>
                 ),
                 conference: issues.length > 0 && <Conference issues={issues} sheet={sheet} />,
-                save: save && (
+                save: save && tipGone !== save.date && (
                   <SaveTip
                     save={save}
                     step={saveStep(save, p.reserve)}
                     today={p.today}
                     writing={writing ?? false}
                     sheetUrl={todayUrl}
-                    onGone={afterGone}
+                    onGone={(tip) => {
+                      keepSaveTipGone(save.date);
+                      afterGone(tip);
+                      setTipGone(save.date);
+                    }}
                   />
                 ),
-                // Over the plan, the top already says the bill is high: no second notice.
-                insights: (
-                  <AlertList
-                    shown={SHOWN_ALERTS}
-                    items={(p.insights ?? []).filter(
-                      (i) => inHoje(i) && !(answer?.over && i.kind === "bill-above-average"),
-                    )}
-                  />
-                ),
+                insights: alerts.length > 0 && <AlertList shown={SHOWN_ALERTS} items={alerts} />,
                 streak: showsStreak(habit) && <Streak habit={habit} />,
                 next: (
                   <section className="panel">

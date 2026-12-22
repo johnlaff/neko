@@ -2607,14 +2607,14 @@ button.mia-line-open:focus-visible {
   display: grid;
   gap: 2px;
   min-width: 0;
+  /* The cross's column: its 44px target never covers the words, which open the line. */
+  padding-right: 32px;
 }
 .mia-line-title {
   /* Ink: her amber is the mark's eyes, never a title that would read as a warning. */
   color: var(--text);
   font-size: 0.875rem;
   font-weight: 600;
-  /* The cross stands on this line alone: the sentence takes the whole width under both. */
-  padding-right: 32px;
 }
 .mia-line-says {
   font-size: 0.875rem;
@@ -7856,6 +7856,7 @@ button.sub-split > svg {
     button.send,
     button.add,
     button.small,
+    button.soft,
     button.chip-button,
     .review-acts > button.quiet,
     .masthead .icon,
@@ -7898,7 +7899,7 @@ button.sub-split > svg {
   }
   /* A filled button stays filled, so Lançar never reads like the outlined Outro valor beside it. */
   button:not([class]),
-  .button:not(.ghost),
+  .button:not(.ghost, .soft),
   button.q-go:not(.ghost),
   button.send:not(.ghost),
   button.add:not(.ghost),
@@ -7913,7 +7914,7 @@ button.sub-split > svg {
   /* Off, a filled button reads as off in the system's own words: GrayText, no fill. */
   :is(
     button:not([class]),
-    .button:not(.ghost),
+    .button:not(.ghost, .soft),
     button.q-go:not(.ghost),
     button.send:not(.ghost),
     button.add:not(.ghost),

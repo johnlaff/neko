@@ -315,13 +315,13 @@ internal fun MiaLine(nota: MiaNote, onOpen: () -> Unit, onGone: () -> Unit, inTo
             // Her title, then at most three lines of what she found; with large text, all of it. What to
             // do about it is a tap away, in Mia, and TalkBack reads the line whole.
             val large = largeText()
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            // The cross's column: its 48 target never covers the words, which open the line.
+            Column(Modifier.weight(1f).padding(end = 36.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 // The chevron says the line opens, as on the alert rows; the mark with amber eyes says
-                // whose line it is, and TalkBack hears her name. The cross stands on this line alone:
-                // the sentence takes the whole width under both.
+                // whose line it is, and TalkBack hears her name.
                 Text(
                     "${nota.titulo}\u00a0›",
-                    Modifier.padding(end = 32.dp).clearAndSetSemantics { contentDescription = "Mia · ${nota.titulo}" },
+                    Modifier.clearAndSetSemantics { contentDescription = "Mia · ${nota.titulo}" },
                     color = l.text, style = style, fontWeight = FontWeight.SemiBold,
                 )
                 Text(

@@ -75,10 +75,10 @@ fun Streak(h: Habit) {
 @Composable
 internal fun StreakDays(h: Habit, note: String?) {
     val l = LocalLedger.current
-    // An older Worker sends only this week.
-    val recent = h.recent.ifEmpty { h.week }
+    // Missing on a copy kept before it existed: then the sheet has only the words.
+    val recent = h.recent
     note?.let { Text(it, Modifier.trim(top = 12.dp), color = l.muted) }
-    Row(
+    if (recent.isNotEmpty()) Row(
         Modifier.widthIn(max = 384.dp).fillMaxWidth().padding(top = 4.dp).clearAndSetSemantics {
             contentDescription = "Últimos 7 dias. " + recent.joinToString(", ") { "${NAMES[weekday(it.date)]}: ${stateLabel(it.state)}" }
         },
@@ -88,7 +88,7 @@ internal fun StreakDays(h: Habit, note: String?) {
     }
     val states = recent.map { drawn(it.state) }.toSet()
     // Decorative for TalkBack: each day already says its state. Only the marks that are there.
-    FlowRow(
+    if (recent.isNotEmpty()) FlowRow(
         Modifier.clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),

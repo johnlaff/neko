@@ -479,6 +479,7 @@ export const EntryForm = ({
   cards = [],
   today,
   launchKey,
+  onValor = true,
   onAmount,
   onClose,
   onDone = onClose,
@@ -487,6 +488,11 @@ export const EntryForm = ({
   cards?: readonly string[];
   today: LocalDate;
   launchKey?: string;
+  /**
+   * False when the amount comes ready to confirm: the keyboard starts on the form, as on Android. On
+   * Valor it would show an amount kept hidden, and an Enter still held would launch it unread.
+   */
+  onValor?: boolean;
   /** Told the amount as it is typed, null while the field has none. */
   onAmount?: (amount: Cents | null) => void;
   onClose: () => void;
@@ -500,6 +506,10 @@ export const EntryForm = ({
   const [count, setCount] = useState(1);
   const [date, setDate] = useState<string>(draft?.date ?? today);
   const [name, setName] = useState(draft?.description ?? "");
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!onValor) form.current?.focus({ preventScroll: true });
+  }, [onValor]);
   const launch = useLaunch();
   const amount = toCents(typed);
   const card = how.startsWith("card:") ? how.slice(5) : null;
@@ -546,6 +556,8 @@ export const EntryForm = ({
 
   return (
     <form
+      ref={form}
+      tabIndex={-1}
       className="panel sim entry"
       aria-label={draft ? "Ajustar antes de lançar" : "Lançar à mão"}
       onSubmit={(e) => {
@@ -581,7 +593,7 @@ export const EntryForm = ({
           inputMode="decimal"
           autoComplete="off"
           // biome-ignore lint/a11y/noAutofocus: the value is what this form opens for, unless Mia is on
-          autoFocus={!say}
+          autoFocus={onValor && !say}
           placeholder="0,00"
           value={typed}
           onChange={(e) => {
