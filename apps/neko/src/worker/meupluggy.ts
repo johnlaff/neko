@@ -290,7 +290,8 @@ export const downReminder: Reminder = {
 /** Sent once, when a scheduled refresh finds the session over. */
 export const signInReminder: Reminder = {
   title: "Entre no Meu Pluggy de novo",
-  body: "O Neko parou de atualizar os bancos na hora. Em Para lançar, toque em Atualizar e depois em Entrar.",
+  // "Bancos lidos às 06:00" is at the foot of the list of items, or of the closed day.
+  body: "O Neko parou de atualizar os bancos na hora. No app do celular, abra a lista de Para lançar, toque em Bancos lidos e depois em Entrar.",
   url: "/",
   tag: "alert",
 };
