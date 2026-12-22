@@ -159,8 +159,9 @@ Crons run in UTC; São Paulo is UTC−3 all year.
   bank's `itemId` goes in Ajustes › Bancos e contas. The webhook address is registered from `SITE_URL`;
   the Neko's webhook at an older address is removed.
 - **E-mail.** Cloudflare Email Routing sends `fatura@` on the Neko domain to the Worker. Gmail
-  filters on the owner's account forward the banks' bills, billers' e-mails and Meu Pluggy's
-  sign-in link there.
+  filters on the owner's account forward the banks' bills, billers' e-mails, Meu Pluggy's sign-in
+  link and Livelo's e-mails (`from:livelo@mail.infolivelo.com.br`) there. A filter does not forward
+  what had already arrived.
 - **Mia.** Set `ANTHROPIC_API_KEY` and `MIA_MCP_TOKEN`. On the first question the Worker creates
   the agent, environment and memory store at Anthropic and keeps their ids in `mia2_setup`; a
   change to her configuration makes a new agent version, used by new conversations.

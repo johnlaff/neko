@@ -1,0 +1,98 @@
+import type { LocalDate } from "./date.ts";
+
+/**
+ * The balance of a points programme (Livelo), kept from what the programme itself says: its last
+ * official balance, plus what came in and minus what went out since. Points are never money here:
+ * they do not enter the sheet, the balance or the ceiling.
+ */
+export interface PointsEvent {
+  /**
+   * `saldo` is the programme's own balance, which already counts the `points` a card's bill gave
+   * with it; `vencimento` is how many points expire next, on `date`.
+   */
+  readonly kind: "saldo" | "credito" | "troca" | "devolucao" | "vencimento";
+  /**
+   * The instant it was said (ISO, UTC), which orders the events: a balance of a day comes before a
+   * credit of that same day's evening, so the day alone cannot tell what it already counts.
+   */
+  readonly at: string;
+  readonly date: LocalDate;
+  /** The card's bank, or the partner the points came from or went to; null for the programme. */
+  readonly who: string | null;
+  /** Always positive; the kind says the direction. */
+  readonly points: number;
+  /** Only in `saldo`. */
+  readonly balance: number | null;
+}
+
+export interface PointsMove {
+  /** `ajuste`: the official balance came different, and no event says why. */
+  readonly kind: "cartao" | "credito" | "troca" | "devolucao" | "ajuste";
+  readonly date: LocalDate;
+  readonly who: string | null;
+  /** Signed: what it did to the balance. */
+  readonly points: number;
+}
+
+export interface PointsLedger {
+  readonly balance: number;
+  /** The day of the programme's last official balance. */
+  readonly checked: LocalDate;
+  /** The instant of the last event the balance counts. */
+  readonly at: string;
+  /** Newest first. */
+  readonly moves: readonly PointsMove[];
+  /** The next points to expire, as last read, unless their day has passed. */
+  readonly expiring: {
+    readonly points: number;
+    readonly date: LocalDate;
+    readonly at: string;
+  } | null;
+}
+
+/**
+ * In the order they were said. At the same instant the official balance comes last, so it already
+ * counts the rest, and of two balances the higher one does.
+ */
+const inOrder = (a: PointsEvent, b: PointsEvent): number =>
+  a.at === b.at ? (a.balance ?? -1) - (b.balance ?? -1) : a.at < b.at ? -1 : 1;
+
+/** Null until the programme says a balance: credits alone do not tell how many points there are. */
+export const pointsLedger = (
+  events: readonly PointsEvent[],
+  today: LocalDate,
+): PointsLedger | null => {
+  const moves: PointsMove[] = [];
+  let balance: number | null = null;
+  let checked: LocalDate | null = null;
+  let last = "";
+  let expiring: PointsLedger["expiring"] = null;
+  for (const e of [...events].sort(inOrder)) {
+    if (e.kind === "vencimento") {
+      // Read again with nothing to expire: what was known is no longer so.
+      expiring = e.points > 0 ? { points: e.points, date: e.date, at: e.at } : null;
+      continue;
+    }
+    last = e.at;
+    if (e.kind === "saldo") {
+      const official = e.balance ?? 0;
+      const gap: number = balance === null ? 0 : official - (balance + e.points);
+      if (gap !== 0) moves.push({ kind: "ajuste", date: e.date, who: null, points: gap });
+      if (e.points > 0) moves.push({ kind: "cartao", date: e.date, who: e.who, points: e.points });
+      balance = official;
+      checked = e.date;
+      continue;
+    }
+    const points = e.kind === "troca" ? -e.points : e.points;
+    moves.push({ kind: e.kind, date: e.date, who: e.who, points });
+    if (balance !== null) balance += points;
+  }
+  if (balance === null || checked === null) return null;
+  return {
+    balance,
+    checked,
+    at: last,
+    moves: moves.reverse(),
+    expiring: expiring && expiring.date >= today ? expiring : null,
+  };
+};

@@ -5,6 +5,7 @@ import {
   diffDays,
   type LocalDate,
   localDate,
+  type PointsEvent,
   parts,
   todayIn,
 } from "@neko/engine";
@@ -16,12 +17,16 @@ import { takeStatement } from "./statement.ts";
 /**
  * fatura@ on the Neko domain (Cloudflare Email Routing sends it to this Worker): the bank's bill
  * PDF, straight from the bank or forwarded by the owner's mail filter, read like one sent from
- * Faturas, and the bills of the billers the owner set (light, phone), kept for Para lançar.
- * Anyone else's mail is refused; nothing here reaches the sheet.
+ * Faturas, the bills of the billers the owner set (light, phone), kept for Para lançar, and what
+ * Livelo says about the owner's points (specs/011-pontos). Anyone else's mail is refused; nothing
+ * here reaches the sheet.
  */
 
 /** The banks whose bills are taken as they arrive. */
 const BANKS = /@(?:[a-z0-9-]+\.)*(?:bradesco|infobradesco|bradescard|nubank)\.com\.br$/i;
+
+/** Livelo's own sender: the balance, the points that came in and the exchanges. */
+const LIVELO = /@(?:[a-z0-9-]+\.)*infolivelo\.com\.br$/i;
 
 /** Gmail's sender for the code that confirms a forwarding address. */
 const GMAIL_FORWARDING = "forwarding-noreply@google.com";
@@ -53,7 +58,10 @@ export const allowedSender = (
 ): boolean => {
   const address = from.trim().toLowerCase();
   return (
-    owners.includes(untagged(address)) || BANKS.test(address) || billerOf(address, billers) !== null
+    owners.includes(untagged(address)) ||
+    BANKS.test(address) ||
+    LIVELO.test(address) ||
+    billerOf(address, billers) !== null
   );
 };
 
@@ -72,16 +80,20 @@ const MONTHS = [
   "dezembro",
 ];
 
-/** The words of an e-mail body: tags out, accents and entities folded to plain letters. */
-const words = (body: string) =>
+/** The words of an e-mail body as they are written: tags out, entities to plain letters. */
+const written = (body: string) =>
   body
     .replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, " ")
     .replace(/<[^>]*>/g, " ")
     .replace(/&([a-z])(?:acute|grave|tilde|circ|cedil|uml);/gi, "$1")
     .replace(/&nbsp;|&#160;/gi, " ")
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
     .replace(/\s+/g, " ");
+
+/** The same words with accents folded to plain letters. */
+const words = (body: string) =>
+  written(body)
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "");
 
 /**
  * A closed bill as the bank words it in the e-mail, for a card outside Open Finance: "A fatura do
@@ -130,6 +142,77 @@ export const mailedConta = (body: string): { due: LocalDate; total: Cents } | nu
   }
 };
 
+/**
+ * What a Livelo e-mail says about the points, null when it says nothing of them (an offer):
+ * - the month's card points, with the official balance: "Saldo em 15/09/2026: 10.000 pts … Você
+ *   ganhou 1.500 pontos Livelo com o pagamento da fatura do seu cartão de crédito Bradesco este
+ *   mês!";
+ * - points from a purchase: "Você recebeu pontos Livelo da compra realizada no parceiro Uber Do
+ *   Brasil! Data do pedido: 16/09/2026 Pontos recebidos 6 pts" (its own balance comes empty);
+ * - points exchanged ("recebemos seu pedido no PagStix! … Pontos 2.000", "Seu pedido na Amazon
+ *   Brasil usando pontos Livelo foi realizado com sucesso! … Valor total: 4.000 pontos") and
+ *   given back when the partner cancels.
+ */
+export const mailedPoints = (body: string, at: Date): PointsEvent | null => {
+  const text = written(body);
+  const count = (m: RegExpExecArray | null) => (m?.[1] ? Number(m[1].replace(/\./g, "")) : null);
+  const day = (m: RegExpExecArray | null): LocalDate => {
+    try {
+      return m ? localDate(`${m[3]}-${m[2]}-${m[1]}`) : todayIn(at);
+    } catch {
+      return todayIn(at);
+    }
+  };
+
+  const card =
+    /ganhou (\d[\d.]*) pontos Livelo com o pagamento da fatura do seu cart\S+ de cr\S+ (.{1,60}?) este m/i.exec(
+      text,
+    );
+  const balance = count(/Saldo em [\d/]+: ?(\d[\d.]*) pts/i.exec(text));
+  if (card && balance !== null)
+    return {
+      kind: "saldo",
+      at: at.toISOString(),
+      date: day(/Saldo em (\d{2})\/(\d{2})\/(\d{4})/i.exec(text)),
+      who: card[2] ?? null,
+      points: count(card) ?? 0,
+      balance,
+    };
+
+  const move = (kind: PointsEvent["kind"], who: string | undefined, points: number | null) =>
+    who === undefined || points === null
+      ? null
+      : {
+          kind,
+          at: at.toISOString(),
+          date: day(/Data do pedido:? ?(\d{2})\/(\d{2})\/(\d{4})/i.exec(text)),
+          // "Uber Do Brasil" and "Amazon Brasil" are Uber and Amazon to anyone.
+          who: who.trim().replace(/ (?:do )?brasil$/i, ""),
+          points,
+          balance: null,
+        };
+  const earned = /pontos Livelo da compra realizada no parceiro (.{1,60}?)!/i.exec(text);
+  if (earned)
+    return move("credito", earned[1], count(/Pontos recebidos:? (\d[\d.]*) pts/i.exec(text)));
+  const pix = /recebemos seu pedido no (PagStix)!/i.exec(text);
+  if (pix)
+    return move(
+      "troca",
+      pix[1],
+      // No unit after this one: a number that goes on ("2 .000") is not read by its first half.
+      count(/Data do pedido:? [\d/]+ Pontos:? (\d[\d.]*)(?! ?[\d.])/i.exec(text)),
+    );
+  const partner =
+    /seu pedido n[ao] (.{1,60}?) usando pontos Livelo foi (realizado com sucesso|cancelado)/i.exec(
+      text,
+    );
+  return move(
+    partner?.[2]?.toLowerCase() === "cancelado" ? "devolucao" : "troca",
+    partner?.[1],
+    count(/Valor total:? (\d[\d.]*) pontos/i.exec(text)),
+  );
+};
+
 /** Forwarded by hand, a bill's sender is in the header the forward quotes: "De: Luz <contas@luz.com.br>". */
 const forwardedFrom = (text: string): string =>
   /^\s*(?:from|de):[^\n@]*?<?([^\s<>@]+@[^\s<>]+?)>?\s*$/im.exec(text)?.[1] ?? "";
@@ -176,6 +259,31 @@ export const receiveEmail = async (
     return;
   }
   const text = `${mail.text ?? ""} ${mail.html ?? ""}`;
+  if (LIVELO.test(header)) {
+    // The filter forwards the e-mail with the day it was written: the order of the events is that
+    // one, however late it gets here.
+    const sent = new Date(mail.date ?? now);
+    const points = mailedPoints(text, Number.isNaN(sent.getTime()) ? now : sent);
+    if (!points) {
+      console.warn("inbox: livelo e-mail without points", mail.subject);
+      return;
+    }
+    await env.DB.prepare(
+      "INSERT INTO livelo_event (id, kind, at, date, who, points, balance) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
+    )
+      .bind(
+        mail.messageId ?? `${points.kind}:${points.at}:${points.who}:${points.points}`,
+        points.kind,
+        points.at,
+        points.date,
+        points.who,
+        points.points,
+        points.balance,
+      )
+      .run();
+    console.log("inbox: livelo", points.kind, points.date, points.points);
+    return;
+  }
   // A biller's bill (light, phone): its value and due day are the whole news, and its PDF is no
   // card statement, so it is never read as one.
   const biller =

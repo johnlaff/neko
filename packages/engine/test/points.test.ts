@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import { localDate, type PointsEvent, pointsLedger } from "../src/index.ts";
+
+// Invented points (public repo).
+const event = (
+  kind: PointsEvent["kind"],
+  at: string,
+  points: number,
+  more: Partial<PointsEvent> = {},
+): PointsEvent => ({
+  kind,
+  at,
+  date: localDate(at.slice(0, 10)),
+  who: "Uber",
+  points,
+  balance: null,
+  ...more,
+});
+const official = (at: string, balance: number, points = 0, more: Partial<PointsEvent> = {}) =>
+  event("saldo", at, points, { balance, who: "Bradesco", ...more });
+const today = localDate("2026-10-20");
+
+describe("the balance of a points programme", () => {
+  it("is the last official balance plus what came in and minus what went out since", () => {
+    const l = pointsLedger(
+      [
+        official("2026-09-15T04:00:00.000Z", 10_000, 1_500),
+        event("credito", "2026-09-16T10:00:00.000Z", 6),
+        event("troca", "2026-09-17T10:00:00.000Z", 2_000, { who: "PagStix" }),
+        event("credito", "2026-09-18T10:00:00.000Z", 4),
+      ],
+      today,
+    );
+    expect(l).toMatchObject({
+      balance: 8_010,
+      checked: "2026-09-15",
+      at: "2026-09-18T10:00:00.000Z",
+    });
+    expect(l?.moves.map((m) => [m.kind, m.who, m.points])).toEqual([
+      ["credito", "Uber", 4],
+      ["troca", "PagStix", -2_000],
+      ["credito", "Uber", 6],
+      ["cartao", "Bradesco", 1_500],
+    ]);
+  });
+
+  it("counts a credit of the balance's own day by the instant, not the day", () => {
+    const morning = event("credito", "2026-09-15T11:00:00.000Z", 5);
+    const evening = event("credito", "2026-09-15T23:00:00.000Z", 7);
+    const l = pointsLedger([evening, official("2026-09-15T14:00:00.000Z", 10_000), morning], today);
+    expect(l?.balance).toBe(10_007);
+  });
+
+  it("counts the same whatever order events of one instant come in", () => {
+    const at = "2026-09-15T14:00:00.000Z";
+    const three = [
+      official(at, 10_000, 1_500),
+      event("credito", at, 6),
+      official(at, 10_010, 10, { who: "Banco do Brasil" }),
+    ];
+    for (const events of [three, [...three].reverse()]) {
+      const l = pointsLedger(events, today);
+      expect(l?.balance).toBe(10_010);
+      expect(l?.moves.filter((m) => m.kind === "ajuste")).toEqual([]);
+    }
+  });
+
+  it("starts again from each official balance, and shows what no event explains", () => {
+    const l = pointsLedger(
+      [
+        official("2026-09-15T04:00:00.000Z", 10_000),
+        event("credito", "2026-09-20T10:00:00.000Z", 20),
+        official("2026-10-15T04:00:00.000Z", 11_530, 1_500),
+      ],
+      today,
+    );
+    expect(l?.balance).toBe(11_530);
+    expect(l?.moves[0]).toMatchObject({ kind: "cartao", points: 1_500 });
+    expect(l?.moves[1]).toEqual({ kind: "ajuste", date: "2026-10-15", who: null, points: 10 });
+  });
+
+  it("has no adjustment when the two agree, nor in the first balance ever", () => {
+    const l = pointsLedger(
+      [
+        event("credito", "2026-09-10T10:00:00.000Z", 9),
+        official("2026-09-15T04:00:00.000Z", 10_000, 1_500),
+        event("credito", "2026-09-20T10:00:00.000Z", 20),
+        official("2026-10-15T04:00:00.000Z", 11_520, 1_500),
+      ],
+      today,
+    );
+    expect(l?.moves.filter((m) => m.kind === "ajuste")).toEqual([]);
+  });
+
+  it("gives back what a cancelled exchange took", () => {
+    const l = pointsLedger(
+      [
+        official("2026-09-15T04:00:00.000Z", 10_000),
+        event("troca", "2026-09-17T10:00:00.000Z", 4_000, { who: "Amazon" }),
+        event("devolucao", "2026-09-17T15:00:00.000Z", 4_000, { who: "Amazon" }),
+      ],
+      today,
+    );
+    expect(l?.balance).toBe(10_000);
+  });
+
+  it("is unknown until the programme says a balance", () => {
+    expect(pointsLedger([], today)).toBeNull();
+    expect(pointsLedger([event("credito", "2026-09-10T10:00:00.000Z", 9)], today)).toBeNull();
+  });
+
+  it("knows the next points to expire from the last reading, until their day passes", () => {
+    const read = (at: string, points: number, date: string) =>
+      event("vencimento", at, points, { date: localDate(date), who: null });
+    const base = official("2026-10-01T04:00:00.000Z", 10_000);
+    const first = read("2026-10-02T10:00:00.000Z", 1_200, "2026-10-20");
+    const expiring = { points: 1_200, date: "2026-10-20", at: first.at };
+    expect(pointsLedger([base, first], today)?.expiring).toEqual(expiring);
+    expect(pointsLedger([base, first], localDate("2026-10-21"))?.expiring).toBeNull();
+    const again = read("2026-10-03T10:00:00.000Z", 0, "2026-10-03");
+    expect(pointsLedger([base, first, again], today)?.expiring).toBeNull();
+    // A reading of what expires is not a change to the balance, nor its last news.
+    expect(pointsLedger([base, first], today)).toMatchObject({ balance: 10_000, at: base.at });
+  });
+});

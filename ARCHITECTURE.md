@@ -50,6 +50,7 @@ into the `Projection` every screen reads. Around it:
   `owners.ts` (purchases that are someone else's), `phone.ts` (purchase notices read by the phone).
 - Entries: `entries.ts` (`EntryInput`, `placeEntry`), `queue.ts` ("Para lançar"), `yields.ts`
   (yields the bank does not list), `forecast.ts` (Diário previsto), `mia-entry.ts`.
+- Points: `points.ts` (Livelo's balance from what its e-mails said; never money).
 - What-ifs: `scenario.ts` (Simular), `purchase.ts` ("Posso comprar?").
 - `mia.ts`: Mia 1's tools and the answer check.
 
@@ -78,7 +79,8 @@ returns the new formula and note exactly as the owner would type them.
 - Writing: `writer.ts` (the only code that writes to the sheet), `entries.ts` (`/api/entries`
   and `/api/queue`), `google.ts` (the two service accounts; a read that Google answers with 429
   or 5xx is tried again after 0.5, 1.5 and 3 s, a write never is).
-- E-mail: `inbox.ts` (`fatura@`), `statement.ts` and `pdf.ts` (the bank's PDF bill).
+- E-mail: `inbox.ts` (`fatura@`: bills, and what Livelo says about the points), `statement.ts` and
+  `pdf.ts` (the bank's PDF bill).
 - Messages: `push.ts` (what to say), `notices.ts` (getting it to the browser and the phone).
 - Moments: `moments.ts` (which one waits today, and what was already seen, kept in `setting`).
 - Mia: `mia.ts` (Mia 1, Messages API), `mia2.ts` (Mia 2, managed agent), `mcp.ts` (her tools),
@@ -233,7 +235,7 @@ These are mostly things that are absent, so they are easy to break without notic
 | Google Sheet | The money. Everything else can be rebuilt from it and the banks. |
 | D1 `snapshot`, `setting` | Cached projections and month-end history; settings edited in Ajustes (the people among them, never their photos: those stay on each device), and the moments already seen. |
 | D1 `session`, `passkey`, `passkey_invite`, `webauthn_challenge`, `push_subscription` | Devices and sign-in. Tokens are stored only as SHA-256. |
-| D1 `bank_*`, `meu_pluggy`, `statement*`, `mailed_*` | What banks and e-mails said. Only fields a screen uses. |
+| D1 `bank_*`, `meu_pluggy`, `statement*`, `mailed_*`, `livelo_event` | What banks and e-mails said. Only fields a screen uses. |
 | D1 `entry_op`, `queue_decision`, `mia_proposal` | The write journal and what the owner decided in Para lançar. |
 | D1 `notice`, `phone_purchase`, `bank_notice`, `usage_day` | Pending notices, phone reads (15 days), usage counts (no amounts). |
 | D1 `mia_usage`, `mia2_setup` | Mia's spending and the Anthropic objects the Worker created. |
