@@ -1,6 +1,6 @@
 import type { SaldoWaiting } from "@neko/engine";
 import type { BillAsk } from "../shared/queue.ts";
-import { bankText, theName } from "../shared/text.ts";
+import { bankLineName, bankText, merchantName, theName } from "../shared/text.ts";
 import { valuesHidden } from "./privacy.ts";
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -8,12 +8,18 @@ const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" 
 /** What stands for a number while values are hidden, where the R$ is already on screen. */
 export const DOTS = "••••";
 export const HIDDEN_MONEY = `R$\u00a0${DOTS}`;
-/** Any amount written into a sentence by the Worker or Mia: `R$ 64,00`, `−R$ 1.234,56`, `R$ +5`. */
-const MONEY_IN_TEXT = /(?:[−+-]\s?)?R\$\s?[−+-]?\s?[\d.,]*\d/g;
+/** Any amount written into a sentence by the Worker or Mia: `R$ 64,00`, `−R$ 1.234,56`, `R$ +5`, `R$ 3 mil`. */
+const MONEY_IN_TEXT = /(?:[−+-]\s?)?R\$\s?[−+-]?\s?[\d.,]*\d(?:\s+mil\b)?/g;
 /** A sentence with its amounts hidden, so text that comes ready (Mia's line) hides like the rest. */
 export const hideMoneyIn = (text: string) => text.replace(MONEY_IN_TEXT, () => HIDDEN_MONEY);
 /** The sentence as it is, or with its amounts hidden while values are hidden. */
 export const maskMoney = (text: string) => (valuesHidden() ? hideMoneyIn(text) : text);
+/** A sentence in parts, its amounts (hidden or not) apart from the words. */
+export const moneyParts = (text: string) =>
+  text
+    .split(/((?:[−+-]\s?)?R\$\s?(?:[−+-]?\s?[\d.,]*\d|••••))/)
+    .map((t, i) => ({ text: t, money: i % 2 === 1 }))
+    .filter((p) => p.text !== "");
 
 /**
  * Typographic minus (−) instead of a hyphen, matching the explicit signs in lists. While values
@@ -145,7 +151,7 @@ export const historyCount = (launched: number, ignored: number) =>
 /** "5 de 6", read aloud as the button it is: it opens the list of items. */
 export const jumpLabel = (at: number, total: number) => `Escolher item, ${at} de ${total}`;
 
-export { bankText };
+export { bankLineName, bankText, merchantName };
 
 /** The usual card's closing, from `closesInDays`, which counts today: 1 is today, 2 tomorrow. */
 export const closesIn = (closesInDays: number, estimated = false) => {
@@ -222,6 +228,8 @@ export const signed = (cents: number, sign: "+" | "−") =>
   cents === 0 ? money(0) : `${sign}${money(Math.abs(cents))}`;
 
 const SP_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" });
+/** Today in São Paulo, `2026-10-05`. */
+export const civilToday = () => SP_DAY.format(new Date());
 const SP_TIME = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
   hour: "2-digit",
@@ -256,23 +264,3 @@ export const readAtLabel = (iso: string | null) => {
   if (Number.isNaN(d.getTime())) return "";
   return `${shortDate(SP_DAY.format(d))}, ${SP_TIME.format(d)}`;
 };
-
-/**
- * Who sold it, as a bank app shows a card line: one space between words, and without the payment
- * company the charge went through ("DL *UberRides", "MP*MERCADOLIVRE", "PAYPAL *NETFLIX").
- */
-const ACQUIRER = /^(dl|pg|pag|pags|mp|ifd|ec|pp|paypal|sumup|zp|ebn|ebanx)\s*\*\s*/i;
-export const merchantName = (text: string) => {
-  const spaced = text.replace(/\s+/g, " ").trim();
-  return spaced.replace(ACQUIRER, "") || spaced;
-};
-
-/** The bank writes the parcel into the text too ("LOJA PARC 03/06"); the line already says it. */
-export const bankLineName = (l: { description: string; installment: number | null }) =>
-  bankText(
-    merchantName(
-      l.installment === null
-        ? l.description
-        : l.description.replace(/\s*(parc(ela)?\.?\s*)?\d{1,2}\s*\/\s*\d{1,2}\s*$/i, ""),
-    ),
-  );

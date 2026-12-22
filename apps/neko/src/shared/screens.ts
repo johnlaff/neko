@@ -19,7 +19,6 @@ import {
   type InstallmentPlan,
   type InstallmentSimulation,
   type InvoiceCard,
-  installmentPlans,
   type LocalDate,
   type MonthFall,
   type MonthState,
@@ -58,8 +57,16 @@ import {
   ymd,
   ZERO,
 } from "@neko/engine";
+import { monthPlus, plansOf } from "./parcels.ts";
+import { monthStory } from "./stories.ts";
 import { inMes, legacyPerDay } from "./today.ts";
-import type { PrevistoView, ProjectionResponse, SubscriptionsView, UserSettings } from "./types.ts";
+import type {
+  PrevistoView,
+  ProjectionResponse,
+  Story,
+  SubscriptionsView,
+  UserSettings,
+} from "./types.ts";
 
 /**
  * Faturas, Mês and Ajustes ready to draw, for the Android app. Same rules as the site's screens
@@ -319,13 +326,6 @@ export interface ParcelsView {
   readonly leftOut: readonly string[];
 }
 
-/** `2026-11` plus `n` months. */
-const monthPlus = (month: string, n: number) => {
-  const [y = 0, m = 1] = month.split("-").map(Number);
-  const at = y * 12 + (m - 1) + n;
-  return `${Math.floor(at / 12)}-${String((at % 12) + 1).padStart(2, "0")}`;
-};
-
 /** The bill a plan's last parcel lands on, from a parcel on `billMonth`; null for no plan. */
 const lastBill = (
   l: { installment: number | null; installments: number | null },
@@ -385,19 +385,6 @@ const percent = (value: number, base: number | null) =>
  * the ceiling; for each, the months ahead with what was already bought, when each plan ends and
  * what that frees. Null when the bank shows no parcels.
  */
-/** Every plan on the bills the bank listed, from `from` on; a card someone else pays is all theirs. */
-const plansOf = (r: ProjectionResponse, people: readonly string[], from: string) =>
-  installmentPlans(
-    (r.bank?.checks ?? []).flatMap((c) => c.lines),
-    from,
-    r.bank?.owners ?? [],
-    new Map(
-      r.projection.cards
-        .filter((c) => c.others)
-        .map((c) => [normalizeName(c.card.name), cardOwner(c.card.name, people) ?? c.card.name]),
-    ),
-  );
-
 const parcelsView = (
   r: ProjectionResponse,
   people: readonly string[],
@@ -770,6 +757,8 @@ export interface MonthItem {
   readonly falls: readonly MonthFall[];
   /** What a closed month achieved, as its recap showed it; empty for the others. */
   readonly wins: readonly Win[];
+  /** "Ver o resumo de setembro" (specs/009-momentos); null for a month with none to tell. */
+  readonly story: Story | null;
 }
 
 export interface MonthsView {
@@ -788,6 +777,8 @@ export interface MonthsView {
   readonly years: readonly YearTotals[];
   /** Warnings that live here, not on Hoje: all on today's month, each also on its own. */
   readonly warnings: readonly Insight[];
+  /** Moments opened in the last week, to see again; newest first. */
+  readonly moments: readonly Story[];
 }
 
 const monthKey = (y: number, m: number) => `${y}-${String(m).padStart(2, "0")}`;
@@ -827,6 +818,7 @@ export const monthsView = (r: ProjectionResponse): MonthsView => {
       state: monthState(m, parts(p.today)),
       falls: monthFalls(m),
       wins: key < nowKey ? monthWins(p.months, m.year, m.month) : [],
+      story: key < nowKey ? monthStory(r, m.year, m.month) : null,
     };
   });
   const current = months.find((m) => m.key === nowKey) ?? months[0];
@@ -840,6 +832,7 @@ export const monthsView = (r: ProjectionResponse): MonthsView => {
     steps: p.reserve ? reserveSteps(p.reserve) : null,
     years: p.years ?? [],
     warnings: (p.insights ?? []).filter(inMes),
+    moments: r.moments?.recent ?? [],
   };
 };
 

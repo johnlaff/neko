@@ -3,12 +3,16 @@ import {
   type Cents,
   cardsBillSpend,
   cents,
+  closedSpend,
   type DailySuggestion,
+  type DayCounts,
+  dayCounts,
   editDay,
   type Habit,
   habit,
   inferCards,
   inferDailyForecast,
+  keptLately,
   type LocalDate,
   lastWeekSpend,
   localDate,
@@ -43,7 +47,7 @@ import { accessToken, fileVersion, revisionTimes, spreadsheet, tabs } from "./go
 import { loadSettings, ownerMarks, settingsHash } from "./settings.ts";
 
 /** Increment when the engine or reader changes output, so cached projections are recomputed. */
-const PIPELINE_VERSION = "117";
+const PIPELINE_VERSION = "118";
 
 /**
  * A cached projection still says when the sheet was last checked: the Drive call above just
@@ -69,13 +73,13 @@ export const getProjection = async (env: Env, today: LocalDate): Promise<Project
     loadSettings(env.DB),
     loadBank(env.DB),
   ]);
-  const [habit, response] = await Promise.all([
-    recordEdits(env.DB, [file.modifiedTime]).then(() => loadHabit(env.DB, today)),
+  const [{ habit, days }, response] = await Promise.all([
+    recordEdits(env.DB, [file.modifiedTime]).then(() => loadStreak(env.DB, today)),
     readProjection(env, today, file.token, file, settings, bank),
   ]);
   // Fresh on every read, like the streak: switching writing off must hide the buttons at once.
   const writing = settings.writing && Boolean(env.NEKO_WRITER_SERVICE_ACCOUNT_JSON);
-  return { ...response, habit, writing };
+  return { ...response, habit, days, writing };
 };
 
 const readProjection = async (
@@ -236,6 +240,10 @@ export const buildResponse = (
     bank: bankView(bank, ledger, cards, settings, today, input),
     previsto: previstoView(settings, dailyForecast, today, suggestion, sheet.tabs),
     week: spend && lastWeekSpend(spend, ownerMarks(settings)),
+    facts: {
+      spend: spend && closedSpend(spend, ownerMarks(settings)),
+      kept: keptLately(ledger, today),
+    },
   };
 };
 
@@ -343,10 +351,18 @@ export const recordCheck = async (db: D1Database, day: LocalDate): Promise<void>
   await saveDays(db, CHECKS_KEY, [...known, day].sort().slice(-HABIT_WINDOW));
 };
 
-export const loadHabit = async (db: D1Database, today: LocalDate): Promise<Habit> => {
+/** The streak, and the days it counts in total and by month (specs/009-momentos). */
+const loadStreak = async (
+  db: D1Database,
+  today: LocalDate,
+): Promise<{ habit: Habit; days: DayCounts }> => {
   const [edits, checks] = await Promise.all([loadEditDays(db), loadDays(db, CHECKS_KEY)]);
-  return habit(edits ?? [], today, checks ?? []);
+  const run = habit(edits ?? [], today, checks ?? []);
+  return { habit: run, days: dayCounts(edits ?? [], checks ?? [], today, run.best) };
 };
+
+export const loadHabit = async (db: D1Database, today: LocalDate): Promise<Habit> =>
+  (await loadStreak(db, today)).habit;
 
 /**
  * Drive keeps the sheet's revision history: it fills in the days the sheet changed before Neko

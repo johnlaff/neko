@@ -25,7 +25,7 @@ import {
   saldoView,
 } from "./queue.ts";
 import { sheetCellUrl } from "./sheet.ts";
-import type { DailySource, MiaNote, PrevistoView, ProjectionResponse } from "./types.ts";
+import type { DailySource, MiaNote, PrevistoView, ProjectionResponse, Story } from "./types.ts";
 
 /** Conferência looks back this far: older differences are history, not something to fix today. */
 export const HEALTH_DAYS = 60;
@@ -141,6 +141,8 @@ export interface TodayView {
   readonly previsto: PrevistoView | null;
   /** Mia's line at the top: what the daily watch found, or her routine; null when none. */
   readonly nota: MiaNote | null;
+  /** The moment to open or to offer in the top (specs/009-momentos); null when none. */
+  readonly moment: Story | null;
 }
 
 export const todayView = (r: ProjectionResponse, reviewed: readonly string[]): TodayView => {
@@ -185,5 +187,6 @@ export const todayView = (r: ProjectionResponse, reviewed: readonly string[]): T
     entryCards: r.cardsKnown.filter((c) => !c.closingEstimated).map((c) => c.name),
     previsto: r.previsto ?? null,
     nota: r.nota ?? null,
+    moment: r.moments?.now ?? null,
   };
 };

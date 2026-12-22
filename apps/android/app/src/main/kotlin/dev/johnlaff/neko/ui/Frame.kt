@@ -694,7 +694,7 @@ private tailrec fun android.content.Context.findActivity(): android.app.Activity
  * The top's edge, inside its shape: all round on a card, only along the bottom and its corners on
  * a top that runs to the screen's edges (the site's inset box-shadow).
  */
-private fun Modifier.topEdge(shape: androidx.compose.ui.graphics.Shape, color: Color) =
+internal fun Modifier.topEdge(shape: androidx.compose.ui.graphics.Shape, color: Color) =
     if (!color.isSpecified) this else drawWithContent {
         drawContent()
         val outline = shape.createOutline(size, layoutDirection, this)

@@ -4,10 +4,11 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useMemo, useState } from "react";
 import { type MonthItem, type MonthsView, monthsView } from "../../shared/screens.ts";
 import { warningMonth } from "../../shared/today.ts";
+import type { Story as StoryData } from "../../shared/types.ts";
 import { api, type ProjectionResponse } from "../api.ts";
 import { Board } from "../Board.tsx";
 import { BrandMark } from "../BrandMark.tsx";
-import { money, monthName, readAtLabel, shortDate, signed } from "../format.ts";
+import { maskMoney, money, monthName, readAtLabel, shortDate, signed } from "../format.ts";
 import { IconChevron, IconPiggy, IconPlay } from "../icons.tsx";
 import { resultNote, TOTALS } from "../learn.ts";
 import { DayLine } from "../mes/DayLine.tsx";
@@ -25,9 +26,9 @@ import { News } from "../mes/News.tsx";
 import { Outflows } from "../mes/Outflows.tsx";
 import { ReservePanel } from "../mes/ReservePanel.tsx";
 import { blueRun, keptNote, reserveReached, resultLabel, topLabel } from "../mesText.ts";
-import { Sheet } from "../Sheet.tsx";
+import { Story } from "../moments/Story.tsx";
+import { useValuesHidden } from "../privacy.ts";
 import { WithProjection } from "../useProjection.tsx";
-import { Wins } from "../Wins.tsx";
 
 /** How the current month's end moved since the first reading of the month. */
 const Evolution = () => {
@@ -153,9 +154,36 @@ const toReserve = () => {
   card?.focus({ preventScroll: true });
 };
 
-/** What a closed month leaves to celebrate: the reserve's new goal, and its recap. */
-const Closed = ({ m, reserve }: { m: MonthItem; reserve: boolean }) => {
+/** The way back into a story: a closed month's own, or a moment told in the last days. */
+const StoryButton = ({ story, children }: { story: StoryData; children: ReactNode }) => {
   const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="soft wide" onClick={() => setOpen(true)}>
+        <IconPlay />
+        {children}
+      </button>
+      {open && <Story story={story} onClose={() => setOpen(false)} />}
+    </>
+  );
+};
+
+/** The moments told in the last week, to see again on today's month. */
+const Again = ({ stories }: { stories: readonly StoryData[] }) => {
+  useValuesHidden();
+  return (
+    <div className="closed-month">
+      {stories.map((s) => (
+        <StoryButton key={s.id} story={s}>
+          {maskMoney(s.name)}
+        </StoryButton>
+      ))}
+    </div>
+  );
+};
+
+/** What a closed month leaves to celebrate: the reserve's new goal, and its story. */
+const Closed = ({ m, reserve }: { m: MonthItem; reserve: boolean }) => {
   const goal = m.wins.find((w) => w.kind === "reserve");
   const reached = goal && reserveReached(goal.months, m);
   const words = reached && (
@@ -180,13 +208,7 @@ const Closed = ({ m, reserve }: { m: MonthItem; reserve: boolean }) => {
         ) : (
           <div className="panel reached">{words}</div>
         ))}
-      <button type="button" className="soft wide" onClick={() => setOpen(true)}>
-        <IconPlay />
-        Ver o resumo de {monthName(m.month)}
-      </button>
-      <Sheet open={open} title={`Resumo de ${monthName(m.month)}`} onClose={() => setOpen(false)}>
-        <Wins wins={m.wins} year={m.year} month={m.month} />
-      </Sheet>
+      {m.story && <StoryButton story={m.story}>Ver o resumo de {monthName(m.month)}</StoryButton>}
     </div>
   );
 };
@@ -276,7 +298,11 @@ const Months = ({ view, readAt }: { view: MonthsView; readAt: string }) => {
     // A closed month's year is in its top.
     year: !m.past && <section className="panel">{bars}</section>,
     stats: <Stats m={m} />,
-    closed: m.wins.length > 0 && <Closed key={m.key} m={m} reserve={view.steps !== null} />,
+    closed: now
+      ? view.moments.length > 0 && <Again stories={view.moments} />
+      : (m.story || m.wins.some((w) => w.kind === "reserve")) && (
+          <Closed key={m.key} m={m} reserve={view.steps !== null} />
+        ),
     news: warnings.length > 0 && <News items={warnings} months={months} shown={m.key} />,
     days:
       m.days.length > 0 ? (

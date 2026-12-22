@@ -194,6 +194,12 @@ export const IconLaptop = () => (
     <path d="M2.5 19h19" />
   </Svg>
 );
+/** A month's story, to be played: the play sign, filled. */
+export const IconPlay = () => (
+  <Svg>
+    <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+  </Svg>
+);
 /** From what the sheet holds to what it will hold. */
 export const IconArrow = () => (
   <Svg>
@@ -226,12 +232,6 @@ export const IconShare = () => (
 export const IconSpark = () => (
   <Svg>
     <path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M5.6 18.4l2.9-2.9M15.5 8.5l2.9-2.9" />
-  </Svg>
-);
-/** The month's recap, as a story to play. */
-export const IconPlay = () => (
-  <Svg>
-    <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
   </Svg>
 );
 /** Simular's three questions: a purchase (Lucide shopping-bag, ISC), money in, a bill out. */

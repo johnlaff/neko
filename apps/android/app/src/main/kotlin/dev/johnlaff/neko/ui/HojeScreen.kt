@@ -105,6 +105,9 @@ fun HojeScreen(
     onNoteGone: (String) -> Unit = {},
     /** The day on this phone, in the head until the first reading says its own. */
     now: String = Format.today(),
+    /** The day's moment: its line opens it, or sets it aside for good (AppModel). */
+    onMoment: (dev.johnlaff.neko.data.Story) -> Unit = {},
+    onMomentGone: (String) -> Unit = {},
 ) {
     // Lançar à mão, over Hoje. The launch is Hoje's: closing the sheet while it writes loses nothing.
     var byHand by rememberSaveable { mutableStateOf(launchOpen) }
@@ -142,14 +145,20 @@ fun HojeScreen(
         // One box in the top at a time: its own (the days ahead, the cycle's end) or Mia's line, what the
         // daily watch found or her routine. On a short window with items to launch the line waits under
         // Para lançar, so Lançar stays in sight.
-        val inTop = cs != null && boxOf(cs, v.dailyForecast) == null && (tall || !busy)
+        // The day's moment goes before it, under the head; on a short window, first under the top.
+        val moment = v.moment?.let { m -> @Composable { MomentLine(m.name, { onMoment(m) }, { onMomentGone(m.id) }, tall) } }
+        val inTop = cs != null && !(moment != null && tall) && boxOf(cs, v.dailyForecast) == null && (tall || !busy)
         val note = v.nota?.let { n -> @Composable { MiaLine(n, { onNote(n) }, { onNoteGone(n.id) }, inTop) } }
         // The answer in the top, in the colour of the month's state (as on the site): the head and
         // the figure white on the glow; once it scrolls away, the same words in one line.
         hero(answer?.tone ?: HeroState.Neutral, strip = cs?.let { { AnswerStrip(it) } }) {
-            if (cs != null) TopAnswer(cs, v.dailyForecast, v.dailySource, v.readAt, onUse, onWhereItWent, note.takeIf { inTop })
-            else NoCards(v.todayUrl)
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (tall) moment?.invoke()
+                if (cs != null) TopAnswer(cs, v.dailyForecast, v.dailySource, v.readAt, onUse, onWhereItWent, note.takeIf { inTop })
+                else NoCards(v.todayUrl)
+            }
         }
+        if (!tall && moment != null) item("moment") { moment() }
         // Keyed, so a panel that comes or goes above another never takes its place and what it holds
         // (the item in front in Para lançar).
         val line = note.takeIf { !inTop }?.let { n -> { item("nota") { n() } } }
@@ -322,56 +331,6 @@ internal fun MiaLine(nota: MiaNote, onOpen: () -> Unit, onGone: () -> Unit, inTo
             Icon(painterResource(R.drawable.ic_close), "Dispensar", tint = l.faint, modifier = Modifier.size(18.dp))
         }
     }
-}
-
-/** A month's wins in words, on a closed Mês. */
-@Composable
-internal fun WinsBox(all: List<dev.johnlaff.neko.data.Win>, title: String) {
-    val wins = all.mapNotNull(Copy::win)
-    val share = all.mapNotNull(Copy::winShare)
-    if (wins.isEmpty()) return
-    val l = LocalLedger.current
-    Column(
-        Modifier.fillMaxWidth()
-            // Neutral, never a tinted box: the words carry it (DESIGN.md, no tinted badges).
-            .background(l.surface2, RoundedCornerShape(Radii.inner))
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(top = 8.dp).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            wins.forEach { Text(it, color = l.text, style = MaterialTheme.typography.titleSmall) }
-        }
-        // The picture carries the wins only, never an amount (share/WinCard.kt).
-        Box(Modifier.align(Alignment.End).padding(bottom = 6.dp)) {
-            ShareButton("$title fechou", share, "Compartilhar as conquistas de ${title.lowercase()}")
-        }
-    }
-}
-
-/** Opens the share sheet with an achievement's picture (share/WinCard.kt), one at a time. */
-@Composable
-private fun ShareButton(title: String, lines: List<String>, label: String) {
-    val l = LocalLedger.current
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    OutlinedButton(
-        onClick = {
-            busy = true
-            scope.launch {
-                try {
-                    dev.johnlaff.neko.share.WinCard.share(context, title, lines)
-                } finally {
-                    busy = false
-                }
-            }
-        },
-        shape = androidx.compose.foundation.shape.CircleShape,
-        enabled = !busy,
-        modifier = Modifier.heightIn(min = 40.dp).semantics { contentDescription = label },
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = l.text),
-        border = androidx.compose.foundation.BorderStroke(1.dp, l.muted),
-        contentPadding = PaddingValues(horizontal = 14.dp),
-    ) { Text("Compartilhar", style = MaterialTheme.typography.labelLarge, maxLines = 1) }
 }
 
 /** Days shown before "Ver mais": whole days only, until about this many items (as on the site). */

@@ -50,6 +50,8 @@ data class TodayView(
     val previsto: PrevistoView? = null,
     /** Mia's line at the top: what the daily watch found, or her routine; null when none. */
     val nota: MiaNote? = null,
+    /** The day's moment, still to be told: opens by itself on the day's first opening, else a line. */
+    val moment: Story? = null,
 )
 
 /**

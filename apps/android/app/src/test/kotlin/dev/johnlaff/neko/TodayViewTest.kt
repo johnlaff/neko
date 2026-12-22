@@ -73,25 +73,6 @@ class TodayViewTest {
         assertEquals(21, h.next)
     }
 
-    @Test fun saysTheMonthsWinsAndSkipsUnknownOnes() {
-        val wins = listOf(dev.johnlaff.neko.data.Win("blue", months = 3), dev.johnlaff.neko.data.Win("novo"))
-        assertEquals(listOf("3 meses seguidos no azul"), wins.mapNotNull(dev.johnlaff.neko.ui.Copy::win))
-        assertEquals(null, dev.johnlaff.neko.ui.Copy.win(dev.johnlaff.neko.data.Win("novo")))
-        assertEquals("Mês no azul", dev.johnlaff.neko.ui.Copy.win(dev.johnlaff.neko.data.Win("blue", months = 1)))
-        assertEquals(
-            "Recorde: o mês que mais guardou até aqui",
-            dev.johnlaff.neko.ui.Copy.winShare(dev.johnlaff.neko.data.Win("record", share = 34)),
-        )
-        assertEquals(
-            "Faturas do cartão menores que as do mês anterior",
-            dev.johnlaff.neko.ui.Copy.win(dev.johnlaff.neko.data.Win("cards-down")),
-        )
-        assertEquals(
-            "Recorde: guardou 34% das entradas, o maior até aqui",
-            dev.johnlaff.neko.ui.Copy.win(dev.johnlaff.neko.data.Win("record", share = 34)),
-        )
-    }
-
     @Test fun theTileCarriesTheStreak() {
         val tile = dev.johnlaff.neko.tile.tileText(view)
         assertEquals("Planilha em dia há 12 dias", tile.subtitle)

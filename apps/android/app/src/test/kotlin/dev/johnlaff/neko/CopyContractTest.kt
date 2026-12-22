@@ -347,14 +347,6 @@ class CopyContractTest {
         }
     }
 
-    @Test fun wins() {
-        c.getValue("wins").jsonArray.map { it.jsonObject }.forEach { o ->
-            val win = json.decodeFromJsonElement(Win.serializer(), o.getValue("win"))
-            assertEquals(o.str("text"), Copy.win(win))
-            assertEquals(o.str("share"), Copy.winShare(win))
-        }
-    }
-
     private companion object {
         const val MONTH = """{"key":"m","year":2026,"month":1}"""
         const val DAYS = """{"today":"2026-10-05","end":"2026-12-31"}"""

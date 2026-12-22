@@ -487,6 +487,10 @@
         "Um ajuste de R$ •••• e outro de R$ ••••."
       ],
       [
+        "Próxima meta: R$ 3 mil, em 4 milhas.",
+        "Próxima meta: R$ ••••, em 4 milhas."
+      ],
+      [
         "Nada aqui tem valor.",
         "Nada aqui tem valor."
       ]
@@ -3239,63 +3243,6 @@
       },
       "title": "Diário: nota não entendida",
       "detail": "\"padaria 12\""
-    }
-  ],
-  "wins": [
-    {
-      "win": {
-        "kind": "blue",
-        "months": 1
-      },
-      "text": "Mês no azul",
-      "share": "Mês no azul"
-    },
-    {
-      "win": {
-        "kind": "blue",
-        "months": 3
-      },
-      "text": "3 meses seguidos no azul",
-      "share": "3 meses seguidos no azul"
-    },
-    {
-      "win": {
-        "kind": "kept",
-        "share": 25
-      },
-      "text": "Bateu a meta de guardar 20% das entradas",
-      "share": "Bateu a meta de guardar 20% das entradas"
-    },
-    {
-      "win": {
-        "kind": "cards-down"
-      },
-      "text": "Faturas do cartão menores que as do mês anterior",
-      "share": "Faturas do cartão menores que as do mês anterior"
-    },
-    {
-      "win": {
-        "kind": "record",
-        "share": 32
-      },
-      "text": "Recorde: guardou 32% das entradas, o maior até aqui",
-      "share": "Recorde: o mês que mais guardou até aqui"
-    },
-    {
-      "win": {
-        "kind": "reserve",
-        "months": 1
-      },
-      "text": "A reserva já cobre 1 mês de custo de vida",
-      "share": "A reserva já cobre 1 mês de custo de vida"
-    },
-    {
-      "win": {
-        "kind": "reserve",
-        "months": 4
-      },
-      "text": "A reserva já cobre 4 meses de custo de vida",
-      "share": "A reserva já cobre 4 meses de custo de vida"
     }
   ]
 }

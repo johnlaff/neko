@@ -55,24 +55,20 @@ internal fun CardMark(card: String) {
     }
 }
 
-/**
- * A bill drawn as the card it belongs to, white on its bank's colours (the site's BankCard): the mark on
- * top (the name too, where the mark does not already say it), a line, what the sheet has and the
- * last digits.
- */
+/** The card itself, white on its bank's colours, with what is written on it (the site's PaintedCard). */
 @Composable
-internal fun BankCard(
-    c: InvoiceRow,
-    /** Over the amount: where the bill stands, or what the amount is. */
+internal fun PaintedCard(
+    /** The card as the sheet calls it. */
+    name: String,
     line: String,
+    amount: String,
     modifier: Modifier = Modifier,
-    /** At the top right, on the bill's own page: where its cycle stands. */
     pill: String? = null,
-    /** On the bill's own page: a little taller. */
+    last4: String? = null,
     page: Boolean = false,
     onOpen: (() -> Unit)? = null,
 ) {
-    val paint = paintOf(c.card)
+    val paint = paintOf(name)
     val ground = remember(paint) { diagonal(paint.card.map { Color(it) }, listOf(0f, 0.48f, 1f)) }
     val shape = RoundedCornerShape(BANK_CARD)
     val lift = remember(paint) {
@@ -95,16 +91,16 @@ internal fun BankCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            val bank = institutionOf(c.card)
-            val named = needsName(c.card)
+            val bank = institutionOf(name)
+            val named = needsName(name)
             if (bank != null) Icon(
                 painterResource(bank.mark),
-                contentDescription = c.card.takeUnless { named },
+                contentDescription = name.takeUnless { named },
                 tint = Color.White,
                 modifier = Modifier.size(28.dp),
             )
             if (named) Text(
-                c.card,
+                name,
                 style = MaterialTheme.typography.titleMedium.copy(color = Color.White, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.weight(1f, fill = pill != null),
             ) else Spacer(Modifier.weight(1f))
@@ -123,7 +119,7 @@ internal fun BankCard(
             val window = LocalWindowInfo.current.containerSize.width
             val size = with(density) { minOf(28.sp.toPx(), window * 0.08f).toSp() }
             Text(
-                money(c.amount),
+                amount,
                 style = MaterialTheme.typography.displayLarge.copy(color = Color.White, fontSize = size, lineHeight = size * 1.2f, letterSpacing = (-0.03).em),
                 maxLines = 1,
                 softWrap = false,
@@ -131,9 +127,27 @@ internal fun BankCard(
         }
         // No digits known: their line stays, so amounts side by side keep one height.
         Text(
-            c.last4?.let { "•••• $it" } ?: "",
+            last4?.let { "•••• $it" } ?: "",
             style = small.copy(letterSpacing = 0.08.em, fontWeight = null),
-            modifier = if (c.last4 != null) Modifier.semantics { contentDescription = "Final ${c.last4}" } else Modifier,
+            modifier = if (last4 != null) Modifier.semantics { contentDescription = "Final ${last4}" } else Modifier,
         )
     }
 }
+
+/**
+ * A bill drawn as the card it belongs to, white on its bank's colours (the site's BankCard): the mark on
+ * top (the name too, where the mark does not already say it), a line, what the sheet has and the
+ * last digits.
+ */
+@Composable
+internal fun BankCard(
+    c: InvoiceRow,
+    /** Over the amount: where the bill stands, or what the amount is. */
+    line: String,
+    modifier: Modifier = Modifier,
+    /** At the top right, on the bill's own page: where its cycle stands. */
+    pill: String? = null,
+    /** On the bill's own page: a little taller. */
+    page: Boolean = false,
+    onOpen: (() -> Unit)? = null,
+) = PaintedCard(c.card, line, money(c.amount), modifier, pill, c.last4, page, onOpen)

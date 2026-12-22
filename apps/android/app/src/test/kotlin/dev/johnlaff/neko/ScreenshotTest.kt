@@ -232,11 +232,6 @@ class ScreenshotTest {
         MesScreen(ScreenState(months.copy(current = "2025-09"))) {}
     }
 
-    /** Its recap, in a sheet over it. */
-    @Test fun mesResumo() = shot("mes-resumo-dark", night = true, tap = "Ver o resumo de setembro", screen = true) {
-        MesScreen(ScreenState(months.copy(current = "2025-09"))) {}
-    }
-
     /** A month ahead: only what the sheet has, said as such. */
     @Test fun mesAFrente() = shot("mes-a-frente-dark", night = true, tall = 1700) {
         MesScreen(ScreenState(months), Fakes.history, open = dev.johnlaff.neko.ui.MonthAsk("2026-11"), onSimular = {}) {}
