@@ -184,12 +184,12 @@ fun HojeScreen(
         EntrySheet(EntryUse.Hand, launcher, view.today, view.entryCards, launch, { byHand = false }) { typed ->
             // Closed while it was writing, the sheet cannot say it failed: the bar does.
             launch.run(onFail = { if (!byHand) launches.say(Toast(it)) }) {
-                launches.say(Toast("Lançado na planilha", launcher.launch(typed, null)))
+                launches.say(Toast("Lançado: ${named(typed)}", launcher.launch(typed, null)))
                 byHand = false
             }
         }
     UndoBar(
-        launches.toast, launcher, { launches.say(null) },
+        launches.toast, launcher, launches::say,
         // Over the tab bar on a phone; low on a wide window, where the tabs are a rail (the site's 24).
         Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = if (LocalRail.current) 24.dp else 90.dp),
         ask = undoAsk,

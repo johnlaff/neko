@@ -35,9 +35,13 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -85,10 +89,10 @@ internal class Deck(
     val onFocused: (took: Boolean) -> Unit,
 ) {
     /** Writes `draft` for the item `key`, says it at the bottom of Hoje, and lets the card go. */
-    suspend fun launch(draft: JsonObject, key: String, name: String?, adjust: Pair<String, Long>? = null, known: Boolean = true) {
+    suspend fun launch(draft: JsonObject, key: String, name: String, adjust: Pair<String, Long>? = null, known: Boolean = true) {
         // An item only this phone knows (the Saldo) leaves the deck; the Worker is not told its key.
         val id = launcher.launch(draft, key.takeIf { known }, adjust)
-        launches.say(Toast(if (name != null) "Lançado: $name" else "Lançado na planilha", id, key))
+        launches.say(Toast("Lançado: $name", id, key))
         onGone(key)
     }
 
@@ -161,11 +165,9 @@ internal fun ItemCard(
     // A bank total to check before it is written takes no focus by itself: a run of Enter never writes it.
     TakeFocus(deck, first, can = question || (ask == null && v.writing && draft != null))
 
-    /** The toast says what and how much: "Lançado: Fatura do Itaú, R$ 3.259,11". */
-    fun named(amount: Long?) = if (amount == null || amount == 0L) item.title else "${item.title}, ${plainMoney(amount)}"
     fun go() {
         val d = draft ?: return
-        if (!busy) actions.launch.run(stays = true) { deck.launch(d, item.key, named(item.amount)) }
+        if (!busy) actions.launch.run(stays = true) { deck.launch(d, item.key, named(option.name, option.amount)) }
     }
     fun ignore() = actions.aside.run(stays = true) { deck.ignore(item.key, item.title) }
     val more = @Composable { More(item.title, item.url, enabled = !busy, onIgnore = ::ignore) }
@@ -185,10 +187,10 @@ internal fun ItemCard(
                 other = false
                 actions.launch.reset()
                 refocus = true
-            }) { amount -> actions.launch.run(stays = true) { deck.launch(draft, item.key, named(amount), adjust.due to amount) } }
+            }) { amount -> actions.launch.run(stays = true) { deck.launch(draft, item.key, named(item.title, amount), adjust.due to amount) } }
             return@LaunchCard
         }
-        item.said?.let { Said(it, Modifier.dimmed(busy)) }
+        item.said?.let(Format::saidText)?.let { Said(it, Modifier.dimmed(busy)) }
         if (item.kind == "cartao") Box(Modifier.dimmed(busy)) { BillBody(item) }
         item.note?.takeIf { it.isNotBlank() }?.let { Note(it, Modifier.dimmed(busy)) }
         item.atBank?.let { Note("No banco: ${it.text}, ${money(abs(it.amount))}", Modifier.dimmed(busy)) }
@@ -208,24 +210,26 @@ internal fun ItemCard(
                 more()
             }
             ask != null -> {
-                Check(Format.billQuestion(ask), ask.why, Modifier.dimmed(busy))
+                // Each answer is read with the whole question, value included.
+                val asked = Format.billQuestion(ask)
+                Check(asked, ask.why, Modifier.dimmed(busy))
                 Answers {
                     if (blind) Answer("Mostrar valores para conferir", Modifier.weight(1f), about = item.title) { Privacy.toggle(context) }
                     else {
                         // Two even answers: neither reads as the safe tap.
                         Answer(
                             if (actions.launch.busy) "Lançando…" else "Sim, lançar", Modifier.weight(1f),
-                            enabled = v.writing && (!busy || actions.launch.busy), busy = actions.launch.busy, about = item.title, onClick = ::go,
+                            enabled = v.writing && (!busy || actions.launch.busy), busy = actions.launch.busy, about = asked, onClick = ::go,
                         )
                         // A closed bill's total is final: a value typed over it would not hold.
-                        if (item.adjust != null) Answer("Não, outro valor", Modifier.weight(1f).focusRequester(otherButton), enabled = v.writing && !busy, about = item.title) { other = true }
-                        else Answer("Não, ignorar", Modifier.weight(1f), enabled = !busy, about = item.title, onClick = ::ignore)
+                        if (item.adjust != null) Answer("Não, outro valor", Modifier.weight(1f).focusRequester(otherButton), enabled = v.writing && !busy, about = asked) { other = true }
+                        else Answer("Não, ignorar", Modifier.weight(1f), enabled = !busy, about = asked, onClick = ::ignore)
                     }
                 }
             }
             else -> Answers {
                 Answer(
-                    if (actions.launch.busy) "Lançando…" else Format.goText(item.go.text, item.go.amount), Modifier.weight(1f).focusRequester(first),
+                    if (actions.launch.busy) "Lançando…" else option?.go.let { Format.goText(it?.text ?: "Lançar", it?.amount) }, Modifier.weight(1f).focusRequester(first),
                     filled = true, enabled = v.writing && draft != null && (!busy || actions.launch.busy), busy = actions.launch.busy, about = item.title, onClick = ::go,
                 )
                 if (editable != null) Answer("Ajustar", enabled = v.writing && !busy, about = item.title) {
@@ -236,10 +240,10 @@ internal fun ItemCard(
             }
         }
     }
-    if (adjusting && editable != null) EntrySheet(EntryUse.Adjust(editable, item.key), launcher, v.today, v.entryCards, actions.launch, { adjusting = false }) { typed ->
+    if (adjusting && editable != null) EntrySheet(EntryUse.Adjust(editable, item.key, lines), launcher, v.today, v.entryCards, actions.launch, { adjusting = false }) { typed ->
         // Closed while it was writing, the sheet cannot say it failed: the card does.
         actions.launch.run(stays = true) {
-            deck.launch(typed, item.key, null)
+            deck.launch(typed, item.key, named(typed))
             adjusting = false
         }
     }
@@ -250,7 +254,7 @@ internal fun ItemCard(
 private fun Said(text: String, modifier: Modifier) {
     val l = LocalLedger.current
     Text(
-        Format.saidText(text),
+        text,
         modifier.fillMaxWidth()
             .background(l.surface2, RoundedCornerShape(topStart = Radii.inner, topEnd = Radii.inner, bottomEnd = Radii.inner, bottomStart = 6.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -284,10 +288,12 @@ private fun Check(question: String, why: String, modifier: Modifier) {
 @Composable
 private fun Segments(name: String, labels: List<String>, picked: Int, enabled: Boolean, modifier: Modifier, onPick: (Int) -> Unit) {
     val l = LocalLedger.current
+    val haptics = LocalHapticFeedback.current
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(name, color = l.muted, style = LaunchType.note)
+        // Read with the choice, as the site's fieldset is with its legend.
+        Text(name, Modifier.clearAndSetSemantics {}, color = l.muted, style = LaunchType.note)
         Row(
-            Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(Radii.panel)).padding(4.dp).height(IntrinsicSize.Min).selectableGroup(),
+            Modifier.semantics { contentDescription = name }.fillMaxWidth().background(l.surface2, RoundedCornerShape(Radii.panel)).padding(4.dp).height(IntrinsicSize.Min).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             labels.forEachIndexed { i, label ->
@@ -297,7 +303,10 @@ private fun Segments(name: String, labels: List<String>, picked: Int, enabled: B
                 Box(
                     // Each as wide as its words ask, as the site's flex does.
                     Modifier.weight(label.length + 6f).fillMaxHeight().heightIn(min = 40.dp).clip(CircleShape).background(ground)
-                        .selectable(on, enabled = enabled, role = Role.RadioButton) { onPick(i) }
+                        .selectable(on, enabled = enabled, role = Role.RadioButton) {
+                            if (!on) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            onPick(i)
+                        }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) { Text(label, color = ink, style = LaunchType.action, textAlign = TextAlign.Center) }
@@ -363,7 +372,7 @@ internal fun SaldoCard(saldo: SaldoView, draft: JsonObject, deck: Deck, actions:
     }
     if (open) EntrySheet(EntryUse.Saldo(draft), deck.launcher, v.today, v.entryCards, actions.launch, { open = false }) { typed ->
         actions.launch.run(stays = true) {
-            deck.launch(typed, saldo.key, null, known = false)
+            deck.launch(typed, saldo.key, named(typed), known = false)
             open = false
         }
     }

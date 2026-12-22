@@ -136,10 +136,18 @@ internal fun Priced(sign: TextStyle, input: @Composable () -> Unit) = Row(horizo
     Box(Modifier.weight(1f).alignByBaseline()) { input() }
 }
 
-/** What a draft still being typed would write. `away`: the sheet has no such day yet. */
-internal class Preview(val lines: List<QueueLine>, val blank: Boolean, val away: Boolean = false)
+/**
+ * What a draft still being typed would write. `gap`: why the lines have no value yet, for a screen
+ * reader. `why`: no answer came, or the Worker said no (`refused`: the sheet has no such day), and
+ * then there is nothing to launch.
+ */
+internal class Preview(val lines: List<QueueLine>, val gap: String? = null, val why: String? = null, val refused: Boolean = false)
 
-private class Previewed(val draft: JsonObject, val adjust: Pair<String, Long>?, val lines: List<QueueLine>?, val away: Boolean)
+/** The value is typed, and the Worker is working the lines out. */
+private const val ASKING = "calculando"
+
+/** The Worker's answer to a draft: its lines, or why there are none. */
+private class Previewed(val draft: JsonObject, val adjust: Pair<String, Long>?, val lines: List<QueueLine>?, val why: String? = null, val refused: Boolean = false)
 
 /** How long the typing rests before the Worker is asked. */
 private const val PREVIEW_MS = 250L
@@ -162,37 +170,39 @@ internal fun rememberPreview(
         if (d["description"]?.jsonPrimitive?.content.isNullOrBlank() && "description" in d) JsonObject(d + ("description" to JsonPrimitive("Sem nome"))) else d
     fun JsonObject.without(vararg names: String) = filterKeys { it !in names }
     var last by remember { mutableStateOf<Previewed?>(null) }
+    fun Previewed.answers(d: JsonObject) = adjust == this.adjust && this.draft.without("description") == d.without("description")
     LaunchedEffect(draft, adjust) {
-        if (draft == null) return@LaunchedEffect
-        val answered = last
-        if (answered != null && answered.adjust == adjust && answered.draft.without("description") == draft.without("description")) return@LaunchedEffect
+        if (draft == null || last?.answers(draft) == true) return@LaunchedEffect
         delay(PREVIEW_MS)
         last = try {
-            Previewed(draft, adjust, launcher.lines(named(draft), key, adjust), away = false)
+            Previewed(draft, adjust, launcher.lines(named(draft), key, adjust))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            // No connection, no preview: what Lançar writes does not depend on it.
-            Previewed(draft, adjust, null, away = e is ApiException && e.code == "write")
+            val refused = e is ApiException && e.code == "write"
+            Previewed(draft, adjust, null, if (refused) reasonOf(e) else Learn.Launch.UNSEEN, refused)
         }
     }
     val answer = last
-    val lines = answer?.lines ?: seed
-    if (draft == null) return Preview(seed, blank = true)
-    if (answer == null) return Preview(lines, blank = true)
-    if (answer.adjust == adjust && answer.draft.without("description") == draft.without("description"))
-        return if (answer.lines != null) Preview(answer.lines, blank = false) else Preview(seed, blank = true, away = answer.away)
-    // Another value: the same lines, to be worked out. Another day or way of paying: not even what is there now holds.
-    val same = answer.draft.without("description", "amount") == draft.without("description", "amount")
-    return Preview(if (same) lines else lines.map { it.copy(before = null) }, blank = true)
+    // Another day or way of paying: not even what is there now holds.
+    fun held(d: JsonObject) =
+        if (answer?.lines == null) seed
+        else if (answer.draft.without("description", "amount") == d.without("description", "amount")) answer.lines
+        else answer.lines.map { it.copy(before = null) }
+    return when {
+        draft == null -> Preview(seed, gap = "falta o valor")
+        answer == null || !answer.answers(draft) -> Preview(held(draft), gap = ASKING)
+        answer.lines != null -> Preview(answer.lines)
+        else -> Preview(if (answer.refused) emptyList() else seed, gap = "sem prévia", why = answer.why, refused = answer.refused)
+    }
 }
 
 /** What the sheet of an entry is for: the title it wears, and what it lets change (web EntryUse). */
 internal sealed interface EntryUse {
     /** By hand: how it was paid, the parcels, the sentence for Mia. */
     data object Hand : EntryUse
-    /** An item of Para lançar (Ajustar): its value, day and name. */
-    data class Adjust(val draft: JsonObject, val key: String) : EntryUse
+    /** An item of Para lançar (Ajustar): its value, day and name. `lines`: what it writes as it came. */
+    data class Adjust(val draft: JsonObject, val key: String, val lines: List<QueueLine>) : EntryUse
     /** The Saldo's difference, as an entry by hand already filled in. */
     data class Saldo(val draft: JsonObject) : EntryUse
 }
@@ -283,7 +293,8 @@ private fun EntryForm(use: EntryUse, launcher: Launcher, today: String, cards: L
         put("date", date)
         put("description", name.trim())
     }
-    val preview = rememberPreview(launcher, built, (use as? EntryUse.Adjust)?.key)
+    val adjusted = use as? EntryUse.Adjust
+    val preview = rememberPreview(launcher, built, adjusted?.key, seed = adjusted?.lines.orEmpty())
     // What still keeps Lançar off, said over it; and a day outside this month, said before it goes.
     val missing = when {
         amount == null -> if (typed.isBlank()) "Falta o valor" else "Escreva o valor como 42,50"
@@ -291,9 +302,11 @@ private fun EntryForm(use: EntryUse, launcher: Launcher, today: String, cards: L
         name.isBlank() -> "Falta o nome"
         else -> null
     }
+    // The Worker said no: there is no day in the sheet to write on.
+    val ready = missing == null && !preview.refused
     val note = when {
         missing != null -> missing.takeIf { typed.isNotEmpty() || name.isNotEmpty() }
-        preview.away -> "A planilha ainda não tem esse dia"
+        preview.why != null -> preview.why
         date > today -> "Vai para ${shortDate(date)}, um dia que ainda não chegou"
         date.take(7) != today.take(7) -> "Vai para ${shortDate(date)}, fora deste mês"
         else -> null
@@ -356,7 +369,8 @@ private fun EntryForm(use: EntryUse, launcher: Launcher, today: String, cards: L
             }
         }
         DayPicks(date, today) { date = it }
-        ChangeBox(preview.lines, blank = preview.blank)
+        if (preview.lines.isEmpty() && preview.gap == ASKING) QuietBox { Text("Vendo como fica na planilha…", color = l.muted, style = boxStyle()) }
+        ChangeBox(preview.lines, gap = preview.gap)
         launch.error?.let { Failed(it) }
         Column {
             // Always there, so a screen reader hears each new line; with nothing to say it takes no room.
@@ -366,8 +380,8 @@ private fun EntryForm(use: EntryUse, launcher: Launcher, today: String, cards: L
             // The figure as read, so "1950.00" can't go in as R$ 195.000,00 unseen.
             Answer(
                 if (launch.busy) "Lançando…" else Format.goText("Lançar", amount.takeIf { missing == null }), Modifier.fillMaxWidth(),
-                filled = true, enabled = missing == null || launch.busy, busy = launch.busy,
-            ) { if (built != null && missing == null) onLaunch(built) }
+                filled = true, enabled = ready || launch.busy, busy = launch.busy,
+            ) { if (built != null && ready) onLaunch(built) }
         }
     }
 }
@@ -376,7 +390,7 @@ private fun EntryForm(use: EntryUse, launcher: Launcher, today: String, cards: L
 @Composable
 private fun DayPicks(iso: String, today: String, onPick: (String) -> Unit) {
     val yesterday = LocalDate.parse(today).minusDays(1).toString()
-    var picking by remember { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     val other = iso != today && iso != yesterday
     Chips("Dia") {
         LaunchChip("Hoje", iso == today) { onPick(today) }
@@ -448,7 +462,11 @@ private fun SaySentence(field: FocusRequester, cards: List<String>, fill: suspen
                         MiaMark(24.dp)
                         Box(Modifier.weight(1f)) { input() }
                         if (text.isNotEmpty() && text == filled) Row(
-                            Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                            // The same words the site says, with what comes next.
+                            Modifier.clearAndSetSemantics {
+                                contentDescription = "Preenchido. Confira e lance."
+                                liveRegion = LiveRegionMode.Polite
+                            },
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Icon(CheckIcon, contentDescription = null, tint = l.pos, modifier = Modifier.size(14.dp))

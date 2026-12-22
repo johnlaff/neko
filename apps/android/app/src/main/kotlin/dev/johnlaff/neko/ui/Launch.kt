@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -53,6 +54,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 
 /*
  * What every way of launching shares (specs/005-lancamentos, as web/lancar/launch.tsx): the
@@ -69,6 +72,8 @@ interface Launcher {
     suspend fun launch(draft: JsonObject, key: String?, adjust: Pair<String, Long>? = null): String
     /** What a draft still being typed changes in the sheet, line by line; nothing is written. */
     suspend fun lines(draft: JsonObject, key: String?, adjust: Pair<String, Long>? = null): List<QueueLine>
+    /** The try to read the banks again, when the app keeps it past the screen that asked (AppModel). */
+    val banks: RefreshBanks? get() = null
     /** Tentar agora: Meu Pluggy reads every bank now, and Neko reads them after. */
     suspend fun refreshBanks(): Banks
     /** Meu Pluggy's login page, for Entrar when Neko has no session there. */
@@ -127,14 +132,27 @@ internal fun isoDate(typed: String, year: String): String? {
  * or null when it only tells. `key`: the item of Para lançar it answered. Its amounts are plain: the
  * bar hides them with the rest.
  */
-class Toast(val text: String, val undo: String? = null, val key: String? = null)
+data class Toast(
+    val text: String,
+    val undo: String? = null,
+    val key: String? = null,
+    /** Why the last Desfazer did not go through: it stays there to try again. */
+    val failed: String? = null,
+)
+
+/** "Feira do Bairro, R$ 42,50": what a launch wrote, after "Lançado:". */
+internal fun named(name: String, amount: Long?) = if (amount == null || amount == 0L) name else "$name, ${Format.plainMoney(amount)}"
+
+/** The same for an entry as it was typed. */
+internal fun named(draft: JsonObject) =
+    named(draft["description"]?.jsonPrimitive?.content.orEmpty(), draft["amount"]?.jsonPrimitive?.longOrNull)
 
 /**
  * What Para lançar already had answered on this phone, and the bar at the bottom of Hoje (web
  * launch.tsx `answers` and `showToast`). It outlives the deck, a turn of the phone and a visit to
  * another tab.
  */
-class Launches internal constructor(answered: Map<String, String> = emptyMap()) {
+class Launches internal constructor(answered: Map<String, String> = emptyMap(), toast: Toast? = null) {
     /**
      * Each item answered (Lançar, Ignorar), by the reading of the sheet it was answered on. It stays
      * out until a newer reading says what became of it: a read that fails never offers again what
@@ -142,7 +160,7 @@ class Launches internal constructor(answered: Map<String, String> = emptyMap()) 
      */
     var answered by mutableStateOf(answered)
         private set
-    var toast by mutableStateOf<Toast?>(null)
+    var toast by mutableStateOf(toast)
         private set
     /** The item Desfazer or Trazer de volta just brought back: the deck puts it in front. */
     var back by mutableStateOf<String?>(null)
@@ -169,7 +187,13 @@ class Launches internal constructor(answered: Map<String, String> = emptyMap()) 
 
 @Composable
 fun rememberLaunches(): Launches = rememberSaveable(
-    saver = Saver<Launches, HashMap<String, String>>({ HashMap(it.answered) }, { Launches(it) }),
+    saver = Saver<Launches, ArrayList<Any?>>(
+        { ls -> arrayListOf(HashMap(ls.answered), ls.toast?.run { arrayListOf(text, undo, key, failed) }) },
+        { (answered, toast) ->
+            @Suppress("UNCHECKED_CAST")
+            Launches(answered as Map<String, String>, (toast as List<String?>?)?.let { (text, undo, key, failed) -> Toast(text!!, undo, key, failed) })
+        },
+    ),
 ) { Launches() }
 
 /**
@@ -214,13 +238,13 @@ internal class Action(private val scope: CoroutineScope) {
  * A stroke icon from an SVG path on a 24px grid, drawn like the site's icons (web/icons.tsx);
  * `dots` are its filled parts.
  */
-internal fun stroke(name: String, path: String, dots: String? = null): ImageVector =
+internal fun stroke(name: String, path: String, dots: String? = null, width: Float = 1.75f): ImageVector =
     ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
         .addPath(
             pathData = PathParser().parsePathString(path).toNodes(),
             fill = null,
             stroke = SolidColor(Color.Black),
-            strokeLineWidth = 1.75f,
+            strokeLineWidth = width,
             strokeLineCap = StrokeCap.Round,
             strokeLineJoin = StrokeJoin.Round,
         )
@@ -228,6 +252,8 @@ internal fun stroke(name: String, path: String, dots: String? = null): ImageVect
         .build()
 
 internal val CheckIcon = stroke("check", "m5 12.5 4.5 4.5L19 7.5")
+/** The tick of a closed day, big on its circle (web .q-done). */
+internal val BoldCheckIcon = stroke("bold check", "m5 12.5 4.5 4.5L19 7.5", width = 2.6f)
 internal val TodayIcon = stroke(
     "today",
     "M6.5 5h11a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM3.5 10h17M8 3v4M16 3v4",
@@ -243,7 +269,8 @@ internal val ClockIcon = stroke("clock", "M3 12a9 9 0 1 1 18 0a9 9 0 1 1-18 0M12
 internal val PlusIcon = stroke("plus", "M12 5v14M5 12h14")
 internal val MoreIcon = stroke(
     "more", "",
-    dots = "M3.7 12a1.3 1.3 0 1 1 2.6 0a1.3 1.3 0 1 1-2.6 0M10.7 12a1.3 1.3 0 1 1 2.6 0a1.3 1.3 0 1 1-2.6 0M17.7 12a1.3 1.3 0 1 1 2.6 0a1.3 1.3 0 1 1-2.6 0",
+    // As wide as the site's, whose stroke goes around the dot.
+    dots = "M2.8 12a2.2 2.2 0 1 1 4.4 0a2.2 2.2 0 1 1-4.4 0M9.8 12a2.2 2.2 0 1 1 4.4 0a2.2 2.2 0 1 1-4.4 0M16.8 12a2.2 2.2 0 1 1 4.4 0a2.2 2.2 0 1 1-4.4 0",
 )
 
 @Composable
@@ -303,7 +330,8 @@ internal fun Failed(text: String) {
 fun UndoBar(
     toast: Toast?,
     launcher: Launcher?,
-    onDone: () -> Unit,
+    /** What the bar says next: how Desfazer went, or null when its time is over. */
+    onSay: (Toast?) -> Unit,
     modifier: Modifier = Modifier,
     ask: Int = 0,
     /** Undone: the item `toast.key` may show again. */
@@ -311,36 +339,36 @@ fun UndoBar(
 ) {
     val l = LocalLedger.current
     val scope = rememberCoroutineScope()
-    var text by remember(toast) { mutableStateOf(toast?.text) }
     var busy by remember(toast) { mutableStateOf(false) }
-    var id by remember(toast) { mutableStateOf(toast?.undo) }
+    val now by rememberUpdatedState(toast)
     // Longer when the system asks for it (TalkBack, a user's "time to take action" setting).
     val a11y = LocalAccessibilityManager.current
-    LaunchedEffect(toast, text, busy) {
-        if (text == null || busy) return@LaunchedEffect
+    LaunchedEffect(toast, busy) {
+        if (toast == null || busy) return@LaunchedEffect
         delay(a11y?.calculateRecommendedTimeoutMillis(UNDO_MS, containsIcons = false, containsText = true, containsControls = true) ?: UNDO_MS)
-        onDone()
+        onSay(null)
     }
     fun undoNow() {
-        val undoing = id
-        if (busy || undoing == null || toast == null || launcher == null) return
+        val undoing = toast?.undo
+        if (busy || undoing == null || launcher == null) return
         busy = true
         scope.launch {
-            text = runCatching { launcher.undo(undoing) }.fold(
+            val next = runCatching { launcher.undo(undoing) }.fold(
                 {
                     if (it) onUndone(toast)
-                    if (it) Format.undoneText(toast.text) else Learn.Launch.UNDO_THERE
+                    Toast(if (it) Format.undoneText(toast.text) else Learn.Launch.UNDO_THERE)
                 },
-                ::reasonOf,
+                { toast.copy(failed = reasonOf(it)) },
             )
-            id = null
+            // Another launch came while this one was being undone: its Desfazer stays.
+            if (now === toast) onSay(next)
             busy = false
         }
     }
     // A key pressed before this launch is not an answer to it.
     val asked = remember(toast) { ask }
     LaunchedEffect(ask) { if (ask > asked) undoNow() }
-    val shown = text ?: return
+    if (toast == null) return
     Row(
         modifier
             .fillMaxWidth()
@@ -349,7 +377,7 @@ fun UndoBar(
             .semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(Format.maskMoney(shown), Modifier.weight(1f), color = l.bg, style = MaterialTheme.typography.bodyMedium)
-        if (id != null && launcher != null) TextAction(if (busy) "Desfazendo…" else "Desfazer", ::undoNow, l.bg)
+        Text(toast.failed ?: Format.maskMoney(toast.text), Modifier.weight(1f), color = l.bg, style = MaterialTheme.typography.bodyMedium)
+        if (toast.undo != null && launcher != null) TextAction(if (busy) "Desfazendo…" else "Desfazer", ::undoNow, l.bg)
     }
 }

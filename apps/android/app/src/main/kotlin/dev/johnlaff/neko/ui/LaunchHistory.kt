@@ -83,7 +83,7 @@ internal class History(
 private fun RowAction(text: String, about: String, enabled: Boolean, external: Boolean = false, onClick: () -> Unit) {
     val l = LocalLedger.current
     Row(Modifier.trim(top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        TextAction(text, onClick, l.text, enabled = enabled, style = LaunchType.action, modifier = Modifier.semantics { contentDescription = "$text: $about" })
+        TextAction(text, onClick, l.text, enabled = enabled, style = LaunchType.action, modifier = Modifier.semantics { contentDescription = if (external) "$text: $about" else "$text $about" })
         if (external) Icon(ExternalIcon, contentDescription = null, tint = l.text, modifier = Modifier.size(14.dp))
     }
 }
@@ -206,7 +206,7 @@ private const val MEU_PLUGGY = "https://passport.pluggy.ai"
  * session there, Entrar opens Meu Pluggy's login in the app (MeuPluggyLogin), and the session it
  * ends with goes to Neko.
  */
-internal class RefreshBanks(private val scope: CoroutineScope, private val launcher: Launcher) {
+class RefreshBanks internal constructor(private val scope: CoroutineScope, private val launcher: Launcher) {
     var reading by mutableStateOf(false)
         private set
     /** What came of it, when it is not just newer numbers on screen. */
@@ -270,7 +270,7 @@ internal class RefreshBanks(private val scope: CoroutineScope, private val launc
 @Composable
 internal fun rememberRefreshBanks(launcher: Launcher): RefreshBanks {
     val scope = rememberCoroutineScope()
-    val banks = remember(launcher) { RefreshBanks(scope, launcher) }
+    val banks = remember(launcher) { launcher.banks ?: RefreshBanks(scope, launcher) }
     banks.url?.let { MeuPluggyLogin(it, keep = banks::keep, onDone = banks::ended) }
     return banks
 }

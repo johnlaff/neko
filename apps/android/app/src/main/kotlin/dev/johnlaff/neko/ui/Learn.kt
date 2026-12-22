@@ -106,6 +106,9 @@ object Learn {
         const val BANK_SILENT = "Algum banco não respondeu ao Meu Pluggy. O que foi lido antes continua aqui; tente mais tarde."
         const val REFRESH_FAILED = "O Neko não conseguiu atualizar os bancos. O que foi lido antes continua aqui; tente mais tarde."
 
+        /** The lines a typed value would change did not come: the launch does not depend on them. */
+        const val UNSEEN = "Não deu para mostrar como fica na planilha. O valor vai como está escrito."
+
         /** Lançar à mão, from a sentence. */
         const val SAY = "Escreva numa frase ou preencha embaixo"
         const val NOT_UNDERSTOOD = "A Mia não entendeu. Diga o valor e o tipo."

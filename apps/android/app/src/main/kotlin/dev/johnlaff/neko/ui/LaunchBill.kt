@@ -137,7 +137,6 @@ internal fun BillBody(item: QueueItem) {
     val others = item.purchases.filter { it !== own }
     val exact = own?.exact == true
     val listed = own != null && exact && own.shown > 0
-    val total = item.go.amount
     Column(Modifier.fillMaxWidth()) {
         if (own != null && exact) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -152,9 +151,9 @@ internal fun BillBody(item: QueueItem) {
                     Fixes(own)
                 }
             }
-        } else if (total != null) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            BigMoney(own?.bill ?: total, card = true)
-            if (own != null && own.change != 0L) TrendNote(Format.billGap(own.change), down = own.change < 0)
+        } else if (own != null) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            BigMoney(own.bill, card = true)
+            TrendNote(Format.billGap(own.change), down = own.change < 0)
         }
         others.forEachIndexed { i, g ->
             if (listed || own?.rest != null || i > 0) Hairline()
@@ -198,8 +197,8 @@ internal fun OtherValue(
     val go = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
-    // Back is Cancelar, as Esc is on the site.
-    BackHandler(enabled = !launch.busy, onBack = onClose)
+    // Back is Cancelar, as Esc is on the site; while it writes, it waits instead of leaving Hoje.
+    BackHandler { if (!launch.busy) onClose() }
     val preview = rememberPreview(launcher, draft.takeIf { amount != null }, item.key, amount?.let { adjust.due to it }, seed = lines)
     val bad = typed.isNotBlank() && amount == null
     val name = "Outro valor da fatura de ${shortDate(adjust.due)}"
@@ -227,7 +226,8 @@ internal fun OtherValue(
         }
         val hint = if (bad) "Escreva o valor como 42,50" else if (payback) Format.paybackFollows(adjust.ahead) else null
         if (hint != null) Text(hint, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = l.muted, style = LaunchType.sub)
-        ChangeBox(preview.lines, blank = preview.blank)
+        ChangeBox(preview.lines, gap = preview.gap)
+        preview.why?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = l.faint, style = LaunchType.sub) }
         launch.error?.let { Failed(it) }
         Answers {
             // The figure as read, so "1950.00" can't go in as R$ 195.000,00 unseen (web).

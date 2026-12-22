@@ -122,12 +122,6 @@ internal fun ParaLancar(
 ) {
     val l = LocalLedger.current
     val requester = remember { BringIntoViewRequester() }
-    LaunchedEffect(bring) {
-        if (bring) {
-            requester.bringIntoView()
-            onBrought()
-        }
-    }
     val scope = rememberCoroutineScope()
     val banks = rememberRefreshBanks(launcher)
     val wayBack = remember { WayBack(scope) }
@@ -171,6 +165,14 @@ internal fun ParaLancar(
     fun park() {
         parked = true
         runCatching { head.requestFocus() }
+    }
+    LaunchedEffect(bring) {
+        if (bring) {
+            requester.bringIntoView()
+            // From the widget or a notice, a screen reader starts here too, not at the top of Hoje.
+            park()
+            onBrought()
+        }
     }
     val title = Modifier
         .drawBehind {
@@ -270,7 +272,7 @@ internal fun ParaLancar(
             }
             if (!v.writing && entry != null) Text(Learn.Launch.OFF, color = l.faint, style = LaunchType.sub)
             // Where the deck is, said after each page, pick or answer, as the site's hidden live line.
-            Box(Modifier.size(0.dp).semantics {
+            Box(Modifier.size(1.dp).semantics {
                 liveRegion = LiveRegionMode.Polite
                 contentDescription = if (entry != null) "$place de $total, ${entry.title}" else if (v.allLaunched) "Dia fechado" else ""
             })
@@ -373,7 +375,7 @@ private fun Closed(v: TodayView, rereading: Boolean, readFailed: Boolean, title:
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // The tick in jade, the one thing here that means good.
             Tile(56.dp, if (closed) l.accent else l.surface2, CircleShape) {
-                Icon(CheckIcon, contentDescription = null, tint = if (closed) l.bg else l.muted, modifier = Modifier.size(26.dp))
+                Icon(BoldCheckIcon, contentDescription = null, tint = if (closed) l.bg else l.muted, modifier = Modifier.size(28.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(if (closed) "Dia fechado" else "Nada para lançar", title, color = l.text, style = headline)

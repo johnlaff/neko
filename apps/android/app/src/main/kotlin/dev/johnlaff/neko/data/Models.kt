@@ -109,8 +109,8 @@ data class QueueLine(
     val label: String,
     /** Only the column, under a heading that already says the day: "Saída", "Reembolso". */
     val what: String = "",
-    /** The day in the heading: "12 nov". */
-    val day: String = "",
+    /** The day in the heading: "12 nov"; null for the Economia and for many days in one line. */
+    val day: String? = null,
     /** "edit", "new" (a new line in the note) or "economia" (a signed change to the month's Economia). */
     val change: String = "edit",
     val before: Long? = null,
@@ -127,6 +127,11 @@ data class QueueOption(
     val draft: JsonObject? = null,
     val answer: String? = null,
     val lines: List<QueueLine> = emptyList(),
+    /** What it launches, in "Lançado: …": the item's name, or the line it settles. */
+    val name: String = "",
+    /** The value beside that name; null for a question and the Diário previsto. */
+    val amount: Long? = null,
+    val go: QueueGo = QueueGo(),
 )
 
 @Serializable
@@ -167,9 +172,8 @@ data class QueueItem(
     val note: String? = null,
     /** For a card bill: how each bill moves and the purchases behind it (shared/queue.ts PurchasesView). */
     val purchases: List<BillPurchases> = emptyList(),
-    /** The value in the list of items and in "Lançado: …"; null for a question and the Diário previsto. */
+    /** The value in the list of items; null for a question and the Diário previsto. */
     val amount: Long? = null,
-    val go: QueueGo = QueueGo(),
     /** A bill the bank sent without the purchases behind it: the question to answer first. */
     val ask: BillAsk? = null,
     /** Outro valor, on an open card bill the bank's purchases don't explain (shared/queue.ts adjust). */

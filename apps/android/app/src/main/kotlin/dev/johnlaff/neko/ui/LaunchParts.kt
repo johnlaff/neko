@@ -293,19 +293,19 @@ internal fun QuietBox(modifier: Modifier = Modifier, vertical: Dp = 12.dp, spaci
     verticalArrangement = Arrangement.spacedBy(spacing),
 ) { content() }
 
-/** Before → after, with "—" while the value is still to be typed; "vai para" for a screen reader. */
+/** Before → after, with "—" where there is no value yet and why (`gap`); "vai para" for a screen reader. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Change(line: QueueLine, name: String, nameColor: Color, blank: Boolean) {
+private fun Change(line: QueueLine, name: String, nameColor: Color, gap: String?) {
     val l = LocalLedger.current
     val style = boxStyle()
     val before = line.before?.let(::money)
     val after = when {
-        blank -> "—"
+        gap != null -> "—"
         line.before == null -> signed(line.after, if (line.after < 0) '−' else '+')
         else -> money(line.after)
     }
-    val end = if (blank) "falta o valor" else after
+    val end = gap ?: after
     ValueRow(name, if (before == null) end else "$before vai para $end", nameColor, style) {
         // The pair keeps to one line; only text past its whole width breaks it at the arrow.
         FlowRow(
@@ -331,20 +331,21 @@ private const val LINES_SHOWN = 3
 @Composable
 internal fun ChangeBox(
     lines: List<QueueLine>,
-    /** The value is still to be typed: the lines show where it goes, and what is there now. */
-    blank: Boolean = false,
     modifier: Modifier = Modifier,
+    /** No value to show yet, said aloud ("falta o valor"): the lines tell where it goes, and what is there now. */
+    gap: String? = null,
 ) {
     val l = LocalLedger.current
     val first = lines.firstOrNull() ?: return
     if (lines.size == 1) {
-        QuietBox(modifier) { Change(first, first.label, l.muted, blank) }
+        QuietBox(modifier) { Change(first, first.label, l.muted, gap) }
         return
     }
-    val oneDay = lines.all { it.day == first.day }
+    // The Economia and many days in one line have no day to share.
+    val oneDay = first.day != null && lines.all { it.day == first.day }
     val rest = if (lines.size > LINES_SHOWN + 1) lines.drop(LINES_SHOWN) else emptyList()
     var open by rememberSaveable { mutableStateOf(false) }
-    val row = @Composable { line: QueueLine -> Change(line, if (oneDay) line.what else line.label, l.text, blank) }
+    val row = @Composable { line: QueueLine -> Change(line, if (oneDay) line.what else line.label, l.text, gap) }
     QuietBox(modifier) {
         Text(if (oneDay) "Na planilha, em ${first.day}" else "Na planilha", color = l.muted, style = boxStyle())
         lines.dropLast(rest.size).forEach { row(it) }

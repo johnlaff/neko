@@ -411,4 +411,59 @@ write("queue-states.json", {
     rows,
     cards,
   ).find((i) => i.said),
+  /** Money set aside: a line on its day, and the month's Economia, which has no day. */
+  reserve: queueView(
+    [
+      {
+        key: "mov:reserva",
+        kind: "guardar",
+        date: YESTERDAY,
+        bank: [
+          {
+            date: YESTERDAY,
+            amount: cents(-300_00),
+            description: "APLICACAO CAIXINHA",
+            label: "Nubank",
+          },
+        ],
+        options: [
+          {
+            label: "",
+            draft: {
+              type: "new",
+              kind: "reserva",
+              amount: cents(300_00),
+              date: YESTERDAY,
+              description: "Reserva",
+            },
+          },
+        ],
+      },
+    ],
+    rows,
+    cards,
+  )[0],
+  /** The Diário previsto of many days at once: one line, of no day. */
+  forecast: queueView(
+    [
+      {
+        key: "previsto:mes",
+        kind: "previsto",
+        date: addDays(TODAY, 1),
+        bank: [],
+        options: [
+          {
+            label: "",
+            draft: {
+              type: "forecast",
+              value: dailyForecast,
+              days: [1, 2, 3].map((n) => addDays(TODAY, n)),
+            },
+          },
+        ],
+      },
+    ],
+    rows,
+    cards,
+  )[0],
 });

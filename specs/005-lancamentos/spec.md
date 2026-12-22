@@ -124,8 +124,10 @@ com valores diferentes, valor negativo.
      banco" com a lista aberta. Assim as linhas à vista sempre somam a diferença, mesmo com a lista
      fechada. O botão diz quanto lança ("Lançar R$ 421,04").
    - **Fatura que não bate.** Se nenhuma compra soma a diferença, o cartão mostra o total do banco,
-     quanto ele passa do valor da planilha e uma pergunta: "No app do Itaú, a fatura é R$ 2.000,00?",
-     com o porquê embaixo (`ask`, `QueueItem`). As respostas são os botões, iguais entre si, para
+     quanto ele fica acima ou abaixo do valor da planilha e uma pergunta: "No app do Itaú, a fatura é
+     R$ 2.000,00?", com o porquê embaixo (`ask`, `QueueItem`). Vale para toda fatura do item que muda
+     sem compra que explique, para mais ou para menos: a pergunta é sobre a primeira ainda aberta
+     (`unsureOf`), a mesma que Outro valor corrige. As respostas são os botões, iguais entre si, para
      nenhum dos dois parecer o toque seguro: "Sim, lançar" e "Não, outro valor" (ou "Não, ignorar"
      quando a fatura já fechou e o total é o final). O Ignorar de uma fatura aberta fica no "···" do
      alto. Com os valores escondidos, a única resposta é "Mostrar valores para conferir": um total a
@@ -150,14 +152,19 @@ com valores diferentes, valor negativo.
      mais nunca virar cem vezes o valor.
    - **O cartão de cada item** é o mesmo: de quem é (logo, nome, de onde veio e quando), o valor, a
      caixa com antes → depois de cada célula (`lines`, `linesOf`) e as respostas. Uma cheia por
-     cartão (Lançar, com o valor), Ajustar quando o item deixa, e "···" com "Ver o dia na planilha" e
+     cartão (Lançar, com o valor da opção escolhida), Ajustar quando o item deixa, e "···" com "Ver o dia na planilha" e
      Ignorar. O aviso de Desfazer diz o que foi feito e quanto ("Lançado: Fatura do Cartão Azul,
-     R$ 421,04", "Ignorado: Feira do Bairro"), e a tecla Z aperta Desfazer de qualquer ponto de Hoje
-     enquanto ele está na tela (fora de um campo de texto).
+     R$ 421,04", "Ignorado: Feira do Bairro"), com o nome e o valor da opção lançada, e a tecla Z
+     aperta Desfazer de qualquer ponto de Hoje enquanto ele está na tela (fora de um campo de texto).
+     Se o Desfazer falha, o aviso diz por quê e o botão continua ali; a resposta de um Desfazer que
+     chega depois do lançamento seguinte não tira o aviso dele. Enter segurado lança um item só.
+     Com os valores escondidos, a frase dita à Mia some inteira: o valor pode estar por extenso.
    - **Ajustar e Lançar à mão** são a mesma folha: o valor grande, como pagou, o nome, o dia (Hoje,
      Ontem, Outro dia) e a caixa com antes → depois. No site a conta da caixa é feita na hora, com o
-     motor; o Android pergunta ao Worker (`POST /api/entries/lines`, que não grava nada). O que falta
-     é dito acima do Lançar ("Falta o nome"). Ajustar muda só valor, dia e nome.
+     motor; o Android pergunta ao Worker (`POST /api/entries/lines`, que não grava nada), mostra a
+     linha com "—" enquanto espera e diz quando a prévia não veio. O que falta é dito acima do Lançar
+     ("Falta o nome"), e um dia que a planilha ainda não tem desliga o botão. Ajustar muda só valor,
+     dia e nome; trocar o nome no mesmo dia troca a linha no lugar (`rename`), sem tirar e pôr outra.
    - Reembolso pago aos poucos: um Pix antes do vencimento, de quem já pagou o cartão de volta (ou
      de nome parecido com o do cartão), vem como "Reembolso adiantado": Entrada com o nome do
      cartão no dia do Pix, e o reembolso planejado da fatura seguinte baixa o mesmo tanto. A
@@ -230,7 +237,8 @@ com valores diferentes, valor negativo.
      um item com decisão de lançado por outro envio é recusado ("Este item já está na planilha")
      até o Desfazer. Respondido, o
      foco vai para a primeira resposta do próximo item, ou para o título Para lançar quando não há
-     resposta para tocar (Lançar desligado, celular em modo toque, fila no fim, ou uma fatura
+     resposta para tocar ou quando o cartão é mais alto que a tela, para o nome do item ficar à vista
+     (Lançar desligado, celular em modo toque, fila no fim, ou uma fatura
      que não bate, cujas respostas nunca pegam o foco sozinhas para um Enter não
      gravar um total sem conferir).
    - Tocar em "5 de 6" abre uma folha com a lista do que falta (logo, nome, de onde veio e valor, o
@@ -244,7 +252,10 @@ com valores diferentes, valor negativo.
      São Paulo, sem os Fechar o dia), o mais novo primeiro: nome e valor, e o dia e a coluna
      ("4 out · Diário"). Desfazer funciona depois do aviso de 10 s enquanto a célula ainda guarda o
      que o Neko escreveu (`launchedView`), e o aviso diz o que voltou ("Desfeito: Sorveteria,
-     R$ 23,50", e o mesmo no Desfazer do aviso); se ela mudou, a linha diz "Mudou na planilha depois.
+     R$ 23,50", e o mesmo no Desfazer do aviso); se outra linha da célula mudou, sai só o que o Neko
+     pôs, pela linha exata, e uma linha que o dono já repôs à mão não volta em dobro. Vários
+     lançamentos no mesmo dia se desfazem em qualquer ordem: os que vieram depois passam a contar sem
+     ele (`laterWithout`, na mesma gravação do D1). Se a linha do Neko mudou, a linha diz "Mudou na planilha depois.
      Desfazer daqui apagaria a sua mudança." e leva à planilha. "Trazer de volta" devolve um ignorado
      à fila, na frente.
    - Aba Economia: guardar soma e resgatar subtrai na célula Economia do mês, do jeito do método

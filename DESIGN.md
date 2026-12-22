@@ -628,7 +628,9 @@ scolds and never invents a daily target. "≈" marks an estimated date.
 - **Simular:** the simulation is the solid line; the sheet's own line beside it is dashed, and
   alone it is the answer, solid.
 - **Para lançar:** a deck, one item in front, its title and "5 de 6" over the card; the count opens
-  the list of what is left, in a sheet. Every card reads the same way: whose it is (logo 44, name,
+  the list of what is left, in a sheet. After an answer the next item's name stays in sight, under
+  the head and clear of Desfazer; a card taller than the screen gives the focus to the title instead
+  of its Lançar. Every card reads the same way: whose it is (logo 44, name,
   where it came from), how much, a quiet box with the sheet's cells before → after, and its answers:
   Lançar filled, with the value, then Ajustar and "···". When the bank's purchases don't add up to a
   bill, the card asks a yes/no question and its two answers are equal and quiet; with a bank not

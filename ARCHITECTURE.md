@@ -142,9 +142,10 @@ Mia). The client sends a draft, never cells; the Worker turns it into placements
 and `writer.ts` writes one entry at a time: re-read, journal in `entry_op`, one `batchUpdate`,
 read back, roll back on any mismatch. The before → after on a card comes with the item (`lines`);
 for an entry still being typed the site works it out with the engine and the app asks
-`POST /api/entries/lines`, which writes nothing. Desfazer restores the cells if they are still as
-Neko left them, from the toast or later from "N lançados hoje" (`launchedView` over today's
-`entry_op`).
+`POST /api/entries/lines`, which writes nothing. Desfazer restores a cell that is still as Neko left
+it, and otherwise takes out only its own line, matched exactly; undoing one launch rebases the
+`entry_op` rows of later ones on the same cells, so they undo in any order. It works from the toast
+or later from "N lançados hoje" (`launchedView` over today's `entry_op`).
 Outro valor on a card bill that doesn't add up sends the bank app's figure beside the draft; the
 Worker re-reads the queue, rebuilds the draft with that figure (`adjustCardDraft`) and keeps the
 bank's gap quiet with a decision tied to the launch (`adjustKey`).

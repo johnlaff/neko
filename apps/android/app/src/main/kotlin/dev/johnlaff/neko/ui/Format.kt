@@ -124,10 +124,11 @@ object Format {
         "Como o cartão é de outra pessoa, o reembolso vai para o mesmo valor" +
             if (ahead > 0) ", menos ${money(ahead)} que já voltou." else "."
 
-    private val NUMBER = Regex("""\d[\d.,]*\d|\d""")
-
-    /** What the owner told Mia, in quotes. It has bare numbers in it: hidden with the values (web/format.ts saidText). */
-    fun saidText(said: String): String = "“${if (hidden) NUMBER.replace(said, DOTS) else said}”"
+    /**
+     * What the owner told Mia, in quotes. With the values hidden, null: a value said in words
+     * ("cento e vinte reais") has no digits to cover (web/format.ts saidText).
+     */
+    fun saidText(said: String): String? = if (hidden) null else "“$said”"
 
     /** What Lançar says, with the value it launches: "Lançar R$ 42,50". Hidden, only the word (web/format.ts goText). */
     fun goText(text: String, amount: Long?): String = if (amount == null || hidden) text else "$text ${money(amount)}"
