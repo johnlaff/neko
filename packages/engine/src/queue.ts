@@ -6,6 +6,7 @@ import {
   isAutoInvest,
   isBillPayment,
   isReserveMove,
+  isYield,
   linesBehind,
   MATCH_DAYS,
   matchMovements,
@@ -223,7 +224,12 @@ export interface QueueInput {
    * planned; it goes in as the Entrada their Pix becomes.
    */
   readonly onArrival?: readonly string[];
+  /** Yields the bank paid without listing them (yields.ts): no movement, so none pairs with a line. */
+  readonly yields?: readonly BankMovement[];
 }
+
+/** The key of a yield the bank did not list: `rend:<account>:<day>:…`. */
+export const YIELD_KEY = "rend:";
 
 /**
  * An entry Mia proposed when the owner told her about it (Mia 2): as typed by hand, so Lançar
@@ -850,6 +856,15 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
     });
   }
 
+  for (const m of input.yields ?? [])
+    push({
+      key: `${YIELD_KEY}${m.id}`,
+      kind: "entrada",
+      date: m.date,
+      bank: bankOf(m),
+      options: [{ label: "", draft: newDraft(m, "entrada", nameOf(m)) }],
+    });
+
   // A bill that came by e-mail and is not paid yet: the line the sheet plans for it takes its
   // value, so the Saldo ahead is right before the money moves; with none planned, it goes on its
   // due day. Once the bank shows the payment, or the day passes, the bank says what happened.
@@ -1344,10 +1359,10 @@ export interface SaldoCheck {
 }
 
 /** How many planned lines are tried together to make up the difference. */
-const WAITING_MAX = 10;
+export const WAITING_MAX = 10;
 
 /** The fewest of `xs` whose values add up to `target`, else none. */
-const fewestMaking = <T>(xs: readonly T[], value: (x: T) => number, target: number): T[] => {
+export const fewestMaking = <T>(xs: readonly T[], value: (x: T) => number, target: number): T[] => {
   const bits = (n: number) => n.toString(2).replaceAll("0", "").length;
   const masks = Array.from({ length: 2 ** xs.length - 1 }, (_, i) => i + 1).sort(
     (a, b) => bits(a) - bits(b) || a - b,
@@ -1419,7 +1434,8 @@ const asWaiting = (l: SheetLine): SaldoWaiting => ({
  * Planned lines of the last MATCH_DAYS days up to `date` that no movement stands for yet, whose
  * sum is the difference: a class planned on payday and paid by Pix days later leaves the money
  * in the bank meanwhile, and so does a card bill due on a weekend or holiday. The fewest lines
- * that make it up win.
+ * that make it up win. A yield is not planned: the bank may never list it (yields.ts), so its line
+ * stays unpaired and explains nothing.
  */
 const waitingLines = (
   ledger: Ledger,
@@ -1441,6 +1457,7 @@ const waitingLines = (
         l.column !== "diario" &&
         !(isCardSection(l.section) && billPaid(l)) &&
         l.section !== "reserva" &&
+        !(l.column === "entrada" && isYield(l.description)) &&
         diffDays(l.date, date) >= 0 &&
         diffDays(l.date, date) < MATCH_DAYS,
     )

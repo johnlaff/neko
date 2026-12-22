@@ -48,8 +48,8 @@ into the `Projection` every screen reads. Around it:
 - Bank side: `bank.ts` (bank vs sheet), `statement.ts` (the bank's PDF bill), `transfers.ts`,
   `subscriptions.ts`, `watch.ts` (the daily watch: a charge that came twice, a refund),
   `owners.ts` (purchases that are someone else's), `phone.ts` (purchase notices read by the phone).
-- Entries: `entries.ts` (`EntryInput`, `placeEntry`), `queue.ts` ("Para lançar"),
-  `forecast.ts` (Diário previsto), `mia-entry.ts`.
+- Entries: `entries.ts` (`EntryInput`, `placeEntry`), `queue.ts` ("Para lançar"), `yields.ts`
+  (yields the bank does not list), `forecast.ts` (Diário previsto), `mia-entry.ts`.
 - What-ifs: `scenario.ts` (Simular), `purchase.ts` ("Posso comprar?").
 - `mia.ts`: Mia 1's tools and the answer check.
 

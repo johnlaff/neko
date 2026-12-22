@@ -360,6 +360,10 @@ const BILL_PAYMENT_BACK =
 const AUTO_INVEST = /aplic(?:a[cç][aã]o)?\.?\s+aut/i;
 export const isAutoInvest = (description: string): boolean => AUTO_INVEST.test(description);
 
+/** What an account pays on the money kept in it: "Rendimentos" at the bank and in the sheet. */
+export const isYield = (description: string): boolean =>
+  /^rendimentos?\b/.test(normalizeName(description)) && !isAutoInvest(description);
+
 /**
  * Money put in or taken out of a Reserva or Cofrinho inside the account ("Dinheiro reservado
  * Viagem", "Dinheiro retirado Cofrinho"): the account's balance counts what it keeps there

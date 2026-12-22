@@ -1,5 +1,6 @@
 import {
   ADJUSTED,
+  add,
   addDays,
   type BankCardLine,
   type BankMovement,
@@ -22,6 +23,8 @@ import {
   onePerPurchase,
   type PhoneRead,
   phoneReads,
+  type QueueInput,
+  type QueueItem,
   type Statement,
   saldoCheck,
   stalledBanks,
@@ -29,9 +32,12 @@ import {
   subscriptionNews,
   todayIn,
   transfersDue,
+  unlistedYield,
   unmatchedMovements,
   watchNews,
   withStatements,
+  YIELD_KEY,
+  ZERO,
 } from "@neko/engine";
 import { parseNote } from "@neko/sheet-reader";
 import {
@@ -394,7 +400,7 @@ export const bankView = (
   // nobody ignored anything, so they are not listed to bring back.
   const ignored = new Set(rows.ignored ?? []);
   const gaps = ignoredGaps(ignored);
-  const built = buildQueue({
+  const asked: QueueInput = {
     ledger,
     cards,
     today,
@@ -418,13 +424,13 @@ export const bankView = (
     proposals: proposalsOf(rows.proposals ?? []),
     owners: ownerMarks(settings),
     onArrival: settings.onArrival,
-  });
-  const queue = built.filter((i) => !ignored.has(i.key));
+  };
   const synced = (a: BankAccountRow) => labels.get(a.item_id ?? "")?.synced_at ?? null;
   const moving = [...movements, ...pending];
   const daily = checking
     .filter((a) => settings.accountUse[a.id] !== "guardado")
     .map((a) => ({
+      id: a.id,
       label: labels.get(a.item_id ?? "")?.label ?? "Banco",
       balance: cents(a.balance ?? 0),
       readOn: synced(a) ? todayIn(new Date(synced(a) as string)) : null,
@@ -438,11 +444,37 @@ export const bankView = (
     }));
   // The Saldo is asked last, already counting what the items before it will launch; while an open
   // question leaves that unknown, it is not asked at all.
-  const launching = launchingMoves(queue, ledger, cards, addDays(today, -1));
   // A pending debit is already counted above, so its line is not waiting on the bank either; one
   // the balance still holds (an automatic debit taken at night) counts as gone when it is the
   // whole gap.
-  const checked = launching === null ? null : saldoCheck(ledger, today, daily, moving, launching);
+  const check = (items: readonly QueueItem[], balances: typeof daily) => {
+    const launching = launchingMoves(items, ledger, cards, addDays(today, -1));
+    return launching === null ? null : saldoCheck(ledger, today, balances, moving, launching);
+  };
+  const waits = (i: QueueItem) => !ignored.has(i.key);
+  const listed = buildQueue(asked);
+  const gap = check(listed.filter(waits), daily);
+  // What that check finds over the sheet may be a yield the bank did not list: then it is an item
+  // too, and the Saldo is asked again counting it, not to ask for the same money twice.
+  const paid = gap && unlistedYield(ledger, today, moving, gap, daily);
+  const built = paid?.missing ? buildQueue({ ...asked, yields: [paid.missing] }) : listed;
+  const queue = built.filter(waits);
+  // One of today is in the balance and not in yesterday's Saldo, like the day's movements; an
+  // older one counts as what Para lançar will write.
+  const arrived = paid?.missing?.date === today && queue.some((i) => i.key.startsWith(YIELD_KEY));
+  const checked = paid
+    ? check(
+        queue,
+        daily.map((b) =>
+          b.id === paid.account
+            ? {
+                ...b,
+                today: add(b.today, paid.launched, (arrived && paid.missing?.amount) || ZERO),
+              }
+            : b,
+        ),
+      )
+    : gap;
   const saldo: SaldoRead | null = checked && {
     ...checked,
     banks: [...new Set(daily.map((b) => b.label))],
@@ -679,8 +711,11 @@ const launchedBrands = (
   );
   return new Map(
     entries.flatMap((e) => {
-      // `mov:<id>` and `tr:<id>` name the movement behind the item (engine buildQueue).
-      const name = from.get(e.key.replace(/^(?:mov|tr):/, ""));
+      // `mov:<id>` and `tr:<id>` name the movement behind the item (engine buildQueue), and
+      // `rend:<account>:…` the account.
+      const name = e.key.startsWith(YIELD_KEY)
+        ? label.get(e.key.split(":")[1] ?? "")
+        : from.get(e.key.replace(/^(?:mov|tr):/, ""));
       return name ? [[e.entryId, name] as const] : [];
     }),
   );
