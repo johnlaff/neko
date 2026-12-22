@@ -8,6 +8,15 @@ describe("Simular's request", () => {
     expect(ScenarioBody.parse({ pace: "teto" })).toEqual({ pace: "teto", changes: [] });
   });
 
+  it("takes a purchase with or without its card, and one on Pix", () => {
+    const changes = [
+      { kind: "compra", amount: 600_00, count: 3 },
+      { kind: "compra", amount: 600_00, count: 3, card: "Cartão Azul" },
+      { kind: "pix", amount: 600_00 },
+    ];
+    expect(ScenarioBody.parse({ changes })).toEqual({ changes });
+  });
+
   it("still refuses what it cannot read", () => {
     expect(ScenarioBody.safeParse({ pace: "rapido" }).success).toBe(false);
     expect(

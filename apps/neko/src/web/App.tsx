@@ -204,9 +204,9 @@ const Shell = () => {
       </a>
       <Tabs wide={pushed} />
       <main id="tela" tabIndex={-1} className={pushed ? "page pushed" : "page"}>
-        {/* Hoje draws its head inside its top, in the colour of the month's state (neutral while
+        {/* Hoje and Mês draw their heads inside their tops, in the colour of the month's state (neutral while
         the sheet is first read, and over the error when nothing could be read). */}
-        {path !== "/" && !over && <Masthead />}
+        {path !== "/" && path !== "/mes" && !over && <Masthead />}
         <Outlet />
       </main>
     </>

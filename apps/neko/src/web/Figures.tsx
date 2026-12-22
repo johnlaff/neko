@@ -149,7 +149,8 @@ export const Columns = ({
         const h = (Math.abs(i.value) / span) * 100;
         const style = {
           height: `${h}%`,
-          bottom: `${i.value >= 0 ? zero : zero - h}%`,
+          // From the zero line, up or down: a bar too short to see grows away from it.
+          ...(i.value >= 0 ? { bottom: `${zero}%` } : { top: `${100 - zero}%` }),
         } as CSSProperties;
         const bar = (
           <>

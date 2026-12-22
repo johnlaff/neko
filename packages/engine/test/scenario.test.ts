@@ -131,6 +131,140 @@ describe("simulate", () => {
     expect(buy(1_600_00)).toEqual([5_000_00, 2_900_00, 1_400_00]);
   });
 
+  it("a purchase never raises a day, not even before its bill is due", () => {
+    const due = localDate("2026-11-10");
+    const cards = [
+      { name: "Itaú", due },
+      { name: "Nubank", due: localDate("2026-11-20") },
+    ];
+    const p = project(sheet(), today, { ...settings, cards: [itau] });
+    const input = { today, months: p.months, due, cards, ceiling: cents(1_500_00) };
+    const base = simulate(input, { pace: "teto", changes: [] });
+    const buys = [1, 600_00, 1_000_00, 1_600_00, 9_000_00].flatMap((amount) =>
+      [1, 3].flatMap((count) => [
+        [{ kind: "compra", amount: cents(amount), count }] as const,
+        [
+          { kind: "compra", amount: cents(amount), count, card: "Nubank" },
+          { kind: "compra", amount: cents(700_00), count: 1, card: "Itaú" },
+        ] as const,
+      ]),
+    );
+    for (const changes of buys) {
+      const r = simulate(input, { pace: "teto", changes });
+      r.days.forEach((d, i) => {
+        expect(d.sim, `${changes[0].amount} em ${d.date}`).toBeLessThanOrEqual(
+          base.days[i]?.sim ?? 0,
+        );
+      });
+      expect(r.effects.every((e) => e.lowest <= 0 && e.end <= 0)).toBe(true);
+    }
+    // November's bill leaves 1.000: the first bill due takes 700 of it, the other goes 300 past.
+    const two = simulate(input, {
+      pace: "teto",
+      changes: [
+        { kind: "compra", amount: cents(600_00), count: 1, card: "Nubank" },
+        { kind: "compra", amount: cents(700_00), count: 1, card: "Itaú" },
+      ],
+    });
+    const gone = (date: string) => (day(base, date)?.sim ?? 0) - (day(two, date)?.sim ?? 0);
+    expect(
+      ["2026-11-01", "2026-11-10", "2026-11-19", "2026-11-20", "2026-12-31"].map(gone),
+    ).toEqual([0, 0, 0, 300_00, 300_00]);
+  });
+
+  it("puts a purchase on the card it names, and a Pix on today", () => {
+    const p = project(sheet(), today, { ...settings, cards: [itau] });
+    const input = {
+      today,
+      months: p.months,
+      due: localDate("2026-10-10"),
+      cards: [
+        { name: "Itau", due: localDate("2026-10-10") },
+        { name: "Cartão Azul", due: localDate("2026-11-15") },
+      ],
+      ceiling: null,
+    };
+    const lands = (change: Scenario["changes"][number]) =>
+      simulate(input, { pace: "planilha", changes: [change] }).days.find((d) => d.sim !== d.sheet)
+        ?.date;
+    expect(lands({ kind: "compra", amount: cents(100_00), count: 1 })).toBe("2026-10-10");
+    expect(lands({ kind: "compra", amount: cents(100_00), count: 1, card: "cartao azul" })).toBe(
+      "2026-11-15",
+    );
+    expect(lands({ kind: "pix", amount: cents(100_00) })).toBe(today);
+    expect(() => lands({ kind: "compra", amount: cents(1), count: 1, card: "Outro" })).toThrow(
+      RangeError,
+    );
+  });
+
+  it("tells what each change alone leaves of Ainda cabem, not all of them together", () => {
+    const p = project(sheet(), today, { ...settings, cards: [itau] });
+    const due = localDate("2026-11-10");
+    const canSpend = { mode: "cards", budget: cents(1_500_00), accumulated: cents(500_00), due };
+    const r = simulate(
+      { today, months: p.months, due, ceiling: null, canSpend: canSpend as never },
+      {
+        pace: "planilha",
+        changes: [
+          { kind: "compra", amount: cents(400_00), count: 1 },
+          { kind: "pix", amount: cents(700_00) },
+          { kind: "saida", amount: cents(50_00), date: today, months: 1 },
+        ],
+      },
+    );
+    expect(r.effects.map((e) => e.cycle?.remaining ?? null)).toEqual([600_00, 300_00, null]);
+    expect(r.cycle?.remaining).toBe(-100_00);
+  });
+
+  it("says the sheet's own lowest day whatever the pace and the changes", () => {
+    const r = run(
+      {
+        pace: "teto",
+        changes: [
+          { kind: "saida", amount: cents(900_00), date: localDate("2026-10-08"), months: 1 },
+        ],
+      },
+      1_500_00,
+    );
+    expect(r.sheetLowest).toEqual({ date: "2026-10-05", balance: 2_000_00 });
+    expect(r.lowest).toEqual({ date: "2026-10-08", balance: 1_100_00 });
+  });
+
+  it("takes from Ainda cabem only the purchases its plan measures", () => {
+    const p = project(sheet(), today, { ...settings, cards: [itau] });
+    const left = (mode: string, change: Scenario["changes"][number]) =>
+      simulate(
+        {
+          today,
+          months: p.months,
+          due: localDate("2026-11-10"),
+          cards: [
+            { name: "Itau", due: localDate("2026-11-10") },
+            { name: "Cartão Azul", due: localDate("2026-10-15") },
+          ],
+          ceiling: null,
+          canSpend: {
+            mode,
+            card: mode === "cycle" ? "Itau" : "",
+            budget: cents(1_500_00),
+            accumulated: cents(500_00),
+            due: localDate("2026-11-10"),
+          } as never,
+        },
+        { pace: "planilha", changes: [change] },
+      ).cycle?.remaining ?? null;
+    const usual = { kind: "compra", amount: cents(300_00), count: 3 } as const;
+    const other = { ...usual, card: "Cartão Azul" } as const;
+    const pix = { kind: "pix", amount: cents(300_00) } as const;
+    // The card's own cycle: only that card. The ceiling: next month's bills and the Pix. The
+    // Diário previsto: whatever is spent today.
+    expect(["cycle", "cards", "month"].map((m) => left(m, usual))).toEqual([
+      900_00, 900_00, 900_00,
+    ]);
+    expect(["cycle", "cards", "month"].map((m) => left(m, other))).toEqual([null, null, 900_00]);
+    expect(["cycle", "cards", "month"].map((m) => left(m, pix))).toEqual([null, 700_00, 700_00]);
+  });
+
   it("tells what a purchase's first parcel leaves of Ainda cabem", () => {
     const p = project(sheet(), today, { ...settings, cards: [itau] });
     const cs = { budget: cents(1_500_00), accumulated: cents(500_00), due: "2026-11-10" };
@@ -202,8 +336,24 @@ describe("simulate", () => {
     });
     expect(r.effects).toEqual([
       // Alone the second 3.000 meets December's bill too: R$ -2.000 on 10/12.
-      { lowest: -4_000_00, end: -6_000_00, inPace: null, counted: 2, of: 2 },
-      { lowest: 0, end: 500_00, inPace: null, counted: 1, of: 1 },
+      {
+        lowest: -4_000_00,
+        lowestBalance: -2_000_00,
+        end: -6_000_00,
+        inPace: null,
+        cycle: null,
+        counted: 2,
+        of: 2,
+      },
+      {
+        lowest: 0,
+        lowestBalance: 2_000_00,
+        end: 500_00,
+        inPace: null,
+        cycle: null,
+        counted: 1,
+        of: 1,
+      },
     ]);
   });
 
@@ -217,8 +367,11 @@ describe("simulate", () => {
     expect(r.effects).toEqual([
       {
         lowest: -400_00,
+        // 2.000 before it, on the ceiling's own pace.
+        lowestBalance: 1_600_00,
         end: -400_00,
         inPace: { count: 2, amount: 800_00, perMonth: 400_00, until: "2026-12" },
+        cycle: null,
         counted: 3,
         of: 3,
       },

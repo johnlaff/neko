@@ -176,13 +176,6 @@ export const IconArrow = () => (
     <path d="M5 12h14M13 6l6 6-6 6" />
   </Svg>
 );
-/** Pix, drawn as a line like the other icons: its diamond. */
-export const IconPix = () => (
-  <Svg>
-    <path d="M12 3.5 20.5 12 12 20.5 3.5 12z" />
-    <path d="M8.5 9.5 12 13l3.5-3.5" />
-  </Svg>
-);
 /** The rest of what can be done with an item. */
 export const IconMore = () => (
   <Svg>
@@ -203,5 +196,35 @@ export const IconClock = () => (
 export const IconShare = () => (
   <Svg>
     <path d="M12 3.5v11M7.5 8 12 3.5 16.5 8M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5" />
+  </Svg>
+);
+/** Simular: a spark (Lucide loader, ISC). */
+export const IconSpark = () => (
+  <Svg>
+    <path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M5.6 18.4l2.9-2.9M15.5 8.5l2.9-2.9" />
+  </Svg>
+);
+/** The month's recap, as a story to play. */
+export const IconPlay = () => (
+  <Svg>
+    <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+  </Svg>
+);
+/** Simular's three questions: a purchase (Lucide shopping-bag, ISC), money in, a bill out. */
+export const IconBag = () => (
+  <Svg>
+    <path d="M6 2.5 3.5 6v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V6L18 2.5zM3.5 6h17M16 10a4 4 0 0 1-8 0" />
+  </Svg>
+);
+export const IconOutgo = () => (
+  <Svg>
+    <path d="M12 20V8M7 13l5-5 5 5M5 4h14" />
+  </Svg>
+);
+/** Pix, as a neutral diamond: not the Banco Central's own mark. */
+export const IconPix = () => (
+  <Svg>
+    <path d="M12 3.5 20.5 12 12 20.5 3.5 12z" />
+    <path d="M8.5 9.5 12 13l3.5-3.5" />
   </Svg>
 );

@@ -253,6 +253,12 @@ internal fun stroke(name: String, path: String, dots: String? = null, width: Flo
         .apply { if (dots != null) addPath(PathParser().parsePathString(dots).toNodes(), fill = SolidColor(Color.Black)) }
         .build()
 
+/** The same, filled: the play mark. */
+internal fun filled(name: String, path: String): ImageVector =
+    ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+        .addPath(pathData = PathParser().parsePathString(path).toNodes(), fill = SolidColor(Color.Black))
+        .build()
+
 internal val CheckIcon = stroke("check", "m5 12.5 4.5 4.5L19 7.5")
 /** The tick of a closed day, big on its circle (web .q-done). */
 internal val BoldCheckIcon = stroke("bold check", "m5 12.5 4.5 4.5L19 7.5", width = 2.6f)

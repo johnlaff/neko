@@ -65,7 +65,7 @@ O endpoint `/api/mcp` (`mcp.ts`) serve as ferramentas pelo Model Context Protoco
 | `gasto_com` | Por mês, as saídas cujo nome contém o termo, e o total |
 | `semana` | A semana que passou: cartões e Pix contra a anterior e dias lançados |
 | `faturas` | Cada cartão: fatura aberta, fechamento, vencimento, se é o principal ou de outra pessoa |
-| `reserva` | A reserva em degraus (006): os alcançados, o próximo e quanto falta |
+| `reserva` | A reserva em metas (006): as cumpridas, a próxima e quanto falta |
 | `simular` | Simular (007) sob um ritmo e com "e se", sem salvar nada |
 | `posso_comprar` | O veredito de uma compra (abaixo) |
 | `para_lancar` | O que espera em Para lançar |

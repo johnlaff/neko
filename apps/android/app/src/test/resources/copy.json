@@ -16,7 +16,7 @@
       },
       {
         "title": "A cor do topo",
-        "body": "O topo de Hoje muda com o mês: verde no ritmo, âmbar acima do ritmo ou depois de 75% do teto, coral quando passa e marrom enquanto não há número. As palavras no topo dizem o mesmo."
+        "body": "O topo de Hoje muda com o mês: verde no ritmo, âmbar acima do ritmo ou depois de 75% do teto, coral quando passa e marrom enquanto não há número. No Mês, ela diz como o saldo termina. As palavras no topo dizem o mesmo."
       },
       {
         "title": "Saída ou diário",
@@ -77,18 +77,20 @@
       "title": "Reserva de emergência",
       "more": "Como funciona",
       "rule": "O método pede de 6 a 12 meses, guardados onde dá para sacar na hora.",
+      "what": "Dinheiro guardado para imprevistos, como um conserto ou um mês sem salário.",
+      "start": "Para começar, crie na planilha uma linha chamada Reserva.",
       "empty": "Para contar aqui, lance o valor como Saída sob o título Reserva, nas notas.",
       "nothing": "Nada guardado ainda",
-      "done": "Reserva completa",
-      "last": "Último degrau",
-      "minimum": "Já tem os 6 meses que o método pede"
+      "kept": "guardados na planilha",
+      "done": "Todas as metas cumpridas",
+      "minimum": "Já tem os 6 meses que o método pede.",
+      "cost": "Custo de vida por mês"
     },
     "totals": {
       "saved": "Guardado",
       "toSave": "A guardar",
-      "goal": "Meta de 20% a 30% das entradas",
-      "daily": "Gasto médio por dia",
-      "dailyCaption": "O Diário médio do método: Diário e faturas do mês",
+      "daily": "Por dia",
+      "dailyCaption": "Diário e faturas",
       "cost": "Custo de vida",
       "costNote": "Custo de vida é o que saiu sem contar o que foi guardado. A reserva de emergência do método cobre de 6 a 12 meses desse custo."
     },
@@ -929,9 +931,19 @@
         },
         0,
         "Nada guardado ainda",
-        "Primeiro degrau: R$ 3.000",
-        "Para contar aqui, lance o valor como Saída sob o título Reserva, nas notas.",
-        "Degraus: R$ 3.000, depois 1, 3, 6 e 12 meses de custo de vida."
+        {
+          "before": "Dinheiro guardado para imprevistos, como um conserto ou um mês sem salário. A primeira meta é ",
+          "amount": "R$ 3.000,00",
+          "after": "."
+        },
+        [
+          "R$ 3 mil",
+          "1 mês",
+          "3 meses",
+          "6 meses",
+          "12 meses"
+        ],
+        "Metas: R$ 3.000, depois 1, 3, 6 e 12 meses de custo de vida."
       ],
       [
         {
@@ -965,10 +977,20 @@
           "missing": 200000
         },
         100000,
-        "Degrau 1 de 5",
-        "Faltam R$ 2.000 para os primeiros R$ 3.000",
-        null,
-        "Degraus: R$ 3.000, depois 1, 3, 6 e 12 meses de custo de vida."
+        "Próxima meta: R$ 3 mil",
+        {
+          "before": "Faltam ",
+          "amount": "R$ 2.000,00",
+          "after": " para os primeiros R$ 3.000."
+        },
+        [
+          "R$ 3 mil",
+          "1 mês",
+          "3 meses",
+          "6 meses",
+          "12 meses"
+        ],
+        "Metas: R$ 3.000, depois 1, 3, 6 e 12 meses de custo de vida."
       ],
       [
         {
@@ -1002,10 +1024,20 @@
           "missing": 1600000
         },
         2000000,
-        "Degrau 4 de 5",
-        "Faltam R$ 16.000 para 6 meses de custo de vida",
-        null,
-        "Degraus: R$ 3.000, depois 1, 3, 6 e 12 meses de custo de vida."
+        "Próxima meta: 6 meses",
+        {
+          "before": "Faltam ",
+          "amount": "R$ 16.000,00",
+          "after": " para 6 meses de custo de vida."
+        },
+        [
+          "R$ 3 mil",
+          "1 mês",
+          "3 meses",
+          "6 meses",
+          "12 meses"
+        ],
+        "Metas: R$ 3.000, depois 1, 3, 6 e 12 meses de custo de vida."
       ],
       [
         {
@@ -1039,10 +1071,20 @@
           "missing": 3200000
         },
         4000000,
-        "Último degrau",
-        "Já tem os 6 meses que o método pede",
-        "Para 12 meses, faltam R$ 32.000",
-        "Degraus: R$ 3.000, depois 1, 3, 6 e 12 meses de custo de vida."
+        "Última meta: 12 meses",
+        {
+          "before": "Já tem os 6 meses que o método pede. Para 12 meses, faltam ",
+          "amount": "R$ 32.000,00",
+          "after": "."
+        },
+        [
+          "R$ 3 mil",
+          "1 mês",
+          "3 meses",
+          "6 meses",
+          "12 meses"
+        ],
+        "Metas: R$ 3.000, depois 1, 3, 6 e 12 meses de custo de vida."
       ],
       [
         {
@@ -1073,9 +1115,18 @@
         },
         0,
         "Nada guardado ainda",
-        "Primeiro degrau: 1 mês de custo de vida",
-        "Para contar aqui, lance o valor como Saída sob o título Reserva, nas notas.",
-        "Degraus: 1, 3, 6 e 12 meses de custo de vida."
+        {
+          "before": "Dinheiro guardado para imprevistos, como um conserto ou um mês sem salário. A primeira meta é ",
+          "amount": "1 mês de custo de vida",
+          "after": "."
+        },
+        [
+          "1 mês",
+          "3 meses",
+          "6 meses",
+          "12 meses"
+        ],
+        "Metas: 1, 3, 6 e 12 meses de custo de vida."
       ],
       [
         {
@@ -1106,10 +1157,20 @@
           "missing": 0
         },
         5000000,
-        "Reserva completa",
-        "Já passou de 12 meses de custo de vida",
-        null,
-        "Degraus: R$ 3.000, depois 1, 3, 6 e 12 meses de custo de vida."
+        "Todas as metas cumpridas",
+        {
+          "before": "Já passou de 12 meses de custo de vida.",
+          "amount": "",
+          "after": ""
+        },
+        [
+          "R$ 3 mil",
+          "1 mês",
+          "3 meses",
+          "6 meses",
+          "12 meses"
+        ],
+        "Metas: R$ 3.000, depois 1, 3, 6 e 12 meses de custo de vida."
       ]
     ],
     "saveStep": [
@@ -1171,11 +1232,11 @@
     "result": [
       [
         true,
-        "O saldo desceu é a diferença entre o começo e o fim do mês, e o que foi guardado também sai da conta."
+        "Quanto o saldo caiu é a diferença entre o começo e o fim do mês. O que foi guardado também sai da conta."
       ],
       [
         false,
-        "O saldo subiu é a diferença entre o começo e o fim do mês, e o que foi guardado também sai da conta."
+        "Quanto o saldo subiu é a diferença entre o começo e o fim do mês. O que foi guardado também sai da conta."
       ]
     ],
     "dailySource": [
@@ -1670,6 +1731,1350 @@
       ]
     }
   ],
+  "mes": {
+    "aheadKey": "Meses à frente: o que a planilha já tem",
+    "lineKey": {
+      "until": "Até hoje",
+      "ahead": "Próximos dias, pela planilha"
+    },
+    "top": [
+      [
+        {
+          "year": 2026,
+          "month": 10,
+          "past": false
+        },
+        "Saldo em 31 out, pela planilha",
+        "Começa com",
+        "Fica negativo em 9 out"
+      ],
+      [
+        {
+          "year": 2026,
+          "month": 9,
+          "past": true
+        },
+        "Setembro terminou com",
+        "Começou com",
+        "Fica negativo em 9 set"
+      ],
+      [
+        {
+          "year": 2027,
+          "month": 2,
+          "past": false
+        },
+        "Saldo em 28 fev, pela planilha",
+        "Começa com",
+        "Fica negativo em 9 fev"
+      ]
+    ],
+    "result": [
+      [
+        -221981,
+        false,
+        "Saldo caiu"
+      ],
+      [
+        -221981,
+        true,
+        "Saldo cai"
+      ],
+      [
+        0,
+        false,
+        "Saldo igual ao começo"
+      ],
+      [
+        0,
+        true,
+        "Saldo igual ao começo"
+      ],
+      [
+        78432,
+        false,
+        "Saldo subiu"
+      ],
+      [
+        78432,
+        true,
+        "Saldo sobe"
+      ]
+    ],
+    "tone": [
+      [
+        "good",
+        false,
+        "Saldo positivo até o fim do mês"
+      ],
+      [
+        "good",
+        true,
+        "Mês no azul"
+      ],
+      [
+        "attention",
+        false,
+        "Saldo negativo em parte do mês"
+      ],
+      [
+        "attention",
+        true,
+        "Saldo negativo em parte do mês"
+      ],
+      [
+        "negative",
+        false,
+        "Saldo negativo no fim do mês"
+      ],
+      [
+        "negative",
+        true,
+        "Mês no vermelho"
+      ],
+      [
+        "neutral",
+        false,
+        ""
+      ],
+      [
+        "neutral",
+        true,
+        ""
+      ]
+    ],
+    "kept": [
+      [
+        null,
+        "Meta 20%"
+      ],
+      [
+        0,
+        "0% · meta 20%"
+      ],
+      [
+        11,
+        "11% · meta 20%"
+      ],
+      [
+        25,
+        "25% · meta 20%"
+      ]
+    ],
+    "blue": [
+      [
+        1,
+        {
+          "value": "1 mês",
+          "note": "até aqui"
+        }
+      ],
+      [
+        3,
+        {
+          "value": "3 meses",
+          "note": "seguidos"
+        }
+      ]
+    ],
+    "reached": [
+      [
+        1,
+        {
+          "title": "A reserva já cobre 1 mês",
+          "detail": "de custo de vida, desde setembro"
+        }
+      ],
+      [
+        3,
+        {
+          "title": "A reserva já cobre 3 meses",
+          "detail": "de custo de vida, desde setembro"
+        }
+      ]
+    ],
+    "day": [
+      [
+        5,
+        5,
+        false,
+        "Hoje"
+      ],
+      [
+        12,
+        5,
+        true,
+        "12 out, pela planilha"
+      ],
+      [
+        31,
+        null,
+        true,
+        "31 out, pela planilha"
+      ],
+      [
+        1,
+        null,
+        false,
+        "1 out"
+      ]
+    ],
+    "outflow": [
+      [
+        {
+          "kind": "card",
+          "fixed": null
+        },
+        "Fatura"
+      ],
+      [
+        {
+          "kind": "card",
+          "others": true,
+          "fixed": null
+        },
+        "De outra pessoa"
+      ],
+      [
+        {
+          "kind": "bill",
+          "fixed": null
+        },
+        null
+      ],
+      [
+        {
+          "kind": "bill",
+          "fixed": {
+            "label": "Aluguel",
+            "amount": 190000
+          }
+        },
+        "Conta fixa"
+      ],
+      [
+        {
+          "kind": "bill",
+          "fixed": {
+            "label": "Moto",
+            "amount": 89000,
+            "installment": {
+              "paid": 7,
+              "total": 48,
+              "left": 3649000,
+              "ends": {
+                "year": 2030,
+                "month": 3
+              }
+            }
+          }
+        },
+        "7 de 48 · Faltam R$ 36.490,00 até mar 2030"
+      ],
+      [
+        {
+          "kind": "bill",
+          "fixed": {
+            "label": "Moto",
+            "amount": 89000,
+            "installment": {
+              "paid": 48,
+              "total": 48,
+              "left": 0,
+              "ends": {
+                "year": 2026,
+                "month": 10
+              }
+            }
+          }
+        },
+        "48 de 48"
+      ]
+    ],
+    "change": [
+      [
+        null,
+        null
+      ],
+      [
+        0,
+        "Igual"
+      ],
+      [
+        1598,
+        "R$ 15,98 a mais"
+      ],
+      [
+        -16326,
+        "R$ 163,26 a menos"
+      ]
+    ],
+    "falls": [
+      [
+        {
+          "kind": "cards",
+          "cards": 1,
+          "label": "Cartão Azul"
+        },
+        "Fatura"
+      ],
+      [
+        {
+          "kind": "cards",
+          "cards": 2,
+          "label": "Cartão Azul"
+        },
+        "Faturas"
+      ],
+      [
+        {
+          "kind": "diario",
+          "cards": 0,
+          "label": ""
+        },
+        "Diário"
+      ],
+      [
+        {
+          "kind": "bill",
+          "cards": 0,
+          "label": "aluguel"
+        },
+        "Aluguel"
+      ],
+      [
+        {
+          "kind": "bill",
+          "cards": 0,
+          "label": "moto 7/48 #1"
+        },
+        "Moto 7/48"
+      ],
+      [
+        {
+          "kind": "bill",
+          "cards": 0,
+          "label": ""
+        },
+        "Sem detalhe"
+      ]
+    ],
+    "news": [
+      [
+        {
+          "kind": "goes-negative",
+          "already": false,
+          "start": "2026-11-12",
+          "deepest": -123456,
+          "deepestDate": "2026-11-20"
+        },
+        null
+      ],
+      [
+        {
+          "kind": "goes-negative",
+          "already": true,
+          "start": "2026-10-04",
+          "until": "2026-10-30",
+          "deepest": -5000,
+          "deepestDate": "2026-10-10"
+        },
+        null
+      ],
+      [
+        {
+          "kind": "month-negative",
+          "year": 2026,
+          "month": 11,
+          "amount": 82000
+        },
+        {
+          "about": "Novembro, pela planilha",
+          "go": "Ver novembro",
+          "title": "O saldo cai R$ 1.380,28",
+          "detail": "Sai mais do que entra. Ele fica negativo em 14 nov."
+        }
+      ],
+      [
+        {
+          "kind": "income-committed",
+          "year": 2026,
+          "month": 12,
+          "share": 92,
+          "amount": 40000
+        },
+        {
+          "about": "Dezembro, pela planilha",
+          "go": "Ver dezembro",
+          "title": "92% da renda já tem destino",
+          "detail": "Sobram R$ 400,00 para o Diário."
+        }
+      ],
+      [
+        {
+          "kind": "income-committed",
+          "year": 2026,
+          "month": 12,
+          "share": 104,
+          "amount": -31000
+        },
+        {
+          "about": "Dezembro, pela planilha",
+          "go": "Ver dezembro",
+          "title": "104% da renda já tem destino",
+          "detail": "Faltam R$ 310,00 antes do Diário."
+        }
+      ],
+      [
+        {
+          "kind": "no-spending-ahead",
+          "year": 2027,
+          "month": 1
+        },
+        {
+          "about": "Janeiro, pela planilha",
+          "go": "Ver janeiro",
+          "title": "Ainda sem gastos previstos",
+          "detail": "Sem Diário nem fatura lançados, esse saldo ainda está alto."
+        }
+      ],
+      [
+        {
+          "kind": "bill-above-average",
+          "card": "Cartão Azul",
+          "over": 31040
+        },
+        null
+      ],
+      [
+        {
+          "kind": "fixed-up",
+          "label": "luz",
+          "amount": 23000,
+          "change": 4110
+        },
+        {
+          "about": "Conta fixa",
+          "title": "Luz subiu R$ 41,10",
+          "detail": "R$ 230,00 este mês.",
+          "go": null
+        }
+      ],
+      [
+        {
+          "kind": "closing-estimated",
+          "card": "Cartão Verde",
+          "closing": "2026-11-03"
+        },
+        null
+      ]
+    ],
+    "aheadMonths": [
+      {
+        "year": 2026,
+        "month": 11,
+        "result": -138028,
+        "state": {
+          "tone": "negative",
+          "below": 14
+        }
+      }
+    ]
+  },
+  "sim": {
+    "paces": {
+      "planilha": "Só a planilha",
+      "teto": "O teto",
+      "media": "A média"
+    },
+    "lines": {
+      "planilha": "Simulação",
+      "teto": "Com o teto",
+      "media": "Com a média"
+    },
+    "kinds": [
+      [
+        "compra",
+        "Compra",
+        "À vista ou parcelada",
+        "E se eu comprar…",
+        "A compra"
+      ],
+      [
+        "entrada",
+        "Entrada",
+        "Freela, 13º, bônus",
+        "E se entrar…",
+        "A entrada"
+      ],
+      [
+        "saida",
+        "Saída",
+        "Uma conta nova",
+        "E se sair…",
+        "A saída"
+      ]
+    ],
+    "parcel": [
+      [
+        1,
+        "À vista"
+      ],
+      [
+        3,
+        "3x"
+      ]
+    ],
+    "repeat": [
+      [
+        1,
+        "Uma vez"
+      ],
+      [
+        12,
+        "12 meses"
+      ]
+    ],
+    "paceTitle": [
+      [
+        "2026-10-05",
+        "Gastos de novembro em diante"
+      ],
+      [
+        "2026-12-31",
+        "Gastos de janeiro em diante"
+      ]
+    ],
+    "paceText": [
+      [
+        "planilha",
+        null,
+        "Só o que já está lançado, sem o gasto do dia a dia."
+      ],
+      [
+        "teto",
+        300000,
+        "R$ 3.000,00 por mês em cartões e Pix."
+      ],
+      [
+        "media",
+        300000,
+        "R$ 3.000,00 por mês, a média dos últimos 3 meses."
+      ]
+    ],
+    "answers": [
+      {
+        "r": {
+          "pace": "planilha",
+          "today": "2026-10-05",
+          "end": "2026-12-31",
+          "lowest": {
+            "date": "2026-12-31",
+            "balance": 1171000
+          },
+          "sheetLowest": {
+            "date": "2026-12-31",
+            "balance": 1171000
+          },
+          "firstNegative": null,
+          "full": []
+        },
+        "label": "Menor saldo até 31 dez",
+        "premise": "Só com o que já está na planilha."
+      },
+      {
+        "r": {
+          "pace": "planilha",
+          "today": "2026-10-05",
+          "end": "2027-12-31",
+          "lowest": {
+            "date": "2026-12-31",
+            "balance": 1171000
+          },
+          "sheetLowest": {
+            "date": "2026-12-31",
+            "balance": 1171000
+          },
+          "firstNegative": null,
+          "full": []
+        },
+        "label": "Menor saldo até 31 dez 2027",
+        "premise": "Só com o que já está na planilha."
+      },
+      {
+        "r": {
+          "pace": "planilha",
+          "today": "2026-10-05",
+          "end": "2026-12-31",
+          "lowest": {
+            "date": "2026-12-10",
+            "balance": 1111000
+          },
+          "sheetLowest": {
+            "date": "2026-12-31",
+            "balance": 1171000
+          },
+          "firstNegative": null,
+          "full": []
+        },
+        "label": "Menor saldo até 31 dez",
+        "premise": "Só com o que já está na planilha. Sem as mudanças, seria R$ 11.710,00."
+      },
+      {
+        "r": {
+          "pace": "teto",
+          "today": "2026-10-05",
+          "end": "2026-12-31",
+          "lowest": {
+            "date": "2026-12-10",
+            "balance": 571000
+          },
+          "sheetLowest": {
+            "date": "2026-12-31",
+            "balance": 1171000
+          },
+          "firstNegative": null,
+          "full": []
+        },
+        "label": "Menor saldo até 31 dez",
+        "premise": "Se você gastar o teto todo mês. Só com a planilha, seria R$ 11.710,00."
+      },
+      {
+        "r": {
+          "pace": "media",
+          "today": "2026-10-05",
+          "end": "2026-12-31",
+          "lowest": {
+            "date": "2026-12-10",
+            "balance": -30000
+          },
+          "sheetLowest": {
+            "date": "2026-12-31",
+            "balance": 1171000
+          },
+          "firstNegative": {
+            "date": "2026-12-10",
+            "balance": -30000
+          },
+          "full": []
+        },
+        "label": "Menor saldo até 31 dez",
+        "premise": "Fica negativo em 10 dez. Se você gastar a média todo mês. Só com a planilha, seria R$ 11.710,00."
+      }
+    ],
+    "effects": [
+      [
+        {
+          "pace": "planilha",
+          "effect": {
+            "lowest": 0,
+            "end": 0
+          },
+          "effects": []
+        },
+        "compra",
+        "A compra não mexe no saldo."
+      ],
+      [
+        {
+          "pace": "planilha",
+          "effect": {
+            "lowest": 0,
+            "end": 0
+          },
+          "effects": []
+        },
+        null,
+        "As mudanças não mexem no saldo."
+      ],
+      [
+        {
+          "pace": "planilha",
+          "effect": {
+            "lowest": -60000,
+            "end": -60000
+          },
+          "effects": []
+        },
+        "compra",
+        "A compra tira R$ 600,00 do menor saldo e do saldo final."
+      ],
+      [
+        {
+          "pace": "planilha",
+          "effect": {
+            "lowest": 50000,
+            "end": 50000
+          },
+          "effects": []
+        },
+        "entrada",
+        "A entrada soma R$ 500,00 ao menor saldo e ao saldo final."
+      ],
+      [
+        {
+          "pace": "planilha",
+          "effect": {
+            "lowest": -30000,
+            "end": -180000
+          },
+          "effects": []
+        },
+        null,
+        "As mudanças tiram R$ 300,00 do menor saldo e R$ 1.800,00 do saldo final."
+      ],
+      [
+        {
+          "pace": "planilha",
+          "effect": {
+            "lowest": 0,
+            "end": -180000
+          },
+          "effects": []
+        },
+        "saida",
+        "A saída não mexe no menor saldo e tira R$ 1.800,00 do saldo final."
+      ],
+      [
+        {
+          "pace": "planilha",
+          "effect": {
+            "lowest": -30000,
+            "end": 70000
+          },
+          "effects": []
+        },
+        null,
+        "As mudanças tiram R$ 300,00 do menor saldo e somam R$ 700,00 ao saldo final."
+      ],
+      [
+        {
+          "pace": "teto",
+          "effect": {
+            "lowest": 0,
+            "end": 0
+          },
+          "effects": [
+            {
+              "lowest": 0,
+              "lowestBalance": 100000,
+              "end": 0,
+              "inPace": {
+                "count": 3,
+                "amount": 60000,
+                "perMonth": 20000,
+                "until": "2026-12"
+              },
+              "cycle": null,
+              "counted": 1,
+              "of": 1
+            }
+          ]
+        },
+        "compra",
+        "A compra não mexe no saldo: as parcelas cabem no teto."
+      ],
+      [
+        {
+          "pace": "media",
+          "effect": {
+            "lowest": 0,
+            "end": 0
+          },
+          "effects": [
+            {
+              "lowest": 0,
+              "lowestBalance": 100000,
+              "end": 0,
+              "inPace": {
+                "count": 1,
+                "amount": 9000,
+                "perMonth": 9000,
+                "until": "2026-11"
+              },
+              "cycle": null,
+              "counted": 1,
+              "of": 1
+            }
+          ]
+        },
+        "compra",
+        "A compra não mexe no saldo: as parcelas cabem na média."
+      ]
+    ],
+    "outcomes": [
+      {
+        "r": {
+          "today": "2026-10-05",
+          "canSpend": {
+            "card": "",
+            "budgetSource": "diario",
+            "left": 264500,
+            "overBy": 0,
+            "perDay": 9796,
+            "daysLeft": 27,
+            "closing": "2026-10-31",
+            "due": "2026-11-30",
+            "paceExpected": 38000,
+            "paceGap": 8000,
+            "daysBehind": 0,
+            "pace": "on-pace",
+            "cycleDays": 31,
+            "mode": "month",
+            "budget": 294500,
+            "accumulated": 30000,
+            "usedPercent": 10
+          }
+        },
+        "change": {
+          "kind": "compra",
+          "count": 3
+        },
+        "effect": {
+          "lowest": -43800,
+          "lowestBalance": 100000,
+          "end": 0,
+          "inPace": {
+            "count": 1,
+            "amount": 16200,
+            "perMonth": 16200,
+            "until": "2026-11"
+          },
+          "cycle": {
+            "remaining": 201300,
+            "due": "2026-11-10"
+          },
+          "counted": 1,
+          "of": 1
+        },
+        "said": [
+          {
+            "kind": "plan",
+            "title": "Ainda cabem R$ 2.013,00",
+            "detail": "no Diário de outubro, com a 1ª parcela",
+            "bad": false,
+            "below": false
+          },
+          {
+            "kind": "pace",
+            "title": "Novembro perde R$ 162,00",
+            "detail": "no dia a dia, por causa da parcela",
+            "bad": false,
+            "below": false
+          },
+          {
+            "kind": "lowest",
+            "title": "Menor saldo cai R$ 438,00",
+            "detail": "se for só essa compra",
+            "bad": true,
+            "below": false
+          }
+        ]
+      },
+      {
+        "r": {
+          "today": "2026-10-05",
+          "canSpend": {
+            "card": "",
+            "budgetSource": "configured",
+            "left": 190000,
+            "overBy": 0,
+            "perDay": 0,
+            "daysLeft": 27,
+            "closing": "2026-10-31",
+            "due": "2026-11-30",
+            "paceExpected": 0,
+            "paceGap": 0,
+            "daysBehind": 0,
+            "pace": "on-pace",
+            "cycleDays": 31,
+            "mode": "cards",
+            "budget": 250000,
+            "accumulated": 60000,
+            "usedPercent": 24,
+            "used": 0,
+            "bills": 45000,
+            "pix": 15000
+          }
+        },
+        "change": {
+          "kind": "compra",
+          "count": 1
+        },
+        "effect": {
+          "lowest": 0,
+          "lowestBalance": 100000,
+          "end": 0,
+          "inPace": {
+            "count": 1,
+            "amount": 60000,
+            "perMonth": 60000,
+            "until": "2026-11"
+          },
+          "cycle": {
+            "remaining": 130000,
+            "due": "2026-11-10"
+          },
+          "counted": 1,
+          "of": 1
+        },
+        "said": [
+          {
+            "kind": "plan",
+            "title": "Ainda cabem R$ 1.300,00",
+            "detail": "no teto das faturas de novembro, com a compra",
+            "bad": false,
+            "below": false
+          },
+          {
+            "kind": "pace",
+            "title": "Novembro perde R$ 600,00",
+            "detail": "no dia a dia, por causa da compra",
+            "bad": false,
+            "below": false
+          },
+          {
+            "kind": "lowest",
+            "title": "Menor saldo não muda",
+            "detail": "se for só essa compra",
+            "bad": false,
+            "below": false
+          }
+        ]
+      },
+      {
+        "r": {
+          "today": "2026-10-05",
+          "canSpend": {
+            "card": "Nubank",
+            "budgetSource": "configured",
+            "left": 234500,
+            "overBy": 0,
+            "perDay": 0,
+            "daysLeft": 27,
+            "closing": "2026-10-31",
+            "due": "2026-11-30",
+            "paceExpected": 100000,
+            "paceGap": 40000,
+            "daysBehind": 0,
+            "pace": "on-pace",
+            "cycleDays": 31,
+            "mode": "cycle",
+            "budget": 294500,
+            "accumulated": 60000,
+            "usedPercent": 20
+          }
+        },
+        "change": {
+          "kind": "compra",
+          "count": 12
+        },
+        "effect": {
+          "lowest": -30000,
+          "lowestBalance": 100000,
+          "end": 0,
+          "inPace": {
+            "count": 3,
+            "amount": 30000,
+            "perMonth": 10000,
+            "until": "2027-01"
+          },
+          "cycle": {
+            "remaining": -30000,
+            "due": "2026-11-10"
+          },
+          "counted": 1,
+          "of": 1
+        },
+        "said": [
+          {
+            "kind": "plan",
+            "title": "Passa R$ 300,00",
+            "detail": "do plano da fatura de novembro, com a 1ª parcela",
+            "bad": true,
+            "below": false
+          },
+          {
+            "kind": "pace",
+            "title": "Cada mês perde R$ 100,00",
+            "detail": "no dia a dia, até janeiro de 2027",
+            "bad": false,
+            "below": false
+          },
+          {
+            "kind": "lowest",
+            "title": "Menor saldo cai R$ 300,00",
+            "detail": "se for só essa compra",
+            "bad": true,
+            "below": false
+          }
+        ]
+      },
+      {
+        "r": {
+          "today": "2026-10-05",
+          "canSpend": {
+            "card": "",
+            "budgetSource": "configured",
+            "left": 190000,
+            "overBy": 0,
+            "perDay": 0,
+            "daysLeft": 27,
+            "closing": "2026-10-31",
+            "due": "2026-11-30",
+            "paceExpected": 0,
+            "paceGap": 0,
+            "daysBehind": 0,
+            "pace": "on-pace",
+            "cycleDays": 31,
+            "mode": "cards",
+            "budget": 250000,
+            "accumulated": 60000,
+            "usedPercent": 24,
+            "used": 0,
+            "bills": 45000,
+            "pix": 15000
+          }
+        },
+        "change": {
+          "kind": "compra",
+          "count": 6
+        },
+        "effect": {
+          "lowest": -5000,
+          "lowestBalance": 100000,
+          "end": 0,
+          "inPace": {
+            "count": 3,
+            "amount": 25000,
+            "perMonth": 10000,
+            "until": "2026-12"
+          },
+          "cycle": null,
+          "counted": 1,
+          "of": 1
+        },
+        "said": [
+          {
+            "kind": "pace",
+            "title": "Cada mês perde até R$ 100,00",
+            "detail": "no dia a dia, até dezembro",
+            "bad": false,
+            "below": false
+          },
+          {
+            "kind": "lowest",
+            "title": "Menor saldo cai R$ 50,00",
+            "detail": "se for só essa compra",
+            "bad": true,
+            "below": false
+          }
+        ]
+      },
+      {
+        "r": {
+          "today": "2026-10-05",
+          "canSpend": {
+            "card": "",
+            "budgetSource": "configured",
+            "left": 190000,
+            "overBy": 0,
+            "perDay": 0,
+            "daysLeft": 27,
+            "closing": "2026-10-31",
+            "due": "2026-11-30",
+            "paceExpected": 0,
+            "paceGap": 0,
+            "daysBehind": 0,
+            "pace": "on-pace",
+            "cycleDays": 31,
+            "mode": "cards",
+            "budget": 250000,
+            "accumulated": 60000,
+            "usedPercent": 24,
+            "used": 0,
+            "bills": 45000,
+            "pix": 15000
+          }
+        },
+        "change": {
+          "kind": "entrada",
+          "count": 1
+        },
+        "effect": {
+          "lowest": 50000,
+          "lowestBalance": 100000,
+          "end": 0,
+          "inPace": null,
+          "cycle": null,
+          "counted": 1,
+          "of": 1
+        },
+        "said": [
+          {
+            "kind": "lowest",
+            "title": "Menor saldo sobe R$ 500,00",
+            "detail": "se for só essa entrada",
+            "bad": false,
+            "below": false
+          }
+        ]
+      },
+      {
+        "r": {
+          "today": "2026-10-05",
+          "canSpend": {
+            "card": "",
+            "budgetSource": "configured",
+            "left": 190000,
+            "overBy": 0,
+            "perDay": 0,
+            "daysLeft": 27,
+            "closing": "2026-10-31",
+            "due": "2026-11-30",
+            "paceExpected": 0,
+            "paceGap": 0,
+            "daysBehind": 0,
+            "pace": "on-pace",
+            "cycleDays": 31,
+            "mode": "cards",
+            "budget": 250000,
+            "accumulated": 60000,
+            "usedPercent": 24,
+            "used": 0,
+            "bills": 45000,
+            "pix": 15000
+          }
+        },
+        "change": {
+          "kind": "saida",
+          "count": 3
+        },
+        "effect": {
+          "lowest": -9000,
+          "lowestBalance": 1000,
+          "end": 0,
+          "inPace": null,
+          "cycle": null,
+          "counted": 1,
+          "of": 1
+        },
+        "said": [
+          {
+            "kind": "lowest",
+            "title": "Menor saldo cai R$ 90,00",
+            "detail": "se for só essa saída",
+            "bad": true,
+            "below": false
+          }
+        ]
+      },
+      {
+        "r": {
+          "today": "2026-10-05",
+          "canSpend": {
+            "card": "",
+            "budgetSource": "configured",
+            "left": 190000,
+            "overBy": 0,
+            "perDay": 0,
+            "daysLeft": 27,
+            "closing": "2026-10-31",
+            "due": "2026-11-30",
+            "paceExpected": 0,
+            "paceGap": 0,
+            "daysBehind": 0,
+            "pace": "on-pace",
+            "cycleDays": 31,
+            "mode": "cards",
+            "budget": 250000,
+            "accumulated": 60000,
+            "usedPercent": 24,
+            "used": 0,
+            "bills": 45000,
+            "pix": 15000
+          }
+        },
+        "change": {
+          "kind": "saida",
+          "count": 1
+        },
+        "effect": {
+          "lowest": -150000,
+          "lowestBalance": -32895,
+          "end": 0,
+          "inPace": null,
+          "cycle": null,
+          "counted": 1,
+          "of": 1
+        },
+        "said": [
+          {
+            "kind": "lowest",
+            "title": "Menor saldo vai a −R$ 328,95",
+            "detail": "Abaixo de zero, se for só essa saída",
+            "bad": true,
+            "below": true
+          }
+        ]
+      },
+      {
+        "r": {
+          "today": "2026-10-05",
+          "canSpend": {
+            "card": "",
+            "budgetSource": "configured",
+            "left": 190000,
+            "overBy": 0,
+            "perDay": 0,
+            "daysLeft": 27,
+            "closing": "2026-10-31",
+            "due": "2026-11-30",
+            "paceExpected": 0,
+            "paceGap": 0,
+            "daysBehind": 0,
+            "pace": "on-pace",
+            "cycleDays": 31,
+            "mode": "cards",
+            "budget": 250000,
+            "accumulated": 60000,
+            "usedPercent": 24,
+            "used": 0,
+            "bills": 45000,
+            "pix": 15000
+          }
+        },
+        "change": {
+          "kind": "entrada",
+          "count": 1
+        },
+        "effect": {
+          "lowest": 20000,
+          "lowestBalance": -10000,
+          "end": 0,
+          "inPace": null,
+          "cycle": null,
+          "counted": 1,
+          "of": 1
+        },
+        "said": [
+          {
+            "kind": "lowest",
+            "title": "Menor saldo sobe R$ 200,00",
+            "detail": "se for só essa entrada",
+            "bad": false,
+            "below": false
+          }
+        ]
+      }
+    ],
+    "when": [
+      [
+        {
+          "kind": "compra",
+          "count": 3,
+          "date": "2026-10-05",
+          "due": "2026-11-12",
+          "pay": "Nubank",
+          "valid": true
+        },
+        "1ª parcela em 12 nov.",
+        "3x no Nubank"
+      ],
+      [
+        {
+          "kind": "compra",
+          "count": 1,
+          "date": "2026-10-05",
+          "due": "2026-11-12",
+          "pay": "Nubank",
+          "valid": true
+        },
+        "Sai da conta em 12 nov.",
+        "À vista no Nubank"
+      ],
+      [
+        {
+          "kind": "compra",
+          "count": 1,
+          "date": "2026-10-05",
+          "due": null,
+          "pay": "Pix",
+          "valid": true
+        },
+        "Sai da conta hoje.",
+        "No Pix, hoje"
+      ],
+      [
+        {
+          "kind": "entrada",
+          "count": 1,
+          "date": "2026-10-05",
+          "due": null,
+          "pay": "Pix",
+          "valid": true
+        },
+        "",
+        "Hoje"
+      ],
+      [
+        {
+          "kind": "saida",
+          "count": 1,
+          "date": "2026-11-20",
+          "due": null,
+          "pay": "Pix",
+          "valid": true
+        },
+        "",
+        "Em 20 nov"
+      ],
+      [
+        {
+          "kind": "saida",
+          "count": 12,
+          "date": "2026-11-20",
+          "due": null,
+          "pay": "Pix",
+          "valid": true
+        },
+        "Todo dia 20, 12 meses seguidos.",
+        "12 meses, desde 20 nov"
+      ],
+      [
+        {
+          "kind": "saida",
+          "count": 1,
+          "date": "2025-01-01",
+          "due": null,
+          "pay": "Pix",
+          "valid": false
+        },
+        "",
+        "Fora da conta: confira o valor e o dia"
+      ]
+    ],
+    "cut": [
+      [
+        "compra",
+        "A planilha vai até dez: 3 de 12 parcelas entram na conta."
+      ],
+      [
+        "entrada",
+        "A planilha vai até dez: 3 de 12 entram na conta."
+      ]
+    ],
+    "title": [
+      [
+        null,
+        "Compra"
+      ],
+      [
+        60000,
+        "Compra de R$ 600,00"
+      ]
+    ]
+  },
   "insights": [
     {
       "insight": {

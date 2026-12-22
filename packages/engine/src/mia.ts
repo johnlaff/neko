@@ -375,10 +375,10 @@ export const runMiaTool = (p: Projection, name: string, input: unknown, book: Re
         // The steps Mês climbs: R$ 3.000, then 1, 3, 6 and 12 months of the cost of living.
         degraus_alcancados: `${s.reached} de ${s.steps.length}`,
         proximo_degrau: s.next && {
-          valor: m(s.next.amount, "Próximo degrau da reserva"),
+          valor: m(s.next.amount, "Próxima meta da reserva"),
           meses_de_custo: s.next.months,
         },
-        falta_para_o_proximo: s.next && m(s.missing, "Falta para o próximo degrau"),
+        falta_para_o_proximo: s.next && m(s.missing, "Falta para a próxima meta"),
       };
     }
     default:
