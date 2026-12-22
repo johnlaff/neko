@@ -83,6 +83,7 @@ class WidgetShotTest {
     private val good = view.copy(canSpend = cards)
     private val near = view.copy(canSpend = cards.copy(accumulated = 200_000, bills = 150_000, pix = 50_000, left = 50_000, used = 75, usedPercent = 80))
     private val past = view.copy(canSpend = cards.copy(accumulated = 290_000, bills = 220_000, pix = 70_000, left = 0, overBy = 40_000, used = 100, usedPercent = 116))
+    private val pastCycle = past.copy(canSpend = past.canSpend!!.copy(mode = "cycle", card = "Banco Comprido Black"))
     private val large = DpSize(350.dp, 159.dp)
     private val square = DpSize(163.dp, 163.dp)
 
@@ -121,6 +122,8 @@ class WidgetShotTest {
     @Test fun rowSmallest() = draw("linha-minima-ambar-dark", DpSize(110.dp, 50.dp), true, widgetText(near, now))
     @Test fun rowSmallestStale() = draw("linha-minima-lido-light", DpSize(110.dp, 50.dp), false, widgetText(near, "2026-10-06"))
     @Test fun rowWideStale() = draw("linha-larga-lido-dark", DpSize(300.dp, 80.dp), true, widgetText(near, "2026-10-06"))
+    @Test fun largeSquareBigText() = big { draw("grande-quadrado-texto-dark", DpSize(220.dp, 220.dp), true, widgetText(view.copy(queue = view.queue!! + view.queue!!), "2026-10-06")) }
+    @Test fun largeCyclePast() = draw("grande-ciclo-coral-dark", DpSize(230.dp, 150.dp), true, widgetText(pastCycle, now))
     @Test fun largeNarrowStale() = draw("grande-estreito-lido-dark", DpSize(230.dp, 130.dp), true, widgetText(view, "2026-10-06"))
 
     /** At any size a launcher gives: a figure from another day says so, and the amber never speaks by colour alone. */
@@ -128,9 +131,9 @@ class WidgetShotTest {
         val missing = mutableListOf<String>()
         for (font in listOf(1f, 2f)) {
             RuntimeEnvironment.setFontScale(font)
-            for ((w, h) in listOf(110 to 50, 140 to 70, 110 to 110, 230 to 130, 300 to 80)) {
+            for ((w, h) in listOf(110 to 50, 140 to 70, 110 to 110, 230 to 130, 300 to 80, 220 to 220, 230 to 150, 250 to 180)) {
                 val size = DpSize(w.dp, h.dp)
-                for ((name, v) in listOf("coral" to past, "acima" to view)) for (day in listOf(now, "2026-10-06")) {
+                for ((name, v) in listOf("coral" to past, "cartao" to pastCycle, "acima" to view.copy(queue = view.queue!! + view.queue!!))) for (day in listOf(now, "2026-10-06")) {
                     val t = widgetText(v, day)
                     val host = lay(size, true, t)
                     val said = texts(host)
@@ -138,6 +141,11 @@ class WidgetShotTest {
                     if (t.read != null && said.none { "5 out" in it }) missing += "sem o dia: $at"
                     if (t.cue != null && said.none { t.cue!! in it } && !neutral(host)) missing += "cor sem palavras: $at"
                     if (t.state == HeroState.Negative && said.none { "assou" in it }) missing += "sem passou: $at"
+                    // Said and seen: whole, and never shrunk out of sight.
+                    all(host).filterIsInstance<TextView>().filter { it.text.isNotEmpty() }.forEach {
+                        if (it.paint.measureText(it.text.toString()) > it.width + 1) missing += "cortado \"${it.text}\": $at"
+                        if (it.textSize / it.resources.displayMetrics.density < 9f) missing += "pequeno demais \"${it.text}\" ${it.textSize / it.resources.displayMetrics.density}: $at"
+                    }
                 }
             }
         }

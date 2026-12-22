@@ -179,9 +179,9 @@ class TodayWidget : GlanceAppWidget() {
         val size = LocalSize.current
         val large = size.width >= LARGE_FROM
         val tall = size.height >= TALL_FROM
-        val whole = large && tall && roomy(size)
         val phone = LocalContext.current.resources.configuration.fontScale
-        val row = if (whole || (tall && !large)) null else rowWords(t, size, large, phone)
+        val whole = if (large && tall) largeWords(t, size, phone) else null
+        val row = if (whole != null || (tall && !large)) null else rowWords(t, size, large, phone)
         Box(
             GlanceModifier
                 .fillMaxSize()
@@ -196,63 +196,42 @@ class TodayWidget : GlanceAppWidget() {
         ) {
             when {
                 row != null -> Row(row)
-                whole -> Large(t, size)
+                whole != null -> Large(t, whole)
                 else -> Small(t, size)
             }
             // Over the words, so the thumb has 48 to find; not where one row leaves no room for two targets.
-            if (whole && t.toLaunch != null) {
+            if (whole?.toLaunch != null) {
                 val toQueue = Intent(LocalContext.current, MainActivity::class.java).setAction(PARA_LANCAR)
                 Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
                     Spacer(
                         GlanceModifier.size(140.dp, 52.dp)
                             .clickable(androidx.glance.appwidget.action.actionStartActivity(toQueue))
-                            .semantics { contentDescription = "${t.toLaunch}, abrir" },
+                            .semantics { contentDescription = "${whole.toLaunch}, abrir" },
                     )
                 }
             }
         }
     }
 
-    /** The large one's text, with the bar when it leaves the words their size ([READABLE]), else without it. */
+    /** The large one, as [largeWords] laid it out. */
     @Composable
-    private fun largeScale(size: DpSize): Pair<Scale, Boolean> {
-        // Lines at their own height: the caption, the figure and the footer; then the bar and three gaps.
-        val lines = 17f + 43f + 17f
-        val whole = Scale(size, if (size.height < 150.dp) 14.dp else 18.dp, lines, fixed = 10f + 3 * 6f)
-        return if (whole.most >= READABLE) whole to true else Scale(size, TIGHT, lines, fixed = 2 * 3f) to false
-    }
-
-    /** Three lines, unless the phone's larger text asks for more than this height gives them: then one row. */
-    @Composable
-    private fun roomy(size: DpSize): Boolean {
-        val (text, bar) = largeScale(size)
-        return bar || text.most >= minOf(text.phone, 1.15f) * 0.95f
-    }
-
-    @Composable
-    private fun Large(t: WidgetText, size: DpSize) {
-        val (text, bar) = largeScale(size)
-        val side = if (size.height < 150.dp) 16.dp else 18.dp
-        val inner = size.width - side * 2
-        val room = inner - (t.toLaunch?.let { text.wide(it, 13f) + 12.dp } ?: 0.dp)
-        val foot = footer(t, room, text)
-        // The day of the reading goes up to the caption when the line under has no room for it.
-        val caption = if (t.read == null || t.read in foot) t.caption else dated(t, t.read, text, 14f, inner - 32.dp)
-        Column(GlanceModifier.fillMaxSize().padding(horizontal = side, vertical = if (!bar) TIGHT else if (size.height < 150.dp) 14.dp else 18.dp)) {
+    private fun Large(t: WidgetText, w: LargeWords) {
+        val text = w.text
+        Column(GlanceModifier.fillMaxSize().padding(horizontal = w.side, vertical = w.pad)) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(caption, GlanceModifier.defaultWeight(), style = soft(if (caption == t.caption) text(14f) else text.fit(caption, 14f, inner - 32.dp)), maxLines = 1)
+                Text(w.caption, GlanceModifier.defaultWeight(), style = soft(text.fit(w.caption, 14f, w.inner - BESIDE_MARK)), maxLines = 1)
                 Image(ImageProvider(R.drawable.widget_mark), null, GlanceModifier.size(26.dp, 17.dp))
             }
             Spacer(GlanceModifier.defaultWeight())
-            Text(t.figure, style = strong(text.fit(t.figure, 36f, inner)), maxLines = 1)
+            Text(t.figure, style = strong(text.fit(t.figure, 36f, w.inner)), maxLines = 1)
             Spacer(GlanceModifier.defaultWeight())
-            t.bar?.takeIf { bar }?.let {
-                Bar(it, t.state, inner)
+            t.bar?.takeIf { w.bar }?.let {
+                Bar(it, t.state, w.inner)
                 Spacer(GlanceModifier.defaultWeight())
             }
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(foot, GlanceModifier.defaultWeight(), style = soft(text.fit(foot, 13f, room)), maxLines = 1)
-                t.toLaunch?.let { Text(it, style = strong(text(13f)), maxLines = 1) }
+                Text(w.foot, GlanceModifier.defaultWeight(), style = soft(text.fit(w.foot, 13f, w.room)), maxLines = 1)
+                w.toLaunch?.let { Text(it, style = strong(text(13f)), maxLines = 1) }
             }
         }
     }
@@ -294,12 +273,6 @@ class TodayWidget : GlanceAppWidget() {
         }
     }
 
-    /** All it can say where it fits; else what the colour means and the day it was read, before how much is used. */
-    private fun footer(t: WidgetText, room: Dp, text: Scale): String {
-        val tries = listOf(listOf(t.used, t.also, t.read), listOf(t.cue, t.read)).map { it.filterNotNull().joinToString(" · ") }
-        return tries.firstOrNull { it.isNotEmpty() && text.wide(it, 13f) <= room } ?: t.cue ?: t.read ?: t.used ?: t.also.orEmpty()
-    }
-
     /** Hoje's bar in dp: two rounded parts on a quiet track. */
     @Composable
     private fun Bar(b: BarParts, state: HeroState, width: Dp) {
@@ -333,6 +306,57 @@ class TodayWidget : GlanceAppWidget() {
     // The phone's own font: a widget cannot carry Geist.
     private fun soft(size: TextUnit) = TextStyle(color = ColorProvider(Color.White.copy(alpha = 0.92f)), fontSize = size)
     private fun strong(size: TextUnit) = TextStyle(color = ColorProvider(Color.White), fontSize = size, fontWeight = FontWeight.Bold)
+}
+
+/** What the large one says and where: the caption's and the footer's words, and whether the bar and the count have room. */
+private class LargeWords(
+    val caption: String,
+    val foot: String,
+    val toLaunch: String?,
+    val bar: Boolean,
+    val text: Scale,
+    val side: Dp,
+    val pad: Dp,
+    val inner: Dp,
+    /** The footer's width beside the count. */
+    val room: Dp,
+)
+
+/** The mark in the large one's corner, with the gap before it. */
+private val BESIDE_MARK = 32.dp
+
+/**
+ * The large one's three lines, with the bar when it leaves the words their size ([READABLE]); null when
+ * the phone's larger text asks for more than this height gives them: then one row. The count of Para
+ * lançar goes before the words beside it shrink, a caption too long gives way to its one word, and
+ * the day of the reading goes up to the caption when the line under has no room for it.
+ */
+private fun largeWords(t: WidgetText, size: DpSize, phone: Float): LargeWords? {
+    // Lines at their own height: the caption, the figure and the footer; then the bar and three gaps.
+    val lines = 17f + 43f + 17f
+    val low = size.height < 150.dp
+    val barred = scaleOf(phone, size, if (low) 14.dp else 18.dp, lines, fixed = 10f + 3 * 6f)
+    val bar = barred.most >= READABLE
+    val text = if (bar) barred else scaleOf(phone, size, TIGHT, lines, fixed = 2 * 3f)
+    if (!bar && text.most < minOf(phone, 1.15f) * 0.95f) return null
+    val side = if (low) 16.dp else 18.dp
+    val inner = size.width - side * 2
+    val beside = inner - (t.toLaunch?.let { text.wide(it, 13f) + 12.dp } ?: 0.dp)
+    val counted = text.wide(footer(t, beside, text), 13f) * READABLE <= beside
+    val room = if (counted) beside else inner
+    val foot = footer(t, room, text)
+    val caption = when {
+        t.read != null && t.read !in foot -> dated(t, t.read, text, 14f, inner - BESIDE_MARK)
+        text.wide(t.caption, 14f) <= inner - BESIDE_MARK -> t.caption
+        else -> t.short
+    }
+    return LargeWords(caption, foot, t.toLaunch.takeIf { counted }, bar, text, side, if (!bar) TIGHT else if (low) 14.dp else 18.dp, inner, room)
+}
+
+/** All it can say where it fits; else what the colour means and the day it was read, before how much is used. */
+private fun footer(t: WidgetText, room: Dp, text: Scale): String {
+    val tries = listOf(listOf(t.used, t.also, t.read), listOf(t.cue, t.read)).map { it.filterNotNull().joinToString(" · ") }
+    return tries.firstOrNull { it.isNotEmpty() && text.wide(it, 13f) <= room } ?: t.cue ?: t.read ?: t.used ?: t.also.orEmpty()
 }
 
 /** What one launcher row says and where; [mute] when the state's words found no room, so its colour is not used. */
