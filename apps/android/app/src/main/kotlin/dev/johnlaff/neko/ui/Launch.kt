@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import dev.johnlaff.neko.data.ApiException
 import dev.johnlaff.neko.data.MiaEntry
@@ -252,10 +253,12 @@ internal fun Small(
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
     spinning: Boolean = false,
+    /** The one answer of a page or a form, in the site's 15px instead of .small's 14. */
+    answer: Boolean = false,
     onClick: () -> Unit,
 ) {
     val l = LocalLedger.current
-    val label = MaterialTheme.typography.labelLarge
+    val label = if (answer) MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp) else MaterialTheme.typography.labelLarge
     // Room above and below, and centred, when large text wraps a label (as the site's small buttons).
     val padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
     if (filled) Button(

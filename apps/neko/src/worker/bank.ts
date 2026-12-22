@@ -45,7 +45,7 @@ import {
   type SaldoRead,
   saldoKey,
 } from "../shared/queue.ts";
-import type { BankView, UserSettings } from "../shared/types.ts";
+import type { BankView, CardEnd, UserSettings } from "../shared/types.ts";
 import { loadPhonePurchases, PHONE_RELEASED, type PhonePurchase } from "./phone.ts";
 import { loadProposals, type ProposalRow, proposalsOf } from "./proposals.ts";
 import { ownerMarks } from "./settings.ts";
@@ -63,6 +63,8 @@ export interface BankAccountRow {
   /** A card account's limit and what is still free of it, in cents; null when the bank says none. */
   readonly credit_limit?: number | null;
   readonly available_limit?: number | null;
+  /** The account's or the card's number, as the bank gives it (a card's last four digits). */
+  readonly number?: string | null;
 }
 
 export interface BankItemRow {
@@ -165,6 +167,26 @@ const cardName = (
   )?.card ??
   map.find((m) => m.accountId === accountId && m.cardNumber === null)?.card ??
   null;
+
+/**
+ * Each card's last four digits, to tell it from the drawer's others. A sheet card that stands for
+ * several numbers (a holder's and a virtual one) shows none: any of them would be a guess.
+ */
+const cardEnds = (
+  map: UserSettings["bankCards"],
+  accounts: readonly BankAccountRow[],
+): CardEnd[] => {
+  const by = new Map<string, Set<string>>();
+  for (const m of map) {
+    const account = accounts.find((a) => a.id === m.accountId);
+    const digits = m.cardNumber ?? last4(account?.number ?? null);
+    if (!digits || !/^\d{4}$/.test(digits)) continue;
+    by.set(m.card, (by.get(m.card) ?? new Set()).add(digits));
+  }
+  return [...by].flatMap(([card, all]) =>
+    all.size === 1 ? [{ card, last4: [...all][0] ?? "" }] : [],
+  );
+};
 
 /** Pluggy's amount is unsigned in practice; its type says the direction. */
 const signed = (t: BankTxnRow): number =>
@@ -464,6 +486,7 @@ export const bankView = (
           }))
         : [],
     ),
+    cardEnds: cardEnds(settings.bankCards, rows.accounts),
     // The last MISSING_DAYS only, so an old gap does not stay on Hoje forever; the account id
     // stays on the server.
     missing: unmatchedMovements(ledger, movements, today)
@@ -566,7 +589,7 @@ export const loadBank = async (db: D1Database): Promise<BankRows | null> => {
         .all<BankItemRow>(),
       db
         .prepare(
-          "SELECT id, type, item_id, balance, credit_limit, available_limit FROM bank_account",
+          "SELECT id, type, item_id, balance, credit_limit, available_limit, number FROM bank_account",
         )
         .all<BankAccountRow>(),
       db

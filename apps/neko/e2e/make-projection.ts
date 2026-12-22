@@ -267,7 +267,10 @@ function subscriptionsView() {
     ["Cartão Verde"],
     {
       cancel: ["streamingdefilmes|3990", "appdetreino|1990"],
-      cancelOn: { "streamingdefilmes|3990": localDate("2026-09-20") },
+      cancelOn: {
+        "streamingdefilmes|3990": localDate("2026-09-20"),
+        "appdetreino|1990": localDate("2026-07-28"),
+      },
       kept: ["jornaldigital|990"],
       owners: [{ key: "cartao azul|musica|2190|mensal", person: "Bia", share: cents(10_95) }],
     },
@@ -315,6 +318,7 @@ const bank = {
     ignored: false,
   },
   checks: billChecks(rows, cards, lines, TODAY),
+  cardEnds: [{ card: "Cartão Azul", last4: "4321" }],
   missing: unmatchedMovements(rows, movements, TODAY),
   subscriptions: subscriptionsView(),
   // The earphones are an invented friend's, and she pays half of the furniture: they leave the

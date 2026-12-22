@@ -6,6 +6,13 @@ import type { Page } from "@playwright/test";
 
 export const projection = readFileSync(join(import.meta.dirname, "projection.json"), "utf8");
 
+/** The invented cards renamed to banks the app knows, marks included: the bill cards in colour. */
+export const banked = projection
+  .replaceAll("Cartão Azul", "Nubank")
+  .replaceAll("cartao azul", "nubank")
+  .replaceAll("Cartão Verde", "Itaú")
+  .replaceAll("cartao verde", "itau");
+
 export const API: Record<string, unknown> = {
   "/api/me": { email: "dono@example.com" },
   "/api/config": { googleClientId: null },

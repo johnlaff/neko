@@ -1,220 +1,252 @@
-@file:OptIn(ExperimentalLayoutApi::class)
-
 package dev.johnlaff.neko.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import android.util.Base64
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.johnlaff.neko.R
 import dev.johnlaff.neko.data.BankLine
 import dev.johnlaff.neko.data.InvoiceRow
+import dev.johnlaff.neko.data.StatementAnswer
 import dev.johnlaff.neko.ui.Format.capitalize
 import dev.johnlaff.neko.ui.Format.money
 import dev.johnlaff.neko.ui.Format.shortDate
-
-/** A card's mark: its bank's when the name points to a known one, else two letters. */
-@Composable
-internal fun CardMark(card: String, size: Dp = 40.dp) {
-    val l = LocalLedger.current
-    val bank = institutionOf(card)
-    if (bank != null) {
-        Box(Modifier.size(size).background(Color(bank.bg), RoundedCornerShape(Radii.icon)), contentAlignment = Alignment.Center) {
-            Icon(painterResource(bank.mark), contentDescription = null, tint = Color(bank.fg), modifier = Modifier.size(size * 0.6f))
-        }
-    } else {
-        Box(Modifier.size(size).background(l.surface2, RoundedCornerShape(Radii.icon)), contentAlignment = Alignment.Center) {
-            Text(monogram(card), color = l.muted, style = MaterialTheme.typography.labelMedium)
-        }
-    }
-}
-
-/** Under a purchase's name: its parcel and plan, whose part it is, where it came from. */
-private fun lineMeta(l: BankLine): String? = listOfNotNull(
-    parcelLabel(l),
-    l.person?.let { p ->
-        val part = l.part
-        if (part != null && part < l.amount) "Dividida · $p paga ${money(part)}" else "De $p"
-    },
-    "da fatura em PDF".takeIf { l.fromStatement },
-).joinToString(" · ").ifEmpty { null }
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
- * One card's bill on a page of its own (the site's CardBill, web/faturas/CardBill.tsx): the total,
- * how much of it is the owner's and how much someone else's, the bill's facts and months.
+ * One card's bill on a page of its own (the site's CardBill): the card with what the sheet has, what
+ * the bank has so far and how much of it is the owner's.
  */
 @Composable
-internal fun CardHead(c: InvoiceRow, month: String, today: String, onPickMonth: (String) -> Unit) {
+internal fun CardHead(c: InvoiceRow, today: String, onHoje: () -> Unit) {
     val l = LocalLedger.current
-    Panel {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CardMark(c.card)
-            Column(Modifier.weight(1f)) {
-                PageTitle(c.card)
-                Text(billStateLine(c, today), color = l.faint, style = MaterialTheme.typography.labelMedium)
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Na planilha", color = l.muted)
-            BigMoney(c.amount)
-        }
-        // The bill's facts on their own tinted block.
-        Column(
-            Modifier.fillMaxWidth().background(l.surface2, RoundedCornerShape(Radii.inner)).padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            // An estimated closing says so in words, as the header does ("Deve fechar em 3 dias").
-            LedgerLine(if (c.closingEstimated) "Deve fechar" else "Fecha", shortDate(c.closing))
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        BankCard(c, "Na planilha", Modifier.fillMaxWidth(), pill = closeText(c, today), page = true)
+        if (c.bank != null || c.limit != null) Panel {
             c.bank?.let { b ->
-                LedgerLine(if (b.closed) "No banco, fechada" else "No banco até agora", money(b.amount), color = if (b.disagrees) l.warn else l.text)
-            }
-            c.limit?.let { x -> LedgerLine("Limite livre", money(x.available)) }
-        }
-        // The bank's purchases split by whose, under the bank's own figure.
-        c.split?.let { s ->
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Das compras no banco", color = l.faint, style = MaterialTheme.typography.labelMedium, modifier = Modifier.semantics { heading() })
-                SplitBar(
-                    maxOf(0L, s.mine),
-                    s.theirs.map { it.amount },
-                    "Das compras no banco: seu ${money(s.mine)}, " + s.theirs.joinToString(", ") { "de ${it.person} ${money(it.amount)}" },
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    KeyDot(l.text, "Seu ${money(s.mine)} · conta no teto")
-                    s.theirs.forEach { t -> KeyDot(l.accent, "${t.person} ${money(t.amount)}") }
-                }
-            }
-        }
-        if (c.history.count { it.amount != 0L } > 1) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Faturas do ${c.card}", color = l.faint, style = MaterialTheme.typography.labelMedium, modifier = Modifier.semantics { heading() })
-                Columns(
-                    items = c.history.map { h ->
-                        Bar(
-                            key = h.month,
-                            label = shortMonthWord(h.month),
-                            value = h.amount,
-                            description = "${capitalize(monthWord(h.month))}: ${money(h.amount)}",
-                            picked = h.month == month,
-                            faint = h.month > today.take(7),
-                        )
-                    },
-                    // A month without this card's bill would show nothing: that bar opens nothing.
-                    onSelect = { k -> if (c.history.any { it.month == k && it.amount != 0L }) onPickMonth(k) },
-                    height = 72.dp,
+                TwoEnds(
+                    first = { Text(if (b.closed) "No banco, fechada" else "No banco até agora", color = l.muted, style = MaterialTheme.typography.bodyLarge) },
+                    second = { Text(money(b.amount), style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold)) },
                 )
             }
+            c.split?.let { s ->
+                SplitBar(Part("Sua", s.mine), s.theirs.map { Part(it.person, it.amount) })
+                Text("Só a sua parte conta no teto.", color = l.faint, style = MaterialTheme.typography.bodySmall)
+            }
+            c.limit?.let { x ->
+                TwoEnds(
+                    first = { Text("Limite livre", color = l.muted, style = MaterialTheme.typography.bodySmall) },
+                    second = { Text(money(x.available), style = MaterialTheme.typography.bodySmall) },
+                )
+            }
+        }
+        // Para lançar has the change: nothing is written without a tap.
+        c.bank?.takeIf { it.disagrees }?.let { b ->
+            NavNotice("O banco tem ${money(kotlin.math.abs(b.gap))} a ${if (b.gap > 0) "mais" else "menos"} que a planilha", "Corrigir em Para lançar", onClick = onHoje)
         }
     }
 }
 
+/** A purchase's line: which parcel or which day, and whose it is when someone else has a part of the bill. */
+private fun lineMeta(x: BankLine, today: String, shared: Boolean): String {
+    val theirs = x.person != null && x.mine == null
+    val whose = if (x.person == null) "sua" else if (theirs) "de ${x.person}" else "dividida com ${x.person}"
+    return capitalize(
+        listOfNotNull(
+            if (isParcel(x)) "${x.installment} de ${x.installments}" else x.date?.let { buyDay(it, today) },
+            whose.takeIf { shared || x.person != null },
+            "da fatura em PDF".takeIf { x.fromStatement },
+        ).joinToString(" · "),
+    )
+}
+
 /**
- * The bank's purchases on a card's bill, by day and newest first, with the parcels of older
- * purchases together at the end, filtered by kind or by person. A tap asks whose it is.
+ * The bank's purchases on a card's bill, newest first and the parcels after, filtered by kind or by
+ * person. A tap asks whose it is.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CardLines(
     c: InvoiceRow,
     today: String,
-    people: List<String>,
-    /** Opens Parcelas from the Parcelas filter; null leaves the way out. */
-    onParcels: (() -> Unit)? = null,
+    /** When the banks were read; null before the first read. */
+    readAt: String?,
+    onParcels: () -> Unit,
+    upload: (@Composable () -> Unit)?,
     onPick: (BankLine) -> Unit,
 ) {
     val l = LocalLedger.current
     val lines = c.bank?.lines.orEmpty()
-    var filter by rememberSaveable(c.card) { mutableStateOf("all") }
+    var filter by rememberSaveable { mutableStateOf("all") }
     val persons = lines.mapNotNull { it.person }.distinct()
-    val filters = listOf(
-        Triple("all", "Tudo", lines.size),
-        Triple("buys", "Compras", lines.count { !isParcel(it) }),
-        Triple("parcels", "Parcelas", lines.count(::isParcel)),
-    ) + persons.map { p -> Triple("p:$p", p, lines.count { it.person == p }) }
+    val filters = listOfNotNull(
+        "all" to "Tudo",
+        ("buys" to "Compras").takeIf { lines.any { !isParcel(it) } },
+        ("parcels" to "Parcelas").takeIf { lines.any(::isParcel) },
+    ) + persons.map { "p:$it" to it }
+    // The person of the filter may have just lost their last purchase.
+    val on = if (filters.any { it.first == filter }) filter else "all"
     val pass = { x: BankLine ->
-        filter == "all" || (filter == "buys" && !isParcel(x)) || (filter == "parcels" && isParcel(x)) ||
-            (filter.startsWith("p:") && x.person == filter.removePrefix("p:"))
+        when (on) {
+            "all" -> true
+            "buys" -> !isParcel(x)
+            "parcels" -> isParcel(x)
+            else -> x.person == on.removePrefix("p:")
+        }
     }
-    val shown = lines.filter(pass)
-    val groups = shown.filterNot(::isParcel).sortedByDescending { it.date.orEmpty() }
-        .groupBy { x -> x.date?.let { buyDay(it, today) } ?: "Sem data" }.toList() +
-        listOfNotNull(shown.filter(::isParcel).takeIf { it.isNotEmpty() }?.let { "Parcelas" to it })
-    Panel {
-        PanelHead("Compras no banco")
-        if (lines.isEmpty()) {
-            Text(
-                if (c.bank != null) "O banco ainda não mandou compras desta fatura."
-                else "Este cartão não está ligado a um banco, então as compras não aparecem aqui.",
-                color = l.muted,
-                style = MaterialTheme.typography.bodySmall,
-            )
-            return@Panel
-        }
-        // One line of filters that slides sideways, as the site's.
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup().semantics { contentDescription = "Mostrar" },
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            filters.filter { it.third > 0 || it.first == "all" }.forEach { (k, label, n) ->
-                Choice(label, filter == k, count = n) { filter = k }
-            }
-        }
-        c.bank?.takeIf { filter == "parcels" && it.parcels > 0 && onParcels != null }?.let { b ->
-            ParcelsSum(b.parcels, b.parcelsUntil) { onParcels?.invoke() }
-        }
-        Text("Escolha uma compra para dizer de quem é, ou para dividir.", color = l.muted, style = MaterialTheme.typography.bodySmall)
-        groups.forEach { (day, items) ->
-            key(day) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    // Under the Parcelas filter, its chip and total already name the group.
-                    if (filter != "parcels") Text(day, color = l.muted, style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
-                    items.forEachIndexed { i, x ->
-                        // The bank sends the same text twice for two equal purchases: the index tells them apart.
-                        key("${x.description}-${x.date}-$i") {
-                            val theirs = x.person != null
-                            ListRow(
-                                name = bankLineName(x),
-                                value = money(x.amount),
-                                modifier = if (x.key != null) Modifier.clickable(onClickLabel = "de quem é") { onPick(x) } else Modifier,
-                                avatar = initialOf(bankLineName(x)),
-                                avatarVector = categoryIcon(x.description),
-                                valueColor = if (theirs) l.muted else l.text,
-                                // Someone else's purchase: its category icon in green; a store's letter stays grey.
-                                accent = theirs && categoryIcon(x.description) != null,
-                                meta = lineMeta(x),
-                                next = x.key != null,
-                            )
-                        }
-                    }
+    val (parcels, buys) = lines.partition(::isParcel)
+    val shown = (buys.sortedByDescending { it.date.orEmpty() } + parcels).filter(pass)
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        SectionHead("Compras no banco", readAt?.takeIf { c.linked }?.let { "Lido ${readAtText(it)}" })
+        if (lines.isEmpty()) Text(
+            if (c.linked) "O banco não mandou compras desta fatura."
+            else "Este cartão não está ligado a um banco, então as compras não aparecem aqui.",
+            color = l.muted,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        ) else {
+            FlowRow(
+                Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = "Mostrar" },
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                filters.forEach { (k, label) ->
+                    Choice(
+                        label, on == k, outlined = true,
+                        icon = if (k.startsWith("p:")) ({ PersonAvatar(label, 20) }) else null,
+                    ) { filter = k }
                 }
             }
+            val b = c.bank
+            val sum = b != null && on == "parcels" && b.parcels > 0
+            RowsPanel(
+                (if (sum) listOf<BankLine?>(null) else emptyList()) + shown,
+                // The bank sends the same text twice for two equal purchases: the index tells them apart.
+                id = { i, x -> if (x == null) "sum" else "${x.description}-${x.date}-$i" },
+            ) { x ->
+                if (x == null) NavRow(
+                    "${money(b?.parcels ?: 0)} em parcelas",
+                    "${b?.parcelsUntil?.let { "A última em ${monthYear(it)}. " }.orEmpty()}Ver todas as parcelas",
+                    onParcels,
+                ) { RoundIcon(R.drawable.tab_mes) }
+                else BuyRow(
+                    name = bankLineName(x),
+                    value = money(x.amount),
+                    meta = lineMeta(x, today, shared = c.split != null),
+                    onClick = if (x.key != null) ({ onPick(x) }) else null,
+                    label = "de quem é",
+                    valueMeta = x.mine?.let { { ValueNote("Sua parte ${money(it)}") } },
+                    quiet = x.person != null && x.mine == null,
+                ) { Tile(x.description, bankLineName(x)) }
+            }
+        }
+        if (c.linked) upload?.invoke()
+    }
+}
+
+/** What a read of the bill PDF came to, in a sentence (the site's `statementText`). */
+internal fun statementText(a: StatementAnswer): String {
+    val bill = "Fatura que vence em ${shortDate(a.due ?: "")} lida"
+    return when {
+        a.read && a.added.isEmpty() ->
+            "$bill: ${countOf(a.lines, "linha", "linhas")} em ${countOf(a.cards, "cartão", "cartões")}, e o banco já tinha mandado todas."
+        a.read -> "$bill. Entraram nela ${countOf(a.added.size, "linha", "linhas")} que o banco não tinha mandado:"
+        // A no-break space keeps "final" with its digits.
+        a.reason == "mismatch" -> "As somas do PDF não fecharam" +
+            (a.problems.firstNotNullOfOrNull { it.card }?.let { " no cartão final\u00a0$it" } ?: "") +
+            ", então nada foi guardado. Envie de novo para outra leitura."
+        a.reason == "account" -> "Esses cartões não aparecem nos bancos ligados. Confira os cartões em Ajustes › Bancos."
+        a.reason == "paused" -> "O limite de IA do mês acabou. Volta em ${shortDate(a.pausedUntil ?: "")}."
+        else -> "Esse PDF não pôde ser lido. Se ele pede senha, salve uma cópia sem senha e envie de novo."
+    }
+}
+
+/** A card's page › "Ler a fatura do banco": the read on its way or its answer, kept while the app lives. */
+class StatementRead(answer: StatementAnswer? = null) {
+    var reading by mutableStateOf(false)
+    var answer by mutableStateOf(answer)
+    /** Why the last read did not come back, as `reasonOf` says it. */
+    var failed by mutableStateOf<String?>(null)
+}
+
+/**
+ * The bank's own bill, as a PDF: its lines fill in what Open Finance left out (a credit, the
+ * second of two equal purchases). Optional: the bill e-mailed to the Neko address is read alone.
+ */
+@Composable
+internal fun StatementUpload(s: StatementRead, month: String, onRead: (String) -> Unit, onPick: (String) -> Unit) {
+    val l = LocalLedger.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val bytes = runCatching {
+                withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }
+            }.getOrNull()
+            if (bytes == null) {
+                s.answer = null
+                s.failed = "Esse arquivo não abriu. Tente de novo."
+            } else onRead(Base64.encodeToString(bytes, Base64.NO_WRAP))
+        }
+    }
+    Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextAction(
+            "Ler a fatura do banco (PDF)",
+            { pick.launch(arrayOf("application/pdf")) },
+            color = if (s.reading) l.muted else l.text,
+            enabled = !s.reading,
+        )
+        Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (s.reading) Text("Lendo a fatura. Leva uns 2 minutos…", color = l.muted, style = MaterialTheme.typography.bodySmall)
+            s.answer?.let { a ->
+                Text(statementText(a), color = if (a.read) l.muted else l.warn, style = MaterialTheme.typography.bodySmall)
+                a.added.forEachIndexed { i, x ->
+                    if (i > 0) HorizontalDivider(color = l.border)
+                    TwoEnds(
+                        Modifier.padding(vertical = 8.dp),
+                        first = {
+                            Column {
+                                Text(bankLineName(BankLine(x.description, x.amount)), style = MaterialTheme.typography.bodyMedium)
+                                Text(x.card, color = l.faint, style = MaterialTheme.typography.labelMedium)
+                            }
+                        },
+                        second = { Text(money(x.amount), style = MaterialTheme.typography.bodyMedium) },
+                    )
+                }
+                // The lines landed on the bill's own month, which may not be the one on screen.
+                val due = a.due?.take(7)
+                if (a.read && a.added.isNotEmpty() && due != null && due != month) {
+                    TextAction("Ver ${monthWord(due)}", { onPick(due) }, color = l.text)
+                }
+            }
+            s.failed?.let { Text(it, color = l.warn, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }

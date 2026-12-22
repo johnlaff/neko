@@ -36,7 +36,6 @@ object Learn {
     const val HOJE_MES = "A régua enche com o gasto do mês. O traço é o previsto até ontem."
     const val HOJE_CARTOES = "A régua enche com os cartões e o Pix do mês. O traço é o teto."
     const val HOJE_PASSOU = "A parte depois do traço é o quanto passou."
-    const val FATURAS = "Compra no cartão entra na planilha só uma vez: na fatura, no vencimento."
     const val MES = "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista."
 
     /** The last line of Hoje's "Como é calculado", by the month's mode (web/learn.ts TOP_COLOUR). */

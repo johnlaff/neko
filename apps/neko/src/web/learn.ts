@@ -11,7 +11,6 @@ export const HINTS = {
   hojeMes: "A régua enche com o gasto do mês. O traço é o previsto até ontem.",
   hojeCartoes: "A régua enche com os cartões e o Pix do mês. O traço é o teto.",
   hojePassou: "A parte depois do traço é o quanto passou.",
-  faturas: "Compra no cartão entra na planilha só uma vez: na fatura, no vencimento.",
   mes: "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista.",
 } as const;
 

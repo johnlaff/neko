@@ -1,7 +1,7 @@
 import { type BankCardLine, isCardPayment, withFutureParcels } from "./bank.ts";
 import { normalizeName } from "./cards.ts";
 import { diffDays, type LocalDate } from "./date.ts";
-import { add, type Cents, cents, ZERO } from "./money.ts";
+import { add, type Cents, cents, sub, ZERO } from "./money.ts";
 import { markOf, monthlyKey, type OwnerMark, partOf, storeOf } from "./owners.ts";
 
 /**
@@ -30,8 +30,17 @@ export interface Subscription {
   readonly charged: readonly { readonly date: LocalDate; readonly amount: Cents }[];
   /** What it charged before its latest charge went up; null when it did not. */
   readonly before: Cents | null;
+  /** How much more that is a month; null when it did not go up. */
+  readonly rise: Cents | null;
   /** Its second charge ever on that card came within the last month: new. */
   readonly isNew: boolean;
+  /** Since when it charges, past the window: each charge a month after the one before. */
+  readonly history: {
+    readonly since: LocalDate;
+    readonly charges: number;
+    /** The bank's records of that card start about then too, so it may be older. */
+    readonly older: boolean;
+  };
 }
 
 export interface Subscriptions {
@@ -103,6 +112,37 @@ const monthApart = (a: Charge, b: Charge) => {
 const rises = (end: Charge, next: Charge) =>
   next.amount > end.amount && next.amount <= end.amount * RISE_MAX && monthApart(end, next);
 
+/** A run's earlier charges, however old: month by month back, at the same price or a lower one. */
+const historyOf = (
+  lines: readonly BankCardLine[],
+  store: string,
+  run: readonly Charge[],
+): Subscription["history"] => {
+  const first = run[0] as Charge;
+  const onCard = lines.filter(
+    (l): l is Charge =>
+      l.date !== undefined &&
+      l.date <= first.date &&
+      normalizeName(l.card) === normalizeName(first.card),
+  );
+  const earlier = onCard
+    .filter((l) => l.amount > 0 && (l.installments ?? 1) <= 1 && storeOf(l.description) === store)
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+  let from = first;
+  let charges = run.length;
+  for (;;) {
+    const before = earlier.filter((c) => c.amount === from.amount || rises(c, from));
+    const prev =
+      before.find((c) => c.amount === from.amount && monthApart(c, from)) ??
+      before.find((c) => monthApart(c, from));
+    if (!prev) break;
+    from = prev;
+    charges += 1;
+  }
+  const records = onCard.reduce((d, l) => (l.date < d ? l.date : d), from.date);
+  return { since: from.date, charges, older: diffDays(records, from.date) < GAP_MAX };
+};
+
 export const subscriptions = (
   lines: readonly BankCardLine[],
   today: LocalDate,
@@ -143,7 +183,9 @@ export const subscriptions = (
           .slice(-4)
           .map((c) => ({ date: c.date, amount: c.amount })),
         before: up ? end.amount : null,
+        rise: up ? sub(up.amount, end.amount) : null,
         isNew: run.length === 2 && !up && !earlier && diffDays(end.date, today) <= NEW_DAYS,
+        history: historyOf(lines, s, up ? [...run, up] : run),
       });
     }
   }
@@ -258,6 +300,8 @@ export interface CutSubscription {
   readonly key: string;
   readonly description: string;
   readonly amount: Cents;
+  /** The day it was marked to cancel, when known. */
+  readonly on: LocalDate | null;
 }
 
 export interface SubscriptionList {
@@ -347,7 +391,9 @@ export const subscriptionList = (
         twin: false,
         charged: back.slice(-4).map((c) => ({ date: c.date, amount: c.amount })),
         before: null,
+        rise: null,
         isNew: false,
+        history: historyOf(charges, keyParts(key).store, back),
       }),
     );
   }
@@ -360,7 +406,14 @@ export const subscriptionList = (
     const ofStore = charges.filter((c) => storeOf(c.description) === store);
     if (ofStore.some((c) => diffDays(c.date, today) <= STALE_DAYS)) return [];
     const last = ofStore.filter((c) => c.amount === amount).at(-1);
-    return [{ key, description: last?.description ?? capitalized(store), amount: cents(amount) }];
+    return [
+      {
+        key,
+        description: last?.description ?? capitalized(store),
+        amount: cents(amount),
+        on: marks.cancelOn?.[key] ?? null,
+      },
+    ];
   });
   const sum = (xs: readonly { amount: Cents }[]) => add(ZERO, ...xs.map((x) => x.amount));
   return {

@@ -806,3 +806,26 @@ describe("money to move before the bank debits a bill", () => {
     ]);
   });
 });
+
+describe("each card's last digits", () => {
+  const ends = (bankCards: UserSettings["bankCards"], number: string | null = "5678") =>
+    bankView(
+      { ...rows, accounts: [{ id: "cartao", type: "CREDIT", number }] },
+      [],
+      cards,
+      UserSettings.parse({ bankCards }),
+      localDate("2026-10-08"),
+    )?.cardEnds;
+
+  it("come from the card's own number, else from its account's", () => {
+    expect(ends(map)).toEqual([
+      { card: "Visa", last4: "5678" },
+      { card: "Visa Lia", last4: "2222" },
+    ]);
+    expect(ends(map.slice(0, 1), null)).toEqual([]);
+  });
+
+  it("stay out when one sheet card stands for several numbers", () => {
+    expect(ends(map.map((m) => ({ ...m, card: "Visa" })))).toEqual([]);
+  });
+});

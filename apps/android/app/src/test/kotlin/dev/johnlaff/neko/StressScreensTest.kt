@@ -121,7 +121,15 @@ class StressScreensTest {
         FaturasScreen(ScreenState(invoices), {}, {})
     }
 
+    @Test fun faturasHugeText() = compose.shot(path("faturas-200"), night = false, Device.HugeText, Tab.Faturas) {
+        FaturasScreen(ScreenState(invoices), {}, {})
+    }
+
     @Test fun cartao() = compose.shot(path("cartao"), night = true, Device.SmallLargeText, Tab.Faturas) {
+        FaturasScreen(ScreenState(invoices), {}, {}, startMonth = "2026-11", startPage = "cartao:Cartão Azul")
+    }
+
+    @Test fun cartaoHugeText() = compose.shot(path("cartao-200"), night = true, Device.HugeText, Tab.Faturas) {
         FaturasScreen(ScreenState(invoices), {}, {}, startMonth = "2026-11", startPage = "cartao:Cartão Azul")
     }
 
@@ -133,11 +141,28 @@ class StressScreensTest {
         FaturasScreen(ScreenState(invoices), {}, {}, startPage = "parcelas")
     }
 
+    @Test fun parcelasHugeText() = compose.shot(path("parcelas-200"), night = false, Device.HugeText, Tab.Faturas) {
+        FaturasScreen(ScreenState(invoices), {}, {}, startPage = "parcelas")
+    }
+
     @Test fun parcelasTablet() = compose.shot(path("parcelas-tablet"), night = true, Device.Tablet, Tab.Faturas) {
         FaturasScreen(ScreenState(invoices), {}, {}, startPage = "parcelas")
     }
 
-    @Test fun revisar() = compose.shot(path("revisar"), night = true, Device.SmallLargeText, Tab.Faturas) {
+    @Test fun assinaturas() = compose.shot(path("assinaturas"), night = false, Device.SmallLargeText, Tab.Faturas) {
+        FaturasScreen(ScreenState(invoices), {}, {}, startPage = "assinaturas")
+    }
+
+    // No tabs under a review on a phone: its answers sit there.
+    @Test fun revisar() = compose.shot(path("revisar"), night = true, Device.SmallLargeText) {
+        FaturasScreen(ScreenState(invoices), {}, {}, startPage = "revisar")
+    }
+
+    @Test fun revisarHugeText() = compose.shot(path("revisar-200"), night = false, Device.HugeText) {
+        FaturasScreen(ScreenState(invoices), {}, {}, startPage = "revisar")
+    }
+
+    @Test fun revisarTablet() = compose.shot(path("revisar-tablet"), night = false, Device.Tablet, Tab.Faturas) {
         FaturasScreen(ScreenState(invoices), {}, {}, startPage = "revisar")
     }
 

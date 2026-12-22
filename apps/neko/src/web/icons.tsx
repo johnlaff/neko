@@ -187,3 +187,8 @@ export const IconClock = () => (
     <path d="M12 7v5l3 2" />
   </Svg>
 );
+export const IconShare = () => (
+  <Svg>
+    <path d="M12 3.5v11M7.5 8 12 3.5 16.5 8M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5" />
+  </Svg>
+);

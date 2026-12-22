@@ -99,8 +99,23 @@ val CATEGORIES = listOf(
         "M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2 1-3.5 3.5-3.5 7v3H17",
     ),
     Category(
+        "ia",
+        listOf("chatgpt", "openai", "claude", "gemini", "copilot", "assistente virtual"),
+        "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6",
+    ),
+    Category(
+        "nuvem",
+        listOf("nuvem", "icloud", "google one", "google drive", "dropbox", "onedrive"),
+        "M7 18.5h10a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.6 1.3A3.4 3.4 0 0 0 7 18.5z",
+    ),
+    Category(
+        "musica",
+        listOf("musica", "spotify", "deezer", "tidal", "youtube music"),
+        "M4.5 15.5V12a7.5 7.5 0 0 1 15 0v3.5M4.5 14H6a1.5 1.5 0 0 1 1.5 1.5v3A1.5 1.5 0 0 1 6 20a1.5 1.5 0 0 1-1.5-1.5zM19.5 14H18a1.5 1.5 0 0 0-1.5 1.5v3A1.5 1.5 0 0 0 18 20a1.5 1.5 0 0 0 1.5-1.5z",
+    ),
+    Category(
         "assinatura",
-        listOf("netflix", "spotify", "youtube", "disney", "prime video", "hbo", "max", "globoplay", "deezer", "icloud", "google one", "chatgpt", "claude", "assinatura", "assinaturas", "streaming", "apple"),
+        listOf("netflix", "youtube", "disney", "prime video", "hbo", "max", "globoplay", "assinatura", "assinaturas", "streaming", "apple"),
         "M4.5 5.5h15A1.5 1.5 0 0 1 21 7v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17V7a1.5 1.5 0 0 1 1.5-1.5zM10 9.5v5l4.5-2.5z",
     ),
     Category(
@@ -127,6 +142,11 @@ val CATEGORIES = listOf(
         "beleza",
         listOf("cabelo", "cabeleireiro", "barbearia", "barbeiro", "salao", "manicure", "estetica"),
         "M3.5 6.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M3.5 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M8 8l12 10M8 16 20 6",
+    ),
+    Category(
+        "moveis",
+        listOf("moveis", "movel", "sofa", "colchao", "guarda roupa", "geladeira", "eletrodomestico", "eletrodomesticos", "decoracao", "casas bahia"),
+        "M3.5 12.5a1.5 1.5 0 0 1 3 0V14h11v-1.5a1.5 1.5 0 0 1 3 0v5h-17zM5 11V8.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2V11M6 17.5V20M18 17.5V20",
     ),
     Category(
         "roupa",

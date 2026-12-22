@@ -5,9 +5,12 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -31,16 +34,27 @@ import dev.johnlaff.neko.data.SimulatedCycle
 
 /** A pill to pick one option, pressed when chosen; it takes its new colors quickly, as on the site. */
 @Composable
-internal fun Choice(text: String, on: Boolean, fill: Boolean = false, count: Int? = null, onClick: () -> Unit) {
+internal fun Choice(
+    text: String,
+    on: Boolean,
+    fill: Boolean = false,
+    count: Int? = null,
+    /** On the page or a sheet of Faturas: only its edge until picked, a second grey would read as a panel. */
+    outlined: Boolean = false,
+    /** Before the words: whose it is, or a check on the one picked. */
+    icon: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val l = LocalLedger.current
     val haptics = LocalHapticFeedback.current
     val shape = RoundedCornerShape(50)
     val ease = tween<Color>(160, easing = LinearOutSlowInEasing)
     val ink by animateColorAsState(if (on) l.bg else l.text, ease, label = "ink")
-    val fillColor by animateColorAsState(if (on) l.text else l.surface2, ease, label = "fill")
-    val edge by animateColorAsState(if (on) l.text else l.border, ease, label = "edge")
+    val fillColor by animateColorAsState(if (on) l.text else if (outlined) l.text.copy(alpha = 0f) else l.surface2, ease, label = "fill")
+    val edge by animateColorAsState(if (on) l.text else if (outlined) l.borderInput else l.border, ease, label = "edge")
     // The pill stays small; the touch area around it is a finger's.
-    val pill = Modifier
+    val pill = modifier
         .minimumInteractiveComponentSize()
         .background(fillColor, shape)
         .border(1.dp, edge, shape)
@@ -48,8 +62,17 @@ internal fun Choice(text: String, on: Boolean, fill: Boolean = false, count: Int
             if (!on) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
             onClick()
         }
-        .padding(horizontal = 14.dp, vertical = 8.dp)
-    if (fill) {
+        .then(if (outlined) Modifier.heightIn(min = if (fill) 48.dp else 44.dp).padding(horizontal = 16.dp, vertical = 4.dp) else Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
+    if (outlined) {
+        Row(
+            pill,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        ) {
+            icon?.invoke()
+            Text(text, color = ink, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
+        }
+    } else if (fill) {
         // Filled, it takes its share of a row, as the site's segmented chips do, and as tall as the
         // row (give the row IntrinsicSize.Min); with big text the words wrap inside it instead of
         // being cut, since the row cannot wrap whole pills.

@@ -18,8 +18,9 @@ screenshots use invented numbers, and everything that identifies the owner is a 
   warnings that ask for action.
 - **Lançar**: an income, an expense or a card purchase in installments, previewed cell by cell,
   written as a new line in the cell's note and formula, and undoable.
-- **Faturas**: each card's bill as the sheet and the bank see it, installments already bought,
-  subscriptions, purchases that someone else will pay back, and the bank's own PDF bill.
+- **Faturas**: what leaves the account this month, each bill as a card in its bank's colours, the
+  installments already bought and when they end, subscriptions, purchases that someone else will pay
+  back, and the bank's own PDF bill.
 - **Mês**: each month from the sheet, months heading below zero, where the money went, what was
   kept, and the emergency reserve in steps.
 - **Simular**: the months ahead under a spending pace and what-ifs. Nothing is saved.

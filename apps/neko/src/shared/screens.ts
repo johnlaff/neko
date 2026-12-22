@@ -75,6 +75,8 @@ export interface BankLineView {
   readonly person: string | null;
   /** What that person pays of it: all of it, or their share when split; null for yours. */
   readonly part: number | null;
+  /** What is left of it for the owner, when split; null for a purchase that is all one person's. */
+  readonly mine: number | null;
   /** A parcel's last bill, `yyyy-MM`; null for anything else. */
   readonly endsIn: string | null;
   /** Only on the bank's bill PDF: Open Finance left it out (or put it on another bill). */
@@ -84,6 +86,8 @@ export interface BankLineView {
 /** One card's bill in a month: the sheet's amount, where it stands, and what the bank has on it. */
 export interface InvoiceRow {
   readonly card: string;
+  /** The card's last four digits, as the bank says; null without a bank or with more than one. */
+  readonly last4: string | null;
   readonly due: string;
   readonly closing: string;
   /** As the sheet holds it: the row's value. */
@@ -104,7 +108,9 @@ export interface InvoiceRow {
     readonly mine: number;
     readonly theirs: readonly { readonly person: string; readonly amount: number }[];
   } | null;
-  /** The bank's side of this bill; null without a bank, or once it is due. */
+  /** One of the linked banks has this card, so its purchases can show up here. */
+  readonly linked: boolean;
+  /** The bank's side of this bill; null while the bank has nothing on it. */
   readonly bank: {
     readonly amount: number;
     readonly parcels: number;
@@ -192,7 +198,10 @@ export interface InvoicesView {
   readonly buyToday: readonly BuyGroup[];
   /** How fresh the bank numbers are (see BankView.syncedAt); null with no bank linked. */
   readonly bank: { readonly syncedAt: string | null } | null;
-  /** Monthly charges found on the bank, with the owner's marks to cancel; null with none. */
+  /**
+   * Monthly charges found on the bank, with the owner's marks to cancel; null with none. With none
+   * left but some the owner took out, still here: that is where he puts them back.
+   */
   readonly subscriptions: SubscriptionsView | null;
   /** Names already used for someone else's purchases, most recent first, to pick again. */
   readonly people: readonly string[];
@@ -265,6 +274,8 @@ export interface ParcelSideView {
   } | null;
   /** Everything still to pay, the month's parcels included. */
   readonly left: number;
+  /** Of `left`, what comes after the month's bills. */
+  readonly after: number;
   /** The bill of the last parcel of all, `yyyy-MM`. */
   readonly last: string;
   /** From the month to `last`. */
@@ -320,6 +331,7 @@ const lastBill = (
 const lineView = (l: BillCheck["lines"][number], owners: readonly OwnerMark[]): BankLineView => {
   // A later parcel answers to the mark made on its plan, so a change from here edits that mark.
   const mark = markOf(l, owners);
+  const part = mark ? partOf(l, mark) : null;
   return {
     description: l.description,
     amount: l.amount,
@@ -328,7 +340,8 @@ const lineView = (l: BillCheck["lines"][number], owners: readonly OwnerMark[]): 
     installments: l.installments,
     key: mark?.key ?? ownerKey(l),
     person: mark?.person ?? null,
-    part: mark ? partOf(l, mark) : null,
+    part,
+    mine: part !== null && part < l.amount ? l.amount - part : null,
     endsIn: lastBill(l, l.billMonth),
     fromStatement: l.fromStatement ?? false,
   };
@@ -339,7 +352,8 @@ const splitOf = (lines: readonly BankLineView[]): InvoiceRow["split"] => {
   const by = new Map<string, number>();
   for (const l of lines) if (l.person && l.part) by.set(l.person, (by.get(l.person) ?? 0) + l.part);
   if (by.size === 0) return null;
-  const all = lines.reduce((sum, l) => sum + Math.max(0, l.amount), 0);
+  // Refunds count too: the two sides add up to what the bank has on the bill, as in the ceiling.
+  const all = lines.reduce((sum, l) => sum + l.amount, 0);
   const theirs = [...by]
     .map(([person, amount]) => ({ person, amount }))
     .sort((a, b) => b.amount - a.amount);
@@ -440,6 +454,7 @@ const parcelsView = (
     };
     const own = person === null;
     const now = sum(alive, month);
+    const left = alive.reduce((total, x) => total + view(x).left, 0);
     const shown: ParcelMonthView[] = [];
     for (let m = month; m <= last; m = monthPlus(m, 1)) {
       const amount = sum(alive, m);
@@ -470,7 +485,8 @@ const parcelsView = (
               ended: ended.length,
             }
           : null,
-        left: alive.reduce((total, x) => total + view(x).left, 0),
+        left,
+        after: left - now,
         last,
         months: shown,
         groups: [...new Set(alive.map((x) => x.last))].sort().map((end) => {
@@ -544,6 +560,7 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
   const checks = r.bank?.checks ?? [];
   const owners = r.bank?.owners ?? [];
   const limits = r.bank?.limits ?? [];
+  const ends = r.bank?.cardEnds ?? [];
   const views = new Map(p.cards.map((c) => [normalizeName(c.card.name), c]));
   const invoices = p.invoices ?? [];
   // A card the bank already charges for a month the sheet has nothing on yet still shows up.
@@ -616,6 +633,8 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
       })
       .sort((a, b) => b.total - a.total || a.person.localeCompare(b.person));
   };
+  // Which cards the linked banks have, by any sign of them: a limit, their digits, a bill.
+  const linked = new Set([...limits, ...ends, ...checks].map((x) => normalizeName(x.card)));
   const historyOf = (card: string) =>
     months.map((m) => ({
       month: m.month,
@@ -629,6 +648,7 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
       const lines = (check?.lines ?? []).map((l) => lineView(l, owners));
       return {
         card: c.card,
+        last4: ends.find((x) => normalizeName(x.card) === normalizeName(c.card))?.last4 ?? null,
         due: c.cycle.due,
         closing: c.cycle.closing,
         amount: c.amount,
@@ -639,6 +659,7 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
         owner: c.others ? cardOwner(c.card, people) : null,
         reimbursed: c.reimbursed,
         split: splitOf(lines),
+        linked: linked.has(normalizeName(c.card)),
         bank: check
           ? {
               amount: check.bank,
@@ -678,6 +699,7 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
       owed: owedView(rows, mine, m.month),
     };
   });
+  const subs = r.bank?.subscriptions;
   return {
     today,
     readAt: r.sheet.readAt,
@@ -687,7 +709,7 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
     average: p.invoicesAverage ?? null,
     buyToday: mine.length > 1 ? groups : [],
     bank: r.bank ? { syncedAt: r.bank.syncedAt } : null,
-    subscriptions: r.bank?.subscriptions?.items.length ? r.bank.subscriptions : null,
+    subscriptions: subs && subs.items.length + subs.hidden.length > 0 ? subs : null,
     people,
     onArrival: r.bank?.onArrival ?? [],
     parcels: parcelsView(r, people, monthViews),
