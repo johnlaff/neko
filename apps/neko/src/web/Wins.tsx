@@ -1,5 +1,6 @@
 import type { Win } from "@neko/engine";
 import { useState } from "react";
+import type { StoryBar } from "../shared/types.ts";
 import { winShareText, winText } from "../shared/wins.ts";
 import { capitalize, monthName } from "./format.ts";
 
@@ -109,9 +110,43 @@ const drawMark = (ctx: CanvasRenderingContext2D, x: number, y: number, width: nu
   ctx.restore();
 };
 
-const drawCard = async (title: string, lines: readonly string[]) => {
+/** What a picture says: a heading, its lines and, under them, a figure of bars with no values. */
+export interface Picture {
+  readonly title: string;
+  readonly lines: readonly string[];
+  /** A sentence under them, smaller. */
+  readonly note?: string | undefined;
+  readonly bars?: readonly StoryBar[] | undefined;
+}
+
+const BARS_H = 300;
+
+/** Twelve bars, the largest in the brand's green; one below zero hangs under the others' line. */
+const drawBars = (ctx: CanvasRenderingContext2D, bars: readonly StoryBar[], y: number) => {
+  const values = bars.map((b) => b.value ?? 0);
+  const top = Math.max(0, ...values);
+  const k = BARS_H / (top - Math.min(0, ...values) || 1);
+  const step = (W - 240) / bars.length;
+  const width = step * 0.62;
+  bars.forEach((b, i) => {
+    const v = b.value ?? 0;
+    const h = Math.max(6, Math.abs(v) * k);
+    const x = 120 + i * step + (step - width) / 2;
+    ctx.fillStyle = b.lit ? "#2a6b47" : "#d6d1c4";
+    ctx.beginPath();
+    ctx.roundRect(x, v < 0 ? y + top * k : y + top * k - h, width, h, 12);
+    ctx.fill();
+    ctx.fillStyle = b.lit ? "#1c1a17" : "#57534e";
+    ctx.fillText(b.label, x + width / 2, y + BARS_H + 48);
+  });
+};
+
+/** Draws the picture, 4:5, on a canvas. */
+export const drawPicture = async (
+  canvas: HTMLCanvasElement,
+  { title, lines, note = "", bars = [] }: Picture,
+) => {
   await document.fonts.ready;
-  const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d");
@@ -124,10 +159,14 @@ const drawCard = async (title: string, lines: readonly string[]) => {
   ctx.font = `600 56px ${font}`;
   const rows = lines.flatMap((l, i) => [...(i > 0 ? [""] : []), ...wrap(ctx, l, W - 160)]);
   const rowsH = rows.reduce((h, r) => h + (r ? 68 : 28), 0);
-  // Mark, title and wins as one block above the footer.
+  ctx.font = `400 40px ${font}`;
+  const noteRows = note ? wrap(ctx, note, W - 200) : [];
+  const noteH = noteRows.length > 0 ? 12 + noteRows.length * 54 : 0;
+  const figureH = bars.length > 0 ? 60 + BARS_H + 48 : 0;
+  // Mark, title, lines and figure as one block above the footer.
   const markW = 200;
   const markH = (markW * 52) / 80;
-  let y = Math.max(60, (H - 140 - (markH + 80 + 44 + 90 + rowsH)) / 2);
+  let y = Math.max(60, (H - 140 - (markH + 80 + 44 + 90 + rowsH + noteH + figureH)) / 2);
   drawMark(ctx, (W - markW) / 2, y, markW);
   y += markH + 80 + 44;
   ctx.fillStyle = "#57534e";
@@ -140,20 +179,29 @@ const drawCard = async (title: string, lines: readonly string[]) => {
     if (r) ctx.fillText(r, W / 2, y);
     y += r ? 68 : 28;
   }
+  if (noteRows.length > 0) {
+    ctx.fillStyle = "#57534e";
+    ctx.font = `400 40px ${font}`;
+    y += 12;
+    for (const r of noteRows) {
+      ctx.fillText(r, W / 2, y);
+      y += 54;
+    }
+  }
+  if (bars.length > 0) {
+    ctx.font = `500 32px ${font}`;
+    drawBars(ctx, bars, y);
+  }
   ctx.fillStyle = "#57534e";
   ctx.font = `500 36px ${font}`;
   ctx.fillText("Neko · direto da minha planilha", W / 2, H - 80);
-  return new Promise<Blob>((ok, fail) =>
-    canvas.toBlob((b) => (b ? ok(b) : fail(new Error("png"))), "image/png"),
-  );
 };
 
-/**
- * Shares a picture of an achievement where the browser can (phones), else downloads it:
- * the brand mark, a heading and the lines, never an amount.
- */
-export const shareCard = async (title: string, lines: readonly string[]) => {
-  const blob = await drawCard(title, lines);
+/** Shares a picture already drawn where the browser can (phones), else downloads it. */
+export const sharePicture = async (canvas: HTMLCanvasElement, title: string) => {
+  const blob = await new Promise<Blob>((ok, fail) =>
+    canvas.toBlob((b) => (b ? ok(b) : fail(new Error("png"))), "image/png"),
+  );
   const file = new File([blob], "neko-conquista.png", { type: "image/png" });
   if (navigator.canShare?.({ files: [file] })) {
     try {
@@ -171,4 +219,11 @@ export const shareCard = async (title: string, lines: readonly string[]) => {
   a.download = file.name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+/** The brand mark, a heading and the lines, never an amount. */
+export const shareCard = async (title: string, lines: readonly string[]) => {
+  const canvas = document.createElement("canvas");
+  await drawPicture(canvas, { title, lines });
+  await sharePicture(canvas, title);
 };

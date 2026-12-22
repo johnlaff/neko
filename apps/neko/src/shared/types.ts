@@ -3,7 +3,9 @@ import type {
   BillCheck,
   CardConfig,
   Cents,
+  ClosedSpend,
   DailySuggestion,
+  DayCounts,
   Habit,
   OwnerMark,
   PhoneTrust,
@@ -67,6 +69,108 @@ export interface ProjectionResponse {
    * GET /api/projection and /api/today, never cached; absent from every other read.
    */
   readonly nota?: MiaNote | null;
+  /** What the moments need besides the projection (specs/009-momentos); absent from older copies. */
+  readonly facts?: {
+    /** The month that closed against the ceiling; null without a bank that covers it. */
+    readonly spend: ClosedSpend | null;
+    /** Kept on the sheet in the last week. */
+    readonly kept: Cents;
+  };
+  /** The days the sheet was put in order, in total and by month; fresh on every read, like `habit`. */
+  readonly days?: DayCounts;
+  /** The moment to show now and the ones to see again; attached fresh, never cached. */
+  readonly moments?: MomentsView;
+}
+
+/** A moment (specs/009-momentos) in full: the pages both the site and the app draw as they come. */
+export interface Story {
+  /** `mes:2026-09`, `ano:2026`, `reserva:2026:3`, `parcela:<card>:2026-10`, `dias:30`. */
+  readonly id: string;
+  readonly kind: "mes" | "ano" | "reserva" | "parcela" | "dias";
+  /** The small line on top of every page: "Virar o mês", "Seu 2026". */
+  readonly label: string;
+  /** What Hoje's pill and Mês call it: "Resumo de setembro". */
+  readonly name: string;
+  /** The ground it is drawn on: the state's green, or the neutral one. Never the red. */
+  readonly tone: "good" | "neutral";
+  readonly pages: readonly StoryPage[];
+}
+
+export interface StoryPage {
+  readonly kicker: string;
+  readonly title: string;
+  /** May be empty. */
+  readonly text: string;
+  readonly figure: StoryFigure | null;
+  readonly rows: readonly { readonly label: string; readonly value: string }[];
+  /** The picture to share, in words without amounts; null when the page has none. */
+  readonly share: {
+    readonly title: string;
+    readonly lines: readonly string[];
+    /** The figure's bars go in the picture too. */
+    readonly bars: boolean;
+  } | null;
+}
+
+export interface StoryBar {
+  /** One letter under the bar. */
+  readonly label: string;
+  readonly name: string;
+  /** Null: nothing on the sheet. */
+  readonly value: number | null;
+  /** The value in words, for who hears the figure. */
+  readonly text: string;
+  /** The one the page is about. */
+  readonly lit: boolean;
+}
+
+export type StoryFigure = { readonly title: string } & (
+  | { readonly kind: "bars"; readonly bars: readonly StoryBar[] }
+  /** Whole percent used; may pass 100. */
+  | { readonly kind: "meter"; readonly used: number }
+  | {
+      readonly kind: "range";
+      readonly value: number;
+      readonly from: number;
+      readonly to: number;
+      readonly max: number;
+    }
+  | {
+      readonly kind: "steps";
+      readonly steps: readonly { readonly label: string; readonly on: boolean }[];
+    }
+  | {
+      readonly kind: "months";
+      readonly months: readonly {
+        readonly label: string;
+        readonly name: string;
+        readonly on: boolean;
+      }[];
+    }
+  /** A bill's card in its bank's colours: what ended on it, how much that was and "12 de 12". */
+  | {
+      readonly kind: "card";
+      readonly card: string;
+      readonly amount: string;
+      readonly chip: string | null;
+    }
+  | { readonly kind: "ring"; readonly count: number }
+  | {
+      readonly kind: "line";
+      readonly points: readonly {
+        readonly label: string;
+        readonly name: string;
+        readonly value: number;
+        readonly text: string;
+      }[];
+    }
+);
+
+export interface MomentsView {
+  /** At most one a day; null when there is none, or they are switched off in Ajustes. */
+  readonly now: Story | null;
+  /** Opened in the last week, newest first, to see again in Mês. */
+  readonly recent: readonly Story[];
 }
 
 /**
@@ -217,6 +321,8 @@ export const UserSettings = z.object({
   reviewed: z.array(z.string().min(1).max(120)).max(300).default([]),
   /** Off: Neko writes nothing to the sheet, whatever is tapped (specs/005-lancamentos). */
   writing: z.boolean().default(true),
+  /** Off: no moment opens or shows in Hoje (specs/009-momentos); Mês keeps its summaries. */
+  moments: z.boolean().default(true),
   /** What each linked account is, as the owner answered: where savings go, or day to day. */
   accountUse: z.record(z.string().min(1).max(64), z.enum(["guardado", "corrente"])).default({}),
   /** Subscriptions (see engine `subscriptions`, by key) the owner marked to cancel. */

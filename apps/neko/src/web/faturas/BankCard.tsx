@@ -23,6 +23,59 @@ const Mark = ({ name, ink }: { name: string; ink: string }) => {
   );
 };
 
+/** The card itself, in its bank's colours, with what is written on it. */
+export const PaintedCard = ({
+  name,
+  line,
+  amount,
+  pill,
+  last4,
+  page = false,
+}: {
+  /** The card as the sheet calls it. */
+  name: string;
+  line: string;
+  amount: string;
+  pill?: string | null | undefined;
+  last4?: string | null | undefined;
+  page?: boolean;
+}) => {
+  const { card, ink } = paintOf(name);
+  return (
+    <span
+      className={page ? "bank-card of-page" : "bank-card"}
+      style={
+        {
+          "--card-from": card[0],
+          "--card-mid": card[1],
+          "--card-to": card[2],
+          "--card-ink": ink,
+          "--card-pill": ink === "#FFFFFF" ? "rgb(0 0 0 / 0.22)" : "rgb(255 255 255 / 0.24)",
+        } as CSSProperties
+      }
+    >
+      <span className="bank-card-top">
+        <Mark name={name} ink={ink} />
+        {needsName(name) && <span className="bank-card-name">{name}</span>}
+        {pill && <span className="bank-card-pill">{pill}</span>}
+      </span>
+      <span className="bank-card-mid">
+        <span className="bank-card-line">{line}</span>
+        <b>{amount}</b>
+      </span>
+      <span className="bank-card-end">
+        {last4 && (
+          <>
+            <span className="sr-only">Final </span>
+            <span aria-hidden="true">•••• </span>
+            {last4}
+          </>
+        )}
+      </span>
+    </span>
+  );
+};
+
 /**
  * A bill drawn as the card it belongs to, in its bank's colours: the mark on top (the name too,
  * where the mark does not already say it), a line, what the sheet has and the last digits.
@@ -40,39 +93,13 @@ export const BankCard = ({
   pill?: string;
   /** On the bill's own page: the amount a step larger. */
   page?: boolean;
-}) => {
-  const { card, ink } = paintOf(c.card);
-  return (
-    <span
-      className={page ? "bank-card of-page" : "bank-card"}
-      style={
-        {
-          "--card-from": card[0],
-          "--card-mid": card[1],
-          "--card-to": card[2],
-          "--card-ink": ink,
-          "--card-pill": ink === "#FFFFFF" ? "rgb(0 0 0 / 0.22)" : "rgb(255 255 255 / 0.24)",
-        } as CSSProperties
-      }
-    >
-      <span className="bank-card-top">
-        <Mark name={c.card} ink={ink} />
-        {needsName(c.card) && <span className="bank-card-name">{c.card}</span>}
-        {pill && <span className="bank-card-pill">{pill}</span>}
-      </span>
-      <span className="bank-card-mid">
-        <span className="bank-card-line">{line}</span>
-        <b>{money(c.amount)}</b>
-      </span>
-      <span className="bank-card-end">
-        {c.last4 && (
-          <>
-            <span className="sr-only">Final </span>
-            <span aria-hidden="true">•••• </span>
-            {c.last4}
-          </>
-        )}
-      </span>
-    </span>
-  );
-};
+}) => (
+  <PaintedCard
+    name={c.card}
+    line={line}
+    amount={money(c.amount)}
+    pill={pill}
+    last4={c.last4}
+    page={page}
+  />
+);

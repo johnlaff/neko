@@ -58,6 +58,7 @@ export type KeptSetting =
   | "notSubs"
   | "owners"
   | "onArrival"
+  | "moments"
   | "previstoSince"
   | "previstoUndo";
 
@@ -251,6 +252,9 @@ export const api = {
   /** Mia's line on Hoje tapped or set aside: it does not come back, on any device. */
   seeNote: (id: string) =>
     request<unknown>("/mia/nota", { method: "POST", body: JSON.stringify({ id }) }),
+  /** A moment told or set aside: it does not come back to Hoje, on any device. */
+  seeMoment: (id: string) =>
+    request<unknown>("/moments/seen", { method: "POST", body: JSON.stringify({ id }) }),
   /** Her latest routine (Sunday's week, the month closed), while it is news. */
   mia2Rotina: () => request<{ rotina: Mia2Rotina | null }>("/mia2/rotina"),
   stopMia2: (sessao: string) =>

@@ -1,0 +1,177 @@
+import { expect, type Page, test } from "@playwright/test";
+import type { Story } from "../src/shared/types.ts";
+import { API, changed, open, projection } from "./fixtures.ts";
+import { everyStory } from "./moments.ts";
+
+// "Virar o mês" and the moments (specs/009-momentos): when they open, how they turn and go.
+
+const stories = everyStory(JSON.parse(projection));
+const story = (name: string): Story => {
+  const s = stories[name];
+  if (!s) throw new Error(`no story called ${name}`);
+  return s;
+};
+const withMoment = (name: string) =>
+  changed((d) => {
+    d.moments = { now: story(name), recent: [] };
+  });
+/** The ids the site says were told. */
+const told = (page: Page) => {
+  const ids: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname === "/api/moments/seen") ids.push(r.postDataJSON().id);
+  });
+  return ids;
+};
+const dialog = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
+
+test("the first opening of the day tells the moment, once", async ({ page }) => {
+  const ids = told(page);
+  const errors = await open(page, "/", withMoment("ano"));
+  const d = dialog(page, "Seu 2026");
+  await expect(d).toBeVisible();
+  // The page's title takes the focus, so it is read and the keyboard starts there.
+  await expect(d.getByRole("heading", { level: 2 })).toBeFocused();
+  expect(ids).toEqual(["ano:2026"]);
+  await d.getByRole("button", { name: "Fechar" }).click();
+  await expect(d).toBeHidden();
+  // Told, it is gone from Hoje: neither open nor waiting.
+  await expect(page.getByRole("complementary", { name: "Momento" })).toHaveCount(0);
+  await expect(page.locator("#h-dial")).toBeFocused();
+  // Another opening the same day: the moment waits in a line, it does not take the screen.
+  await page.reload();
+  await expect(page.getByRole("complementary", { name: "Momento" })).toBeVisible();
+  await expect(d).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("a notification, a tap before the reading and another screen keep it in a line", async ({
+  page,
+}) => {
+  const line = page.getByRole("complementary", { name: "Momento" });
+  await open(page, "/#aviso", withMoment("mes"));
+  await expect(line).toContainText("Resumo de setembro");
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  // The mark is only for this opening: the address goes back to Hoje's.
+  expect(new URL(page.url()).hash).toBe("");
+  // Already in use when the sheet comes.
+  let answer = () => {};
+  const held = new Promise<void>((done) => {
+    answer = done;
+  });
+  await page.route("**/api/projection", async (route) => {
+    await held;
+    await route.fulfill({ contentType: "application/json", body: withMoment("mes") });
+  });
+  await page.reload();
+  await page.mouse.click(200, 500);
+  answer();
+  await expect(line).toBeVisible();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+});
+
+test("the line opens the story or sets it aside for good", async ({ page }) => {
+  const ids = told(page);
+  await open(page, "/#aviso", withMoment("reserva"));
+  const line = page.getByRole("complementary", { name: "Momento" });
+  await line.getByRole("button", { name: "A reserva chegou a 3 meses de custo de vida" }).click();
+  const d = dialog(page, "Reserva");
+  await expect(d).toBeVisible();
+  // One page: no progress, no hint, and the button ends it.
+  await expect(d.locator(".story-progress")).toHaveCount(0);
+  await d.getByRole("button", { name: "Continuar" }).click();
+  await expect(d).toBeHidden();
+  await expect(line).toHaveCount(0);
+  expect(ids).toEqual(["reserva:2026:3"]);
+  await page.goto("about:blank");
+  await page.goto("/#aviso");
+  await line.getByRole("button", { name: "Dispensar" }).click();
+  await expect(line).toHaveCount(0);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect.poll(() => ids).toEqual(["reserva:2026:3", "reserva:2026:3"]);
+});
+
+test("the button, the sides and the arrow keys turn the pages; Esc leaves", async ({ page }) => {
+  await open(page, "/", withMoment("ano"));
+  const d = dialog(page, "Seu 2026");
+  const at = (n: number) => expect(d.locator(".story-head")).toContainText(`página ${n} de 6`);
+  await at(1);
+  await d.getByRole("button", { name: "Seguir" }).click();
+  await at(2);
+  const box = await d.boundingBox();
+  if (!box) throw new Error("no box");
+  const tap = (x: number) => page.mouse.click(box.x + box.width * x, box.y + box.height * 0.72);
+  await tap(0.9);
+  await at(3);
+  await tap(0.1);
+  await at(2);
+  // The middle is for reading.
+  await tap(0.5);
+  await at(2);
+  await page.keyboard.press("ArrowLeft");
+  await at(1);
+  await page.keyboard.press("ArrowLeft");
+  await at(1);
+  for (let i = 0; i < 9; i++) await page.keyboard.press("ArrowRight");
+  // The last page stays: only the button or the cross ends the story.
+  await at(6);
+  await expect(d.getByRole("heading", { level: 2 })).toBeFocused();
+  await tap(0.9);
+  await at(6);
+  await expect(d.getByRole("button", { name: "Continuar" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(d).toHaveCount(0);
+});
+
+test("hidden values stay hidden in every page, and in what a screen reader hears", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("neko.hideValues", "1"));
+  for (const name of ["mes", "economia", "ano", "reserva", "parcela"]) {
+    await page.addInitScript(() => localStorage.removeItem("neko.momentDay"));
+    await open(page, "/", withMoment(name));
+    await page.reload();
+    const d = dialog(page, story(name).label);
+    for (const p of story(name).pages) {
+      await expect(d.getByRole("heading", { level: 2 })).toBeVisible();
+      expect(await d.textContent()).not.toMatch(/R\$\s?\d(?! mil)/);
+      if (p !== story(name).pages.at(-1)) await d.getByRole("button", { name: "Seguir" }).click();
+    }
+  }
+});
+
+test("the picture is seen before it goes, with no amount unless asked", async ({ page }) => {
+  const errors = await open(page, "/", withMoment("ano"));
+  const d = dialog(page, "Seu 2026");
+  await d.getByRole("button", { name: "Seguir" }).click();
+  await d.getByRole("button", { name: "Compartilhar" }).click();
+  const sheet = dialog(page, "Compartilhar");
+  const image = sheet.getByRole("img");
+  await expect(image).toHaveAttribute("aria-label", /mês que mais sobrou/);
+  await expect(image).not.toHaveAttribute("aria-label", /R\$/);
+  const amounts = sheet.getByRole("switch", { name: /Mostrar valores/ });
+  await expect(amounts).not.toBeChecked();
+  await amounts.click();
+  await expect(image).toHaveAttribute("aria-label", /Sobraram R\$/);
+  const download = page.waitForEvent("download");
+  await sheet.getByRole("button", { name: "Compartilhar" }).click();
+  expect((await download).suggestedFilename()).toBe("neko-conquista.png");
+  // Closing it goes back to the story, on the button that opened it.
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(d.getByRole("button", { name: "Compartilhar" })).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("one switch in Ajustes turns them all off", async ({ page }) => {
+  const settings = { ...(API["/api/settings"] as object), moments: true };
+  const errors = await open(page, "/ajustes", projection, { ...API, "/api/settings": settings });
+  const toggle = page.getByRole("switch", { name: /Virada do mês e conquistas/ });
+  await expect(toggle).toBeChecked();
+  const saved = page.waitForRequest(
+    (r) => new URL(r.url()).pathname === "/api/settings" && r.method() !== "GET",
+  );
+  await toggle.click();
+  expect((await saved).postDataJSON().moments).toBe(false);
+  expect(errors).toEqual([]);
+});

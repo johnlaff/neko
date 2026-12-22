@@ -109,7 +109,7 @@ export interface DailySuggestion extends Spend {
  * cards and the accounts), rounded up to whole reais. Null with less than 4 weeks of data.
  */
 /** The first day the bank shows both the cards and the accounts; null until it shows both. */
-const bankSince = (input: SpendInput): LocalDate | null => {
+export const bankSince = (input: SpendInput): LocalDate | null => {
   const first = (dates: readonly (LocalDate | undefined)[]) =>
     dates.reduce<LocalDate | undefined>((a, d) => (d && (!a || d < a) ? d : a), undefined);
   const firstCard = first(

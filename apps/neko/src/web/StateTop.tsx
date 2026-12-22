@@ -1,21 +1,8 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { barTone } from "./barColour.ts";
 
 /** The first reading, the answer, or the error in the answer's place. */
 export type Stage = "reading" | "answer" | "error";
-
-/** The midpoint of two #rrggbb colours (the top's two glows); the first one if either is not hex. */
-const edgeColour = (a: string, b: string) => {
-  const x = /^#([0-9a-f]{6})$/i.exec(a.trim())?.[1];
-  const y = /^#([0-9a-f]{6})$/i.exec(b.trim())?.[1];
-  if (!x || !y) return a.trim();
-  const at = (i: number) =>
-    Math.round(
-      (Number.parseInt(x.slice(i, i + 2), 16) + Number.parseInt(y.slice(i, i + 2), 16)) / 2,
-    )
-      .toString(16)
-      .padStart(2, "0");
-  return `#${at(0)}${at(2)}${at(4)}`;
-};
 
 /** The top's height at the last answer, on a window this wide (see `heightKey`). */
 const lastHeight = (key: string) => {
@@ -97,31 +84,9 @@ export const StateTop = ({
   }, [tone]);
   useEffect(() => {
     const el = ref.current;
-    const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
-    if (!el || metas.length === 0 || !("IntersectionObserver" in window)) return;
-    const before = metas.map((m) => m.content);
-    const bleeds = window.matchMedia("not all and (min-width: 34rem)");
-    const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+    if (!el || !("IntersectionObserver" in window)) return;
     let under = false;
-    const apply = () => {
-      // The colour along the top's edge: its two glows meet there, the left one in a corner and
-      // the right in the other. Only the meta of the scheme in use takes it.
-      // Read from the state's own tokens, not the top's colours, which may still be on their way.
-      const style = getComputedStyle(el);
-      const colour = tone
-        ? edgeColour(
-            style.getPropertyValue(`--hero-${tone}-glow`),
-            style.getPropertyValue(`--hero-${tone}-side`),
-          )
-        : "";
-      metas.forEach((m, i) => {
-        const inUse = !m.media || window.matchMedia(m.media).matches;
-        m.content =
-          (under || strips) && bleeds.matches && inUse && colour
-            ? colour
-            : (before[i] ?? m.content);
-      });
-    };
+    const apply = () => barTone("top", tone && (under || strips) ? tone : null);
     // A line along the window's top edge: the top is under the bar while it crosses it.
     const watch = new IntersectionObserver(
       (seen) => {
@@ -131,14 +96,9 @@ export const StateTop = ({
       { rootMargin: "0px 0px -99% 0px" },
     );
     watch.observe(el);
-    bleeds.addEventListener("change", apply);
-    scheme.addEventListener("change", apply);
     return () => {
       watch.disconnect();
-      bleeds.removeEventListener("change", apply);
-      scheme.removeEventListener("change", apply);
-      under = false;
-      apply();
+      barTone("top", null);
     };
   }, [tone, strips]);
   // What the keyboard reaches going back up, or an address opens (#para-lancar), stops under the

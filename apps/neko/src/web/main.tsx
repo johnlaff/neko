@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { ApiError } from "./api.ts";
+import { watchArrivals } from "./moments/arrival.ts";
 import { reportError } from "./report.ts";
 import { warmFromDevice } from "./warm.ts";
 import "./styles.css";
@@ -49,6 +50,8 @@ window.addEventListener("unhandledrejection", (event) => {
 
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+watchArrivals();
 
 const root = document.getElementById("root");
 // Reading the device copy takes a few milliseconds; waiting for it avoids a skeleton flash.

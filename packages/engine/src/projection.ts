@@ -228,7 +228,7 @@ export interface MonthView {
  * the reserve counts as kept: lines under `Investimento:` hold things like a pension plan or a
  * course, money that left the account and cannot be drawn on the spot (curso 05, aula 01).
  */
-const isSavingItem = (i: NoteItem): boolean => i.section?.startsWith("reserva") ?? false;
+export const isSavingItem = (i: NoteItem): boolean => i.section?.startsWith("reserva") ?? false;
 
 export interface UpcomingItem {
   readonly date: LocalDate;

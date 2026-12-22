@@ -315,6 +315,7 @@ export const Ajustes = () => {
             />
           ),
           writing: <Writing settings={settings.data} previsto={projection.data.previsto} />,
+          moments: <Moments settings={settings.data} />,
           banks: <Banks sheetCards={projection.data.cardsKnown.map((c) => c.name)} />,
           device: (
             <section className="group" aria-labelledby="g-device">
@@ -349,11 +350,11 @@ export const Ajustes = () => {
         }}
         // Wide screens: each column takes the next groups in the phone's order.
         two={[
-          ["form", "writing"],
+          ["form", "writing", "moments"],
           ["banks", "device", "devices", "usage", "learn", "session"],
         ]}
         three={[
-          ["form", "writing"],
+          ["form", "writing", "moments"],
           ["banks", "device", "devices"],
           ["usage", "learn", "session"],
         ]}
@@ -369,7 +370,7 @@ export const Ajustes = () => {
  * cards, account answers, the writing switch) are left out so the Worker keeps the saved ones.
  */
 const saveFresh = async (
-  patch: Partial<Pick<UserSettings, "writing" | "reviewed">>,
+  patch: Partial<Pick<UserSettings, "writing" | "reviewed" | "moments">>,
 ): Promise<UserSettings> => {
   const {
     bankCards: _b,
@@ -377,9 +378,51 @@ const saveFresh = async (
     savedOrigins: _o,
     writing: _w,
     cancel: _c,
+    moments: _m,
     ...form
   } = await api.settings();
   return api.saveSettings({ ...form, ...patch });
+};
+
+/** The moments' only switch (specs/009-momentos): off, none opens or waits in Hoje. */
+const Moments = ({ settings: s }: { settings: UserSettings }) => {
+  const queryClient = useQueryClient();
+  const save = useMutation({
+    mutationFn: (moments: boolean) => saveFresh({ moments }),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(["settings"], saved);
+      queryClient.invalidateQueries({ queryKey: ["projection"] });
+    },
+  });
+  const on = save.isPending ? !s.moments : s.moments;
+  return (
+    <section className="group" aria-labelledby="g-moments">
+      <h2 id="g-moments">Momentos</h2>
+      <div className="panel list">
+        <label className="setting">
+          <span className="label">
+            Virada do mês e conquistas
+            <span className={save.isError ? "sub error" : "sub"}>
+              {save.isError
+                ? "Não salvou. Tente de novo"
+                : on
+                  ? "No máximo uma por dia, ao abrir o Neko"
+                  : "Desligado, os resumos continuam em Mês"}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            className="switch"
+            aria-checked={on}
+            checked={on}
+            disabled={save.isPending}
+            onChange={(e) => save.mutate(e.target.checked)}
+          />
+        </label>
+      </div>
+    </section>
+  );
 };
 
 /** The writing kill switch (specs/005-lancamentos): off, Neko only shows; nothing is written. */
