@@ -550,7 +550,7 @@ const SCREENS: Screen[] = [
       if (!points) return;
       const row = { icon: "ajuste", detail: null };
       points.months[0].rows.unshift(
-        { ...row, title: "Ajuste da Livelo", note: "5 out · veio sem e-mail", points: -10 },
+        { ...row, title: "Ajuste da Livelo", note: "5 out · saiu sem e-mail", points: -10 },
         {
           ...row,
           icon: "troca",
@@ -562,7 +562,7 @@ const SCREENS: Screen[] = [
       points.months[0].in += 2_000;
       points.months[0].out = 10;
       points.balance += 1_990;
-      points.since = "2026-07-15";
+      points.since = null;
     },
   },
   { name: "faturas-revisar", path: "/faturas?revisar=true" },

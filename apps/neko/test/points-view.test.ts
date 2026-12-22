@@ -90,6 +90,14 @@ describe("Pontos Livelo, ready to draw", () => {
     ]);
   });
 
+  it("follows the day of each credit, not the one its e-mail arrived", () => {
+    const late = ride("2026-10-02", 7, { at: "2026-10-05T09:00:00.000Z" });
+    const v = view(saldo("2026-09-15", 1_000, 200), ride("2026-10-04", 5), late);
+    const row = v.months[0]?.rows[0];
+    expect(row?.note).toBe("2 viagens, até 4 out");
+    expect(row?.detail?.each.map((c) => c.date)).toEqual(["2026-10-04", "2026-10-02"]);
+  });
+
   it("says only how many in a month that is over, and the day when it is one", () => {
     const v = view(
       saldo("2026-08-14", 1_000, 200),

@@ -743,6 +743,27 @@ test("Pontos Livelo says the balance and opens each ride of a month; the eye hid
   expect(errors).toEqual([]);
 });
 
+test("a ride that arrives while Uber's month is open enters the row and the sheet", async ({
+  page,
+}) => {
+  const errors = await open(page, "/faturas?pontos=true");
+  await page.getByRole("button", { name: "Uber +17 3 viagens, até 5 out" }).click();
+  const sheet = page.getByRole("dialog", { name: "Uber" });
+  await expect(sheet).toContainText("3 viagens em outubro");
+  const d = JSON.parse(projection);
+  const [october] = d.points.months;
+  Object.assign(october.rows[0], { note: "4 viagens, até 5 out", points: 25 });
+  october.rows[0].detail.note = "4 viagens em outubro";
+  october.rows[0].detail.each.unshift({ date: "2026-10-05", points: 8 });
+  await page.route("**/api/projection", (route) => route.fulfill({ json: d }));
+  // Coming back to the page after a minute reads it again.
+  await page.clock.setFixedTime(new Date(Date.now() + 120_000));
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await expect(sheet).toContainText("4 viagens em outubro");
+  await expect(sheet.getByRole("definition")).toHaveText(["+8", "+6", "+7", "+4"]);
+  expect(errors).toEqual([]);
+});
+
 test("a copy kept from before the points has no line for them, and their address says why", async ({
   page,
 }) => {
@@ -753,7 +774,7 @@ test("a copy kept from before the points has no line for them, and their address
   await expect(page.getByRole("link", { name: /^Pontos Livelo/ })).toHaveCount(0);
   await page.goto("/faturas?pontos=true");
   await expect(
-    page.getByText("Os pontos aparecem depois do primeiro e-mail da Livelo."),
+    page.getByText("Sem pontos para mostrar agora. Eles vêm dos e-mails da Livelo."),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });

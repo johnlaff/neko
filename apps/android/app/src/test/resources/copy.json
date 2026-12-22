@@ -89,7 +89,7 @@
     ]
   },
   "points": {
-    "none": "Os pontos aparecem depois do primeiro e-mail da Livelo.",
+    "none": "Sem pontos para mostrar agora. Eles vêm dos e-mails da Livelo.",
     "balance": [
       [
         0,
@@ -110,6 +110,10 @@
       [
         1048250,
         "1.048.250 pontos"
+      ],
+      [
+        -400,
+        "−400 pontos"
       ]
     ],
     "moves": [

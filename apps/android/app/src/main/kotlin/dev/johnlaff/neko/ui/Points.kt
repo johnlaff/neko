@@ -126,6 +126,7 @@ internal fun PointsMonthRows(m: PointsMonth, onPick: (PointsRow) -> Unit) {
                 meta = r.note,
                 onClick = if (r.detail != null) ({ onPick(r) }) else null,
                 label = "abrir",
+                chevronRoom = m.rows.any { it.detail != null },
             ) { PointsIcon(r.icon) }
         }
     }

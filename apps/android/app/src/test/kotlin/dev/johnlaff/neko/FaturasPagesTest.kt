@@ -27,6 +27,7 @@ import androidx.compose.ui.test.swipeRight
 import dev.johnlaff.neko.data.InvoiceRow
 import dev.johnlaff.neko.data.InvoicesView
 import dev.johnlaff.neko.data.ParcelSide
+import dev.johnlaff.neko.data.PointsCredit
 import dev.johnlaff.neko.data.SubscriptionMark
 import dev.johnlaff.neko.ui.FaturasActions
 import dev.johnlaff.neko.ui.FaturasScreen
@@ -163,6 +164,20 @@ class FaturasPagesTest {
         }
     }
 
+    /** A ride that arrives while its partner's month is open enters the row and the sheet. */
+    @Test fun anOpenMonthFollowsTheNextReading() {
+        var view by mutableStateOf(invoices)
+        compose.setContent { NekoTheme { FaturasScreen(ScreenState(view), {}, {}, startPage = "pontos") } }
+        compose.onNodeWithText("3 viagens, até 5 out").performClick()
+        val points = invoices.points!!
+        val october = points.months.first()
+        val uber = october.rows.single()
+        val more = uber.copy(points = 25, detail = uber.detail!!.copy(note = "4 viagens em outubro", each = listOf(PointsCredit("2026-10-05", 8)) + uber.detail!!.each))
+        view = invoices.copy(points = points.copy(months = listOf(october.copy(rows = listOf(more))) + points.months.drop(1)))
+        compose.onNodeWithText("4 viagens em outubro").assertExists()
+        compose.onNodeWithText("+8").assertExists()
+    }
+
     /** From before the points reached the Worker: no row, and the page says when they come. */
     @Test fun noPointsNoRow() {
         var page by mutableStateOf<String?>(null)
@@ -172,7 +187,7 @@ class FaturasPagesTest {
         scrollTo("Assinaturas")
         compose.onNodeWithText("Pontos Livelo").assertDoesNotExist()
         page = "pontos"
-        compose.onNodeWithText("Os pontos aparecem depois do primeiro e-mail da Livelo.").assertExists()
+        compose.onNodeWithText("Sem pontos para mostrar agora. Eles vêm dos e-mails da Livelo.").assertExists()
     }
 
     /** Hidden, no page shows or says an amount: not a figure, a bar's words, a card nor a button's name. */

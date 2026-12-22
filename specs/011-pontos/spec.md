@@ -58,6 +58,8 @@ que vence: nenhum e-mail diz, e depende de uma leitura feita no celular do dono 
   por um: uma corrida por linha encheria a página de números pequenos. Ficam doze meses; enquanto o
   histórico inteiro cabe, o fim da lista diz em que dia ele começa.
 - **O olho esconde os pontos** como esconde os valores.
+- **O dia de cada movimento é o dele, não o do e-mail**, que pode chegar depois. A ordem dos e-mails só
+  serve para a conta do saldo.
 - **As frases vêm prontas** de `apps/neko/src/shared/points.ts`, as mesmas nos dois. Os pontos vão
   separados delas, para o olho poder escondê-los. Eles entram na resposta depois da projeção
   guardada (`withPoints`): um e-mail novo aparece na leitura seguinte, e uma falha aqui esconde só os

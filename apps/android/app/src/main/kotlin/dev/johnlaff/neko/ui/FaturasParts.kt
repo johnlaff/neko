@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -344,6 +346,8 @@ internal fun BuyRow(
     /** The value in muted ink: it is someone else's. */
     quiet: Boolean = false,
     chevron: Boolean = onClick != null,
+    /** No arrow, but its room: other rows of the list have one, and the values line up. */
+    chevronRoom: Boolean = false,
     iconOnTop: Boolean = false,
     below: (@Composable () -> Unit)? = null,
     icon: @Composable () -> Unit,
@@ -369,7 +373,7 @@ internal fun BuyRow(
             )
             below?.invoke()
         }
-        if (chevron) Onward()
+        if (chevron) Onward() else if (chevronRoom) Spacer(Modifier.width(18.dp))
     }
 }
 

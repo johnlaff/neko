@@ -141,18 +141,18 @@ internal fun monthAfter(key: String, n: Int): String {
 
 /** Points as the screen says them, `48.250`; they hide with the values, as an amount does. */
 internal fun points(n: Long) =
-    if (Format.hidden) Format.DOTS else abs(n).toString().reversed().chunked(3).joinToString(".").reversed()
+    if (Format.hidden) Format.DOTS else (if (n < 0) "−" else "") + abs(n).toString().reversed().chunked(3).joinToString(".").reversed()
 
 /** What a movement did to the balance: `+17`, `−2.000`. */
-internal fun signedPoints(n: Long) = "${if (n < 0) "−" else "+"}${points(n)}"
+internal fun signedPoints(n: Long) = "${if (n < 0) "−" else "+"}${points(abs(n))}"
 
 internal fun pointsWord(n: Long) = if (n == 1L && !Format.hidden) "ponto" else "pontos"
 
 /** `48.250 pontos`, `1 ponto`. */
 internal fun pointsText(n: Long) = "${points(n)} ${pointsWord(n)}"
 
-/** Where the line of the points would open, before there are any. */
-internal const val NO_POINTS = "Os pontos aparecem depois do primeiro e-mail da Livelo."
+/** The page with nothing to show: before Livelo's first balance, or when it could not be read. */
+internal const val NO_POINTS = "Sem pontos para mostrar agora. Eles vêm dos e-mails da Livelo."
 
 /** Under the oldest month, while the whole history is on screen. */
 internal fun pointsSince(day: String, today: String) = "O histórico começa em ${Format.dayLabel(day, today)}."

@@ -517,7 +517,7 @@ const contract = () => ({
   },
   points: {
     none: NO_POINTS,
-    balance: [0, 1, 999, 48_250, 1_048_250].map((n) => [n, pointsText(n)]),
+    balance: [0, 1, 999, 48_250, 1_048_250, -400].map((n) => [n, pointsText(n)]),
     moves: [6, 1_640, -2_000, -10].map((n) => [n, signedPoints(n)]),
     sums: [
       [17, 0],

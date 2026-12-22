@@ -69,7 +69,6 @@ import dev.johnlaff.neko.data.InvoicesView
 import dev.johnlaff.neko.data.Owed
 import dev.johnlaff.neko.data.OwedItem
 import dev.johnlaff.neko.data.ParcelPlan
-import dev.johnlaff.neko.data.PointsRow
 import dev.johnlaff.neko.data.Subscription
 import dev.johnlaff.neko.data.SubscriptionMark
 import dev.johnlaff.neko.ui.Format.capitalize
@@ -445,17 +444,22 @@ private fun ReviewPage(f: Faturas) {
 private fun PointsPage(f: Faturas) {
     val v = f.state.view
     val points = v?.points
-    var picked by rememberSaveable(stateSaver = sheetSaver<PointsRow>()) { mutableStateOf(null) }
+    // By name, so a credit that arrives while the sheet is open enters it too.
+    var month by rememberSaveable { mutableStateOf<String?>(null) }
+    var title by rememberSaveable { mutableStateOf<String?>(null) }
     Over(f, "Pontos Livelo", gone = if (points == null) NO_POINTS else null) { view ->
         if (points == null) return@Over
         item { PointsCard(points) }
         column()
-        points.months.forEach { m -> item { key(m.key) { PointsMonthRows(m) { picked = it } } } }
+        points.months.forEach { m -> item { key(m.key) { PointsMonthRows(m) { row ->
+            month = m.key
+            title = row.title
+        } } } }
         points.since?.let { item { PointsSince(it, view.today) } }
     }
-    val p = picked
-    if (p?.detail != null && v != null) {
-        Sheet(p.title, { picked = null }, item = { ItemHead(p.title, p.detail.note, signedPoints(p.points)) { PointsIcon(p.icon, size = 40) } }) {
+    val p = points?.months?.firstOrNull { it.key == month }?.rows?.firstOrNull { it.detail != null && it.title == title }
+    if (p?.detail != null) {
+        Sheet(p.title, { title = null }, item = { ItemHead(p.title, p.detail.note, signedPoints(p.points)) { PointsIcon(p.icon, size = 40) } }) {
             PointsCredits(p.detail, v.today)
         }
     }

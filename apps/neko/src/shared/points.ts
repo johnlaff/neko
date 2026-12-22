@@ -102,9 +102,11 @@ const partner = (moves: readonly PointsMove[], open: boolean): PointsRowView | n
 
 const monthView = (
   key: string,
-  moves: readonly PointsMove[],
+  written: readonly PointsMove[],
   today: LocalDate,
 ): PointsMonthView => {
+  // The ledger goes by when each e-mail was written, and one can be late: here, by its own day.
+  const moves = [...written].sort((a, b) => b.date.localeCompare(a.date));
   const credits = moves.filter((m) => m.kind === "credito");
   const partners = [...new Set(credits.map((m) => m.who))].map((who) =>
     partner(

@@ -11,7 +11,15 @@ import { useValuesHidden } from "../privacy.ts";
 import { Sheet } from "../Sheet.tsx";
 import { LiveloMark } from "./LiveloMark.tsx";
 import { RowBody } from "./Row.tsx";
-import { buyDay, points, pointsSince, pointsSums, pointsWord, signedPoints } from "./text.ts";
+import {
+  buyDay,
+  points,
+  pointsSince,
+  pointsSums,
+  pointsText,
+  pointsWord,
+  signedPoints,
+} from "./text.ts";
 
 const ICONS: Record<PointsIcon, () => ReactNode> = {
   cartao: IconCard,
@@ -41,8 +49,9 @@ const Balance = ({ view }: { view: PointsView }) => {
       <div>
         <h2>Seu saldo</h2>
         <p className="points-figure">
-          <span className="sr-only">{hidden ? "valor escondido" : points(view.balance)}</span>
-          <b aria-hidden="true">{points(view.balance)}</b> {pointsWord(view.balance)}
+          <span className="sr-only">{hidden ? "valor escondido" : pointsText(view.balance)}</span>
+          <b aria-hidden="true">{points(view.balance)}</b>
+          <span aria-hidden="true">{pointsWord(view.balance)}</span>
         </p>
       </div>
       <p>{view.source}</p>
@@ -104,7 +113,11 @@ const Month = ({
  * one line, and opens each of them.
  */
 export const Points = ({ view, today }: { view: PointsView; today: string }) => {
-  const [picked, setPicked] = useState<PointsRowView | null>(null);
+  // By name, so a credit that arrives while the sheet is open enters it too.
+  const [at, setAt] = useState<{ month: string; title: string } | null>(null);
+  const picked = view.months
+    .find((m) => m.key === at?.month)
+    ?.rows.find((r) => r.detail !== null && r.title === at?.title);
   return (
     <>
       <Board
@@ -113,7 +126,11 @@ export const Points = ({ view, today }: { view: PointsView; today: string }) => 
           months: (
             <div className="stack points-months">
               {view.months.map((m) => (
-                <Month key={m.key} month={m} onPick={setPicked} />
+                <Month
+                  key={m.key}
+                  month={m}
+                  onPick={(row) => setAt({ month: m.key, title: row.title })}
+                />
               ))}
               {view.since && <p className="footnote">{pointsSince(view.since, today)}</p>}
             </div>
@@ -122,7 +139,7 @@ export const Points = ({ view, today }: { view: PointsView; today: string }) => 
         two={[["balance"], ["months"]]}
       />
       <Sheet
-        open={picked !== null}
+        open={picked !== undefined}
         title={picked?.title ?? "Pontos"}
         item={
           picked && (
@@ -138,7 +155,7 @@ export const Points = ({ view, today }: { view: PointsView; today: string }) => 
             </div>
           )
         }
-        onClose={() => setPicked(null)}
+        onClose={() => setAt(null)}
       >
         <dl className="ledger">
           {picked?.detail?.each.map((c, i) => (

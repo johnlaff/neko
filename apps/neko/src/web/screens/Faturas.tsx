@@ -351,14 +351,14 @@ const Gone = ({ text }: { text: string }) => (
 );
 
 const titleOf = (s: FaturasSearch) =>
-  s.parcelas
-    ? "Parcelas"
-    : s.revisar
-      ? "Revisar"
-      : s.assinaturas
-        ? "Assinaturas"
-        : s.pontos
-          ? "Pontos Livelo"
+  s.pontos
+    ? "Pontos Livelo"
+    : s.parcelas
+      ? "Parcelas"
+      : s.revisar
+        ? "Revisar"
+        : s.assinaturas
+          ? "Assinaturas"
           : (s.cartao ?? s.pessoa ?? "Faturas");
 
 /** Where the way back leads when the step before was not Faturas (a link, a notification). */

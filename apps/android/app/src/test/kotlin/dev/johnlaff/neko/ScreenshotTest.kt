@@ -886,11 +886,11 @@ class ScreenshotTest {
         val points = invoices.points!!
         val now = points.months.first()
         val more = listOf(
-            PointsRow("ajuste", "Ajuste da Livelo", "5 out · veio sem e-mail", -10),
+            PointsRow("ajuste", "Ajuste da Livelo", "5 out · saiu sem e-mail", -10),
             PointsRow("troca", "Pontos devolvidos", "2 out · PagStix", 2_000),
         )
         val month = now.copy(entered = now.entered + 2_000, left = 10, rows = more + now.rows)
-        val changed = points.copy(balance = points.balance + 1_990, since = "2026-07-15", months = listOf(month) + points.months.drop(1))
+        val changed = points.copy(balance = points.balance + 1_990, since = null, months = listOf(month) + points.months.drop(1))
         FaturasScreen(ScreenState(invoices.copy(points = changed)), {}, {}, startPage = "pontos")
     }
 

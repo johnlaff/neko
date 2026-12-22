@@ -117,18 +117,19 @@ export const monthAfter = (key: string, n: number) => {
 
 const grouped = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 /** Points as the screen says them, `48.250`; they hide with the values, as an amount does. */
-export const points = (n: number) => (valuesHidden() ? DOTS : grouped.format(Math.abs(n)));
+export const points = (n: number) =>
+  valuesHidden() ? DOTS : `${n < 0 ? "−" : ""}${grouped.format(Math.abs(n))}`;
 
 /** What a movement did to the balance: `+17`, `−2.000`. */
-export const signedPoints = (n: number) => `${n < 0 ? "−" : "+"}${points(n)}`;
+export const signedPoints = (n: number) => `${n < 0 ? "−" : "+"}${points(Math.abs(n))}`;
 
 export const pointsWord = (n: number) => (n === 1 && !valuesHidden() ? "ponto" : "pontos");
 
 /** `48.250 pontos`, `1 ponto`. */
 export const pointsText = (n: number) => `${points(n)} ${pointsWord(n)}`;
 
-/** Where the line of the points would open, before there are any. */
-export const NO_POINTS = "Os pontos aparecem depois do primeiro e-mail da Livelo.";
+/** The page with nothing to show: before Livelo's first balance, or when it could not be read. */
+export const NO_POINTS = "Sem pontos para mostrar agora. Eles vêm dos e-mails da Livelo.";
 
 /** Under the oldest month, while the whole history is on screen. */
 export const pointsSince = (day: string, today: string) =>
