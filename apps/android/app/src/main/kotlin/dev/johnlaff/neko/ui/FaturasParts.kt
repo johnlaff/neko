@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -56,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.FirstBaseline
@@ -151,15 +154,19 @@ internal fun Sheet(
 
 /** What a sheet is about, in its head (the site's ItemHead): icon, name and value, a line under the name. */
 @Composable
-internal fun ItemHead(description: String, name: String, meta: String, amount: Long, fallback: Int? = null) {
+internal fun ItemHead(description: String, name: String, meta: String, amount: Long, fallback: Int? = null) =
+    ItemHead(name, meta, money(amount)) { Tile(description, name, fallback, size = 40) }
+
+@Composable
+internal fun ItemHead(name: String, meta: String, value: String, tile: @Composable () -> Unit) {
     val l = LocalLedger.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Tile(description, name, fallback, size = 40)
+        tile()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             TwoEnds(
                 first = { Text(name, style = style, modifier = Modifier.semantics { heading() }) },
-                second = { Text(money(amount), style = style) },
+                second = { Text(value, style = style) },
             )
             Text(meta, color = l.muted, style = MaterialTheme.typography.labelMedium)
         }
@@ -236,10 +243,13 @@ internal fun Tile(description: String, name: String, fallback: Int? = null, size
 
 /** A page's row icon on its circle; [warn] asks for a look, with the colour on the icon only. */
 @Composable
-internal fun RoundIcon(icon: Int, warn: Boolean = false) {
+internal fun RoundIcon(icon: Int, warn: Boolean = false) = RoundIcon(painterResource(icon), warn)
+
+@Composable
+internal fun RoundIcon(icon: Painter, warn: Boolean = false, size: Int = 36) {
     val l = LocalLedger.current
-    Box(Modifier.size(36.dp).background(if (warn) l.surface3 else l.surface2, CircleShape), contentAlignment = Alignment.Center) {
-        Icon(painterResource(icon), contentDescription = null, tint = if (warn) l.warn else l.text, modifier = Modifier.size(18.dp))
+    Box(Modifier.size(size.dp).background(if (warn) l.surface3 else l.surface2, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = if (warn) l.warn else l.text, modifier = Modifier.size((size / 2).dp))
     }
 }
 
@@ -336,6 +346,8 @@ internal fun BuyRow(
     /** The value in muted ink: it is someone else's. */
     quiet: Boolean = false,
     chevron: Boolean = onClick != null,
+    /** No arrow, but its room: other rows of the list have one, and the values line up. */
+    chevronRoom: Boolean = false,
     iconOnTop: Boolean = false,
     below: (@Composable () -> Unit)? = null,
     icon: @Composable () -> Unit,
@@ -361,7 +373,7 @@ internal fun BuyRow(
             )
             below?.invoke()
         }
-        if (chevron) Onward()
+        if (chevron) Onward() else if (chevronRoom) Spacer(Modifier.width(18.dp))
     }
 }
 

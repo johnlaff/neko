@@ -716,6 +716,69 @@ test("Parcelas sums the owner's parcels apart from Bia's and opens a plan's whol
   expect(errors).toEqual([]);
 });
 
+test("Pontos Livelo says the balance and opens each ride of a month; the eye hides points too", async ({
+  page,
+}) => {
+  const errors = await open(page, "/faturas");
+  await page.getByRole("link", { name: "Pontos Livelo 48.250 pontos" }).click();
+  await expect(page).toHaveURL(/pontos=true/);
+  await expect(page.getByRole("heading", { name: "Pontos Livelo", exact: true })).toBeFocused();
+  await expect(page.locator(".points-card")).toContainText("48.250 pontos");
+  await expect(page.getByText("Entraram 1.711 · saíram 2.000")).toBeVisible();
+  // One credit is only a line; a partner's month opens each of them.
+  await expect(page.getByRole("button", { name: /^Troca no PagStix/ })).toHaveCount(0);
+  const rides = page.getByRole("button", { name: "Uber +17 3 viagens, até 5 out" });
+  await rides.click();
+  const sheet = page.getByRole("dialog", { name: "Uber" });
+  await expect(sheet).toContainText("3 viagens em outubro");
+  await expect(sheet.getByRole("definition")).toHaveText(["+6", "+7", "+4"]);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(rides).toBeFocused();
+  await page.getByRole("button", { name: "Esconder valores" }).first().click();
+  await expect(page.locator(".points-card")).toContainText("valor escondido");
+  await expect(page.locator("main")).not.toContainText(/48\.250|1\.711|\+17/);
+  await page.getByRole("button", { name: "Voltar" }).click();
+  await expect(page.getByRole("link", { name: "Pontos Livelo •••• pontos" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a ride that arrives while Uber's month is open enters the row and the sheet", async ({
+  page,
+}) => {
+  const errors = await open(page, "/faturas?pontos=true");
+  await page.getByRole("button", { name: "Uber +17 3 viagens, até 5 out" }).click();
+  const sheet = page.getByRole("dialog", { name: "Uber" });
+  await expect(sheet).toContainText("3 viagens em outubro");
+  const d = JSON.parse(projection);
+  const [october] = d.points.months;
+  Object.assign(october.rows[0], { note: "4 viagens, até 5 out", points: 25 });
+  october.rows[0].detail.note = "4 viagens em outubro";
+  october.rows[0].detail.each.unshift({ date: "2026-10-05", points: 8 });
+  await page.route("**/api/projection", (route) => route.fulfill({ json: d }));
+  // Coming back to the page after a minute reads it again.
+  await page.clock.setFixedTime(new Date(Date.now() + 120_000));
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await expect(sheet).toContainText("4 viagens em outubro");
+  await expect(sheet.getByRole("definition")).toHaveText(["+8", "+6", "+7", "+4"]);
+  expect(errors).toEqual([]);
+});
+
+test("a copy kept from before the points has no line for them, and their address says why", async ({
+  page,
+}) => {
+  const d = JSON.parse(projection);
+  delete d.points;
+  const errors = await open(page, "/faturas", JSON.stringify(d));
+  await expect(page.getByRole("link", { name: /^Parcelas/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Pontos Livelo/ })).toHaveCount(0);
+  await page.goto("/faturas?pontos=true");
+  await expect(
+    page.getByText("Sem pontos para mostrar agora. Eles vêm dos e-mails da Livelo."),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("a card's Parcelas filter adds them up and opens every parcel", async ({ page }) => {
   const errors = await open(page, "/faturas?m=2026-11&cartao=Cartão Azul");
   await page.getByRole("radio", { name: "Parcelas" }).check();

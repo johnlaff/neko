@@ -29,6 +29,19 @@ internal val BagIcon = stroke("bag", "M6 2.5 3.5 6v13a2 2 0 0 0 2 2h13a2 2 0 0 0
 internal val IncomeIcon = stroke("income", "M12 4v12M7 11l5 5 5-5M5 20h14")
 internal val OutgoIcon = stroke("outgo", "M12 20V8M7 13l5-5 5 5M5 4h14")
 
+/** Pontos Livelo (Lucide car, gift and diff, ISC): a ride, an exchange, a difference. */
+internal val CarIcon = stroke(
+    "car",
+    "M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2M9 17h6" +
+        "M5 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0M15 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0",
+)
+internal val GiftIcon = stroke(
+    "gift",
+    "M4 8h16a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" +
+        "M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5",
+)
+internal val DiffIcon = stroke("diff", "M12 4v10M7 9h10M7 19h10")
+
 /** The sheet, still: what is being read, or what stays as it is. */
 internal val SheetIcon = stroke("sheet", "M6.5 3.5h11a2.5 2.5 0 0 1 2.5 2.5v12a2.5 2.5 0 0 1-2.5 2.5h-11a2.5 2.5 0 0 1-2.5-2.5V6a2.5 2.5 0 0 1 2.5-2.5zM4 9h16M4 14.5h16M10 3.5v17")
 

@@ -81,6 +81,8 @@ returns the new formula and note exactly as the owner would type them.
   or 5xx is tried again after 0.5, 1.5 and 3 s, a write never is).
 - E-mail: `inbox.ts` (`fatura@`: bills, and what Livelo says about the points), `statement.ts` and
   `pdf.ts` (the bank's PDF bill).
+- Points: `points.ts` reads Livelo's e-mails from D1 for each answer, after the cached projection,
+  so a new e-mail needs no recompute and a failure hides only the points.
 - Messages: `push.ts` (what to say), `notices.ts` (getting it to the browser and the phone).
 - Moments: `moments.ts` (which one waits today, and what was already seen, kept in `setting`).
 - Mia: `mia.ts` (Mia 1, Messages API), `mia2.ts` (Mia 2, managed agent), `mcp.ts` (her tools),
@@ -95,13 +97,14 @@ returns the new formula and note exactly as the owner would type them.
   `types.ts` holds the response types. `institutions.ts` has each bank's name, logo and colours and
   `categories.ts` the icon a purchase gets from its text; Android draws both from the same lists.
   `people.ts` has who the owner splits with: the six colours, whose a card is, and the phone.
+  `points.ts` writes the page of Livelo's points, month by month.
 - `src/web/`: React 19 SPA with TanStack Router and Query. Screens in `web/screens/` (Hoje,
   Faturas, Mês, Simular, Ajustes) plus Mia: `Mia.tsx` (Mia 1 and what
   both share) and `web/mia/` (the conversation, its cards, Conversas, O que a Mia lembra, and every
   word of hers in `text.ts`). Faturas' pages
   live in `web/faturas/` (a card's bill, a person's month, the subscriptions and their review,
-  every parcel, the "De quem é?" form), opened through the URL's search (`?cartao=`, `?pessoa=`,
-  `?assinaturas=true`, `?revisar=true`, `?parcelas=true`), with the parts they share beside them
+  every parcel, Livelo's points, the "De quem é?" form), opened through the URL's search
+  (`?cartao=`, `?pessoa=`, `?assinaturas=true`, `?revisar=true`, `?parcelas=true`, `?pontos=true`), with the parts they share beside them
   (`BankCard.tsx`, `Row.tsx`, `SplitBar.tsx`, `Segments.tsx`); what a tap opens over a page is a
   `Sheet.tsx` (a native `<dialog>`). Para lançar lives in `web/lancar/`: the deck (`Deck.tsx`), a
   card per kind of item (`Item.tsx`, `Bill.tsx`, `Saldo.tsx`), the entry form behind Lançar à mão,
@@ -127,7 +130,7 @@ returns the new formula and note exactly as the owner would type them.
 
 Kotlin, Jetpack Compose and Glance, package `dev.johnlaff.neko`. `data/` talks to the API and
 keeps an encrypted cache, `ui/` has one file per screen (Faturas' pages in `CardBill.kt`,
-`PersonPage.kt`, `Subscriptions.kt`, `Review.kt`, `Parcels.kt` and `OwnerForm.kt`, over the parts
+`PersonPage.kt`, `Subscriptions.kt`, `Review.kt`, `Parcels.kt`, `Points.kt` and `OwnerForm.kt`, over the parts
 in `BankCard.kt` and `FaturasParts.kt`; Para lançar's parts in the `Launch*.kt` files, one for each
 of the site's; Hoje's top in `Answer.kt`, its lines in `SaveTip.kt`, `Alerts.kt` and `Streak.kt`; Mês' in
 `MesTop.kt`, `DayLine.kt` and `MesText.kt`; Simular's in `SimChart.kt`, `ChangeSheet.kt` and `SimText.kt`; the

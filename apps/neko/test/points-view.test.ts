@@ -1,0 +1,178 @@
+import { localDate, type PointsEvent, pointsLedger } from "@neko/engine";
+import { describe, expect, it } from "vitest";
+import { pointsView } from "../src/shared/points.ts";
+import { loadPoints } from "../src/worker/points.ts";
+import { sqliteD1 } from "./d1.ts";
+
+const TODAY = localDate("2026-10-05");
+
+/** An event of an invented account; the e-mail was written at 11:12 UTC (08:12 in São Paulo). */
+const event = (
+  kind: PointsEvent["kind"],
+  date: string,
+  points: number,
+  more: Partial<PointsEvent> = {},
+): PointsEvent => ({
+  kind,
+  at: `${date}T11:12:00.000Z`,
+  date: localDate(date),
+  who: null,
+  points,
+  balance: null,
+  ...more,
+});
+const saldo = (date: string, balance: number, points: number, who = "Banco Azul") =>
+  event("saldo", date, points, { balance, who });
+const ride = (date: string, points: number, more: Partial<PointsEvent> = {}) =>
+  event("credito", date, points, { who: "Uber", ...more });
+
+const view = (...events: PointsEvent[]) => {
+  const ledger = pointsLedger(events, TODAY);
+  if (!ledger) throw new Error("no balance");
+  return pointsView(ledger, TODAY);
+};
+
+describe("Pontos Livelo, ready to draw", () => {
+  it("says how many points there are and when Livelo last wrote", () => {
+    const v = view(saldo("2026-09-15", 1_000, 200), ride("2026-10-05", 6));
+    expect(v.balance).toBe(1_006);
+    expect(v.source).toBe("Pelos e-mails da Livelo · último hoje, 08:12");
+    expect(view(saldo("2026-09-15", 1_000, 200)).source).toBe(
+      "Pelos e-mails da Livelo · último 15 set, 08:12",
+    );
+  });
+
+  it("reads the last e-mail's day and time in São Paulo", () => {
+    const late = saldo("2026-10-05", 1_000, 0, "Banco Azul");
+    expect(view({ ...late, at: "2026-10-05T01:30:00.000Z" }).source).toBe(
+      "Pelos e-mails da Livelo · último 4 out, 22:30",
+    );
+  });
+
+  it("groups by month, newest first, with what came in and what went out", () => {
+    const v = view(
+      saldo("2026-08-14", 5_000, 1_712),
+      event("troca", "2026-09-09", 2_000, { who: "PagStix" }),
+      saldo("2026-09-15", 4_640, 1_640),
+      ride("2026-10-01", 4),
+    );
+    expect(v.months.map((m) => [m.name, m.in, m.out])).toEqual([
+      ["Outubro", 4, 0],
+      ["Setembro", 1_640, 2_000],
+      ["Agosto", 1_712, 0],
+    ]);
+  });
+
+  it("keeps a partner's credits of a month in one line, after the others, and each one inside", () => {
+    const v = view(
+      saldo("2026-09-15", 1_000, 200),
+      ride("2026-10-01", 4),
+      ride("2026-10-03", 7),
+      ride("2026-10-05", 6),
+      event("troca", "2026-10-02", 500, { who: "Loja Azul" }),
+    );
+    expect(v.months[0]?.rows).toEqual([
+      { icon: "troca", title: "Troca em Loja Azul", note: "2 out", points: -500, detail: null },
+      {
+        icon: "viagem",
+        title: "Uber",
+        note: "3 viagens, até 5 out",
+        points: 17,
+        detail: {
+          note: "3 viagens em outubro",
+          each: [
+            { date: "2026-10-05", points: 6 },
+            { date: "2026-10-03", points: 7 },
+            { date: "2026-10-01", points: 4 },
+          ],
+        },
+      },
+    ]);
+  });
+
+  it("follows the day of each credit, not the one its e-mail arrived", () => {
+    const late = ride("2026-10-02", 7, { at: "2026-10-05T09:00:00.000Z" });
+    const v = view(saldo("2026-09-15", 1_000, 200), ride("2026-10-04", 5), late);
+    const row = v.months[0]?.rows[0];
+    expect(row?.note).toBe("2 viagens, até 4 out");
+    expect(row?.detail?.each.map((c) => c.date)).toEqual(["2026-10-04", "2026-10-02"]);
+  });
+
+  it("counts a credit with no partner under the name it reads as, so no two lines share one", () => {
+    const v = view(
+      saldo("2026-09-15", 1_000, 200),
+      event("credito", "2026-10-01", 40),
+      event("credito", "2026-10-02", 2, { who: "Livelo" }),
+      event("credito", "2026-10-03", 50),
+    );
+    expect(v.months[0]?.rows.map((r) => [r.title, r.points])).toEqual([["Livelo", 92]]);
+    expect(v.months[0]?.rows[0]?.detail?.each.map((c) => c.points)).toEqual([50, 2, 40]);
+  });
+
+  it("says only how many in a month that is over, and the day when it is one", () => {
+    const v = view(
+      saldo("2026-08-14", 1_000, 200),
+      ride("2026-09-02", 4),
+      ride("2026-09-20", 5),
+      event("credito", "2026-09-10", 30, { who: "Loja Azul" }),
+    );
+    expect(v.months[0]?.rows.map((r) => [r.icon, r.title, r.note, r.detail !== null])).toEqual([
+      ["viagem", "Uber", "2 viagens", true],
+      ["compra", "Loja Azul", "10 set", false],
+    ]);
+  });
+
+  it("names a card's points, an exchange, points given back and a balance nobody explained", () => {
+    const v = view(
+      saldo("2026-09-01", 1_000, 200),
+      event("troca", "2026-09-05", 500, { who: "PagStix" }),
+      event("devolucao", "2026-09-06", 500, { who: "Loja Azul" }),
+      saldo("2026-09-15", 1_310, 300),
+      saldo("2026-09-20", 1_300, 0),
+    );
+    expect(v.months[0]?.rows.map((r) => [r.icon, r.title, r.note, r.points])).toEqual([
+      ["ajuste", "Ajuste da Livelo", "20 set · saiu sem e-mail", -10],
+      ["cartao", "Cartão Banco Azul", "15 set · saldo conferido", 300],
+      ["ajuste", "Ajuste da Livelo", "15 set · veio sem e-mail", 10],
+      ["troca", "Pontos devolvidos", "6 set · Loja Azul", 500],
+      ["troca", "Troca no PagStix", "5 set", -500],
+      ["cartao", "Cartão Banco Azul", "1 set · saldo conferido", 200],
+    ]);
+  });
+
+  it("shows a year of movements, and says where a shorter history begins", () => {
+    const short = view(saldo("2026-09-15", 1_000, 200), ride("2026-10-05", 6));
+    expect(short.since).toBe("2026-09-15");
+    const long = view(
+      saldo("2025-09-15", 1_000, 200),
+      ...Array.from({ length: 13 }, (_, i) =>
+        ride(
+          `${2025 + Math.floor((i + 9) / 12)}-${String(((i + 9) % 12) + 1).padStart(2, "0")}-01`,
+          5,
+        ),
+      ),
+    );
+    expect(long.balance).toBe(1_065);
+    expect(long.months).toHaveLength(12);
+    expect(long.months.at(-1)?.name).toBe("Novembro de 2025");
+    expect(long.since).toBeNull();
+  });
+});
+
+describe("the points read from D1", () => {
+  it("comes from the kept e-mails, and is nothing before the first official balance", async () => {
+    const db = sqliteD1() as unknown as D1Database;
+    const insert = (id: string, e: PointsEvent) =>
+      db
+        .prepare(
+          "INSERT INTO livelo_event (id, kind, at, date, who, points, balance) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        )
+        .bind(id, e.kind, e.at, e.date, e.who, e.points, e.balance)
+        .run();
+    expect(await loadPoints(db, TODAY)).toBeNull();
+    await insert("b", ride("2026-10-05", 6));
+    expect(await loadPoints(db, TODAY)).toBeNull();
+    await insert("a", saldo("2026-09-15", 1_000, 200));
+    expect((await loadPoints(db, TODAY))?.balance).toBe(1_006);
+  });
+});

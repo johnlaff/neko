@@ -525,6 +525,46 @@ const SCREENS: Screen[] = [
       await page.getByRole("dialog", { name: "Assistente Virtual" }).waitFor();
     },
   },
+  { name: "faturas-pontos", path: "/faturas?pontos=true" },
+  {
+    // The points hide with the amounts, on the card and in each row.
+    name: "faturas-pontos-escondidos",
+    path: "/faturas?pontos=true",
+    reach: (page) => page.getByRole("button", { name: "Esconder valores" }).first().click(),
+  },
+  {
+    // One partner's month: each credit it gave.
+    name: "faturas-pontos-corridas",
+    path: "/faturas?pontos=true",
+    reach: async (page) => {
+      await page.getByRole("button", { name: /^Uber/ }).first().click();
+      await page.getByRole("dialog", { name: "Uber" }).waitFor();
+    },
+  },
+  {
+    // What Livelo changed with no e-mail about it, and points that came back from an exchange.
+    name: "faturas-pontos-ajuste",
+    path: "/faturas?pontos=true",
+    data: (d) => {
+      const points = d.points;
+      if (!points) return;
+      const row = { icon: "ajuste", detail: null };
+      points.months[0].rows.unshift(
+        { ...row, title: "Ajuste da Livelo", note: "5 out · saiu sem e-mail", points: -10 },
+        {
+          ...row,
+          icon: "troca",
+          title: "Pontos devolvidos",
+          note: "2 out · PagStix",
+          points: 2_000,
+        },
+      );
+      points.months[0].in += 2_000;
+      points.months[0].out = 10;
+      points.balance += 1_990;
+      points.since = null;
+    },
+  },
   { name: "faturas-revisar", path: "/faturas?revisar=true" },
   {
     // The end of a review: what was marked to cancel.
@@ -626,6 +666,11 @@ const SCREENS: Screen[] = [
   {
     name: "faturas-cores-forcadas",
     path: "/faturas",
+    reach: (page) => page.emulateMedia({ forcedColors: "active" }),
+  },
+  {
+    name: "faturas-pontos-cores-forcadas",
+    path: "/faturas?pontos=true",
     reach: (page) => page.emulateMedia({ forcedColors: "active" }),
   },
   {

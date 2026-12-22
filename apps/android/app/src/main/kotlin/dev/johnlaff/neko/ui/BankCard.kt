@@ -56,6 +56,18 @@ internal fun CardMark(card: String, size: Dp = 36.dp) {
     }
 }
 
+/** A card's ground: a wash of three colours, its shade under it and, for the ones as dark as the page, its edge. */
+@Composable
+internal fun Modifier.cardGround(colors: List<Color>): Modifier {
+    val ground = remember(colors) { diagonal(colors, listOf(0f, 0.48f, 1f)) }
+    val shape = RoundedCornerShape(BANK_CARD)
+    val lift = remember(colors) {
+        Shadow(radius = 24.dp, color = colors.last().copy(alpha = 0.4f), spread = (-6).dp, offset = DpOffset(0.dp, 14.dp))
+    }
+    // The edge is never a second frame.
+    return dropShadow(shape, lift).clip(shape).background(ground).border(1.dp, Color.White.copy(alpha = 0.08f), shape)
+}
+
 /** The card itself, white on its bank's colours, with what is written on it (the site's PaintedCard). */
 @Composable
 internal fun PaintedCard(
@@ -70,16 +82,9 @@ internal fun PaintedCard(
     onOpen: (() -> Unit)? = null,
 ) {
     val paint = paintOf(name)
-    val ground = remember(paint) { diagonal(paint.card.map { Color(it) }, listOf(0f, 0.48f, 1f)) }
-    val shape = RoundedCornerShape(BANK_CARD)
-    val lift = remember(paint) {
-        Shadow(radius = 24.dp, color = Color(paint.card.last()).copy(alpha = 0.4f), spread = (-6).dp, offset = DpOffset(0.dp, 14.dp))
-    }
     val small = MaterialTheme.typography.labelMedium.copy(color = Color.White, fontWeight = FontWeight.Medium)
     Column(
-        modifier.dropShadow(shape, lift).clip(shape).background(ground)
-            // For the banks as dark as the page: its edge, never a second frame.
-            .border(1.dp, Color.White.copy(alpha = 0.08f), shape)
+        modifier.cardGround(remember(paint) { paint.card.map { Color(it) } })
             .then(
                 if (onOpen != null) Modifier.clickable(onClickLabel = "abrir a fatura", role = Role.Button, onClick = onOpen)
                 else Modifier.semantics(mergeDescendants = true) {},

@@ -1,5 +1,7 @@
+import type { PointsMonthView } from "../../shared/points.ts";
 import type { BankLineView, InvoiceRow } from "../../shared/screens.ts";
-import { capitalize, closesIn, monthName, shortDate } from "../format.ts";
+import { capitalize, closesIn, DOTS, dayLabel, monthName, shortDate } from "../format.ts";
+import { valuesHidden } from "../privacy.ts";
 
 export const monthOf = (key: string) => monthName(Number(key.slice(5, 7)));
 export const shortMonth = (key: string) => capitalize(monthOf(key).slice(0, 3));
@@ -112,3 +114,31 @@ export const monthAfter = (key: string, n: number) => {
   const at = Number(key.slice(0, 4)) * 12 + Number(key.slice(5, 7)) - 1 + n;
   return `${Math.floor(at / 12)}-${String((at % 12) + 1).padStart(2, "0")}`;
 };
+
+const grouped = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+/** Points as the screen says them, `48.250`; they hide with the values, as an amount does. */
+export const points = (n: number) =>
+  valuesHidden() ? DOTS : `${n < 0 ? "−" : ""}${grouped.format(Math.abs(n))}`;
+
+/** What a movement did to the balance: `+17`, `−2.000`. */
+export const signedPoints = (n: number) => `${n < 0 ? "−" : "+"}${points(Math.abs(n))}`;
+
+export const pointsWord = (n: number) => (n === 1 && !valuesHidden() ? "ponto" : "pontos");
+
+/** `48.250 pontos`, `1 ponto`. */
+export const pointsText = (n: number) => `${points(n)} ${pointsWord(n)}`;
+
+/** The page with nothing to show: before Livelo's first balance, or when it could not be read. */
+export const NO_POINTS = "Sem pontos para mostrar agora. Eles vêm dos e-mails da Livelo.";
+
+/** Under the oldest month, while the whole history is on screen. */
+export const pointsSince = (day: string, today: string) =>
+  `O histórico começa em ${dayLabel(day, today)}.`;
+
+/** A month's points beside its name: `Entraram 1.711 · saíram 2.000`. */
+export const pointsSums = (m: Pick<PointsMonthView, "in" | "out">) =>
+  capitalize(
+    [m.in > 0 && `entraram ${points(m.in)}`, m.out > 0 && `saíram ${points(m.out)}`]
+      .filter(Boolean)
+      .join(" · "),
+  );

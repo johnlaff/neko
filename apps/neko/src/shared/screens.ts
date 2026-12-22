@@ -59,6 +59,7 @@ import {
 } from "@neko/engine";
 import { monthPlus, plansOf } from "./parcels.ts";
 import { allPeople, ownerOfCard, type Person, peopleOf } from "./people.ts";
+import type { PointsView } from "./points.ts";
 import { monthStory } from "./stories.ts";
 import { inMes, legacyPerDay, paceOf, type Pace as Standing } from "./today.ts";
 import type {
@@ -236,6 +237,8 @@ export interface InvoicesView {
   readonly onArrival: readonly string[];
   /** Every purchase in parcels (specs/008-parcelas); null with none. */
   readonly parcels: ParcelsView | null;
+  /** Livelo's points (specs/011-pontos); null before Livelo's first balance. */
+  readonly points: PointsView | null;
 }
 
 /** One purchase in parcels, as one side sees it: the owner's part, or one person's. */
@@ -734,6 +737,7 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
     profiles,
     onArrival: r.bank?.onArrival ?? [],
     parcels: parcelsView(r, monthViews),
+    points: r.points ?? null,
   };
 };
 

@@ -1,3 +1,18 @@
+export const MONTHS = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+];
+
 /** Joining words that stay lowercase inside a name. */
 const SMALL_WORDS = new Set("a as o os e de da das do dos em na no para".split(" "));
 

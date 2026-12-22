@@ -22,7 +22,14 @@ import { winText } from "../src/shared/wins.ts";
 import { insightView, issueText } from "../src/web/Alerts.tsx";
 import { answerOf, boxOf, howOf } from "../src/web/Answer.tsx";
 import { cardText } from "../src/web/ajustes/text.ts";
-import { billOwner } from "../src/web/faturas/text.ts";
+import {
+  billOwner,
+  NO_POINTS,
+  pointsSince,
+  pointsSums,
+  pointsText,
+  signedPoints,
+} from "../src/web/faturas/text.ts";
 import {
   banksRead,
   bankText,
@@ -507,6 +514,17 @@ const contract = () => ({
       return [t, digits, digits && phoneText(digits)];
     }),
     cards: ["Nubank", "Cartão Azul", "cartao verde", "Cartões"].map((n) => [n, cardText(n)]),
+  },
+  points: {
+    none: NO_POINTS,
+    balance: [0, 1, 999, 48_250, 1_048_250, -400].map((n) => [n, pointsText(n)]),
+    moves: [6, 1_640, -2_000, -10].map((n) => [n, signedPoints(n)]),
+    sums: [
+      [17, 0],
+      [1_711, 2_000],
+      [0, 10],
+    ].map(([i = 0, out = 0]) => [i, out, pointsSums({ in: i, out })]),
+    since: ["2026-08-01", "2025-12-15"].map((d) => [d, pointsSince(d, "2026-10-05")]),
   },
   learn: {
     hints: HINTS,

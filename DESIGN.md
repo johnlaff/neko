@@ -501,7 +501,8 @@ way Hoje is counted are jade, as every phone's settings show "on".
   so its card and bars take its blue. The logo tile keeps a pair of the brand's own colours; Mercado
   Pago's is its blue under the white logo, because the navy one read as black. A bank Neko does not
   know gets a neutral card with its name. A brand colour never means a state, and nothing is told by
-  it alone: each card and each stretch is named in words beside it or for screen readers.
+  it alone: each card and each stretch is named in words beside it or for screen readers. Livelo's
+  magenta follows the same rule, only on the card with its points.
 - **Attention (amber):** above the pace, something to check, a subscription charged after it was
   marked to cancel (the amber only on its icon). Mia's amber lives only in her eyes,
   never in a title, so it is never read as a warning.
@@ -754,6 +755,11 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
   coming back says the day ("Reembolso dia 12"), and "Reembolsada" only once that day passed. A bill
   that does not match the bank says so in a neutral notice under the row, with the way to Para
   lançar.
+- **Points card (Faturas › Pontos Livelo):** the balance is drawn as a bill card, in Livelo's magenta
+  (`#df0979` to `#8a0a4c`, white at 4.5:1 on all of it) with its white logo: "Seu saldo", the points
+  at 46 with "pontos" small beside them, and where the number comes from with its time. Under it each
+  month's name says what came in and what went out, over its rows. A partner's credits of the month
+  are one row that opens them one by one. Points are never shown in reais, and the eye hides them.
 - **Months (Faturas):** one column per month, a stretch per bank in a quieter shade of its colour,
   the open month in the full one; months ahead are dashed outlines ("Meses à frente: o que a
   planilha já tem") and a dashed line marks the average.

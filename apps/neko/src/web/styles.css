@@ -8233,6 +8233,63 @@ fieldset.bill-columns {
 .bank-card.of-page {
   min-height: 184px;
 }
+/* Pontos Livelo: the balance is a card too, in Livelo's colour (white holds 4.5:1 on every stop). */
+.points-card {
+  --card-from: #df0979;
+  --card-mid: #c2086a;
+  --card-to: #8a0a4c;
+}
+.livelo-mark {
+  height: 20px;
+}
+.points-card h2 {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.points-card > p {
+  font-size: 0.8125rem;
+}
+.points-figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  margin-top: 4px;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+/* Capped by the screen, as every large figure is. */
+.points-figure > b {
+  font-size: min(2.875rem, 12vw);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+.points-month {
+  display: grid;
+  gap: 8px;
+}
+.points-month-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding-inline: 4px;
+}
+/* The room of the arrow the other rows have, so the points line up. */
+.points-month > .rows:has(button) > li.buy > div.row-link {
+  padding-inline-end: calc(12px + 18px);
+}
+.points-month-head > .meta {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.item-head > .round-icon {
+  width: 40px;
+  height: 40px;
+}
 .bill-bank {
   gap: 12px;
 }

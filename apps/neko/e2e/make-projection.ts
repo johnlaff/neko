@@ -21,7 +21,9 @@ import {
   mergeCards,
   type NoteItem,
   ownerKey,
+  type PointsEvent,
   parts,
+  pointsLedger,
   project,
   saldoCheck,
   subscriptionList,
@@ -30,6 +32,7 @@ import {
   type WatchNews,
 } from "../../../packages/engine/src/index.ts";
 import { miaNote } from "../src/shared/note.ts";
+import { pointsView } from "../src/shared/points.ts";
 import { ignoredView, queueView } from "../src/shared/queue.ts";
 import type { ProjectionResponse } from "../src/shared/types.ts";
 
@@ -350,7 +353,74 @@ const watch: WatchNews[] = [
   },
 ];
 
+/** Livelo's e-mails, invented: two card bills with the official balance, rides and an exchange. */
+const livelo = (
+  day: string,
+  points: number,
+  more: Partial<PointsEvent> = { kind: "credito", who: "Uber" },
+): PointsEvent => ({
+  kind: "credito",
+  at: `${day}T11:12:00.000Z`,
+  date: localDate(day),
+  who: null,
+  points,
+  balance: null,
+  ...more,
+});
+const rides = (month: string, given: readonly (readonly [day: number, points: number])[]) =>
+  given.map(([day, points]) => livelo(`${month}-${String(day).padStart(2, "0")}`, points));
+const ledger = pointsLedger(
+  [
+    ...rides("2026-08", [
+      [1, 5],
+      [4, 7],
+      [6, 6],
+      [7, 4],
+      [10, 8],
+      [11, 5],
+      [12, 5],
+    ]),
+    livelo("2026-08-14", 1_712, { kind: "saldo", who: "Bradesco", balance: 48_471 }),
+    ...rides("2026-08", [
+      [17, 6],
+      [18, 5],
+      [20, 7],
+      [21, 4],
+      [24, 6],
+      [25, 5],
+      [27, 7],
+      [28, 6],
+      [31, 5],
+    ]),
+    ...rides("2026-09", [
+      [2, 6],
+      [3, 5],
+      [4, 7],
+      [8, 5],
+      [10, 6],
+      [11, 6],
+    ]),
+    livelo("2026-09-09", 2_000, { kind: "troca", who: "PagStix" }),
+    livelo("2026-09-15", 1_640, { kind: "saldo", who: "Bradesco", balance: 48_197 }),
+    ...rides("2026-09", [
+      [17, 6],
+      [18, 5],
+      [22, 7],
+      [24, 6],
+      [25, 7],
+      [30, 5],
+    ]),
+    ...rides("2026-10", [
+      [1, 4],
+      [3, 7],
+      [5, 6],
+    ]),
+  ],
+  TODAY,
+);
+
 const response: ProjectionResponse = {
+  points: ledger && pointsView(ledger, TODAY),
   projection,
   daily: { value: dailyForecast, source: "inferred", sheetNote: null, inferred: dailyForecast },
   cardsKnown: cards,

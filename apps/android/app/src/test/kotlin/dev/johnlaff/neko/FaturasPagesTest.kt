@@ -27,6 +27,7 @@ import androidx.compose.ui.test.swipeRight
 import dev.johnlaff.neko.data.InvoiceRow
 import dev.johnlaff.neko.data.InvoicesView
 import dev.johnlaff.neko.data.ParcelSide
+import dev.johnlaff.neko.data.PointsCredit
 import dev.johnlaff.neko.data.SubscriptionMark
 import dev.johnlaff.neko.ui.FaturasActions
 import dev.johnlaff.neko.ui.FaturasScreen
@@ -149,6 +150,46 @@ class FaturasPagesTest {
         assertEquals(1, sent.distinct().size)
     }
 
+    /** The balance, a partner's month one credit at a time, and back to the row that opened it. */
+    @Test fun pointsOpenFromTheirRowAndSayEachRide() {
+        compose.setContent { NekoTheme { FaturasScreen(ScreenState(invoices), {}, {}) } }
+        scrollTo("Pontos Livelo")
+        compose.onNodeWithText("48.250 pontos").performClick()
+        compose.onNode(hasContentDescription("48.250 pontos")).assertExists()
+        compose.onNodeWithText("Entraram 1.711 · saíram 2.000").assertExists()
+        compose.onNodeWithText("3 viagens, até 5 out").performClick()
+        compose.onNodeWithText("3 viagens em outubro").assertExists()
+        listOf("Hoje" to "+6", "Sábado, 3 out" to "+7", "Quinta, 1 out" to "+4").forEach { (day, points) ->
+            compose.onNode(hasText(day) and hasText(points)).assertExists()
+        }
+    }
+
+    /** A ride that arrives while its partner's month is open enters the row and the sheet. */
+    @Test fun anOpenMonthFollowsTheNextReading() {
+        var view by mutableStateOf(invoices)
+        compose.setContent { NekoTheme { FaturasScreen(ScreenState(view), {}, {}, startPage = "pontos") } }
+        compose.onNodeWithText("3 viagens, até 5 out").performClick()
+        val points = invoices.points!!
+        val october = points.months.first()
+        val uber = october.rows.single()
+        val more = uber.copy(points = 25, detail = uber.detail!!.copy(note = "4 viagens em outubro", each = listOf(PointsCredit("2026-10-05", 8)) + uber.detail!!.each))
+        view = invoices.copy(points = points.copy(months = listOf(october.copy(rows = listOf(more))) + points.months.drop(1)))
+        compose.onNodeWithText("4 viagens em outubro").assertExists()
+        compose.onNodeWithText("+8").assertExists()
+    }
+
+    /** From before the points reached the Worker: no row, and the page says when they come. */
+    @Test fun noPointsNoRow() {
+        var page by mutableStateOf<String?>(null)
+        compose.setContent {
+            androidx.compose.runtime.key(page) { NekoTheme { FaturasScreen(ScreenState(invoices.copy(points = null)), {}, {}, startPage = page) } }
+        }
+        scrollTo("Assinaturas")
+        compose.onNodeWithText("Pontos Livelo").assertDoesNotExist()
+        page = "pontos"
+        compose.onNodeWithText("Sem pontos para mostrar agora. Eles vêm dos e-mails da Livelo.").assertExists()
+    }
+
     /** Hidden, no page shows or says an amount: not a figure, a bar's words, a card nor a button's name. */
     @Test fun hiddenValuesStayHiddenOnEveryPage() {
         Format.hidden = true
@@ -158,8 +199,9 @@ class FaturasPagesTest {
                 NekoTheme { FaturasScreen(ScreenState(invoices), {}, {}, startMonth = "2026-11", startPage = page) }
             }
         }
-        val amount = Regex("""\d,\d{2}\b""")
-        listOf(null, "cartao:Cartão Azul", "pessoa:Bia", "parcelas", "assinaturas", "revisar").forEach { p ->
+        // An amount, or points: `48.250`, `+17`.
+        val amount = Regex("""\d,\d{2}\b|\d\.\d{3}|[+−]\d""")
+        listOf(null, "cartao:Cartão Azul", "pessoa:Bia", "parcelas", "assinaturas", "revisar", "pontos").forEach { p ->
             page = p
             compose.waitForIdle()
             val said = compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().flatMap { root ->

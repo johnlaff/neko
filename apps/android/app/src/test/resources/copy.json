@@ -88,6 +88,80 @@
       ]
     ]
   },
+  "points": {
+    "none": "Sem pontos para mostrar agora. Eles vêm dos e-mails da Livelo.",
+    "balance": [
+      [
+        0,
+        "0 pontos"
+      ],
+      [
+        1,
+        "1 ponto"
+      ],
+      [
+        999,
+        "999 pontos"
+      ],
+      [
+        48250,
+        "48.250 pontos"
+      ],
+      [
+        1048250,
+        "1.048.250 pontos"
+      ],
+      [
+        -400,
+        "−400 pontos"
+      ]
+    ],
+    "moves": [
+      [
+        6,
+        "+6"
+      ],
+      [
+        1640,
+        "+1.640"
+      ],
+      [
+        -2000,
+        "−2.000"
+      ],
+      [
+        -10,
+        "−10"
+      ]
+    ],
+    "sums": [
+      [
+        17,
+        0,
+        "Entraram 17"
+      ],
+      [
+        1711,
+        2000,
+        "Entraram 1.711 · saíram 2.000"
+      ],
+      [
+        0,
+        10,
+        "Saíram 10"
+      ]
+    ],
+    "since": [
+      [
+        "2026-08-01",
+        "O histórico começa em 1 ago."
+      ],
+      [
+        "2025-12-15",
+        "O histórico começa em 15 dez 2025."
+      ]
+    ]
+  },
   "learn": {
     "hints": {
       "mes": "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista."

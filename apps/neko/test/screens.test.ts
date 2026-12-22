@@ -80,6 +80,12 @@ describe("invoices view", () => {
     expect(azul?.history.map((h) => h.month)).toEqual(v.months.map((m) => m.key));
   });
 
+  it("carries Livelo's points, and none in a copy kept from before them", () => {
+    expect(invoicesView(fixture).points?.balance).toBe(48_250);
+    const { points: _, ...old } = fixture;
+    expect(invoicesView(old).points).toBeNull();
+  });
+
   it("reads a copy kept on the device from before a bill said the day it is paid back", () => {
     const old = structuredClone(fixture) as unknown as {
       projection: { invoices: { cards: { reimbursed: boolean; payback?: string | null }[] }[] };

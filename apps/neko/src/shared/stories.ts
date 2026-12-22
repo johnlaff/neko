@@ -25,7 +25,7 @@ import {
   ymd,
 } from "@neko/engine";
 import { monthPlus, plansOf } from "./parcels.ts";
-import { bankLineName } from "./text.ts";
+import { bankLineName, MONTHS } from "./text.ts";
 import type { ProjectionResponse, Story, StoryBar, StoryFigure, StoryPage } from "./types.ts";
 import { winText } from "./wins.ts";
 
@@ -35,20 +35,6 @@ import { winText } from "./wins.ts";
  * happened, with the engine's facts; none judges how the money was spent.
  */
 
-const MONTHS = [
-  "janeiro",
-  "fevereiro",
-  "março",
-  "abril",
-  "maio",
-  "junho",
-  "julho",
-  "agosto",
-  "setembro",
-  "outubro",
-  "novembro",
-  "dezembro",
-];
 const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 const name = (m: number) => MONTHS[m - 1] ?? "";
 const capital = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
