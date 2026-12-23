@@ -2,7 +2,6 @@ import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { BrandMark } from "../BrandMark.tsx";
 import { IconChevronLeft } from "../icons.tsx";
-import { MIA_ROLE } from "./text.ts";
 
 /** The heads of Mia's screens: hers, and the one of her pages (Conversas, O que a Mia lembra). */
 
@@ -29,9 +28,12 @@ const Back = ({ onBack }: { onBack: () => void }) => (
 
 export const MiaHead = ({
   title,
+  role,
   children,
 }: {
   title: RefObject<HTMLHeadingElement | null>;
+  /** What she reads, only where it is known to be true (`MIA_ROLE`). */
+  role?: string;
   children?: ReactNode;
 }) => (
   <header className="mia-bar">
@@ -43,7 +45,7 @@ export const MiaHead = ({
       <h1 ref={title} tabIndex={-1}>
         Mia
       </h1>
-      <p>{MIA_ROLE}</p>
+      {role && <p>{role}</p>}
     </div>
     {children}
   </header>

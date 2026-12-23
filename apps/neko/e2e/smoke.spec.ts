@@ -273,6 +273,7 @@ test("Posso comprar on Mia 2 starts the question in the field and sends nothing"
   page,
 }) => {
   const errors = await open(page, "/mia", projection, MIA_API);
+  await expect(page.getByText("Lê tudo no Neko")).toBeVisible();
   const asked: string[] = [];
   const lines = [
     { t: "sessao", id: "sesn_teste" },
@@ -333,6 +334,8 @@ test("Mia answers on her own screen with the engine's values, each one a link", 
   await expect(page).toHaveURL(/\/mia$/);
   // Her screen is the whole page: no tabs, a way back.
   await expect(page.getByRole("navigation", { name: "Telas" })).toHaveCount(0);
+  // This is the first Mia, with fewer tools: she does not say she reads everything.
+  await expect(page.getByText("Lê tudo no Neko")).toHaveCount(0);
   await page.getByRole("button", { name: "Quanto saiu no mês passado?" }).click();
   const answer = page.getByRole("list", { name: "Conversa com a Mia" });
   await expect(answer.getByRole("link", { name: /5\.123,40/ })).toHaveAttribute(

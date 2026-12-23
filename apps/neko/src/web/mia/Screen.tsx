@@ -58,6 +58,7 @@ import {
   HELLO_LINE,
   HELLO_SECONDS,
   hintFor,
+  MIA_ROLE,
   nextQuestions,
   notAsked,
   onlyStem,
@@ -412,7 +413,7 @@ const Talk = ({ topic }: { topic: MiaTopic }) => {
 
   return (
     <>
-      <MiaHead title={title}>
+      <MiaHead title={title} role={MIA_ROLE}>
         <Link
           to="/mia/conversas"
           className="button soft round"

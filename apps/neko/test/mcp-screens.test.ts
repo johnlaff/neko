@@ -376,7 +376,14 @@ describe("compras", () => {
   it("says it does not know when no bank showed a purchase", () => {
     const bank = { ...data.bank, checks: [] } as unknown as NonNullable<ProjectionResponse["bank"]>;
     expect(purchases({ termo: "fone" }, { ...data, bank }).text).toContain("não é zero");
-    expect(purchases({ fatura: BILL }).out.cartoes_sem_leitura_do_banco).toEqual(["Cartão Verde"]);
+    // Never linked is not a reading that failed: she says which one it is.
+    const without = (d = data) => purchases({ fatura: BILL }, d).out.cartoes_sem_compras;
+    expect(without()).toEqual([{ cartao: "Cartão Verde", motivo: expect.any(String) }]);
+    const [limit] = data.bank?.limits ?? [];
+    const limits = [...(data.bank?.limits ?? []), { ...limit, card: "Cartão Verde" }];
+    const linked = without({ ...data, bank: { ...data.bank, limits } } as ProjectionResponse);
+    expect(without()[0].motivo).toContain("não está ligado a um banco");
+    expect(linked[0].motivo).toContain("ainda não mostrou");
     expect(purchases({ fatura: "2026-10", cartao: "azul" }).text).toContain("2026-11, 2026-12");
   });
 
@@ -388,6 +395,18 @@ describe("compras", () => {
     expect(foot("fone")).toBe('Com "fone" e Cartão Azul');
     expect(foot("R$ 450,00")).toBe("Cartão Azul");
     expect(foot("R$ ４５０")).toBe("Cartão Azul");
+    // Card by card, the bill they are all of comes once, after them.
+    const read = ["Azul", "Verde", "Amazon"].map((cartao) => ({
+      tool: "compras",
+      input: { cartao, fatura: "2026-11" },
+      text: JSON.stringify({ cartao }),
+    }));
+    expect(sourcesOf(read, null)[0]?.detalhe).toBe("Azul, Verde e Amazon, faturas de novembro");
+    const next = { tool: "compras", input: { fatura: "2026-12" }, text: "{}" };
+    expect(sourcesOf([next], null)[0]?.detalhe).toBe("Faturas de dezembro");
+    expect(sourcesOf([...read, next], null)[0]?.detalhe).toBe(
+      "Azul, Verde e Amazon, faturas de novembro e dezembro",
+    );
   });
 
   it("does not take what the bank did not show for zero", () => {

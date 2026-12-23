@@ -660,7 +660,14 @@ export const purchasesTool = (
     ...(who ? { pessoa: who } : {}),
     bancos_lidos_em: shown(data.bank.syncedAt),
     faturas_com_compras: months,
-    cartoes_sem_leitura_do_banco: [...new Set(unread.map((b) => b.card))],
+    cartoes_sem_compras: [...new Map(unread.map((b) => [b.card, b.linked]))].map(
+      ([cartao, linked]) => ({
+        cartao,
+        motivo: linked
+          ? "o banco ainda não mostrou nenhuma compra nesta fatura (não é zero)"
+          : "não está ligado a um banco: o Neko só tem o total de cada fatura, pela planilha",
+      }),
+    ),
     faturas_reembolsadas: paidBack.map((b) => ({
       mes: b.month,
       cartao: b.card,

@@ -834,7 +834,7 @@ export const nekoServer = (sources: McpSources): McpServer => {
     {
       title: "Vales da Alelo (VR e VA)",
       description:
-        "O vale-refeição e o vale-alimentação do dono, como o extrato da Alelo mostrou na última leitura (lido_em): o saldo de cada um, o próximo benefício, o gasto diário que a Alelo sugere e quanto entrou e saiu por mês, em reais. Com mes ou termo, lista também cada compra e benefício (valor negativo é compra) e o total de cada vale. Use quando perguntarem de vale, VR, VA, Alelo, ou de quanto ainda dá para comer fora no vale. É dinheiro à parte: não está no saldo, no teto nem nas saídas da planilha, e cada vale tem o seu saldo.",
+        "O vale-refeição e o vale-alimentação do dono, como o extrato da Alelo mostrou na última leitura (lido_em): o saldo de cada um, o próximo benefício, o gasto diário que a Alelo sugere e quanto entrou e saiu por mês, em reais. Com mes ou termo, lista também cada compra e benefício (valor negativo é compra) e o total de cada vale. Use quando perguntarem de vale, VR, VA, Alelo, de quanto ainda dá para comer fora no vale, ou de gasto com mercado, restaurante e outra comida, que pode ter ido no vale e não no cartão. É dinheiro à parte: não está no saldo, no teto nem nas saídas da planilha, e cada vale tem o seu saldo.",
       inputSchema: VouchersInput,
       annotations: READ_ONLY,
     },
@@ -858,7 +858,7 @@ export const nekoServer = (sources: McpSources): McpServer => {
     {
       title: "Compras dos cartões",
       description:
-        "As compras e os estornos que o banco mostra nas faturas dos cartões, uma a uma, com o total: por loja (termo), cartão, pessoa ou fatura. Use para quanto foi gasto numa loja no cartão, o que tem numa fatura, a maior compra ou o que uma pessoa comprou. gasto_com procura só nos nomes das saídas da planilha, onde uma fatura é uma linha só.",
+        "As compras e os estornos que o banco mostra nas faturas dos cartões, uma a uma, com o total: por loja (termo), cartão, pessoa ou fatura. Use para quanto foi gasto numa loja no cartão, o que tem numa fatura, a maior compra ou o que uma pessoa comprou. Para um tipo de gasto, como mercado, leia a lista sem termo e junte pelo nome das lojas; comida pode estar também em vales. gasto_com procura só nos nomes das saídas da planilha, onde uma fatura é uma linha só.",
       inputSchema: PurchasesInput,
       annotations: READ_ONLY,
     },
