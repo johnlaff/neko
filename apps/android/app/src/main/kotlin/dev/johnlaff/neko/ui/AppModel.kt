@@ -770,6 +770,8 @@ class AppModel(
                 else -> Session.SignedOut
             }
             if (_session.value == Session.SignedIn) readToday(shown = false)
+            // Signed out from another device while the app was closed.
+            else if (_today.value.view != null) effects.todayChanged(null)
         }
     }
 }
@@ -784,6 +786,7 @@ val AppModelFactory = viewModelFactory {
                 WidgetRefresh.redraw(app)
                 Shortcuts.lancar(app, view?.todayUrl)
                 dev.johnlaff.neko.tile.LancarTile.refresh(app)
+                if (view == null) forgetSites()
             },
             routineSeen = RoutineSeen.Stored(app),
             moments = MomentMemory.Stored(app),

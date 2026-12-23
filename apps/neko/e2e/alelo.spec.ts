@@ -7,10 +7,9 @@ import { expect, type Page, test } from "@playwright/test";
  * copy of the site: the same words in the same order, five movements until the period is changed and
  * ten at a time after it, each list asked of the site first. No request leaves the test.
  */
-const visit = readFileSync(
-  join(import.meta.dirname, "../../android/app/src/main/res/raw/alelo.js"),
-  "utf8",
-);
+const raw = (name: string) =>
+  readFileSync(join(import.meta.dirname, "../../android/app/src/main/res/raw", name), "utf8");
+const visit = raw("alelo.js");
 
 interface Neko {
   readonly cards: readonly string[];
@@ -167,4 +166,56 @@ for (const [fault, said] of [
   test(`Ver na Alelo says it failed when the site is ${fault}`, async ({ page }) => {
     test.setTimeout(90_000);
     expect((await run(page, fault)).failed).toBe(said);
+  });
+
+test("the welcome that Alelo opens on is tapped, though its button takes a while to work", async ({
+  page,
+}) => {
+  const welcome = () => {
+    setTimeout(() => {
+      document.body.innerHTML =
+        "<h1>Seja bem-vindo(a) ao Meu Alelo</h1><button><span>Entrar</span></button><button>Quero me cadastrar</button>";
+      setTimeout(() => {
+        const [enter, join] = document.querySelectorAll("button");
+        if (enter) enter.onclick = () => location.assign("https://login.alelo.com.br/login.do");
+        if (join) join.onclick = () => location.assign("https://login.alelo.com.br/cadastro");
+      }, 700);
+    }, 700);
+  };
+  await page.route("**/*", (route) =>
+    route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: route.request().url().includes("login.")
+        ? "<p>CPF</p>"
+        : `<!doctype html><body><style>button{text-transform:uppercase}</style></body><script>(${welcome})()</script>`,
+    }),
+  );
+  await page.goto("https://www.meualelo.com.br/");
+  await page.evaluate(raw("alelo_entrar.js"));
+  await page.waitForURL("https://login.alelo.com.br/login.do", { timeout: 10_000 });
+});
+
+for (const [why, stop] of [
+  ["the owner taps by hand", (page: Page) => page.mouse.click(5, 5)],
+  [
+    "the site is at the cards",
+    (page: Page) => page.evaluate(() => history.pushState({}, "", "/home")),
+  ],
+] as const)
+  test(`the welcome is not tapped again once ${why}`, async ({ page }) => {
+    await page.clock.install();
+    await page.route("**/*", (route) =>
+      route.fulfill({
+        contentType: "text/html; charset=utf-8",
+        body: "<!doctype html><button onclick='window.taps = (window.taps ?? 0) + 1'>ENTRAR</button>",
+      }),
+    );
+    const taps = () => page.evaluate(() => (window as unknown as { taps: number }).taps);
+    await page.goto("https://www.meualelo.com.br/");
+    await page.evaluate(raw("alelo_entrar.js"));
+    await page.clock.runFor(2_100);
+    expect(await taps()).toBe(2);
+    await stop(page);
+    await page.clock.runFor(10_000);
+    expect(await taps()).toBe(2);
   });

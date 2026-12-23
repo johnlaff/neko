@@ -25,7 +25,7 @@ android {
         minSdk = 28
         targetSdk = 37
         versionCode = (System.getenv("NEKO_VERSION_CODE") ?: "1").toInt()
-        versionName = "0.95.2"
+        versionName = "0.96.0"
         buildConfigField("String", "NEKO_URL", "\"https://neko.johnlaff.com\"")
     }
 
@@ -96,6 +96,7 @@ dependencies {
     implementation(libs.glance.material3)
     implementation(libs.work.runtime)
     implementation(libs.androidx.splashscreen)
+    implementation(libs.androidx.webkit)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)

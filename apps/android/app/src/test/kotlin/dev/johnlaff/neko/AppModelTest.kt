@@ -280,6 +280,18 @@ class AppModelTest {
         until("checked") { m.session.value != Session.Checking }
         assertEquals(Session.SignedOut, m.session.value)
         assertTrue(asked.none { it == "/today" })
+        assertTrue(todayChanges.isEmpty())
+    }
+
+    /** What signing out leaves behind outside the screens goes too: the widget and Alelo's sign-in. */
+    @Test fun aPhoneSignedOutFromAnotherOneSaysSoWhenItOpens() {
+        val first = model()
+        until("kept") { first.today.value.view != null && File(dir, "today.json").exists() }
+        todayChanges.clear()
+        answers["/me"] = json(200, "{}")
+        val m = model()
+        until("signed out") { m.session.value == Session.SignedOut && todayChanges.isNotEmpty() }
+        assertNull(todayChanges.single())
     }
 
     @Test fun aTabShownWithinAMinuteIsNotReadAgain() {

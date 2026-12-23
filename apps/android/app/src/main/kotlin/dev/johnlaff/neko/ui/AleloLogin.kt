@@ -32,10 +32,17 @@ private const val READ_WITHIN = 120_000L
 private const val LOOK_EVERY = 1_000L
 
 /**
- * One visit to Alelo's site, from the addresses its pages open. The site is one page only: after the
- * sign-in it goes on to `/home` without loading another.
+ * One visit to Alelo's site, from the addresses its pages open. Its first page is a welcome, and
+ * [enter] (raw/alelo_entrar.js) taps the button there that leads to the sign-in. The site is one page
+ * only: after the sign-in it goes on to `/home` without loading another.
  */
-internal class AleloVisit : SiteVisit(SITE, SIGN_IN, listOf("meualelo.com.br", "alelo.com.br")) {
+internal class AleloVisit(private val enter: String = "") : SiteVisit(SITE, SIGN_IN, listOf("meualelo.com.br", "alelo.com.br")) {
+    private var welcomed = false
+    private var late = false
+
+    /** A sign-in that does not work any more would stop every visit: the next one starts from none. */
+    override val stays get() = !refused && step != SiteStep.SignIn && step != SiteStep.Unread
+
     override fun cameTo(at: Uri) {
         if (at.path.orEmpty().startsWith("/home") || at.getQueryParameter("code") != null) step = SiteStep.Reading
     }
@@ -46,6 +53,20 @@ internal class AleloVisit : SiteVisit(SITE, SIGN_IN, listOf("meualelo.com.br", "
     override fun shown(url: String) {
         if (step == SiteStep.Reading && url.toUri().host == SIGN_IN) step = SiteStep.SignIn
         super.shown(url)
+        if (url.toUri().host == SITE) welcomed = true
+        uncover()
+    }
+
+    override fun onLoaded(url: String) = enter.takeIf { step == SiteStep.Opening && url.toUri().host == SITE }
+
+    override fun waited() {
+        late = true
+        uncover()
+    }
+
+    /** A welcome that did not take the tap is shown, and the owner taps it. */
+    private fun uncover() {
+        if (late && welcomed && step == SiteStep.Opening) step = SiteStep.SignIn
     }
 }
 
@@ -67,7 +88,7 @@ internal suspend fun readCards(pickUp: suspend () -> String?): List<VoucherCard>
 
 private fun words(source: String) = SiteWords(
     title = "Entrar na Alelo",
-    promise = "A senha vai direto para a Alelo. O Neko lê só saldo, extrato e próximo benefício, e não guarda a sessão.",
+    promise = "A senha vai direto para a Alelo. O Neko lê só saldo, extrato e próximo benefício, e o login fica só neste celular.",
     opening = "Abrindo a Alelo…",
     reading = "Lendo Refeição e Alimentação",
     returns = "Leva cerca de meio minuto e volta sozinho para a página Alelo.",
@@ -78,7 +99,8 @@ private fun words(source: String) = SiteWords(
 
 /**
  * Alelo › Ver na Alelo (specs/012-alelo): the owner signs in on Alelo's own site, and the app goes over
- * the cards, reads each statement and leaves, erasing the session.
+ * the cards, reads each statement and leaves. The sign-in stays on this phone, so the next reading
+ * asks for no password while Alelo accepts it.
  */
 @Composable
 internal fun AleloLogin(
@@ -88,14 +110,15 @@ internal fun AleloLogin(
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
+    fun raw(id: Int) = context.resources.openRawResource(id).bufferedReader().use { it.readText() }
     SiteLogin(
-        ::AleloVisit,
+        { AleloVisit(raw(R.raw.alelo_entrar)) },
         save = { read: SentVouchers, ago, after -> save(read.copy(ago = ago), after) },
         onClose,
         screen = { visit, close, retry, site -> AleloPage(visit.step, visit.host, source, close, retry, site) },
     ) { visit, onRead, onLeave ->
         SiteWeb(visit, onLeave) { page ->
-            val script = context.resources.openRawResource(R.raw.alelo).bufferedReader().use { it.readText() }
+            val script = raw(R.raw.alelo)
             readCards { page.pickUp(script) }?.let { onRead(SentVouchers(it, ago = 0), SystemClock.elapsedRealtime()) } ?: visit.refused()
         }
     }
