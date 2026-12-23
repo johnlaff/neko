@@ -7,12 +7,13 @@ import type { ProjectionResponse } from "../src/shared/types.ts";
 import { vouchersView } from "../src/shared/vouchers.ts";
 import type { Env } from "../src/worker/env.ts";
 import worker from "../src/worker/index.ts";
-import { type McpData, type McpSources, serveMcp } from "../src/worker/mcp.ts";
+import { type McpSources, serveMcp } from "../src/worker/mcp.ts";
+import { stepOf } from "../src/worker/sources.ts";
+import { screenSources } from "./mcp-sources.ts";
 
 const fixture = JSON.parse(
   readFileSync(join(import.meta.dirname, "..", "e2e", "projection.json"), "utf8"),
 ) as ProjectionResponse;
-const load = async (): Promise<McpData> => ({ data: fixture, ceiling: cents(3_600_00) });
 /** 08:20 of 5 October in São Paulo. */
 const at = "2026-10-05T11:20:00.000Z";
 const { points: pointsPage } = fixture;
@@ -52,7 +53,7 @@ const vouchersOf = (...cards: readonly VoucherCard[]) => ({
   pages: cards.map((c) => ({ kind: c.kind, view: vouchersView([c], localDate("2026-10-05")) })),
 });
 const sources: McpSources = {
-  load,
+  ...screenSources(fixture, { cycleBudget: 3_600_00 }),
   vouchers: async () => vouchersOf(meal, food),
   points: async () => ({ at, view: pointsPage }),
 };
@@ -143,7 +144,12 @@ describe("mcp", () => {
       "vigia",
       "vales",
       "pontos",
+      "compras",
+      "tela",
     ]);
+    // Each says what it is reading while the owner waits: `tela`, by the screen it is asked for;
+    // `periodo` only says which days there are.
+    expect(names.filter((n: string) => stepOf(n, {}) === undefined)).toEqual(["periodo", "tela"]);
     expect(
       now.tools.every(
         (t: { annotations?: { readOnlyHint?: boolean } }) => t.annotations?.readOnlyHint,
@@ -240,18 +246,15 @@ describe("mcp", () => {
         cartoes_e_pix: fixture.week.total / 100,
       });
     } else expect(week.error).toBe(true);
-    const withWeek = async (): Promise<McpData> => ({
-      data: {
-        ...fixture,
-        week: { from: "2026-11-08", to: "2026-11-14", total: 81_240, previous: 102_000 },
-        habit: { ...fixture.habit, lastWeek: 5 } as ProjectionResponse["habit"],
-      } as ProjectionResponse,
-      ceiling: null,
-    });
+    const withWeek = {
+      ...fixture,
+      week: { from: "2026-11-08", to: "2026-11-14", total: 81_240, previous: 102_000 },
+      habit: { ...fixture.habit, lastWeek: 5 },
+    } as ProjectionResponse;
     const r = await result(
       await serveMcp(modern("tools/call", { name: "semana", arguments: {} }, "semana"), {
         ...sources,
-        load: withWeek,
+        ...screenSources(withWeek),
       }),
     );
     expect(JSON.parse(r.content[0].text)).toEqual({
@@ -270,32 +273,29 @@ describe("mcp", () => {
   });
 
   it("tells Mia what the daily watch found, in reais, with the subscriptions' month", async () => {
-    const watched = async (): Promise<McpData> => ({
-      data: {
-        ...fixture,
-        bank: {
-          ...(fixture.bank ?? { syncedAt: null, checks: [], missing: [] }),
-          watch: [
-            {
-              kind: "repetida",
-              key: "repetida|petzloja|8990|cartao azul|2026-11-18",
-              description: "PETZ LOJA 12",
-              card: "Cartão Azul",
-              amount: cents(89_90),
-              dates: ["2026-11-18", "2026-11-19"],
-              date: "2026-11-19",
-              dispute: false,
-            },
-          ],
-          subscriptions: { items: [], total: cents(120_00), toCancel: cents(0), news: [] },
-        } as unknown as NonNullable<ProjectionResponse["bank"]>,
-      },
-      ceiling: null,
-    });
+    const watched: ProjectionResponse = {
+      ...fixture,
+      bank: {
+        ...(fixture.bank ?? { syncedAt: null, checks: [], missing: [] }),
+        watch: [
+          {
+            kind: "repetida",
+            key: "repetida|petzloja|8990|cartao azul|2026-11-18",
+            description: "PETZ LOJA 12",
+            card: "Cartão Azul",
+            amount: cents(89_90),
+            dates: ["2026-11-18", "2026-11-19"],
+            date: "2026-11-19",
+            dispute: false,
+          },
+        ],
+        subscriptions: { items: [], total: cents(120_00), toCancel: cents(0), news: [] },
+      } as unknown as NonNullable<ProjectionResponse["bank"]>,
+    };
     const r = await result(
       await serveMcp(modern("tools/call", { name: "vigia", arguments: {} }, "vigia"), {
         ...sources,
-        load: watched,
+        ...screenSources(watched),
       }),
     );
     expect(JSON.parse(r.content[0].text)).toMatchObject({
@@ -318,7 +318,7 @@ describe("mcp", () => {
       const r = await result(
         await serveMcp(modern("tools/call", { name: "parcelas", arguments: {} }, "parcelas"), {
           ...sources,
-          load: async () => ({ data, ceiling: null }),
+          ...screenSources(data),
         }),
       );
       return JSON.parse(r.content[0].text);

@@ -1,4 +1,5 @@
 import type { Mia2Fonte } from "../shared/types.ts";
+import { readBy } from "./grounding.ts";
 
 /**
  * "Leu Faturas, Parcelas e Bancos" (specs/004-mia): what an answer read, told by the tools that
@@ -68,13 +69,13 @@ const range = (input: unknown) => {
   return [from === to ? from : `${from} a ${to}`];
 };
 
-/** Each tool as the app names its place, and what of it was read. */
+/** Each tool, and each screen `tela` reads, as the app names its place, and what of it was read. */
 const PLACES: Record<
   string,
   {
     readonly nome: string;
     readonly banco?: true;
-    /** Not in the sheet nor from the banks: its `detalhe` says when it was read. */
+    /** Not in the sheet nor from the banks; what has a reading of its own says when in `detalhe`. */
     readonly aparte?: true;
     readonly detalhe?: (input: unknown, out: Record<string, unknown>) => readonly string[];
   }
@@ -111,11 +112,29 @@ const PLACES: Record<
   para_lancar: { nome: "Para lançar", banco: true },
   vigia: { nome: "Vigia dos cartões", banco: true },
   vales: { nome: "Alelo", aparte: true, detalhe: (_, o) => readOn("vales lidos em", o) },
+  compras: {
+    nome: "Compras dos cartões",
+    banco: true,
+    detalhe: (i) => [
+      ...strings(field(i, "termo")).map((t) => `com "${t}"`),
+      ...strings(field(i, "cartao")),
+      ...strings(field(i, "pessoa")),
+      ...strings(monthOf(field(i, "fatura"))),
+    ],
+  },
+  assinaturas: { nome: "Assinaturas", banco: true },
+  bancos: { nome: "Bancos e contas", banco: true },
+  ajustes: { nome: "Ajustes", aparte: true },
+  notificacoes: { nome: "Notificações", aparte: true },
+  uso: { nome: "Uso do Neko", aparte: true },
+  conversas: { nome: "Conversas", aparte: true },
+  ajuda: { nome: "Ajuda", aparte: true },
   pontos: { nome: "Pontos Livelo", aparte: true, detalhe: (_, o) => readOn("lidos em", o) },
 };
 
 /** What the steps under the wait call this reading; none for what is not a place of the app. */
-export const stepOf = (tool: string, input: unknown): string | undefined => {
+export const stepOf = (called: string, input: unknown): string | undefined => {
+  const tool = readBy(called, input);
   const month = monthOf(field(input, "mes"));
   if ((tool === "mes" || tool === "dias_do_mes") && month) return upper(month);
   if (tool === "hoje") return "O dia de hoje";
@@ -130,7 +149,7 @@ export const stepOf = (tool: string, input: unknown): string | undefined => {
 export const sourcesOf = (reads: readonly Read[], when: Readings | null): Mia2Fonte[] => {
   const places = new Map<string, { details: Set<string>; banco: boolean; aparte: boolean }>();
   for (const r of reads) {
-    const place = PLACES[r.tool];
+    const place = PLACES[readBy(r.tool, r.input)];
     if (!place) continue;
     const at = places.get(place.nome) ?? {
       details: new Set<string>(),

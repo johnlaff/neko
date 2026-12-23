@@ -4,6 +4,7 @@ import {
   cents,
   clockIn,
   historyDelta,
+  type LocalDate,
   localDate,
   MAX_INSTALLMENTS,
   normalizeName,
@@ -29,7 +30,12 @@ import {
 } from "../shared/screens.ts";
 import { sheetUrl } from "../shared/sheet.ts";
 import { todayView } from "../shared/today.ts";
-import type { BanksResponse, MiaStatus, ProjectionResponse } from "../shared/types.ts";
+import type {
+  BanksResponse,
+  HistoryResponse,
+  MiaStatus,
+  ProjectionResponse,
+} from "../shared/types.ts";
 import { assetLinks } from "./android.ts";
 import {
   endSession,
@@ -361,14 +367,14 @@ interface BankRow {
 }
 
 /** The linked banks, when each was last read, and the accounts and cards found in each. */
-app.get("/banks", async (c) => {
+const banksOf = async (env: Env): Promise<BanksResponse> => {
   const items = (
-    await c.env.DB.prepare(
+    await env.DB.prepare(
       "SELECT item_id, label, synced_at, error FROM bank_item ORDER BY label",
     ).all<BankRow>()
   ).results;
   const accounts = (
-    await c.env.DB.prepare(
+    await env.DB.prepare(
       "SELECT id, item_id, name, type, number, balance FROM bank_account ORDER BY name",
     ).all<{
       id: string;
@@ -381,14 +387,14 @@ app.get("/banks", async (c) => {
   ).results;
   // The physical cards seen on each card account: the holder's and any additional one.
   const numbers = (
-    await c.env.DB.prepare(
+    await env.DB.prepare(
       "SELECT DISTINCT account_id, card_number FROM bank_txn WHERE card_number IS NOT NULL",
     ).all<{ account_id: string; card_number: string }>()
   ).results;
   const last4 = (s: string) => s.replace(/\D/g, "").slice(-4);
-  const settings = await loadSettings(c.env.DB);
-  const body: BanksResponse = {
-    configured: configured(c.env),
+  const settings = await loadSettings(env.DB);
+  return {
+    configured: configured(env),
     cards: settings.bankCards,
     items: items.map((i) => ({
       itemId: i.item_id,
@@ -415,8 +421,8 @@ app.get("/banks", async (c) => {
         })),
     })),
   };
-  return c.json(body);
-});
+};
+app.get("/banks", async (c) => c.json(await banksOf(c.env)));
 
 /** Ties each bank card to its name in the sheet, so its bills can be checked against it. */
 app.put("/banks/cards", async (c) => {
@@ -700,8 +706,14 @@ app.all("/mcp", async (c) => {
         getProjection(c.env, today),
         loadSettings(c.env.DB),
       ]);
-      return { data, ceiling: settings.cycleBudget === null ? null : cents(settings.cycleBudget) };
+      return { data, settings };
     },
+    withNews: async (data) => withMoments(c.env, await withNote(c.env, data)),
+    history: () => historyOf(c.env, today),
+    banks: () => banksOf(c.env),
+    messages: () => messagesOf(c.env),
+    usage: () => usageSummary(c.env.DB, today),
+    talks: async () => (await import("./conversations.ts")).listConversations(c.env.DB),
     vouchers: () => readVouchers(c.env.DB, today),
     points: () => readPoints(c.env.DB, today),
     propose: async (entry, said) => {
@@ -944,15 +956,16 @@ app.post(
 );
 
 /** Today's morning and evening messages, for the Android app to show itself (see notices.ts). */
-app.get("/reminders", async (c) => {
+const messagesOf = async (env: Env) => {
   const now = new Date();
-  const data = await getProjection(c.env, todayIn(now));
+  const data = await getProjection(env, todayIn(now));
   const [eveningHour, notices] = await Promise.all([
-    loadEveningHour(c.env.DB),
-    recentNotices(c.env.DB, now),
+    loadEveningHour(env.DB),
+    recentNotices(env.DB, now),
   ]);
-  return c.json(remindersView(data, { eveningHour, notices }));
-});
+  return remindersView(data, { eveningHour, notices });
+};
+app.get("/reminders", async (c) => c.json(await messagesOf(c.env)));
 
 /** The server's messages the phone may not have shown yet; read with the widget, every 3 hours. */
 app.get("/notices", async (c) => c.json({ notices: await recentNotices(c.env.DB) }));
@@ -983,10 +996,11 @@ app.put("/reminders/hour", async (c) => {
   return c.json({ eveningHour: hour });
 });
 
-app.get("/history", async (c) => {
-  const points = await monthEndHistory(c.env.DB, todayIn(new Date()));
-  return c.json({ points, delta: historyDelta(points) });
-});
+const historyOf = async (env: Env, today: LocalDate): Promise<HistoryResponse> => {
+  const points = await monthEndHistory(env.DB, today);
+  return { points, delta: historyDelta(points) };
+};
+app.get("/history", async (c) => c.json(await historyOf(c.env, todayIn(new Date()))));
 
 app.get("/settings", async (c) => c.json(await loadSettings(c.env.DB)));
 

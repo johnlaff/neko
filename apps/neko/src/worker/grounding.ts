@@ -21,7 +21,15 @@ export interface Seen {
 }
 export const newSeen = (): Seen => ({ money: new Map(), points: new Map() });
 
-/** Where each tool's numbers are shown in the app; the month comes from the data itself. */
+/** Reads one screen whole; which one is in its input, by the names below (mcp-screens.ts). */
+export const SCREEN_TOOL = "tela";
+/** What a tool read: itself, or the screen it was asked for. */
+export const readBy = (tool: string, input: unknown): string => {
+  const screen = (input as { tela?: unknown } | null | undefined)?.tela;
+  return tool === SCREEN_TOOL && typeof screen === "string" ? screen : tool;
+};
+
+/** Where each reading's numbers are shown in the app; the month comes from the data itself. */
 const TOOL_TELA: Record<string, Tela> = {
   hoje: "hoje",
   periodo: "hoje",
@@ -30,6 +38,8 @@ const TOOL_TELA: Record<string, Tela> = {
   semana: "hoje",
   faturas: "faturas",
   parcelas: "faturas",
+  compras: "faturas",
+  assinaturas: "faturas",
   mes: "mes",
   comparar_meses: "mes",
   gasto_com: "mes",
@@ -64,7 +74,8 @@ const keepPoints = (seen: Seen, points: number, source: Source) => {
 export const seeToolResult = (seen: Seen, tool: string, input: unknown, text: string) => {
   // It only repeats the entry she proposed: a value read off a photo is not one the Neko knows.
   if (tool === "propor_lancamento") return;
-  const tela = TOOL_TELA[tool];
+  const reading = readBy(tool, input);
+  const tela = TOOL_TELA[reading];
   const see = tool === POINTS_TOOL ? keepPoints : keepMoney;
   const asked = (input as { mes?: unknown } | null)?.mes;
   let data: unknown;
@@ -76,7 +87,12 @@ export const seeToolResult = (seen: Seen, tool: string, input: unknown, text: st
   }
   const walk = (v: unknown, mes: string | undefined) => {
     // Faturas opens as it is, not on a month.
-    if (typeof v === "number") see(seen, v, tela === "faturas" ? { tela } : { tela, mes });
+    const source = tela === "faturas" ? { tela } : { tela, mes };
+    if (typeof v === "number") see(seen, v, source);
+    // A screen also has sentences the Neko wrote with their values in them, such as a month's story;
+    // a conversation's title is the owner's question, and vouches for nothing.
+    else if (typeof v === "string" && tool === SCREEN_TOOL && reading !== "conversas")
+      for (const [raw] of v.matchAll(MONEY)) keepMoney(seen, writtenCents(raw) / 100, source);
     else if (Array.isArray(v)) for (const x of v) walk(x, mes);
     else if (v && typeof v === "object") {
       const own = (v as { mes?: unknown }).mes;
@@ -131,6 +147,17 @@ const readings = (token: string): number[] => {
 const MONEY =
   /[−-]?\s?R\$\s?[−-]?\s?\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?(?!\d)|[−-]?\s?R\$\s?[−-]?\s?\d+(?:,\d{1,2})?(?![\d.])/g;
 
+/** `−R$ 1.234,56` in cents, without its sign. */
+const writtenCents = (texto: string) =>
+  Math.round(
+    Number(
+      texto
+        .replace(/^[^\d]*/, "")
+        .replaceAll(".", "")
+        .replace(",", "."),
+    ) * 100,
+  );
+
 /** A count of points as she writes it, `48.250 pontos`; "3 pontos percentuais" are not Livelo's. */
 const POINTS =
   /(?<![\d.,])\d(?:[\d.,]*\d)?(?:[^\S\n]+mil)?[^\S\n]+pontos?\b(?!(?:[^\S\n]|\*)+(?:percentuais|percentual|de atenção|de melhoria|de vista|importantes?|positivos?|negativos?|principais|principal|fracos?|fortes?)(?!\p{L}))/giu;
@@ -173,9 +200,7 @@ export const checkText = (seen: Seen, text: string): Checked[] => {
   for (const [raw] of text.matchAll(MONEY)) {
     const texto = raw.trim();
     if (out.has(texto)) continue;
-    const digits = texto.replace(/^[^\d]*/, "");
-    const cents = Math.round(Math.abs(Number(digits.replaceAll(".", "").replace(",", "."))) * 100);
-    const source = find(seen, cents, digits.includes(","));
+    const source = find(seen, writtenCents(texto), texto.includes(","));
     out.set(texto, { texto, conferido: source !== null, ...(source ?? {}) });
   }
   for (const [texto] of text.matchAll(POINTS)) {

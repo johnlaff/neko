@@ -1,0 +1,577 @@
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { type Cents, cents, todayIn } from "@neko/engine";
+import { z } from "zod";
+import { IDEAS } from "../shared/ideas.ts";
+import { ajustesView, invoicesView, monthsView } from "../shared/screens.ts";
+import { bankLineName, clockText } from "../shared/text.ts";
+import { todayView } from "../shared/today.ts";
+import type {
+  BanksResponse,
+  HistoryResponse,
+  Mia2Conversas,
+  ProjectionResponse,
+  UserSettings,
+} from "../shared/types.ts";
+import type { UsageSummary } from "../shared/usage.ts";
+import { GUIDE } from "./guide.ts";
+import { answer, folded, Month, reais, refuse } from "./mcp-answer.ts";
+import type { remindersView } from "./notices.ts";
+
+/**
+ * Everything the owner sees in the Neko, within Mia's reach (specs/004-mia, "Tudo o que está no
+ * Neko"). `tela` hands her a screen from the very object the site and the app draw, so what a
+ * feature adds to a screen reaches her with no code here. What holds that together:
+ * - a number goes out only with a unit (`UNITS`): a new one without it does not compile;
+ * - what stays out is in `LEFT_OUT`, with the reason;
+ * - a new route of the API that no screen here covers fails test/mcp-screens.test.ts.
+ */
+
+/** What most tools read: the projection and Ajustes. */
+export interface McpData {
+  readonly data: ProjectionResponse;
+  readonly settings: UserSettings;
+}
+export const ceilingOf = ({ settings }: McpData): Cents | null =>
+  settings.cycleBudget === null ? null : cents(settings.cycleBudget);
+
+/** Where the screens read, each only when one needs it. */
+export interface ScreenSources {
+  readonly load: () => Promise<McpData>;
+  /** The same projection with Mia's line and the moments, as GET /projection attaches them. */
+  readonly withNews: (data: ProjectionResponse) => Promise<ProjectionResponse>;
+  readonly history: () => Promise<HistoryResponse>;
+  readonly banks: () => Promise<BanksResponse>;
+  readonly messages: () => Promise<ReturnType<typeof remindersView>>;
+  readonly usage: () => Promise<UsageSummary>;
+  readonly talks: () => Promise<Mia2Conversas>;
+}
+
+/** `o` without some of its fields: a field added to a view later comes along on its own. */
+const without = <T extends object, K extends keyof T>(o: T, ...names: K[]): Omit<T, K> => {
+  const out = { ...o };
+  for (const n of names) delete out[n];
+  return out;
+};
+
+/** Hoje's fields that are Para lançar's. */
+const QUEUE = ["queue", "ignored", "launched", "saldo", "allLaunched", "entryCards"] as const;
+
+const today = async (s: ScreenSources) => {
+  const { data, settings } = await s.load();
+  return todayView(await s.withNews(data), settings.reviewed);
+};
+
+/** Each screen: what it has, in her tool's words, what its less obvious fields mean, and its data. */
+export const SCREENS = {
+  hoje: {
+    tem: "saldo, quanto ainda cabe, próximos dias, avisos (insights), pontos da planilha a conferir (issues), sequência de dias em dia (habit), dia de guardar, Diário previsto e a linha da Mia",
+    campos:
+      "canSpend: budget é o limite (o teto quando mode é cards), accumulated o gasto até agora, left o que ainda cabe, overBy quanto passou. issues: ref é a aba e a célula da planilha.",
+    read: async (s) => without(await today(s), ...QUEUE),
+  },
+  para_lancar: {
+    tem: "cada item com o motivo, o valor, as opções e as compras por trás, os ignorados, os lançados hoje e o saldo de ontem contra o banco",
+    campos:
+      "queue: note é o motivo de estar ali; em options, lines diz o que cada célula vale antes (before) e depois (after). saldo: diff é banco menos planilha menos o que falta lançar. allLaunched: dia fechado.",
+    read: async (s) => {
+      const v = await today(s);
+      const { queue, ignored, launched, saldo, allLaunched, entryCards } = v;
+      const { writing, stalled, bankSyncedAt } = v;
+      return {
+        ...{ queue, ignored, launched, saldo, allLaunched, entryCards },
+        ...{ writing, stalled, bankSyncedAt },
+      };
+    },
+  },
+  faturas: {
+    tem: "as faturas de um mês (o do vencimento): cada cartão na planilha e no banco, limite e quanto está livre, final do cartão, o que cada pessoa deve e por quê, qual cartão dá mais prazo hoje, o total de cada mês e a média",
+    campos:
+      "cards: amount é a fatura na planilha; bank.amount, no banco; bank.gap, banco menos planilha; bank.disagrees diz se a planilha deve mudar; limit.available é o limite livre; split separa a parte do dono. owed: o que cada pessoa paga nesse mês (total), com items, e later é o que ainda vem de parcelas. buyToday: compra feita hoje, do maior prazo para o menor.",
+    mes: true,
+    read: async (s, mes) => {
+      const { data } = await s.load();
+      const v = invoicesView(data);
+      const month = v.months.find((m) => m.key === (mes ?? v.current ?? v.today.slice(0, 7)));
+      if (!month) return `Faturas não tem ${mes ?? "nenhum mês"}.`;
+      return {
+        fatura: month,
+        totais: v.months.map(({ key, total }) => ({ key, total })),
+        ...without(v, "months", "subscriptions", "parcels", "points", "vouchers"),
+      };
+    },
+  },
+  assinaturas: {
+    tem: "cada assinatura nos cartões do dono, valor, desde quando, a marca (manter, cancelar), as que subiram, as cortadas, as que ele tirou da lista e o total por mês",
+    campos:
+      "total é um mês de todas; toCancel, das marcadas para cancelar; rise, quanto subiu; again, o dia em que cobrou depois de marcada; undecided, quantas sem decisão.",
+    read: async (s) => {
+      const { subscriptions } = invoicesView((await s.load()).data);
+      return subscriptions ? { subscriptions } : "O banco não mostrou nenhuma assinatura.";
+    },
+  },
+  parcelas: {
+    tem: "cada compra parcelada com o que já foi pago, o que falta e quando acaba, e o que cada fim libera por mês, do dono e de cada pessoa",
+    campos:
+      "sides: person vazio é o dono; now são as parcelas nas faturas do mês, left tudo o que falta com elas, after só o que vem depois; frees é o que sai das faturas depois da última parcela.",
+    read: async (s) => {
+      const { parcels } = invoicesView((await s.load()).data);
+      return parcels ? { parcels } : "Nenhuma compra parcelada nos cartões.";
+    },
+  },
+  mes: {
+    tem: "um mês da planilha: para onde foi o dinheiro com os últimos meses de cada nome, contas fixas, saldo de cada dia, maiores quedas, conquistas e resumo do mês fechado; e a reserva em metas, o próximo dia de guardar, o guardado por ano, os avisos dos meses à frente e quanto o fim do mês mudou desde o começo dele",
+    campos:
+      "outflows: change é a diferença para o mês anterior; fixed são contas que voltam todo mês ou parcelas da planilha. falls: as maiores quedas do saldo. wins: conquistas. years: aba Economia. fimDoMes: delta é quanto a previsão mudou desde today.",
+    mes: true,
+    read: async (s, mes) => {
+      const { data } = await s.load();
+      const v = monthsView(await s.withNews(data));
+      const month = v.months.find((m) => m.key === (mes ?? v.current));
+      if (!month) return "A planilha não tem esse mês.";
+      const { points, delta } = !month.past && !month.future ? await s.history() : NO_HISTORY;
+      const [first] = points;
+      return {
+        planilha: month,
+        ...(first && delta !== null ? { fimDoMes: { ...first, delta } } : {}),
+        ...without(v, "months"),
+      };
+    },
+  },
+  bancos: {
+    tem: "cada banco ligado, a última leitura, se falhou, as contas com o saldo e para que servem, e que cartão da planilha é cada cartão",
+    campos:
+      "balance é o saldo da conta; num cartão, a fatura que o banco mostra. use: corrente é Diário, guardado é Economia. planilha: o nome do cartão na planilha, por final.",
+    read: async (s) => {
+      const { cards, items, ...rest } = await s.banks();
+      return {
+        ...rest,
+        bancos: items.map((i) => ({
+          ...i,
+          accounts: i.accounts.map((a) => ({
+            ...a,
+            planilha: cards
+              .filter((c) => c.accountId === a.id)
+              .map(({ cardNumber, card }) => ({ final: cardNumber ?? "todos", card })),
+          })),
+        })),
+      };
+    },
+  },
+  ajustes: {
+    tem: "como o Neko está configurado: teto, cartão principal, fechamento e dono de cada cartão, Diário previsto, pessoas, Lançar pelo Neko, nome do dono e o acerto dos avisos de compra do celular",
+    campos:
+      "settings.cycleBudget é o teto do mês; writing, se Lançar pelo Neko está ligado; moments, se a virada do mês e as conquistas aparecem. autoCard: o cartão que o Neko segue sozinho. phone: de quantos avisos de compra de cada banco (judged) quantos bateram (matched).",
+    read: async (s) => {
+      const { data, settings } = await s.load();
+      return ajustesView(data, settings);
+    },
+  },
+  notificacoes: {
+    tem: "o lembrete da manhã e o da noite de hoje, a hora do lembrete e os avisos dos últimos dias",
+    campos:
+      "eveningHour é a hora do lembrete da noite. Lembrete ausente não tem nada a dizer hoje.",
+    read: async (s) => {
+      const { notices, ...rest } = await s.messages();
+      // The day is at the end of the code that `shown` leaves out.
+      return {
+        ...rest,
+        notices: notices.map((n) => ({ ...n, date: /\d{4}-\d{2}-\d{2}$/.exec(n.id)?.[0] ?? null })),
+      };
+    },
+  },
+  uso: {
+    tem: "quantos dos últimos dias o dono abriu o Neko e quantas vezes usou cada tela, botão e notificação",
+    campos: "window é o período em dias; days, os dias em que abriu, no total e em cada app.",
+    read: (s) => s.usage(),
+  },
+  conversas: {
+    tem: "o título e o dia das conversas anteriores com a Mia",
+    campos: "O que foi dito em cada uma não vem: o dono abre em Mia, Conversas.",
+    read: (s) => s.talks(),
+  },
+  ajuda: {
+    tem: "o mapa do Neko, com o que há e o que se faz em cada lugar, e como o Neko calcula",
+    campos: "lugar é onde fica, tem é o que mostra, faz é o que o dono pode fazer ali.",
+    read: async () => ({ lugares: GUIDE, como_o_neko_calcula: IDEAS }),
+  },
+} as const satisfies Record<
+  string,
+  {
+    readonly tem: string;
+    readonly campos: string;
+    readonly mes?: true;
+    /** The screen's data, or why there is none. */
+    readonly read: (s: ScreenSources, mes?: string) => Promise<object | string>;
+  }
+>;
+const NO_HISTORY: HistoryResponse = { points: [], delta: null };
+
+type Screen = keyof typeof SCREENS;
+const NAMES = Object.keys(SCREENS) as [Screen, ...Screen[]];
+
+/**
+ * What a screen holds and she does not get, by the field's name or, when the name also means
+ * something else, by where it is. Anything else reaches her.
+ */
+const LEFT_OUT = {
+  // People's phones never go to an AI; a photo never leaves its device, so it is in no view.
+  "people.phone": "o telefone de outra pessoa",
+  "profiles.phone": "o telefone de outra pessoa",
+  // The plumbing: it says nothing to a person.
+  id: "código interno",
+  itemId: "código interno",
+  accountId: "código interno",
+  entryId: "código interno",
+  key: "código interno; quando é um mês, sai como `mes`",
+  splitKey: "código interno",
+  origin: "código interno",
+  draft: "o que o app manda de volta ao lançar; `lines` diz o que muda",
+  adjust: "o que o app manda de volta ao lançar",
+  url: "o endereço da planilha; `ref` diz a aba e a célula",
+  todayUrl: "o endereço da planilha",
+  // How it is drawn.
+  brand: "a marca desenhada",
+  color: "a cor da pessoa",
+  tag: "o canal da notificação",
+  tom: "a cor da conversa",
+  figure: "o desenho da página; os números dele estão nas telas de cada mês",
+  "pages.share": "a imagem para compartilhar",
+  // Said better elsewhere.
+  "bank.lines": "a ferramenta `compras` traz cada uma",
+  linha: "pode ter um valor de outro dia",
+  "settings.bankCards": "a tela `bancos` diz",
+  "settings.accountUse": "a tela `bancos` diz",
+  "settings.cancel": "a tela `assinaturas` diz",
+  "settings.cancelOn": "a tela `assinaturas` diz",
+  "settings.kept": "a tela `assinaturas` diz",
+  "settings.notSubs": "a tela `assinaturas` diz",
+  "settings.owners": "`compras` e a tela `faturas` dizem de quem é cada compra",
+  "settings.people": "`people` já tem",
+  "settings.reviewed": "a tela `hoje` traz só o que falta conferir",
+  "settings.savedOrigins": "textos do banco que o Neko reconhece",
+  "settings.previstoUndo": "só serve para o Desfazer",
+} as const;
+
+/** `reais`: in cents. `pct`: whole percent. `conta`: a count, a day, a year: never money. */
+type Unit = "reais" | "pct" | "conta";
+
+/** Names that count money in one place and something else in another: they need the place too. */
+type Ambiguous = "cards" | "paid" | "share" | "total";
+
+/** The name of every number in `T`, as `shown` meets it. */
+type NumbersIn<T, Parent extends string = "", Name extends string = ""> = T extends number
+  ? Name extends Ambiguous
+    ? `${Parent}.${Name}`
+    : Name
+  : T extends string | boolean | null | undefined
+    ? never
+    : T extends readonly (infer U)[]
+      ? NumbersIn<U, Parent, Name>
+      : {
+          [K in keyof T & string]-?: K extends keyof typeof LEFT_OUT
+            ? never
+            : `${Name}.${K}` extends keyof typeof LEFT_OUT
+              ? never
+              : NumbersIn<T[K], Name, K>;
+        }[keyof T & string];
+
+type Shown =
+  | Exclude<Awaited<ReturnType<(typeof SCREENS)[Screen]["read"]>>, string>
+  | { readonly compras: readonly Purchase[] };
+
+/** What each number is. A screen that gains one does not compile until it is here. */
+const UNITS = {
+  accumulated: "reais",
+  after: "reais",
+  amount: "reais",
+  available: "reais",
+  average: "reais",
+  balance: "reais",
+  balanceToday: "reais",
+  bank: "reais",
+  before: "reais",
+  bill: "reais",
+  bills: "reais",
+  budget: "reais",
+  cell: "reais",
+  change: "reais",
+  computed: "reais",
+  cost: "reais",
+  cycleBudget: "reais",
+  dailyAuto: "reais",
+  dailyAverage: "reais",
+  dailyForecast: "reais",
+  deepest: "reais",
+  delta: "reais",
+  diario: "reais",
+  diff: "reais",
+  endSheet: "reais",
+  entrada: "reais",
+  fixedTotal: "reais",
+  forecast: "reais",
+  frees: "reais",
+  fresh: "reais",
+  gap: "reais",
+  income: "reais",
+  kept: "reais",
+  later: "reais",
+  launching: "reais",
+  left: "reais",
+  leftAtLowest: "reais",
+  limit: "reais",
+  livingCost: "reais",
+  lowest: "reais",
+  max: "reais",
+  min: "reais",
+  mine: "reais",
+  missing: "reais",
+  monthEndProjected: "reais",
+  more: "reais",
+  net: "reais",
+  notes: "reais",
+  now: "reais",
+  over: "reais",
+  overBy: "reais",
+  paceExpected: "reais",
+  paceGap: "reais",
+  parcels: "reais",
+  part: "reais",
+  perDay: "reais",
+  pix: "reais",
+  real: "reais",
+  repeated: "reais",
+  result: "reais",
+  rise: "reais",
+  rounding: "reais",
+  saida: "reais",
+  saved: "reais",
+  savedToDate: "reais",
+  sheet: "reais",
+  shortBy: "reais",
+  startBalance: "reais",
+  toCancel: "reais",
+  value: "reais",
+  "cut.total": "reais",
+  "fatura.total": "reais",
+  "owed.total": "reais",
+  "plans.paid": "reais",
+  "plans.share": "reais",
+  "purchases.total": "reais",
+  "split.share": "reais",
+  "subscriptions.total": "reais",
+  "suggestion.cards": "reais",
+  "suggestion.total": "reais",
+  "totais.total": "reais",
+  ofCeiling: "pct",
+  ofIncome: "pct",
+  savedShare: "pct",
+  used: "pct",
+  usedPercent: "pct",
+  "insights.share": "pct",
+  "warnings.share": "pct",
+  "wins.share": "pct",
+  android: "conta",
+  antigas: "conta",
+  below: "conta",
+  best: "conta",
+  buys: "conta",
+  charges: "conta",
+  closesInDays: "conta",
+  closingDay: "conta",
+  costMonths: "conta",
+  count: "conta",
+  countBefore: "conta",
+  coveredTenths: "conta",
+  cycleDays: "conta",
+  day: "conta",
+  days: "conta",
+  daysBehind: "conta",
+  daysLeft: "conta",
+  disagree: "conta",
+  dueDay: "conta",
+  ended: "conta",
+  eveningHour: "conta",
+  index: "conta",
+  installment: "conta",
+  installments: "conta",
+  issuesInWindow: "conta",
+  judged: "conta",
+  lastWeek: "conta",
+  lastYear: "conta",
+  lines: "conta",
+  matched: "conta",
+  milestone: "conta",
+  month: "conta",
+  months: "conta",
+  next: "conta",
+  payInDays: "conta",
+  plans: "conta",
+  reached: "conta",
+  record: "conta",
+  refunds: "conta",
+  shown: "conta",
+  splits: "conta",
+  started: "conta",
+  streak: "conta",
+  undecided: "conta",
+  upcomingCount: "conta",
+  web: "conta",
+  window: "conta",
+  year: "conta",
+  "falls.cards": "conta",
+  "installment.paid": "conta",
+  "installment.total": "conta",
+} as const satisfies Record<NumbersIn<Shown>, Unit>;
+
+const isTime = (v: string) => /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(v);
+const isMonth = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}$/.test(v);
+const has = (o: object, name: string) => Object.hasOwn(o, name);
+
+/** A card line with the store's name as the screens write it: the bank's text says an old parcel. */
+const named = (v: object): object =>
+  "description" in v && typeof v.description === "string" && "installment" in v
+    ? {
+        ...v,
+        description: bankLineName({
+          description: v.description,
+          installment: typeof v.installment === "number" ? v.installment : null,
+        }),
+      }
+    : v;
+
+/**
+ * A screen's data as she reads it: money in reais, every other number in words (a bare one would
+ * vouch for that many reais, see grounding.ts), times in São Paulo, without what is null or in
+ * `LEFT_OUT`.
+ */
+export const shown = (v: unknown, parent = "", name = ""): unknown => {
+  if (typeof v === "number") {
+    const units: Readonly<Record<string, Unit>> = UNITS;
+    const unit = units[`${parent}.${name}`] ?? units[name];
+    // Never a number that does not say what it counts.
+    return unit === "reais"
+      ? reais(v)
+      : unit === "pct"
+        ? `${v}%`
+        : unit === "conta"
+          ? `${v}`
+          : undefined;
+  }
+  if (typeof v === "string") return isTime(v) ? `${todayIn(new Date(v))} ${clockText(v)}` : v;
+  if (Array.isArray(v)) return v.map((x) => shown(x, parent, name));
+  if (typeof v !== "object" || v === null) return v;
+  return Object.fromEntries(
+    Object.entries(named(v)).flatMap(([k, x]) => {
+      if (x === null || x === undefined) return [];
+      if (k === "key" && isMonth(x)) return [["mes", x]];
+      if (has(LEFT_OUT, k) || has(LEFT_OUT, `${name}.${k}`)) return [];
+      return [[k, shown(x, name, k)]];
+    }),
+  );
+};
+
+export const ScreenInput = z.object({
+  tela: z.enum(NAMES).describe(NAMES.map((n) => `${n}: ${SCREENS[n].tem}.`).join("\n")),
+  mes: Month.optional().describe(
+    "Só em faturas (o mês em que elas vencem) e em mes. Sem ele, o mês em que a tela abre.",
+  ),
+});
+
+/** One screen of the Neko, whole. */
+export const screenTool = async (
+  s: ScreenSources,
+  { tela, mes }: z.infer<typeof ScreenInput>,
+): Promise<CallToolResult> => {
+  const screen = SCREENS[tela];
+  const out = await screen.read(s, mes);
+  if (typeof out === "string") return refuse(out);
+  return answer({ tela, o_que_e_cada_campo: screen.campos, ...(shown(out) as object) });
+};
+
+/** `compras` lists at most this many, the newest. */
+const MAX_PURCHASES = 150;
+const OWNER = "dono";
+
+export const PurchasesInput = z.object({
+  fatura: Month.optional().describe(
+    "Só a fatura que vence neste mês, AAAA-MM. Sem ela e sem outro filtro, as faturas do mês em que Faturas abre.",
+  ),
+  cartao: z.string().trim().min(1).max(60).optional().describe("Só as deste cartão."),
+  pessoa: z
+    .string()
+    .trim()
+    .min(1)
+    .max(40)
+    .optional()
+    .describe(`Só as desta pessoa; "${OWNER}" para as do próprio dono.`),
+  termo: z
+    .string()
+    .trim()
+    .min(2)
+    .max(60)
+    .optional()
+    .describe("Só as com este nome, como uma loja."),
+});
+
+/** One purchase of a bill, as its card's page in Faturas lists it. */
+const purchasesOf = (data: ProjectionResponse) =>
+  invoicesView(data).months.flatMap((m) =>
+    m.cards.flatMap((c) =>
+      (c.bank?.lines ?? []).map((l) => {
+        // On a card someone else pays, the whole bill is theirs.
+        const theirs = c.others && l.person === null;
+        return {
+          ...l,
+          key: m.key,
+          card: c.card,
+          person: theirs ? (c.owner ?? "outra pessoa") : l.person,
+          mine: theirs ? 0 : l.person === null ? l.amount : (l.mine ?? 0),
+        };
+      }),
+    ),
+  );
+type Purchase = Omit<ReturnType<typeof purchasesOf>[number], "key">;
+
+/** The purchases the bank shows on the cards' bills, with what they add up to. */
+export const purchasesTool = (
+  { data }: McpData,
+  { fatura, cartao, pessoa, termo }: z.infer<typeof PurchasesInput>,
+): CallToolResult => {
+  if (!data.bank) return refuse("Nenhum banco ligado: a planilha tem só o total de cada fatura.");
+  const all = purchasesOf(data);
+  const bills = [...new Set(all.map((p) => p.key))].sort();
+  const current = data.projection.invoiceMonth ?? data.projection.today.slice(0, 7);
+  const month = fatura ?? (cartao || pessoa || termo ? undefined : current);
+  if (month && !bills.includes(month))
+    return refuse(
+      `O banco não mostrou compras na fatura de ${month} (não é zero). Ele tem as de ${bills.join(", ") || "nenhum mês"}.`,
+    );
+  const [card = "", who = "", term = ""] = [cartao, pessoa, termo].map((x) => folded(x ?? ""));
+  const found = all
+    .filter((p) => !month || p.key === month)
+    .filter((p) => folded(p.card).includes(card))
+    .filter((p) => !who || (who === OWNER ? p.mine !== 0 : folded(p.person ?? "").includes(who)))
+    .filter((p) => folded(bankLineName(p)).includes(term) || folded(p.description).includes(term))
+    .sort((a, b) => (b.date ?? b.key ?? "").localeCompare(a.date ?? a.key ?? ""));
+  const sum = (of: readonly { readonly amount: number; readonly mine: number }[]) => ({
+    total: reais(of.reduce((n, p) => n + p.amount, 0)),
+    parte_do_dono: reais(of.reduce((n, p) => n + p.mine, 0)),
+  });
+  return answer({
+    o_que_e_cada_campo:
+      "Compras e estornos (valor negativo) que o banco mostra em cada fatura. mes: quando a fatura vence. person: de quem é, vazio é do dono; mine: a parte do dono; endsIn: a última fatura da parcela.",
+    bancos_lidos_em: shown(data.bank.syncedAt),
+    faturas_com_compras: bills,
+    ...sum(found),
+    por_fatura: bills
+      .filter((b) => found.some((p) => p.key === b))
+      .map((b) => ({ mes: b, ...sum(found.filter((p) => p.key === b)) })),
+    compras: shown(found.slice(0, MAX_PURCHASES), "", "compras"),
+    // In words: a count among the amounts would vouch for that many reais.
+    ...(found.length > MAX_PURCHASES
+      ? {
+          aviso: `A lista tem só as ${MAX_PURCHASES} mais novas de ${found.length}; os totais contam todas.`,
+        }
+      : {}),
+  });
+};
