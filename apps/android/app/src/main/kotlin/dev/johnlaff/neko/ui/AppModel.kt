@@ -770,6 +770,8 @@ class AppModel(
                 else -> Session.SignedOut
             }
             if (_session.value == Session.SignedIn) readToday(shown = false)
+            // Signed out from another device while the app was closed.
+            else if (_today.value.view != null) effects.todayChanged(null)
         }
     }
 }

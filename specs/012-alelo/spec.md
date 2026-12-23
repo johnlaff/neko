@@ -36,7 +36,8 @@ Neko.
   (`ProfileStore`, do `androidx.webkit`), que a saída da Livelo não apaga, e a próxima leitura não
   pede senha enquanto a Alelo aceitar. Um login que parou de servir travaria todas as visitas, então
   ele é apagado quando o site recusa abrir, quando não mostra o extrato e quando a visita termina na
-  página de login. Sair do Neko também apaga. Uma queda de conexão não.
+  página de login. Uma queda de conexão não apaga. Sair do Neko apaga, e quem tira este celular por
+  outro aparelho apaga o login assim que o Neko abrir aqui.
 - **O app passa pelos cartões sozinho.** Depois do login, `res/raw/alelo.js` faz o que um dedo
   faria: abre o extrato de cada cartão, escolhe o período mais longo, toca em "Ver mais" até o fim e
   guarda as palavras da página, sempre depois de o site ter respondido ao que foi pedido.
