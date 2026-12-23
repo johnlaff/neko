@@ -848,9 +848,9 @@ describe("mia2 posso comprar", () => {
       valor: 600,
       meio: "cartao",
       cartao: "Azul",
-      parcelas: 3,
+      parcelas: "3",
       valor_da_parcela: 200,
-      dura_meses: 60,
+      dura_meses: "60",
     },
     teto_por_mes: 3600,
     meses_sem_folga: [{ mes: "2026-12", faturas_com_a_parcela: 3904.32 }],
@@ -874,6 +874,7 @@ describe("mia2 posso comprar", () => {
           toolResult("u3", {
             ...verdict,
             veredito: "cabe",
+            // As the conversations from before 23/12/2026 have it.
             compra: { ...verdict.compra, parcelas: 1, dura_meses: null },
           }),
           message("m2", "Em dezembro, as faturas chegam a **R$ 3.904,32**."),
