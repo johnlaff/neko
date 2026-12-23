@@ -115,6 +115,7 @@ O que segura a regra nas próximas features:
 - **Número com nome novo:** não compila sem dizer em `UNITS` se é real, percentual ou contagem. Só
   dinheiro sai como número; o resto sai em texto, para uma contagem nunca valer como um valor em R$ na
   conferência. Uma contagem com um nome que já é de dinheiro (`amount`, `value`) precisa de outro nome.
+  As ferramentas da tabela seguem a mesma regra, e `test/mcp.test.ts` tem a lista dos números delas.
 - **Vales e pontos** não passam por `tela`: o que essas páginas ganharem entra nas ferramentas delas.
 - **Rota GET nova ou página nova de Ajustes:** `test/mcp-screens.test.ts` falha até ela ter uma
   ferramenta, uma tela ou o motivo de ficar de fora. Uma rota POST que só calcula, como a do Simular, a

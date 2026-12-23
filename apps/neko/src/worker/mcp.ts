@@ -22,7 +22,7 @@ import { z } from "zod";
 import { invoicesView, scenarioInput, scenarioView } from "../shared/screens.ts";
 import { clockText } from "../shared/text.ts";
 import type { VoucherSums, VouchersView } from "../shared/vouchers.ts";
-import { answer, folded, Month, reais, refuse } from "./mcp-answer.ts";
+import { answer, count, folded, Month, pct, reais, refuse } from "./mcp-answer.ts";
 import {
   ceilingOf,
   type McpData,
@@ -54,13 +54,17 @@ export interface McpSources extends ScreenSources {
   readonly propose?: Propose;
 }
 
-/** Mia 1's references (`{ref, cents}` and `{ref, pct}`) back to plain values in reais and percent. */
+/**
+ * Mia 1's references (`{ref, cents}` and `{ref, pct}`) back to plain values in reais and percent.
+ * Money always comes as one, so a bare number is a count.
+ */
 const plain = (v: unknown): unknown => {
+  if (typeof v === "number") return count(v);
   if (Array.isArray(v)) return v.map(plain);
   if (typeof v !== "object" || v === null) return v;
   const o = v as Record<string, unknown>;
   if (typeof o.ref === "string" && typeof o.cents === "number") return reais(o.cents);
-  if (typeof o.ref === "string" && typeof o.pct === "number") return o.pct;
+  if (typeof o.ref === "string" && typeof o.pct === "number") return pct(o.pct);
   return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, plain(x)]));
 };
 
@@ -245,14 +249,14 @@ const simulateTool = (d: McpData, input: z.infer<typeof SimulateInput>): CallToo
         no_menor_saldo: reais(e.lowest),
         no_fim: reais(e.end),
         parcelas_dentro_do_ritmo: e.inPace && {
-          quantas: e.inPace.count,
+          quantas: count(e.inPace.count),
           por_mes: reais(e.inPace.perMonth),
           ate: e.inPace.until,
         },
-        datas_dentro_da_planilha: e.counted,
-        datas_pedidas: e.of,
+        datas_dentro_da_planilha: count(e.counted),
+        datas_pedidas: count(e.of),
       })),
-      mudancas_recusadas: v.refused,
+      mudancas_recusadas: v.refused.map(count),
       fim_de_cada_mes: v.months.map((m) => ({
         mes: `${m.year}-${String(m.month).padStart(2, "0")}`,
         planilha: reais(m.endSheet),
@@ -342,8 +346,8 @@ const purchaseTool = (d: McpData, input: z.infer<typeof PurchaseInput>): CallToo
         valor: input.valor,
         meio: input.meio,
         cartao: input.meio === "cartao" ? usual : null,
-        parcelas: c.parcels.length,
-        dura_meses: input.dura_meses ?? null,
+        parcelas: count(c.parcels.length),
+        dura_meses: count(input.dura_meses ?? null),
         valor_da_parcela: first ? reais(first.amount) : null,
         primeira: first?.date ?? null,
         ultima: last?.date ?? null,
@@ -390,12 +394,12 @@ const parcelsTool = (d: McpData): CallToolResult => {
     faturas_de: v.month,
     resumo: v.sides.map((s) => ({
       de: who(s.person),
-      compras: s.count,
+      compras: count(s.count),
       nas_faturas_do_mes: reais(s.now),
       falta_pagar: reais(s.left),
       ultima_fatura_com_parcela: s.last,
-      parte_da_renda_pct: s.ofIncome,
-      parte_do_teto_pct: s.ofCeiling,
+      parte_da_renda_pct: pct(s.ofIncome),
+      parte_do_teto_pct: pct(s.ofCeiling),
       por_mes: s.months.slice(0, PARCEL_MONTHS).map((m) => ({
         fatura_de: m.key,
         parcelas: reais(m.amount),
@@ -649,7 +653,7 @@ export const nekoServer = (sources: McpSources): McpServer => {
         cartoes_e_pix: reais(week.total),
         semana_anterior: week.previous === null ? null : reais(week.previous),
         diferenca: week.previous === null ? null : reais(week.total - week.previous),
-        dias_lancados: habit?.lastWeek ?? null,
+        dias_lancados: count(habit?.lastWeek ?? null),
       });
     },
   );

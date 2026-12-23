@@ -377,15 +377,18 @@ export const ensureSetup = async (
 
 export const PURCHASE_TOOL = "posso_comprar";
 
-/** posso_comprar's verdict, as the Neko computed it, for the line above her words. */
+/**
+ * posso_comprar's verdict, as the Neko computed it, for the line above her words. The counts come in
+ * text (mcp-answer.ts), and as numbers in the conversations from before that.
+ */
 const Verdict = z.object({
   veredito: z.enum(["cabe", "aperta", "nao_cabe"]),
   compra: z.object({
     valor: z.number(),
-    parcelas: z.number().int(),
+    parcelas: z.coerce.number().int(),
     meio: z.enum(["cartao", "pix"]),
     cartao: z.string().nullish(),
-    dura_meses: z.number().int().nullish(),
+    dura_meses: z.coerce.number().int().nullish(),
   }),
 });
 

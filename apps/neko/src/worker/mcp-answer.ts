@@ -4,6 +4,12 @@ import { z } from "zod";
 /** What Mia's tools answer with (mcp.ts and mcp-screens.ts): reais, plain words and months. */
 
 export const reais = (c: number) => c / 100;
+/**
+ * A count, a day, a place in a list: in text, as every number that is not money. A bare number
+ * vouches for that many reais in her answer (grounding.ts).
+ */
+export const count = (n: number | null) => (n === null ? null : `${n}`);
+export const pct = (n: number | null) => (n === null ? null : `${n}%`);
 
 export const answer = (out: unknown): CallToolResult => ({
   content: [{ type: "text", text: JSON.stringify(out) }],
