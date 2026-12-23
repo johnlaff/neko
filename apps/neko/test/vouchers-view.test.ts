@@ -147,6 +147,17 @@ describe("Alelo, ready to draw", () => {
     expect(v.footnote).toBe("O histórico começa em 30 set.");
   });
 
+  it("leaves an amount out of a movement's name: it could not be hidden there", () => {
+    const names = ["Estorno de 18,50 reais", "ESTORNO R$ 1.018,50 CANTINA", "R$ 18,50", "LOJA 24"];
+    const v = view(meal({ moves: names.map((n) => move("2026-10-02", 18_50, n)) }));
+    expect(v.months[0]?.rows.map((r) => r.title)).toEqual([
+      "Estorno",
+      "Estorno Cantina",
+      "Crédito",
+      "Loja 24",
+    ]);
+  });
+
   it("shows a year, and since when the statement is", () => {
     const moves = Array.from({ length: 13 }, (_, i) => {
       const at = 2026 * 12 + 9 - i;

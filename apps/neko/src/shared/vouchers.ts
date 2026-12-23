@@ -170,9 +170,15 @@ const dailyOf = (cards: readonly VoucherCard[], today: LocalDate): readonly Vouc
     ];
   });
 
+/** `Estorno de 18,50 reais`: the amount has its own place on the row, where it can be hidden. */
+const AMOUNT_IN_NAME = /(?:\s+de)?\s*(?:R\$\s*)?\d[\d.]*,\d{2}\b(?:\s*reais)?/gi;
+
 /** A credit by what it is, "Seu Benefício Caiu" on Alelo's site; a purchase by its store. */
-const titleOf = ({ who, amount }: VoucherMove) =>
-  amount > 0 && /benef[ií]cio/i.test(who) ? "Benefício" : bankText(merchantName(who));
+const titleOf = ({ who, amount }: VoucherMove) => {
+  if (amount > 0 && /benef[ií]cio/i.test(who)) return "Benefício";
+  const name = who.replace(AMOUNT_IN_NAME, "").trim();
+  return name ? bankText(merchantName(name)) : amount > 0 ? "Crédito" : "Compra";
+};
 
 type Move = VoucherMove & { readonly kind: VoucherKind };
 

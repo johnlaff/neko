@@ -39,7 +39,8 @@ class AleloTest {
             page(moves = "PADARIA AURORA\n05/10/2026"),
             page(moves = "PADARIA AURORA\n31/02/2026\n- R$ 18,50"),
             page(moves = "PADARIA AURORA\n05/10/2026\n- R$ ••••"),
-            // A movement with no store, one with no day, and a number no card has.
+            // A movement with no store, the first or another, one with no day, and a number no card has.
+            page(moves = "05/10/2026\n- R$ 18,50"),
             page(moves = "PADARIA AURORA\n05/10/2026\n- R$ 18,50\n04/10/2026\n- R$ 5,00"),
             page(moves = "PADARIA AURORA\n05/10/2026\n- R$ 18,50\nCANTINA\n- R$ 5,00"),
             page(balance = "R$ 99999999999999999999,00"),

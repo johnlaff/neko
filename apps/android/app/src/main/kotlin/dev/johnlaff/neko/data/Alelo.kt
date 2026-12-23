@@ -33,6 +33,9 @@ private val NUMBER = Regex("""[•*]{4}\s*(\d{4})$""")
 private val DAY = Regex("""(\d{2})/(\d{2})/(\d{4})""")
 private val MONEY = Regex("""([-−–]?)\s*R\$\s*(\d{1,3}(?:\.\d{3})+|\d+),(\d{2})""")
 
+/** What the site calls the list and each period it can show. */
+private val PERIOD = Regex("""Extrato|Exibindo:?|Últim[oa]s?(?: \d+)? (?:transações|dias|mês|meses)""", RegexOption.IGNORE_CASE)
+
 private fun cents(line: String?): Long? {
     val (sign, whole, part) = line?.let(MONEY::matchEntire)?.destructured ?: return null
     val amount = "${whole.replace(".", "")}$part".toLongOrNull() ?: return null
@@ -64,8 +67,9 @@ internal fun aleloCard(statement: String): VoucherCard? {
     // Its value is a line, so the movements start two lines on, and every day there is a movement's.
     val rest = lines.drop(lines.indexOfLast { it.equals("Próximo benefício", ignoreCase = true) } + 2)
     val moves = rest.indices.filter { DAY.matches(rest[it]) }.map { i ->
-        // With no store of its own, the line before is the amount of the movement above.
-        val who = rest.getOrNull(i - 1)?.takeUnless { MONEY.matches(it) || DAY.matches(it) } ?: return null
+        // With no store of its own, the line before is the amount of the movement above, or the period
+        // over the first one.
+        val who = rest.getOrNull(i - 1)?.takeUnless { l -> listOf(MONEY, DAY, PERIOD).any { it.matches(l) } } ?: return null
         VoucherCard.Move(day(rest[i]) ?: return null, who, cents(rest.getOrNull(i + 1)) ?: return null)
     }
     // An amount that is of no movement is one whose day did not come.

@@ -20,9 +20,21 @@ interface Neko {
 
 /**
  * How the invented site misbehaves: "Ver mais" brings nothing, or goes for a moment while it brings
- * more; a new period is not taken, or its answer takes a while; the cards change places.
+ * more; a new period is not taken, or its answer takes a while, or is an error, or never comes, and
+ * the short list stays; the short list shows before its answer, which comes after the new period is
+ * asked for; the cards change places. Or how it is another site: every statement at the same address.
  */
-type Fault = "" | "dead" | "flicker" | "deaf" | "slow" | "swapped";
+type Fault =
+  | ""
+  | "dead"
+  | "flicker"
+  | "deaf"
+  | "broken"
+  | "cut"
+  | "slow"
+  | "early"
+  | "swapped"
+  | "plain";
 
 const site = (fault: Fault) => {
   const page = () => {
@@ -31,6 +43,7 @@ const site = (fault: Fault) => {
       { id: "b2", name: "Refeição", last4: "2222", balance: "R$ 802,00", moves: 23 },
     ];
     const root = document.body;
+    let open: string | undefined;
     const card = (c: (typeof cards)[number]) =>
       `<p>ALELO ${c.name.toUpperCase()}</p><p>•••• •••• •••• ${c.last4}</p>`;
     const list = (n: number) =>
@@ -42,15 +55,20 @@ const site = (fault: Fault) => {
       root.innerHTML = `<p>Olá, Fulana</p>${cards.map((c) => `${card(c)}<button>SALDO</button><button data-id="${c.id}"><span>EXTRATO</span></button>`).join("")}`;
       for (const b of root.querySelectorAll<HTMLElement>("[data-id]"))
         b.onclick = async () => {
-          history.pushState({}, "", `/extrato/${b.dataset.id}`);
+          open = b.dataset.id;
+          history.pushState({}, "", FAULT === "plain" ? "/extrato" : `/extrato/${open}`);
+          if (FAULT === "early") statement();
           await ask("SHORT");
-          statement();
+          if (FAULT !== "early") statement();
         };
     };
     const ask = (period: string) =>
-      fetch(`/api/cards/x/transactions?period=${period}`).then((r) => r.text());
+      fetch(`/api/cards/x/transactions?period=${period}`).then(
+        (r) => r.ok,
+        () => false,
+      );
     const statement = (long = false, pages = 1, ready = true) => {
-      const c = cards.find((x) => location.pathname.endsWith(x.id));
+      const c = cards.find((x) => x.id === open);
       if (!c) return;
       const n = Math.min(c.moves, long ? pages * 10 : 5);
       root.innerHTML = `<p>Olá, Fulana</p>${card(c)}<p>SALDO DISPONÍVEL</p><p>${c.balance}</p>
@@ -65,7 +83,7 @@ const site = (fault: Fault) => {
         select.value = long ? "4" : "5";
         select.onchange = async () => {
           if (FAULT === "deaf") return;
-          await ask("LONG");
+          if (!(await ask("LONG"))) return;
           statement(select.value === "4");
         };
       }
@@ -73,7 +91,7 @@ const site = (fault: Fault) => {
       if (more && FAULT !== "dead")
         more.onclick = () => {
           setTimeout(() => statement(true, pages + 1, FAULT !== "flicker"), 100);
-          if (FAULT === "flicker") setTimeout(() => statement(true, pages + 1), 900);
+          if (FAULT === "flicker") setTimeout(() => statement(true, pages + 1), 2_500);
         };
     };
     addEventListener("popstate", () => {
@@ -92,8 +110,10 @@ const run = async (page: Page, fault: Fault = "") => {
   );
   await page.route("**/transactions?*", async (route) => {
     const long = route.request().url().endsWith("LONG");
-    if (long && fault === "slow") await new Promise((done) => setTimeout(done, 5_000));
-    await route.fulfill({ json: {} });
+    if (long && fault === "cut") return route.abort();
+    if (fault === "early" || (long && fault === "slow"))
+      await new Promise((done) => setTimeout(done, 5_000));
+    await route.fulfill({ status: long && fault === "broken" ? 500 : 200, json: {} });
   });
   await page.goto("https://www.meualelo.com.br/home");
   await page.evaluate(visit);
@@ -129,8 +149,8 @@ test("Ver na Alelo reads every card's statement, whole, and nothing of the page 
   expect(cards.join("\n")).not.toMatch(/Fulana|Central|4000/);
 });
 
-for (const fault of ["slow", "flicker"] as const)
-  test(`Ver na Alelo waits for all the movements of a site that is ${fault}`, async ({ page }) => {
+for (const fault of ["slow", "early", "flicker", "plain"] as const)
+  test(`Ver na Alelo reads all the movements of a site that is ${fault}`, async ({ page }) => {
     test.setTimeout(90_000);
     const { cards, failed } = await run(page, fault);
     expect(failed).toBeUndefined();
@@ -140,6 +160,8 @@ for (const fault of ["slow", "flicker"] as const)
 for (const [fault, said] of [
   ["dead", "no more"],
   ["deaf", "no answer"],
+  ["broken", "no answer"],
+  ["cut", "no answer"],
   ["swapped", "same card"],
 ] as const)
   test(`Ver na Alelo says it failed when the site is ${fault}`, async ({ page }) => {

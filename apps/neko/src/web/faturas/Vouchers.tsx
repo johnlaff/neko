@@ -10,7 +10,6 @@ import type {
 } from "../../shared/vouchers.ts";
 import { Board } from "../Board.tsx";
 import { BigMoney } from "../Figures.tsx";
-import { maskMoney } from "../format.ts";
 import { IconCart, IconMeal, IconPlus, IconStreak } from "../icons.tsx";
 import { AleloMark } from "./AleloMark.tsx";
 import { MonthHead, MonthLine, Older, OPEN_MONTHS } from "./Months.tsx";
@@ -114,7 +113,7 @@ const Move = ({ row, filter }: { row: VoucherRowView; filter: VoucherFilter }) =
               <Icon />
             </Round>
           }
-          name={maskMoney(row.title)}
+          name={row.title}
           value={voucherAmount(row.amount)}
           meta={voucherNote(row, filter)}
           chevron={false}

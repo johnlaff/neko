@@ -181,7 +181,7 @@ internal fun VouchersOlder(months: List<VoucherMonth>, filter: VoucherFilter) = 
 }
 
 @Composable
-private fun Move(r: VoucherRow, filter: VoucherFilter) = BuyRow(Format.maskMoney(r.title), voucherAmount(r.amount), voucherNote(r, filter)) {
+private fun Move(r: VoucherRow, filter: VoucherFilter) = BuyRow(r.title, voucherAmount(r.amount), voucherNote(r, filter)) {
     RoundIcon(rememberVectorPainter(if (r.amount > 0) PlusIcon else iconOf(r.kind)))
 }
 

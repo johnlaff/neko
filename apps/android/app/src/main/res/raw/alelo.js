@@ -55,11 +55,21 @@
   };
   const count = () => lines().filter((l) => DAY.test(l)).length;
 
-  /** How many times the site heard back of a card's movements. */
-  let answers = 0;
+  /** When the site asked for a card's movements, of the times it heard back; an error brings none. */
+  const asks = [];
+  const answered = (e) => {
+    const asked = new URL(e.name);
+    if (!/\/cards\/[^/]+\/transactions$/i.test(asked.pathname)) return false;
+    // An older WebView does not say how it went. Another host may keep that to itself, and then it says
+    // 0, as a connection that dropped does.
+    const how = e.responseStatus ?? 200;
+    return (how >= 200 && how < 400) || (how === 0 && asked.origin !== location.origin);
+  };
   new PerformanceObserver((list) => {
-    answers += list.getEntries().filter((e) => /transactions/i.test(e.name)).length;
+    asks.push(...list.getEntries().filter(answered).map((e) => e.startTime));
   }).observe({ type: 'resource' });
+  /** Heard back of what was asked from [then] on: an answer to an earlier question is not this one's. */
+  const heard = (then) => asks.some((at) => at >= then);
 
   /** The longest period the site offers: `Últimos 4 meses`, today. */
   const longest = async () => {
@@ -68,13 +78,13 @@
     if (!list) throw new Error('no period');
     const best = [...list.options].reduce((a, b) => (months(b) > months(a) ? b : a));
     if (list.value === best.value) return;
-    const [before, heard] = [count(), answers];
+    const [before, now] = [count(), performance.now()];
     // Past the page's own copy of the value, or it takes the choice for the one it already had.
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(list, best.value);
     list.dispatchEvent(new Event('change', { bubbles: true }));
     // Either the movements asked for came, or there are more of them than the short period had: a page
     // still waiting, or one that took no notice, has only those, and would pass for the whole list.
-    if (!(await until(() => answers > heard || count() > before, 20_000))) throw new Error('no answer');
+    if (!(await until(() => heard(now) || count() > before, 20_000))) throw new Error('no answer');
     await settled();
   };
 
@@ -84,8 +94,10 @@
     return last && saying(MORE).find((e) => last.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING);
   };
   const wholeList = async () => {
-    // The button can go while the page draws what it brought: it is gone when it stays so.
-    for (let button = more(); button; button = await until(more, 1_500)) {
+    // The button can go while the page draws what it brought: it is gone when it stays so. After a
+    // page as full as the first there may well be another, and the wait is longer.
+    const full = count();
+    for (let button = more(); button; button = await until(more, count() % full ? 1_500 : 6_000)) {
       const before = count();
       button.click();
       if (!(await until(() => count() > before, 10_000))) throw new Error('no more');
@@ -100,14 +112,14 @@
     for (let i = 0; i < cards; i++) {
       const button = await until(() => saying(STATEMENT)[i], 15_000);
       if (!button) throw new Error('no card');
-      const heard = answers;
+      const now = performance.now();
       button.click();
       if (!(await until(() => location.pathname.startsWith('/extrato') && statement(), 20_000))) throw new Error('no statement');
       // The cards are taken by their order: in another one, a card would be read twice, and one missed.
-      if (seen.has(location.pathname)) throw new Error('same card');
-      seen.add(location.pathname);
-      // The short period first, or its answer would pass for the longer one's.
-      if (!(await until(() => answers > heard || count() > 0, 20_000))) throw new Error('no movements');
+      const card = `${location.pathname} ${statement().split('\n')[0]}`;
+      if (seen.has(card)) throw new Error('same card');
+      seen.add(card);
+      if (!(await until(() => heard(now) || count() > 0, 20_000))) throw new Error('no movements');
       await settled();
       await longest();
       await wholeList();
