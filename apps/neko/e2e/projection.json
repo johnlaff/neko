@@ -12085,9 +12085,7 @@
             "draft": {
               "type": "forecast",
               "value": 0,
-              "days": [
-                "2026-10-04"
-              ]
+              "days": ["2026-10-04"]
             },
             "lines": [
               {
@@ -12426,9 +12424,7 @@
       "diff": 549250,
       "stale": [],
       "waiting": [],
-      "banks": [
-        "Nubank"
-      ],
+      "banks": ["Nubank"],
       "ignored": false
     },
     "checks": [
@@ -12823,10 +12819,7 @@
         "description": "CINEMA ESTRELA",
         "card": "Cartão Azul",
         "amount": 6400,
-        "dates": [
-          "2026-10-03",
-          "2026-10-04"
-        ],
+        "dates": ["2026-10-03", "2026-10-04"],
         "date": "2026-10-04",
         "dispute": false
       }

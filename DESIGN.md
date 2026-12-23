@@ -502,7 +502,9 @@ way Hoje is counted are jade, as every phone's settings show "on".
   Pago's is its blue under the white logo, because the navy one read as black. A bank Neko does not
   know gets a neutral card with its name. A brand colour never means a state, and nothing is told by
   it alone: each card and each stretch is named in words beside it or for screen readers. Livelo's
-  magenta follows the same rule, only on the card with its points.
+  magenta follows the same rule, only on the card with its points. Alelo's two cards keep the
+  colours of the plastic: Refeição is the lime one (`#cbe267` to `#aecb42`), with its words in
+  `#00382a` instead of white, and Alimentação the dark green one (`#0b6b51` to `#003a2b`).
 - **Attention (amber):** above the pace, something to check, a subscription charged after it was
   marked to cancel (the amber only on its icon). Mia's amber lives only in her eyes,
   never in a title, so it is never read as a warning.
@@ -761,7 +763,12 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
   month's name says what came in and what went out, over its rows. A partner's credits of the month
   are one row that opens them one by one. Points are never shown in reais, and the eye hides them.
   What expires is a row of its own under the card, amber only on its clock from thirty days before.
-- **Someone else's page (Entrar na Livelo, Android):** one line of what Neko does with it, then the
+- **Vale cards (Faturas › Alelo):** VR and VA side by side, two short bill cards with the mark, the
+  thing each pays for (a fork and knife, a cart), the name and the balance; they stack when the text
+  is large. The two are never added up. Under them, when it was read, then the next benefit and
+  Alelo's daily amount as rows, and the statement by month, filtered by card. The clock of the next
+  benefit is amber only once that day has passed.
+- **Someone else's page (Entrar na Livelo, Entrar na Alelo, Android):** one line of what Neko does with it, then the
   site on a white sheet round 24 at the top, in both themes, whose bar shows a lock and the address
   that is open. What Neko does after the sign-in covers the page with its own ground: the brand's
   mark, a bar and one sentence, or what failed with "Tentar de novo" and "Agora não".

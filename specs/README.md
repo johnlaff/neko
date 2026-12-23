@@ -18,6 +18,7 @@ parte foi entregue; o resto descreve o Neko de hoje.
 | `009-momentos` | Virar o mês, retrospectiva do ano, meta da reserva, última parcela e dias em dia | Entregue |
 | `010-ajustes` | Ajustes: a lista com o valor atual, uma página para cada parte e as pessoas | Entregue |
 | `011-pontos` | Pontos Livelo: o saldo e os movimentos, lidos dos e-mails dela, e o que vence, lido no celular | Entregue |
+| `012-alelo` | Alelo: saldo, extrato e próximo benefício do VR e do VA, lidos no celular | Entregue |
 
 Um spec novo segue o mesmo formato: **Objetivo** (com o critério de aceite), **Regras que não
 mudam**, **Decisões** e **Fora do escopo**. Como o código e o resto da arquitetura se encaixam está
