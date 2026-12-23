@@ -148,8 +148,8 @@ private fun rememberPaced(texto: String, pace: Pace): Paced {
 @Composable
 internal fun Mia2Rich(p: Mia2Texto, open: (String, String?) -> Unit, stopped: Boolean = false, pace: Pace? = null) {
     val l = LocalLedger.current
-    // Points say what they are after the number: hidden before the cut, so it never shows alone.
-    val whole = if (Format.hidden) Format.hidePointsIn(p.texto) else p.texto
+    // Hidden before the cut: only the whole text tells a date from an amount.
+    val whole = if (Format.hidden) Format.hideCountsIn(p.texto) else p.texto
     val s = pace?.let { rememberPaced(whole, it) }
     val texto = if (s == null) whole else whole.take(s.shown)
     val style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 23.sp)

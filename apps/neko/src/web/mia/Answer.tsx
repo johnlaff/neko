@@ -1,6 +1,6 @@
 import { Fragment, useEffect } from "react";
 import type { Mia2Numero } from "../../shared/types.ts";
-import { HIDDEN_MONEY, maskMoney, money, monthName } from "../format.ts";
+import { HIDDEN_MONEY, maskMia, money, monthName } from "../format.ts";
 import { MiaChart } from "../MiaChart.tsx";
 import { mixNumber, useMorph } from "../useMorph.ts";
 import { Noted, PayChoice, Proposal } from "./Cards.tsx";
@@ -72,7 +72,7 @@ const Figure = ({ x, count, hidden }: { x: Mia2Numero; count: boolean; hidden: b
   // Hidden, a value says nothing, not even its sign. A screen reader hears the value, never the count.
   return (
     <div>
-      <dt>{maskMoney(x.rotulo)}</dt>
+      <dt>{maskMia(x.rotulo)}</dt>
       <dd className={cents < 0 && !hidden ? "neg" : undefined}>
         {hidden ? (
           HIDDEN_MONEY
@@ -83,7 +83,7 @@ const Figure = ({ x, count, hidden }: { x: Mia2Numero; count: boolean; hidden: b
           </>
         )}
       </dd>
-      {x.nota && <dd className="fig-note">{maskMoney(x.nota)}</dd>}
+      {x.nota && <dd className="fig-note">{maskMia(x.nota)}</dd>}
     </div>
   );
 };

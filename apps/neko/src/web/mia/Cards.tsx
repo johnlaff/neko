@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { QueueItemView } from "../../shared/queue.ts";
 import { ApiError, api, once, type ProjectionResponse, reasonOf } from "../api.ts";
 import { CardAvatar } from "../CardAvatar.tsx";
-import { maskMoney } from "../format.ts";
+import { maskMia } from "../format.ts";
 import { IconCheck, IconPix } from "../icons.tsx";
 import { ItemCard } from "../lancar/Item.tsx";
 import { answers, showToast, useToast } from "../lancar/launch.tsx";
@@ -287,7 +287,7 @@ export const Noted = ({ part }: { part: PartOf<"anotei"> }) => {
         <p role="status">{NOTE_UNDONE}</p>
       ) : (
         <p>
-          <strong>{NOTED}</strong> {maskMoney(part.texto)}
+          <strong>{NOTED}</strong> {maskMia(part.texto)}
         </p>
       )}
       {!undo.isSuccess && !changed && (

@@ -144,7 +144,7 @@ private fun Figure(x: Mia2Numero, count: Boolean, modifier: Modifier) {
     val shown = counted(cents, fromZero = count)
     val small = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal)
     Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(Format.maskMoney(x.rotulo), color = l.muted, style = small.copy(fontSize = 12.5.sp))
+        Text(Format.maskMia(x.rotulo), color = l.muted, style = small.copy(fontSize = 12.5.sp))
         Text(
             Format.money(shown),
             // Hidden, a value says nothing, not even its sign, as on the site.
@@ -152,7 +152,7 @@ private fun Figure(x: Mia2Numero, count: Boolean, modifier: Modifier) {
             style = figureStyle(),
             modifier = Modifier.clearAndSetSemantics { contentDescription = Format.money(cents) },
         )
-        x.nota?.let { Text(Format.maskMoney(it), color = l.muted, style = small) }
+        x.nota?.let { Text(Format.maskMia(it), color = l.muted, style = small) }
     }
 }
 

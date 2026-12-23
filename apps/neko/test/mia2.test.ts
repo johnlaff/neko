@@ -243,7 +243,7 @@ describe("mia2 turn", () => {
     expect(JSON.stringify(correction.events[1])).toContain("R$ 320");
   });
 
-  it("checks points as it checks money, and never shows a number before its word", async () => {
+  it("checks points as it checks money, with the word in reach of its number", async () => {
     const db = sqliteD1();
     const partial = (text: string): Ev => ({
       type: "event_delta",
@@ -279,8 +279,8 @@ describe("mia2 turn", () => {
     });
     const lines = await turn(api, db, { pergunta: "Quantos pontos eu tenho?" });
     expect(lines.flatMap((l) => (l.t === "parcial" ? [l.texto] : []))).toEqual([
-      "Você tem ",
-      "Você tem ",
+      "Você tem **48.250",
+      "Você tem **48.250** pon",
       "Você tem **48.250 pontos**, e",
     ]);
     const m = lines.find((l) => l.t === "mensagem") as Extract<Mia2Line, { t: "mensagem" }>;

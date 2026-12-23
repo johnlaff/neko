@@ -22,7 +22,6 @@ import type {
 } from "../shared/types.ts";
 import { type Ended, type RoutineKind, saveTurn, titleSession } from "./conversations.ts";
 import {
-  arriving,
   checkText,
   newSeen,
   type Seen,
@@ -853,7 +852,7 @@ const relay = async (deps: TurnDeps, id: string, ask: Ask, reads: Read[]): Promi
       } else if (ev.type === "event_delta") {
         const text = (previews.get(ev.event_id) ?? "") + (ev.delta.content?.text ?? "");
         previews.set(ev.event_id, text);
-        write({ t: "parcial", id: ev.event_id, texto: arriving(seen, text) });
+        write({ t: "parcial", id: ev.event_id, texto: withUnit(text) });
       } else if (ev.type === "user.interrupt") {
         stopped = true;
       } else if (ev.type === "agent.thinking") {
@@ -893,7 +892,7 @@ const relay = async (deps: TurnDeps, id: string, ask: Ask, reads: Read[]): Promi
         if (note) keep(note);
       } else if (ev.type === "agent.message") {
         previews.delete(ev.id);
-        const texto = withUnit(seen, textOf(ev.content));
+        const texto = withUnit(textOf(ev.content));
         if (!texto) continue;
         said = true;
         const checked = await check(texto);

@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import type { Mia2Conversa, Mia2Conversas } from "../../shared/types.ts";
 import { ApiError, api, reasonOf } from "../api.ts";
-import { civilToday, maskMoney, momentOf } from "../format.ts";
+import { civilToday, maskMia, momentOf } from "../format.ts";
 import { IconPlus, IconTrash } from "../icons.tsx";
 import { useValuesHidden } from "../privacy.ts";
 import { ErrorBlock } from "../useProjection.tsx";
@@ -50,7 +50,7 @@ const Row = ({
     return (
       <AskDelete
         question={TALKS.ask}
-        item={maskMoney(talk.titulo)}
+        item={maskMia(talk.titulo)}
         detail={TALKS.askLine}
         confirm={TALKS.delete}
         busy={remove.isPending}
@@ -66,8 +66,8 @@ const Row = ({
     <div className="mia-slide" ref={slide}>
       <button type="button" className="mia-talk-row" aria-busy={opening} onClick={onOpen}>
         <span className="mia-talk-words">
-          <strong>{maskMoney(talk.titulo)}</strong>
-          {talk.linha && <span>{maskMoney(talk.linha)}</span>}
+          <strong>{maskMia(talk.titulo)}</strong>
+          {talk.linha && <span>{maskMia(talk.linha)}</span>}
         </span>
         <span className="mia-talk-day">
           {opening ? (
@@ -81,7 +81,7 @@ const Row = ({
         ref={trash}
         type="button"
         className="mia-talk-delete"
-        aria-label={`${TALKS.delete} ${maskMoney(talk.titulo)}`}
+        aria-label={`${TALKS.delete} ${maskMia(talk.titulo)}`}
         onClick={() => setAsking(true)}
       >
         <IconTrash />

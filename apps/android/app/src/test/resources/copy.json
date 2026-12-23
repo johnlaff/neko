@@ -740,20 +740,30 @@
         "Próxima meta: R$ ••••, em 4 milhas."
       ],
       [
-        "Você tem **48.250 pontos**, e 1 ponto vence em janeiro.",
-        "Você tem **•••• pontos**, e •••• pontos vence em janeiro."
+        "Nada aqui tem valor.",
+        "Nada aqui tem valor."
+      ]
+    ],
+    "hideCountsIn": [
+      [
+        "Você tem **48.250 pontos**, e 1 ponto vence em janeiro. Desses, 80 vencem em abril.",
+        "Você tem **•••• pontos**, e •••• pontos vence em janeiro. Desses, •••• vencem em abril."
       ],
       [
-        "Subiu 3 pontos percentuais, com 12 mil pontos.",
-        "Subiu 3 pontos percentuais, com •••• pontos."
+        "Dos 48.250, 800 vencem.\n- Saldo: **48250**\n- 12,5 MIL pontos da Uber",
+        "Dos ••••, •••• vencem.\n- Saldo: **••••**\n- •••• pontos da Uber"
       ],
       [
-        "- 800 pontos do cartão\n- 1.200 pontos da Uber",
-        "- •••• pontos do cartão\n- •••• pontos da Uber"
+        "Em janeiro vencem 80\npontos. No vale sobram R$ **1.200**, ou 1.200 reais, e R$ 312,40.",
+        "Em janeiro vencem ••••\npontos. No vale sobram R$ **••••**, ou •••• reais, e R$ 312,40."
       ],
       [
-        "Vencem em 2026.\nPontos da Uber, de 2026. Pontos do cartão: 12,5 mil pontos.",
-        "Vencem em 2026.\nPontos da Uber, de 2026. Pontos do cartão: •••• pontos."
+        "1. Vence dia 12, 3 e 4 out, 15 de abril de 2027 e 12/04/2027.\n2. Em 2026, 12% em 3 compras de 10x no C6.",
+        "1. Vence dia 12, 3 e 4 out, 15 de abril de 2027 e 12/04/2027.\n2. Em 2026, 12% em 3 compras de 10x no C6."
+      ],
+      [
+        "Cerca de 2048 pontos, mais 20 outros. São 80 de 48.250 pon",
+        "Cerca de •••• pontos, mais •••• outros. São •••• de •••• pon"
       ],
       [
         "Nada aqui tem valor.",

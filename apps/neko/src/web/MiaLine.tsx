@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import type { MiaNote } from "../shared/types.ts";
 import { api, type ProjectionResponse, used } from "./api.ts";
 import { BrandMark } from "./BrandMark.tsx";
-import { maskMoney } from "./format.ts";
+import { maskMia } from "./format.ts";
 import { IconClose } from "./icons.tsx";
 
 /**
@@ -65,7 +65,7 @@ export const MiaLine = ({
           {/* The fact, and what to do about it a tap away in Mia; when the tap only opens Faturas
           (Mia off), nothing would show the rest, so all of it stays. */}
           <span className={`mia-line-says${nota.abre === "mia" ? " clamp" : ""}`}>
-            {maskMoney(nota.curto ?? nota.texto)}
+            {maskMia(nota.curto ?? nota.texto)}
           </span>
           <span className="sr-only">
             {nota.abre === "faturas" ? ", abre Faturas" : ", pergunte à Mia"}

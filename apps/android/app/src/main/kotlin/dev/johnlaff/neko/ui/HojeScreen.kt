@@ -306,7 +306,7 @@ internal fun MiaLine(nota: MiaNote, onOpen: () -> Unit, onGone: () -> Unit, inTo
                     color = l.text, style = style, fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    Format.maskMoney(nota.curto ?: nota.texto),
+                    Format.maskMia(nota.curto ?: nota.texto),
                     color = if (inTop) l.muted else l.text,
                     style = style,
                     // When the tap only opens Faturas (Mia off), nothing would show the rest: all of it.

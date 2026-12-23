@@ -103,11 +103,16 @@ Cada valor conferido leva à tela de onde veio. Um valor do texto sem origem faz
 refeita uma vez (`refazendo`); se continuar sem origem, ele aparece marcado, nunca como conferido.
 
 **Pontos são conferidos à parte** ("48.250 pontos"): só contra os pontos que `pontos` devolveu, e um
-valor em R$ nunca vale por eles, nem eles por um valor em R$. Um número da Livelo que ela escreve sem
-a palavra ganha "pontos" (`withUnit`), para o app achar os dois juntos. Pontos percentuais ficam de
-fora. O quadro e o gráfico são em reais, então recusam pontos, e ela os escreve no texto. Com os valores
-escondidos, os pontos viram "•••• pontos" em tudo que é dela, antes mesmo de a frase terminar de
-chegar, e o título de uma conversa nunca leva pontos nem valores.
+valor em R$ nunca vale por eles, nem eles por um valor em R$. Como em R$, só é conferido o número que
+diz o que conta; `withUnit` junta o número e a palavra quando o negrito os separa. Pontos percentuais
+ficam de fora. O quadro e o gráfico são em reais, então recusam pontos, e ela os escreve no texto. O
+título de uma conversa nunca leva pontos nem valores.
+
+**Com os valores escondidos, todo número que ela escreve some**, menos os que não contam nada: datas,
+porcentagens, contagens comuns ("3 compras"), número de item de lista e nome com número ("C6").
+Pontos dizem o que são só depois do número, ou nem dizem ("dos 48.250, 800 vencem"), então o app não
+espera a palavra: na dúvida, esconde (`hideCountsIn`, igual no site e no Android). Vale para o texto
+que ainda chega, a pergunta do dono, as conversas, as rotinas e o que ela lembra.
 
 ### Como ela responde
 

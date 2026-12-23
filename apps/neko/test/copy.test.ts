@@ -47,6 +47,7 @@ import {
   closesIn,
   days,
   goText,
+  hideCountsIn,
   hideMoneyIn,
   historyCount,
   jumpLabel,
@@ -667,12 +668,17 @@ const contract = () => ({
       "Saíram −R$ 1.234,56 e entraram R$ 5.",
       "Um ajuste de R$ +10,00 e outro de - R$ 3,20.",
       "Próxima meta: R$\u00a03 mil, em 4 milhas.",
-      "Você tem **48.250 pontos**, e 1 ponto vence em janeiro.",
-      "Subiu 3 pontos percentuais, com 12 mil pontos.",
-      "- 800 pontos do cartão\n- 1.200 pontos da Uber",
-      "Vencem em 2026.\nPontos da Uber, de 2026. Pontos do cartão: 12,5 mil\u202fpontos.",
       "Nada aqui tem valor.",
     ].map((t) => [t, hideMoneyIn(t)]),
+    // Mia's words hide every number but the ones that tell nothing, whatever their unit.
+    hideCountsIn: [
+      "Você tem **48.250 pontos**, e 1 ponto vence em janeiro. Desses, 80 vencem em abril.",
+      "Dos 48.250, 800 vencem.\n- Saldo: **48250**\n- 12,5 MIL\u202fpontos da Uber",
+      "Em janeiro vencem 80\npontos. No vale sobram R$ **1.200**, ou 1.200 reais, e R$\u00a0312,40.",
+      "1. Vence dia 12, 3 e 4 out, 15 de abril de 2027 e 12/04/2027.\n2. Em 2026, 12% em 3 compras de 10x no C6.",
+      "Cerca de 2048 pontos, mais 20 outros. São 80 de 48.250 pon",
+      "Nada aqui tem valor.",
+    ].map((t) => [t, hideCountsIn(t)]),
     // The bank-read day is São Paulo's day, not UTC's.
     // A day that does not exist reads as nothing, never "30 fev" or "45 ".
     readDay: [

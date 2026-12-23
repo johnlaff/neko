@@ -306,12 +306,12 @@ private fun TalkRow(c: Mia2Conversa, today: String, opening: Boolean, onOpen: ()
     var back by remember { mutableStateOf(false) }
     if (asking) return AskDelete(
         MiaWords.Talks.ASK, MiaWords.Talks.ASK_LINE, MiaWords.Talks.DELETE, remove, Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-        item = Format.maskMoney(c.titulo), onCancel = { asking = false; back = true },
+        item = Format.maskMia(c.titulo), onCancel = { asking = false; back = true },
     ) { remove.run { onDelete() } }
     val apart = with(LocalDensity.current) { APART.toPx() }
     var at by remember { mutableFloatStateOf(0f) }
     val shown by androidx.compose.animation.core.animateFloatAsState(at, label = "slide")
-    val title = Format.maskMoney(c.titulo)
+    val title = Format.maskMia(c.titulo)
     Box(Modifier.fillMaxWidth().clipToBounds()) {
         // Behind the row, at its right edge: there only while the row is aside.
         if (shown < 0f) Column(
@@ -346,7 +346,7 @@ private fun TalkRow(c: Mia2Conversa, today: String, opening: Boolean, onOpen: ()
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, color = l.text, style = LaunchType.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                c.linha?.takeIf { it.isNotEmpty() }?.let { Text(Format.maskMoney(it), color = l.muted, style = LaunchType.sub, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                c.linha?.takeIf { it.isNotEmpty() }?.let { Text(Format.maskMia(it), color = l.muted, style = LaunchType.sub, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             if (opening) Spinner(l.muted)
             else Text(MiaWords.talkDay(MiaWords.whenOf(c.em)?.day ?: today, today), color = l.muted, style = LaunchType.sub)
@@ -417,16 +417,16 @@ private fun MemoryRow(m: Mia2Lembranca, today: String, onDelete: suspend () -> U
     var back by remember { mutableStateOf(false) }
     if (asking) return AskDelete(
         MiaWords.Memory.ASK, MiaWords.Memory.ASK_LINE, MiaWords.Memory.FORGET, remove, Modifier.padding(vertical = 14.dp),
-        item = Format.maskMoney(m.texto), onCancel = { asking = false; back = true },
+        item = Format.maskMia(m.texto), onCancel = { asking = false; back = true },
     ) { remove.run { onDelete() } }
     Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(Format.maskMoney(m.texto), color = l.text, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 21.sp))
+            Text(Format.maskMia(m.texto), color = l.text, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 21.sp))
             MiaWords.whenOf(m.em)?.let { Text("${MiaWords.Memory.NOTED} ${Format.dayLabel(it.day, today)}", color = l.muted, style = LaunchType.sub) }
         }
         Box(
             Modifier.offset(x = 12.dp, y = (-4).dp).size(48.dp).clip(CircleShape).takesFocus(back).clickable(role = Role.Button) { asking = true }
-                .semantics { contentDescription = "${MiaWords.Memory.FORGET}: ${Format.maskMoney(m.texto)}" },
+                .semantics { contentDescription = "${MiaWords.Memory.FORGET}: ${Format.maskMia(m.texto)}" },
             contentAlignment = Alignment.Center,
         ) { Icon(TrashIcon, contentDescription = null, tint = l.muted, modifier = Modifier.size(18.dp)) }
     }

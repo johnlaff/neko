@@ -226,6 +226,7 @@ class CopyContractTest {
         }
         f.cases("roundMoney").forEach { (cents, want) -> assertEquals(want.s, Format.roundMoney(cents.jsonPrimitive.long)) }
         f.cases("hideMoneyIn").forEach { (t, want) -> assertEquals(want.s, Format.hideMoneyIn(t.s)) }
+        f.cases("hideCountsIn").forEach { (t, want) -> assertEquals(want.s, Format.hideCountsIn(t.s)) }
         f.cases("readDay").forEach { (iso, want) -> assertEquals(want.s, readDayText(iso.s)) }
         f.cases("readAt").forEach { (iso, want) -> assertEquals(want.s, readAtText(iso.s)) }
         f.cases("bankText").forEach { (t, want) -> assertEquals(want.s, Format.bankText(t.s)) }

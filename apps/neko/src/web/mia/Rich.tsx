@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Mia2Valor } from "../../shared/types.ts";
-import { HIDDEN_MONEY, hideMoneyIn, hidePointsIn, monthName } from "../format.ts";
+import { HIDDEN_MONEY, hideCountsIn, hideMoneyIn, monthName } from "../format.ts";
 import { ScreenLink } from "../Mia.tsx";
 import { paceCut, paceStep, WORD_FADE_MS } from "../miaPace.ts";
 import { seenParts } from "./store.ts";
@@ -290,8 +290,8 @@ export const PacedText = ({
   paced: boolean;
   children: ReactNode;
 } & Omit<Parameters<typeof Rich>[0], "texto" | "fade">) => {
-  // Points say what they are after the number: hidden before the cut, so it never shows alone.
-  const whole = rich.hidden ? hidePointsIn(texto) : texto;
+  // Hidden before the cut: only the whole text tells a date from an amount.
+  const whole = rich.hidden ? hideCountsIn(texto) : texto;
   const { shown, fading } = usePaced(id, whole, done, paced);
   return (
     <>

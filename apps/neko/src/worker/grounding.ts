@@ -4,8 +4,6 @@
  * marked, never trusted. Points are never money: what a tool said of one never vouches for the other.
  */
 
-import { beforeNumber } from "../shared/note.ts";
-
 /** The screen a number was read from, so a checked value can lead back to it. */
 export type Tela = "hoje" | "faturas" | "mes" | "simular";
 
@@ -133,22 +131,11 @@ const readings = (token: string): number[] => {
 const MONEY =
   /[−-]?\s?R\$\s?[−-]?\s?\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?(?!\d)|[−-]?\s?R\$\s?[−-]?\s?\d+(?:,\d{1,2})?(?![\d.])/g;
 
-/** "3 pontos percentuais" and "2 pontos de atenção" are not Livelo's. */
-const OTHER =
-  "(?!(?:[^\\S\\n]|\\*)+(?:percentua|de aten|de melhor|de vista|importante|positiv|negativ|princip|frac|fort))";
-/** A count of points as she writes it, `48.250 pontos`. */
-const POINTS = new RegExp(
-  `(?<![\\d.,])\\d(?:[\\d.,]*\\d)?(?:[^\\S\\n]+mil)?[^\\S\\n]+pontos?\\b${OTHER}`,
-  "gi",
-);
+/** A count of points as she writes it, `48.250 pontos`; "3 pontos percentuais" are not Livelo's. */
+const POINTS =
+  /(?<![\d.,])\d(?:[\d.,]*\d)?(?:[^\S\n]+mil)?[^\S\n]+pontos?\b(?!(?:[^\S\n]|\*)+(?:percentuais|percentual|de atenção|de melhoria|de vista|importantes?|positivos?|negativos?|principais|principal|fracos?|fortes?)(?!\p{L}))/giu;
 /** The same with bold that ends or starts between the number and its word. */
-const SPLIT = new RegExp(
-  `(\\d(?:[\\d.,]*\\d)?)((?:[^\\S\\n]|\\*)+)(?:(mil)((?:[^\\S\\n]|\\*)+))?(pontos?\\b)${OTHER}`,
-  "gi",
-);
-/** A whole number that does not say what it counts: not `R$`, a cent, a percentage or `12 dias`. */
-const BARE =
-  /(?<![\d.,]|R\$[\s*−+-]*)(?:\d[\d.]*(?:,\d+)?[^\S\n]+mil\b|\d{1,3}(?:\.\d{3})+|\d{3,})(?![\d%]|[.,]\d|(?:[^\S\n]|\*)+(?:%|(?:mil|pontos?|rea[il]s?|centavos?|milhas?|dias?|m[eê]s|meses|anos?|vez|vezes|horas?|minutos?|km|viage(?:m|ns)|corridas?|compras?|trocas?)\b))/gi;
+const SPLIT = /(\d(?:[\d.,]*\d)?)((?:[^\S\n]|\*)+)(?:(mil)((?:[^\S\n]|\*)+))?(pontos?\b)/gi;
 
 /** `48.250 pontos` and `12,5 mil pontos` as a count; NaN for what is not one, like `48.250,4`. */
 const countOf = (texto: string) => {
@@ -162,32 +149,16 @@ const countOf = (texto: string) => {
 const marks = (s: string) => s.split("**").length - 1;
 
 /**
- * Her points with their word in reach: the app finds, checks, links and hides the two as one. So
- * "**48.250** pontos" is "**48.250 pontos**", and a number of Livelo's left without the word, as in
- * "tem 48.250 pontos, e 3.100 vencem em abril", gets it.
+ * Her points with their word in reach, so the two are checked and linked as one: "**48.250** pontos"
+ * is "**48.250 pontos**".
  */
-export const withUnit = (seen: Seen, text: string) => {
-  const line = text.replace(/(\d(?:[^\S\n]+mil)?\**)\s*\n\s*(?=\**pontos?\b)/gi, "$1 ");
-  return line
-    .replace(SPLIT, (_, n, a, mil, b, word, at: number) => {
-      const whole = `${n}${mil ? ` ${mil}` : ""} ${word}`;
-      if (marks(`${a}${b ?? ""}`) !== 1) return whole;
-      // The one mark between them closes the number's bold, or opens the word's.
-      return marks(line.slice(0, at)) % 2 === 1 ? `${whole}**` : `**${whole}`;
-    })
-    .replace(BARE, (n) => {
-      const count = countOf(`${n} `);
-      // Only one Livelo gave: a number of the question or of a sum may count anything. Nor a year.
-      const year = /^\d{4}$/.test(n) && count >= 1900 && count < 2100;
-      return seen.points.get(count)?.tela && !year ? `${n} pontos` : n;
-    });
-};
-
-/**
- * Her text while it still comes, without a number at its end that may turn out to be points: the
- * app would show it before it could know to hide it. Money says what it is first (`R$`).
- */
-export const arriving = (seen: Seen, text: string) => withUnit(seen, beforeNumber(text));
+export const withUnit = (text: string) =>
+  text.replace(SPLIT, (_, n, a, mil, b, word, at: number) => {
+    const whole = `${n}${mil ? ` ${mil}` : ""} ${word}`;
+    if (marks(`${a}${b ?? ""}`) !== 1) return whole;
+    // The one mark between them closes the number's bold, or opens the word's.
+    return marks(text.slice(0, at)) % 2 === 1 ? `${whole}**` : `**${whole}`;
+  });
 
 export interface Checked {
   readonly texto: string;

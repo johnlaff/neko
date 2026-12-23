@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import type { Mia2Lembrancas } from "../../shared/types.ts";
 import { NOT_SAVED, SwitchLine } from "../ajustes/parts.tsx";
 import { api, type MiaStatus } from "../api.ts";
-import { civilToday, dayLabel, maskMoney, momentOf } from "../format.ts";
+import { civilToday, dayLabel, maskMia, momentOf } from "../format.ts";
 import { IconTrash } from "../icons.tsx";
 import { useValuesHidden } from "../privacy.ts";
 import { ErrorBlock } from "../useProjection.tsx";
@@ -33,7 +33,7 @@ const Row = ({ memory: m }: { memory: Memory }) => {
     return (
       <AskDelete
         question={MEMORY.ask}
-        item={maskMoney(m.texto)}
+        item={maskMia(m.texto)}
         detail={MEMORY.askLine}
         confirm={MEMORY.forget}
         busy={remove.isPending}
@@ -48,7 +48,7 @@ const Row = ({ memory: m }: { memory: Memory }) => {
   return (
     <div className="mia-memory">
       <p>
-        {maskMoney(m.texto)}
+        {maskMia(m.texto)}
         {at && (
           <span>
             {MEMORY.noted} {dayLabel(at.day, civilToday())}
@@ -59,7 +59,7 @@ const Row = ({ memory: m }: { memory: Memory }) => {
         ref={trash}
         type="button"
         className="icon"
-        aria-label={`${MEMORY.forget}: ${maskMoney(m.texto)}`}
+        aria-label={`${MEMORY.forget}: ${maskMia(m.texto)}`}
         title={MEMORY.forget}
         onClick={() => setAsking(true)}
       >

@@ -105,10 +105,10 @@ private fun cents(reais: Double) = Math.round(reais * 100)
 private fun short(name: String) = if (name.length > END_LABEL) "${name.take(END_LABEL - 1)}…" else name
 
 private fun hiddenChart(g: Mia2Grafico) = g.copy(
-    titulo = Format.hideMoneyIn(g.titulo),
+    titulo = Format.maskMia(g.titulo),
     rotulos = g.rotulos.map(Format::hideMoneyIn),
     series = g.series.map { it.copy(nome = Format.hideMoneyIn(it.nome)) },
-    nota = g.nota?.let(Format::hideMoneyIn),
+    nota = g.nota?.let(Format::maskMia),
     limite = g.limite?.let { it.copy(nome = Format.hideMoneyIn(it.nome)) },
 )
 

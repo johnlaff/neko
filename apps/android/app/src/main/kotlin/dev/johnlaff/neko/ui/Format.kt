@@ -30,15 +30,45 @@ object Format {
     /** Any amount written into a sentence by the Worker or Mia: `R$ 64,00`, `−R$ 1.234,56`, `R$ 3 mil`. */
     private val MONEY_IN_TEXT = Regex("""(?:[−+-][\s\u00A0]?)?R\$[\s\u00A0]?[−+-]?[\s\u00A0]?[\d.,]*\d(?:[\s\u00A0]+mil\b)?""")
 
-    /** Points written into a sentence: `48.250 pontos`, `1 ponto`; not percentage points. */
-    private val POINTS_IN_TEXT =
-        Regex("""[−+-]?\d(?:[\d.,]*\d)?(?:[ \t\u00A0\u202F]+mil)?[ \t\u00A0\u202F]+pontos?\b(?![ \t\u00A0\u202F]+percentua)""", RegexOption.IGNORE_CASE)
-
-    /** The points hide as in Faturas; the word stays plural, or a single one would show. */
-    fun hidePointsIn(text: String): String = POINTS_IN_TEXT.replace(text) { "$DOTS pontos" }
-
     /** A sentence with its amounts hidden, so text that comes ready (Mia's line) hides like the rest. */
-    fun hideMoneyIn(text: String): String = hidePointsIn(MONEY_IN_TEXT.replace(text) { HIDDEN_MONEY })
+    fun hideMoneyIn(text: String): String = MONEY_IN_TEXT.replace(text) { HIDDEN_MONEY }
+
+    private const val S = """[\s\u00A0\u202F]"""
+    private const val DAY = """(?:3[01]|[12]?\d)"""
+    private const val MONTH = """(?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez|janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?!\p{L})"""
+
+    /** What a number may be without telling an amount. Money is here because `hideMoneyIn` hides it. */
+    private val TELLS_NOTHING = listOf(
+        MONEY_IN_TEXT.pattern,
+        // The number of a list's item, and a name with digits, like C6.
+        """^$S*\d{1,2}[.)](?=$S)""",
+        """\p{L}+\d[\p{L}\d]*""",
+        // Dates: `dia 12`, `12/04`, `3 e 4 out`, `abril de 2027`, `em 2026.`
+        """(?<!\p{L})dias?$S+$DAY(?!\d|[.,]\d)""",
+        """\d{1,2}/(?:20\d\d|\d{1,2}(?:/\d{2,4})?)(?!\d)""",
+        """${DAY}º?(?:$S+[ea]$S+$DAY)?(?:$S+de$S+|$S+|/)$MONTH""",
+        """(?<!\p{L})$MONTH(?:$S+de$S+|$S+|/)20\d\d(?!\d|[.,]\d)""",
+        """(?<!\p{L})(?:de|em|até|desde)$S+20\d\d(?=$S+[^\s\u00A0\u202Fp\d]|[.,](?!\d)|[;:!?)])""",
+        // Percentages and everyday counts.
+        """\d{1,3}(?:,\d+)?$S?%""",
+        """\d{1,3}(?:x|$S+(?:dias?|semanas?|m[eê]s|meses|anos?|horas?|vez|vezes|parcelas?|compras?|faturas?))(?!\p{L})""",
+    ).joinToString("|")
+    private val COUNTS_IN_TEXT = Regex(
+        """($TELLS_NOTHING)|[−+-]?\d(?:[\d.,]*\d)?(?:$S+mil(?!\p{L}))?([ \t\u00A0\u202F]+pontos?(?!\p{L}))?""",
+        setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE),
+    )
+
+    /**
+     * Mia's words with every number hidden but the ones known to tell nothing. Points say what they
+     * are only after the number, or not at all ("dos 48.250, 800 vencem"), so nothing waits for it.
+     */
+    fun hideCountsIn(text: String): String = COUNTS_IN_TEXT.replace(text) { m ->
+        // The word stays plural, or a single point would show.
+        m.groups[1]?.value ?: if (m.groups[2] != null) "$DOTS pontos" else DOTS
+    }
+
+    /** Words of Mia's, or the owner's to her, as they are or with every amount hidden. */
+    fun maskMia(text: String): String = if (hidden) hideMoneyIn(hideCountsIn(text)) else text
 
     /** The sentence as it is, or with its amounts hidden while values are hidden. */
     fun maskMoney(text: String): String = if (hidden) hideMoneyIn(text) else text

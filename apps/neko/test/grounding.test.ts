@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  arriving,
   checkText,
   newSeen,
   seenValue,
@@ -147,69 +146,44 @@ describe("grounding", () => {
       expect(checkText(seen, "Somam 49.450 pontos.")[0]?.conferido).toBe(true);
       expect(checkText(seen, "Subiu 3 pontos percentuais.")).toEqual([]);
       const percent = "Subiu **3** pontos **percentuais**.";
-      expect(checkText(seen, withUnit(seen, percent))).toEqual([]);
+      expect(checkText(seen, withUnit(percent))).toEqual([]);
       expect(checkText(fresh(), "Só 2 pontos de atenção.")).toEqual([]);
-      for (const said of ["Você tem 900 pontos.", "São 8 pontos na Livelo.", "Tem 0 pontos."])
+      for (const said of [
+        "São 900 pontos principalmente do cartão.",
+        "São 8 pontos na Livelo.",
+        "Tem 0 pontos.",
+      ])
         expect(checkText(fresh(), said)[0]?.conferido).toBe(false);
       seeToolResult(seen, "pontos", {}, JSON.stringify({ saldo: 12_500 }));
       expect(checkText(seen, "São 12,5 mil pontos.")[0]?.conferido).toBe(true);
     });
 
-    it("keeps a number and its word together, so hiding one hides the other", () => {
-      expect(withUnit(livelo(), "Você tem **48.250** pontos na Livelo.")).toBe(
+    it("keeps a number and its word together, so they are checked and linked as one", () => {
+      expect(withUnit("Você tem **48.250** pontos na Livelo.")).toBe(
         "Você tem **48.250 pontos** na Livelo.",
-      );
-      expect(withUnit(livelo(), "Dos **48.250**, 1.200 vencem.")).toBe(
-        "Dos **48.250 pontos**, 1.200 pontos vencem.",
       );
       // Wherever her bold starts or ends.
       for (const said of ["48.250 **pontos**", "**48.250** **pontos**", "**48.250 pontos**"])
-        expect(withUnit(livelo(), `São ${said}, no total.`)).toBe(
-          "São **48.250 pontos**, no total.",
-        );
-      expect(withUnit(livelo(), "**Saldo: 48.250** pontos")).toBe("**Saldo: 48.250 pontos**");
-      expect(withUnit(livelo(), "Até **12** mil pontos.")).toBe("Até **12 mil pontos**.");
-      // A year at the end of a line or a sentence is not a count of what comes next.
-      const year = "Vencem em 2026.\n**Pontos** da Uber, de 2026. Pontos do cartão.";
-      expect(withUnit(livelo(), year)).toBe(year);
-      expect(checkText(livelo(), year)).toEqual([]);
-      // A question that already said the number does not make it any less Livelo's.
-      const asked = fresh();
-      seeText(asked, "Tenho 48.250 pontos? E um sofá de 2.000?");
-      const read = JSON.stringify({
-        saldo: 48250,
-        meses: [{ entraram: 800, sairam: 1200, x: 2026 }],
-      });
-      seeToolResult(asked, "pontos", {}, read);
-      expect(withUnit(asked, "Sim, são 48250. Entraram 800 e saíram 1.200 pontos.")).toBe(
-        "Sim, são 48250 pontos. Entraram 800 pontos e saíram 1.200 pontos.",
+        expect(withUnit(`São ${said}, no total.`)).toBe("São **48.250 pontos**, no total.");
+      expect(withUnit("**Saldo: 48.250** pontos")).toBe("**Saldo: 48.250 pontos**");
+      expect(withUnit("Até **12** mil pontos.")).toBe("Até **12 mil pontos**.");
+      expect(withUnit("São **900** pontos principalmente do cartão.")).toBe(
+        "São **900 pontos** principalmente do cartão.",
       );
-      expect(withUnit(asked, "Tem 800\npontos e 1,2 mil\npontos.")).toBe(
-        "Tem 800 pontos e 1,2 mil pontos.",
-      );
-      expect(withUnit(asked, "Dos 48,25 mil, 1,2 mil vencem.")).toBe(
-        "Dos 48,25 mil pontos, 1,2 mil pontos vencem.",
-      );
-      // Money, a year and what says what it counts stay as she wrote them.
-      const other =
-        "R$ 1.200 e R$ **1.200** no sofá de 2.000, 1.200 reais em 800 dias de 2026, 800%, 1.200,50, 1,2 mil reais, R$ 1,2 mil.";
-      expect(withUnit(asked, other)).toBe(other);
+      // Only what is there: a number she left without the word is not given one.
+      const other = "Vencem 800 em 2026.\n**Pontos** da Uber, e R$ **1.200** no vale.";
+      expect(withUnit(other)).toBe(other);
+      expect(checkText(livelo(), other)).toEqual([]);
     });
 
-    it("holds a number still arriving until the word after it is whole", () => {
-      expect(arriving(livelo(), "Você tem **48.250")).toBe("Você tem ");
-      expect(arriving(livelo(), "Você tem 48.250 pon")).toBe("Você tem ");
-      expect(arriving(livelo(), "Você tem **48.250** ")).toBe("Você tem ");
-      expect(arriving(livelo(), "Você tem **48.250*")).toBe("Você tem ");
-      expect(arriving(livelo(), "Dos 48.250, 1.200 ven")).toBe("Dos 48.250 pontos, ");
-      expect(arriving(livelo(), "Você tem **48.250** pontos, e")).toBe(
-        "Você tem **48.250 pontos**, e",
-      );
-      for (const said of ["12,5 mil pon", "12,5 MIL", "12 mil ", "12,"])
-        expect(arriving(livelo(), `São ${said}`)).toBe("São ");
-      // Money says what it is before the number: nothing to wait for.
-      expect(arriving(livelo(), "Sobram R$ 1.234,5")).toBe("Sobram R$ 1.234,5");
-      expect(arriving(livelo(), "Vence dia 15, e")).toBe("Vence dia 15, e");
+    it("finds the same points whether the question or Livelo said them first", () => {
+      const asked = fresh();
+      seeText(asked, "Tenho 48.250 pontos?");
+      seeToolResult(asked, "pontos", {}, JSON.stringify({ saldo: 48250 }));
+      expect(checkText(asked, "Sim, são 48.250 pontos.")[0]).toMatchObject({
+        conferido: true,
+        tela: "faturas",
+      });
     });
   });
 });

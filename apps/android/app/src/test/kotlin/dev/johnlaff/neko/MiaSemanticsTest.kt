@@ -90,7 +90,7 @@ class MiaSemanticsTest {
     }
 
     @Test fun pointsStillComingHideBeforeTheirWordIsShown() {
-        val turn = Mia2Turno(1, "Quantos pontos?", listOf(Mia2Texto("m1", "Na Livelo você tem **48.250 pontos** hoje, sem nada vencendo.", null)))
+        val turn = Mia2Turno(1, "Quantos pontos?", listOf(Mia2Texto("m1", "Na Livelo você tem **48.250 pontos** hoje. Desses, 80 vencem em abril.", null)))
         val chat = Mia2Chat().apply { turns = listOf(turn); pending = 1 }
         Format.hidden = true
         compose.mainClock.autoAdvance = false
