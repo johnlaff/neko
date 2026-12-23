@@ -873,8 +873,29 @@ export const nekoServer = (sources: McpSources): McpServer => {
   return server;
 };
 
+/**
+ * The sources, with a failure told in plain words: the protocol hands an error's text to the agent,
+ * and Google's has the sheet's address in it. The log keeps the real one.
+ */
+const quiet = (sources: McpSources): McpSources =>
+  Object.fromEntries(
+    Object.entries(sources)
+      .filter(([, source]) => source !== undefined)
+      .map(([name, source]) => [
+        name,
+        async (...args: unknown[]) => {
+          try {
+            return await (source as (...a: unknown[]) => unknown)(...args);
+          } catch (e) {
+            console.error("mcp", name, e);
+            throw new Error("O Neko não conseguiu fazer isso agora. Diga que não deu: não é zero.");
+          }
+        },
+      ]),
+  ) as unknown as McpSources;
+
 /** One MCP request, answered by a fresh server (the transport keeps nothing between requests). */
 export const serveMcp = (request: Request, sources: McpSources): Promise<Response> =>
-  createMcpHandler(() => nekoServer(sources), {
+  createMcpHandler(() => nekoServer(quiet(sources)), {
     onerror: (e) => console.error("mcp", e),
   }).fetch(request);

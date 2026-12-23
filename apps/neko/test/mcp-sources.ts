@@ -27,7 +27,7 @@ export const screenSources = (
         itemId: "item-secret",
         label: "Banco Azul",
         syncedAt: "2026-10-05T11:20:00.000Z",
-        error: null,
+        error: "Pluggy /items/item-secret: 500",
         accounts: [
           {
             id: "acc-check",

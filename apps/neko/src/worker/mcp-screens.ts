@@ -140,13 +140,15 @@ export const SCREENS = {
   bancos: {
     tem: "cada banco ligado, a última leitura, se falhou, as contas com o saldo e para que servem, e que cartão da planilha é cada cartão",
     campos:
-      "balance é o saldo da conta; num cartão, a fatura que o banco mostra. use: corrente é Diário, guardado é Economia. planilha: o nome do cartão na planilha, por final.",
+      "lastReadFailed: a última leitura falhou, e syncedAt é a última que deu certo. balance é o saldo da conta; num cartão, a fatura que o banco mostra. use: corrente é Diário, guardado é Economia. planilha: o nome do cartão na planilha, por final.",
     read: async (s) => {
       const { cards, items, ...rest } = await s.banks();
       return {
         ...rest,
-        bancos: items.map((i) => ({
+        // Why it failed is a log line, with the bank's inner codes: the page says only that it did.
+        bancos: items.map(({ error, ...i }) => ({
           ...i,
+          lastReadFailed: error !== null,
           accounts: i.accounts.map((a) => ({
             ...a,
             planilha: cards

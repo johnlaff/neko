@@ -267,6 +267,19 @@ describe("mcp", () => {
     });
   });
 
+  it("tells a reading that failed without the error's text, which has the sheet's address", async () => {
+    const down = {
+      ...sources,
+      load: async () => {
+        throw new Error("Google /v4/spreadsheets/planilha-secreta: 503");
+      },
+    };
+    const { error, out } = await call("tela", { tela: "faturas" }, down);
+    expect(error).toBe(true);
+    expect(out).toContain("não é zero");
+    expect(out).not.toContain("planilha-secreta");
+  });
+
   it("refuses what it cannot read, as an error the agent can correct", async () => {
     expect((await call("mes", { mes: "1999-01" })).error).toBe(true);
     expect((await call("resumo_meses", { de: "2027-05", ate: "2026-01" })).error).toBe(true);

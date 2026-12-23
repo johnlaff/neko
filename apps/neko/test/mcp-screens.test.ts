@@ -175,7 +175,11 @@ describe("tela", () => {
 
   it("ties each bank card to its name in the sheet, without the inner codes", async () => {
     const { bancos } = (await screen("bancos")).out;
-    expect(bancos[0]).toMatchObject({ label: "Banco Azul", syncedAt: "2026-10-05 08:20" });
+    expect(bancos[0]).toMatchObject({
+      label: "Banco Azul",
+      syncedAt: "2026-10-05 08:20",
+      lastReadFailed: true,
+    });
     expect(bancos[0].accounts[0]).toMatchObject({ balance: 2345.67, use: "corrente" });
     expect(bancos[0].accounts[1].planilha).toEqual([
       { final: "todos", card: "Cartão Azul" },
