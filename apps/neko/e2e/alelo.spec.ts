@@ -15,13 +15,17 @@ interface Neko {
   readonly cards: readonly string[];
   readonly done: boolean;
   readonly failed?: string;
+  readonly where: string;
+  readonly served?: boolean;
 }
 
 /**
  * How the invented site misbehaves: "Ver mais" brings nothing, or goes for a moment while it brings
- * more; a new period is not taken, or its answer takes a while, or is an error, or never comes, and
- * the short list stays; the short list shows before its answer, which comes after the new period is
- * asked for; the cards change places. Or how it is another site: every statement at the same address.
+ * more; a new period is not taken, or its answer takes a while, or is an error, or never comes, or is
+ * cut half way, and the short list stays; the longer one takes a while to draw, or is not longer, as
+ * the last five movements go further back than it does; the short list shows before its answer, which comes after the new period is
+ * asked for; the cards change places; the sign-in is no good, and the statement is empty. Or how it is
+ * another site: every statement at the same address.
  */
 type Fault =
   | ""
@@ -30,10 +34,14 @@ type Fault =
   | "deaf"
   | "broken"
   | "cut"
+  | "torn"
+  | "late"
+  | "sparse"
   | "slow"
   | "early"
   | "swapped"
-  | "plain";
+  | "plain"
+  | "expired";
 
 const site = (fault: Fault) => {
   const page = () => {
@@ -61,29 +69,37 @@ const site = (fault: Fault) => {
           if (FAULT !== "early") statement();
         };
     };
-    const ask = (period: string) =>
-      fetch(`/api/cards/x/transactions?period=${period}`).then(
+    const ask = (period: string, id = open) =>
+      fetch(`/api/cards/${id}/transactions?period=${period}`).then(
         (r) => r.ok,
         () => false,
       );
     const statement = (long = false, pages = 1, ready = true) => {
       const c = cards.find((x) => x.id === open);
       if (!c) return;
-      const n = Math.min(c.moves, long ? pages * 10 : 5);
+      const all = FAULT === "sparse" && long ? 1 : c.moves;
+      const n = FAULT === "expired" ? 0 : Math.min(all, long ? pages * 10 : 5);
       root.innerHTML = `<p>Olá, Fulana</p>${card(c)}<p>SALDO DISPONÍVEL</p><p>${c.balance}</p>
         <p>Alelo ${c.name}</p><p>Saldo disponível</p><p>${c.balance}</p>
         ${c.name === "Refeição" ? "<p>Gasto diário sugerido</p><p>R$ 32,08</p>" : ""}
         <p>Último benefício</p><p>30/09/2026 - R$ 880,00</p><p>Próximo benefício</p><p>${c.name === "Refeição" ? "30/10/2026" : "A confirmar"}</p>
         <p>Exibindo:</p><select><option value="5">Últimas 5 transações</option><option value="15">Últimos 15 dias</option><option value="1">Último mês</option><option value="4">Últimos 4 meses</option></select>
-        ${list(n)}${ready && long && n < c.moves ? "<button>VER MAIS</button>" : ""}
+        ${list(n)}${ready && long && n < all ? "<button>VER MAIS</button>" : ""}
         <p>Central de Atendimento</p><p>4000 0000</p>`;
       const select = root.querySelector("select");
       if (select) {
         select.value = long ? "4" : "5";
         select.onchange = async () => {
           if (FAULT === "deaf") return;
-          if (!(await ask("LONG"))) return;
-          statement(select.value === "4");
+          if (!(await ask("LONG"))) {
+            // Neither is the answer that did not come: a tracker that names it, a short list again.
+            await fetch("/metrics?url=/api/cards/x/transactions");
+            await ask("SHORT", "c3");
+            return;
+          }
+          if (FAULT === "torn") return;
+          if (FAULT === "late") await new Promise((done) => setTimeout(done, 4_000));
+          if (location.pathname !== "/home") statement(select.value === "4");
         };
       }
       const more = [...root.querySelectorAll("button")].at(-1);
@@ -108,19 +124,34 @@ const run = async (page: Page, fault: Fault = "") => {
     route.fulfill({ contentType: "text/html; charset=utf-8", body: site(fault) }),
   );
   await page.route("**/transactions?*", async (route) => {
-    const long = route.request().url().endsWith("LONG");
+    const url = route.request().url();
+    const long = url.endsWith("LONG");
     if (long && fault === "cut") return route.abort();
     if (fault === "early" || (long && fault === "slow"))
       await new Promise((done) => setTimeout(done, 5_000));
-    await route.fulfill({ status: long && fault === "broken" ? 500 : 200, json: {} });
+    const refused = fault === "broken" ? 500 : fault === "expired" ? 401 : 200;
+    const count = long && fault === "sparse" ? 1 : url.includes("a1") ? 3 : long ? 23 : 5;
+    const moves = Array(count).fill({ store: "LOJA", amount: 1.9 });
+    await route.fulfill({ status: long ? refused : 200, json: { moves } });
   });
   await page.goto("https://www.meualelo.com.br/home");
+  // As many requests as the browser keeps by itself, as a site full of trackers makes.
+  await page.evaluate(() => performance.setResourceTimingBufferSize(0));
   await page.evaluate(visit);
   await page.waitForFunction(() => (window as unknown as { neko: Neko }).neko.done, null, {
     timeout: 60_000,
   });
   return page.evaluate(() => (window as unknown as { neko: Neko }).neko);
 };
+
+test("a card whose last movements are older than the longest period has only those of the period", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const { cards, failed } = await run(page, "sparse");
+  expect(failed).toBeUndefined();
+  expect(cards.map((c) => c.match(/^LOJA/gm)?.length)).toEqual([1, 1]);
+});
 
 test("Ver na Alelo reads every card's statement, whole, and nothing of the page around it", async ({
   page,
@@ -148,7 +179,7 @@ test("Ver na Alelo reads every card's statement, whole, and nothing of the page 
   expect(cards.join("\n")).not.toMatch(/Fulana|Central|4000/);
 });
 
-for (const fault of ["slow", "early", "flicker", "plain"] as const)
+for (const fault of ["slow", "early", "late", "flicker", "plain"] as const)
   test(`Ver na Alelo reads all the movements of a site that is ${fault}`, async ({ page }) => {
     test.setTimeout(90_000);
     const { cards, failed } = await run(page, fault);
@@ -156,16 +187,25 @@ for (const fault of ["slow", "early", "flicker", "plain"] as const)
     expect(cards.map((c) => c.match(/^LOJA/gm)?.length)).toEqual([3, 23]);
   });
 
-for (const [fault, said] of [
-  ["dead", "no more"],
-  ["deaf", "no answer"],
-  ["broken", "no answer"],
-  ["cut", "no answer"],
-  ["swapped", "same card"],
+for (const [fault, said, where] of [
+  ["dead", "no more", "card 2 of 2, movements 10, answers 200 200 200 200"],
+  ["deaf", "no answer", "card 1 of 2, movements 3, answers 200"],
+  ["broken", "no answer", "card 1 of 2, movements 3, answers 200 500 200"],
+  ["cut", "no answer", "card 1 of 2, movements 3, answers 200 0 200"],
+  ["torn", "same list", "card 2 of 2, movements 5, answers 200 200 200 200"],
+  ["expired", "no answer", "card 1 of 2, movements 0, answers 200 401 200"],
+  ["swapped", "same card", "card 2 of 2, movements 3, answers 200 200 200"],
 ] as const)
   test(`Ver na Alelo says it failed when the site is ${fault}`, async ({ page }) => {
     test.setTimeout(90_000);
-    expect((await run(page, fault)).failed).toBe(said);
+    const neko = await run(page, fault);
+    // The app keeps a sign-in that brought movements, and starts the next visit from none otherwise.
+    expect(neko.served ?? false).toBe(fault !== "expired");
+    // What the owner copies says where it stopped, and nothing of the cards.
+    expect(neko).toMatchObject({
+      failed: said,
+      where: `${where}, buttons 0, page /extrato`,
+    });
   });
 
 test("the welcome that Alelo opens on is tapped, though its button takes a while to work", async ({
@@ -193,6 +233,29 @@ test("the welcome that Alelo opens on is tapped, though its button takes a while
   await page.goto("https://www.meualelo.com.br/");
   await page.evaluate(raw("alelo_entrar.js"));
   await page.waitForURL("https://login.alelo.com.br/login.do", { timeout: 10_000 });
+});
+
+test("a site that stays on its welcome after the sign-in is entered once more", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.route("**/*", (route) =>
+    route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: "<!doctype html><button onclick='window.taps = (window.taps ?? 0) + 1'>ENTRAR</button>",
+    }),
+  );
+  const taps = () => page.evaluate(() => (window as unknown as { taps?: number }).taps);
+  await page.goto("https://www.meualelo.com.br/?code=x");
+  await page.evaluate(visit);
+  await page.clock.runFor(9_000);
+  expect(await taps()).toBeUndefined();
+  await page.clock.runFor(30_000);
+  expect(await taps()).toBe(1);
+  expect(await page.evaluate(() => (window as unknown as { neko: Neko }).neko)).toMatchObject({
+    failed: "no cards",
+    where: "cards, movements 0, answers none, buttons 0, page /",
+  });
 });
 
 for (const [why, stop] of [

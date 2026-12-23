@@ -88,7 +88,7 @@ class LiveloLoginTest {
         val dropped = LiveloVisit()
         dropped.opened(signIn)
         dropped.shown(signIn)
-        dropped.dropped()
+        dropped.dropped(-2)
         assertEquals(SiteStep.Unopened, dropped.step)
     }
 

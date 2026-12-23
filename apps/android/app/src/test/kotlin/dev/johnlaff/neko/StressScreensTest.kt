@@ -219,7 +219,7 @@ class StressScreensTest {
     }
 
     @Test fun aleloFalhou() = compose.shot(path("alelo-falhou-200"), night = true, Device.HugeText) {
-        AleloPage(SiteStep.Unread, "www.meualelo.com.br", "Lido na Alelo em 28 set, 19:05", {}, {}) {}
+        AleloPage(SiteStep.Unread, "www.meualelo.com.br", "Lido na Alelo em 28 set, 19:05", {}, {}, {}) {}
     }
 
     @Test fun aleloTablet() = compose.shot(path("alelo-tablet"), night = true, Device.Tablet, Tab.Faturas) {

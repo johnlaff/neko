@@ -35,18 +35,28 @@ Neko.
   login ainda valia mais de sete horas depois. O celular guarda o login num lugar só da Alelo
   (`ProfileStore`, do `androidx.webkit`), que a saída da Livelo não apaga, e a próxima leitura não
   pede senha enquanto a Alelo aceitar. Um login que parou de servir travaria todas as visitas, então
-  ele é apagado quando o site recusa abrir, quando não mostra o extrato e quando a visita termina na
-  página de login. Uma queda de conexão não apaga. Sair do Neko apaga, e quem tira este celular por
-  outro aparelho apaga o login assim que o Neko abrir aqui.
+  ele é apagado quando o site recusa abrir, quando não entrega os movimentos de nenhum cartão e
+  quando a visita termina na página de login. Se a Alelo chegou a entregar algum, o login serve e
+  fica, mesmo que a leitura pare depois. Uma queda de conexão não apaga. Sair do Neko apaga, e quem
+  tira este celular por outro aparelho apaga o login assim que o Neko abrir aqui.
 - **O app passa pelos cartões sozinho.** Depois do login, `res/raw/alelo.js` faz o que um dedo
   faria: abre o extrato de cada cartão, escolhe o período mais longo, toca em "Ver mais" até o fim e
-  guarda as palavras da página, sempre depois de o site ter respondido ao que foi pedido.
+  guarda as palavras da página, sempre depois de o site ter respondido ao que foi pedido e de a
+  resposta aparecer na tela. Resposta de outro tamanho com a lista igual foi cortada no caminho, e a
+  leitura para.
   `data/Alelo.kt` lê essas palavras. Três cartões com quatro meses levaram 18 segundos; o limite é
-  de dois minutos.
+  de dois minutos. Se, dez segundos depois do login, o site ainda está nas boas-vindas, o script toca
+  em ENTRAR mais uma vez.
 - **Ou a leitura vem inteira, ou não vem.** Se um cartão não abre, ou se o mesmo abre duas vezes, se
   o site não responde ao período ou se uma linha não é o que devia ser, nada é guardado, a tela diz
   "A Alelo não mostrou o extrato" e oferece tentar de novo. A leitura anterior continua valendo. Uma
-  página fora dos domínios da Alelo encerra a visita.
+  página fora dos domínios da Alelo encerra a visita. Um movimento sem o nome da loja entra como
+  "Compra" ou "Crédito", porque o dia e o valor continuam sendo os do site.
+- **A falha diz onde parou.** Quem está de fora não vê a página do dono, e o texto da tela é um só
+  para qualquer motivo. "Copiar detalhes do erro" copia as versões, as páginas por onde a visita
+  passou (só o começo do endereço) e onde ela parou: contagens, códigos de resposta e, numa linha que
+  não se entendeu, a forma dela com letras e números cobertos. Nunca valores, lojas, finais de cartão
+  ou o que se digitou, e nada sai do celular sozinho.
 - **Um cartão é uma linha no D1** (`alelo_card`, migração 0022), com tipo e final como chave (`POST
   /api/vouchers/reading`). O tempo vai como "há quantos segundos foi lido", porque o relógio do
   celular pode estar errado. A mesma leitura mandada de novo não muda nada, e uma antiga que chega
