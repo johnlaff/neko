@@ -148,11 +148,20 @@ describe("Alelo, ready to draw", () => {
   });
 
   it("leaves an amount out of a movement's name: it could not be hidden there", () => {
-    const names = ["Estorno de 18,50 reais", "ESTORNO R$ 1.018,50 CANTINA", "R$ 18,50", "LOJA 24"];
+    const names = [
+      "Estorno de 18,50 reais",
+      "ESTORNO R$ 1.018,50 CANTINA",
+      "Estorno R$ 18",
+      "Estorno de 18 reais",
+      "R$ 18,50",
+      "LOJA 24",
+    ];
     const v = view(meal({ moves: names.map((n) => move("2026-10-02", 18_50, n)) }));
     expect(v.months[0]?.rows.map((r) => r.title)).toEqual([
       "Estorno",
       "Estorno Cantina",
+      "Estorno",
+      "Estorno",
       "Crédito",
       "Loja 24",
     ]);

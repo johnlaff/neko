@@ -74,7 +74,7 @@ const site = (fault: Fault) => {
       root.innerHTML = `<p>Olá, Fulana</p>${card(c)}<p>SALDO DISPONÍVEL</p><p>${c.balance}</p>
         <p>Alelo ${c.name}</p><p>Saldo disponível</p><p>${c.balance}</p>
         ${c.name === "Refeição" ? "<p>Gasto diário sugerido</p><p>R$ 32,08</p>" : ""}
-        <p>Último benefício</p><p>30/09/2026 - R$ 880,00</p><p>Próximo benefício</p><p>A confirmar</p>
+        <p>Último benefício</p><p>30/09/2026 - R$ 880,00</p><p>Próximo benefício</p><p>${c.name === "Refeição" ? "30/10/2026" : "A confirmar"}</p>
         <p>Exibindo:</p><select><option value="5">Últimas 5 transações</option><option value="15">Últimos 15 dias</option><option value="1">Último mês</option><option value="4">Últimos 4 meses</option></select>
         ${list(n)}${ready && long && n < c.moves ? "<button>VER MAIS</button>" : ""}
         <p>Central de Atendimento</p><p>4000 0000</p>`;

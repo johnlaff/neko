@@ -2,7 +2,7 @@
  * Runs on Alelo's own site, where the owner has just signed in (AleloLogin.kt): goes over the cards as
  * a finger would, opening each statement and asking for the longest one, and leaves in `window.neko`
  * the words of each, for data/Alelo.kt to read. It looks only at what the page shows, and at when the
- * site has heard back of the movements it asked for: no field, no cookie, no answer of the site.
+ * site was given the movements it asked for: no field, no cookie, nothing of what was answered.
  */
 (() => {
   if (window.neko) return;
@@ -11,6 +11,7 @@
 
   const DAY = /^\d\d\/\d\d\/\d{4}$/;
   const MONEY = /R\$\s*[\d.]+,\d\d$/;
+  const NEXT = /^pr[oó]ximo benef[ií]cio$/i;
   const STATEMENT = /^extrato$/i;
   const MORE = /^(ver|mostrar|carregar|exibir) mais( transações| lançamentos)?$/i;
 
@@ -50,26 +51,30 @@
     if (from < 0) return '';
     const to = all.findIndex((l, i) => i > from && /^central de atendimento$/i.test(l));
     const said = all.slice(from, to < 0 ? undefined : to);
-    const at = said.findIndex((l) => /^pr[oó]ximo benef[ií]cio$/i.test(l));
+    const at = said.findIndex((l) => NEXT.test(l));
     return at < 0 || !said.slice(0, at).some((l) => MONEY.test(l)) ? '' : said.join('\n');
   };
-  const count = () => lines().filter((l) => DAY.test(l)).length;
-
-  /** When the site asked for a card's movements, of the times it heard back; an error brings none. */
-  const asks = [];
-  const answered = (e) => {
-    const asked = new URL(e.name);
-    if (!/\/cards\/[^/]+\/transactions$/i.test(asked.pathname)) return false;
-    // An older WebView does not say how it went. Another host may keep that to itself, and then it says
-    // 0, as a connection that dropped does.
-    const how = e.responseStatus ?? 200;
-    return (how >= 200 && how < 400) || (how === 0 && asked.origin !== location.origin);
+  /** How many movements are on screen: every day after the next benefit's, which may be one too. */
+  const count = () => {
+    const all = lines();
+    return all.slice(all.findLastIndex((l) => NEXT.test(l)) + 2).filter((l) => DAY.test(l)).length;
   };
+
+  /** When the site asked for a card's movements, of the times it was given them. */
+  const asks = [];
+  const given = (e) =>
+    /\/cards\/[^/]+\/transactions$/i.test(new URL(e.name).pathname) && e.responseStatus >= 200 && e.responseStatus < 400;
   new PerformanceObserver((list) => {
-    asks.push(...list.getEntries().filter(answered).map((e) => e.startTime));
+    asks.push(...list.getEntries().filter(given).map((e) => e.startTime));
   }).observe({ type: 'resource' });
-  /** Heard back of what was asked from [then] on: an answer to an earlier question is not this one's. */
-  const heard = (then) => asks.some((at) => at >= then);
+  /**
+   * Waits for the movements the site asks for from [since] on. Only their answer says that they came: a
+   * page still waiting, or whose request failed, shows a shorter list as if it were the whole one.
+   */
+  const movements = async (since) => {
+    if (!(await until(() => asks.some((at) => at >= since), 20_000))) throw new Error('no answer');
+    await settled();
+  };
 
   /** The longest period the site offers: `Últimos 4 meses`, today. */
   const longest = async () => {
@@ -78,14 +83,11 @@
     if (!list) throw new Error('no period');
     const best = [...list.options].reduce((a, b) => (months(b) > months(a) ? b : a));
     if (list.value === best.value) return;
-    const [before, now] = [count(), performance.now()];
+    const now = performance.now();
     // Past the page's own copy of the value, or it takes the choice for the one it already had.
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(list, best.value);
     list.dispatchEvent(new Event('change', { bubbles: true }));
-    // Either the movements asked for came, or there are more of them than the short period had: a page
-    // still waiting, or one that took no notice, has only those, and would pass for the whole list.
-    if (!(await until(() => heard(now) || count() > before, 20_000))) throw new Error('no answer');
-    await settled();
+    await movements(now);
   };
 
   /** The button under the last movement, while the site holds some back. */
@@ -119,8 +121,7 @@
       const card = `${location.pathname} ${statement().split('\n')[0]}`;
       if (seen.has(card)) throw new Error('same card');
       seen.add(card);
-      if (!(await until(() => heard(now) || count() > 0, 20_000))) throw new Error('no movements');
-      await settled();
+      await movements(now);
       await longest();
       await wholeList();
       neko.cards.push(statement());
