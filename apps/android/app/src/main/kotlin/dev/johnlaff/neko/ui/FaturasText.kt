@@ -151,7 +151,7 @@ internal fun pointsWord(n: Long) = if (n == 1L && !Format.hidden) "ponto" else "
 /** `48.250 pontos`, `1 ponto`. */
 internal fun pointsText(n: Long) = "${points(n)} ${pointsWord(n)}"
 
-/** Faturas' line when points are about to expire: `1.200 pontos vencem a partir de 31 out`. */
+/** Faturas' line when points are about to expire: `1.200 pontos vencem em 31 out`. */
 internal fun pointsExpiring(points: Long, from: String) =
     "${pointsText(points)} ${if (pointsWord(points) == "ponto") "vence" else "vencem"} $from"
 
@@ -161,8 +161,8 @@ internal const val EXPIRY = "Quando os pontos vencem"
 /** The page with nothing to show: before Livelo's first balance, or when it could not be read. */
 internal const val NO_POINTS = "Sem pontos para mostrar agora. Eles vêm dos e-mails da Livelo."
 
-/** Under the oldest month, while the whole history is on screen. */
-internal fun pointsSince(day: String, today: String) = "O histórico começa em ${Format.dayLabel(day, today)}."
+/** What a month did to the balance, for the older ones: `+1.803`, `−1.351`. */
+internal fun pointsNet(entered: Long, left: Long) = signedPoints(entered - left)
 
 /** A month's points beside its name: `Entraram 1.711 · saíram 2.000`. */
 internal fun pointsSums(entered: Long, left: Long) = capitalize(

@@ -38,7 +38,7 @@ import dev.johnlaff.neko.ui.howOf
 import dev.johnlaff.neko.ui.phoneOf
 import dev.johnlaff.neko.ui.phoneText
 import dev.johnlaff.neko.ui.pointsExpiring
-import dev.johnlaff.neko.ui.pointsSince
+import dev.johnlaff.neko.ui.pointsNet
 import dev.johnlaff.neko.ui.pointsSums
 import dev.johnlaff.neko.ui.pointsText
 import dev.johnlaff.neko.ui.readAtText
@@ -96,9 +96,9 @@ class CopyContractTest {
         p.cases("balance").forEach { (n, text) -> assertEquals(text.s, pointsText(n.jsonPrimitive.long)) }
         p.cases("moves").forEach { (n, text) -> assertEquals(text.s, signedPoints(n.jsonPrimitive.long)) }
         p.cases("sums").forEach { (entered, left, text) -> assertEquals(text.s, pointsSums(entered.jsonPrimitive.long, left.jsonPrimitive.long)) }
-        p.cases("since").forEach { (day, text) -> assertEquals(text.s, pointsSince(day.s, "2026-10-05")) }
+        p.cases("net").forEach { (entered, left, text) -> assertEquals(text.s, pointsNet(entered.jsonPrimitive.long, left.jsonPrimitive.long)) }
         assertEquals(p.str("expiry"), EXPIRY)
-        p.cases("expiring").forEach { (n, text) -> assertEquals(text.s, pointsExpiring(n.jsonPrimitive.long, "a partir de 31 out")) }
+        p.cases("expiring").forEach { (n, text) -> assertEquals(text.s, pointsExpiring(n.jsonPrimitive.long, "em 31 out")) }
     }
 
     @Test fun learn() {

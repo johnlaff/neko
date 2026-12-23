@@ -45,22 +45,53 @@ data class PointsView(
     val expiry: PointsExpiry? = null,
     /** Newest first, a year at most. */
     val months: List<PointsMonth> = emptyList(),
-    /** The day the history begins, while all of it is here; null once older months left it. */
-    val since: String? = null,
+    /** `O histórico começa em 15 set.`, `Um ano de histórico, desde novembro de 2025.` */
+    val footnote: String = "",
 )
 
 @Serializable
 data class PointsExpiry(
-    /** 0 when Livelo said there is nothing to expire. */
+    /** Those of the first month some do, or of the year when only the sum is known; 0 with none. */
     val points: Long,
-    /** `Vencem a partir de 31 jan`, `Nenhum ponto a vencer`. */
+    /** `Vencem em janeiro`, `Vencem a partir de 31 jan`, `Nenhum ponto a vencer`. */
     val title: String,
-    /** `Soma de 12 meses · lido na Livelo em 5 out`, with the days left when they are few. */
+    /** `Dia 31 · lido hoje`, with the days left when they are few. */
     val note: String,
     /** Close enough to say so in Faturas too. */
     val soon: Boolean = false,
-    /** `a partir de 31 jan`, to follow the points in a sentence. */
+    /** `em janeiro`, to follow the points in a sentence. */
     @SerialName("when") val from: String = "",
+    /** The year, month by month; null when only its sum is known, or there is nothing in it. */
+    val detail: PointsLapses? = null,
+)
+
+@Serializable
+data class PointsLapses(
+    val points: Long,
+    /** `Próximos 12 meses · lido na Livelo hoje`. */
+    val note: String,
+    val months: List<PointsLapseMonth> = emptyList(),
+)
+
+/** A month some points expire in. */
+@Serializable
+data class PointsLapseMonth(
+    /** `yyyy-MM`. */
+    val key: String,
+    /** `Janeiro`, or `Outubro de 2027` when this month's name is a year away. */
+    val name: String,
+    /** `Dia 31`, `2 datas, 6 e 14`, `3 datas, de 2 a 14`. */
+    val note: String,
+    val points: Long,
+    /** Each day of it, when there is more than one. */
+    val days: List<PointsLapseDay> = emptyList(),
+)
+
+@Serializable
+data class PointsLapseDay(
+    /** `2 fev`. */
+    val name: String,
+    val points: Long,
 )
 
 @Serializable

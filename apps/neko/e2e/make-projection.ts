@@ -353,7 +353,7 @@ const watch: WatchNews[] = [
   },
 ];
 
-/** Livelo's points, invented: two card bills with the official balance, rides, an exchange and a reading. */
+/** Livelo's points, invented: a year of card bills with the official balance, rides, two exchanges and a reading. */
 const livelo = (
   day: string,
   points: number,
@@ -369,8 +369,125 @@ const livelo = (
 });
 const rides = (month: string, given: readonly (readonly [day: number, points: number])[]) =>
   given.map(([day, points]) => livelo(`${month}-${String(day).padStart(2, "0")}`, points));
+/** The months before the last three: what each one did to the balance, and what was exchanged in it. */
+let livelosBalance = 34_574;
+const year = (
+  [
+    ["2025-11", 1_522],
+    ["2025-12", 1_840],
+    ["2026-01", 1_698],
+    ["2026-02", 1_655],
+    ["2026-03", 1_702],
+    ["2026-04", 1_588],
+    ["2026-05", 1_760],
+    ["2026-06", -1_351, 3_000],
+    ["2026-07", 1_731],
+  ] as const
+).flatMap(([month, net, spent = 0]) => {
+  const card = net + spent - 36;
+  const balance = livelosBalance + 18 + card;
+  livelosBalance += net;
+  return [
+    ...rides(month, [
+      [3, 6],
+      [7, 5],
+      [12, 7],
+    ]),
+    livelo(`${month}-14`, card, { kind: "saldo", who: "Bradesco", balance }),
+    ...rides(month, [
+      [18, 6],
+      [23, 5],
+      [27, 7],
+    ]),
+    ...(spent ? [livelo(`${month}-20`, spent, { kind: "troca", who: "Amazon" })] : []),
+  ];
+});
+/** What expires in the year ahead: 14.799 points, on the days of each month. */
+const lapses = (
+  [
+    ["2027-01", [[31, 1_200]]],
+    [
+      "2027-02",
+      [
+        [2, 7],
+        [9, 8],
+        [14, 1_640],
+      ],
+    ],
+    [
+      "2027-03",
+      [
+        [1, 6],
+        [4, 5],
+        [11, 7],
+        [15, 1_684],
+      ],
+    ],
+    [
+      "2027-04",
+      [
+        [6, 8],
+        [14, 1_580],
+      ],
+    ],
+    [
+      "2027-05",
+      [
+        [3, 6],
+        [7, 5],
+        [14, 1_736],
+        [21, 7],
+        [28, 6],
+      ],
+    ],
+    [
+      "2027-06",
+      [
+        [8, 5],
+        [14, 1_638],
+        [21, 6],
+      ],
+    ],
+    [
+      "2027-07",
+      [
+        [2, 6],
+        [9, 7],
+        [14, 1_713],
+        [16, 5],
+      ],
+    ],
+    [
+      "2027-08",
+      [
+        [4, 7],
+        [10, 6],
+        [14, 1_772],
+        [18, 5],
+        [23, 6],
+        [29, 7],
+      ],
+    ],
+    [
+      "2027-09",
+      [
+        [1, 6],
+        [10, 5],
+        [15, 1_693],
+        [24, 7],
+      ],
+    ],
+  ] as const
+).flatMap(([month, days]) =>
+  days.map(([day, points]) => ({
+    date: localDate(`${month}-${String(day).padStart(2, "0")}`),
+    points,
+  })),
+);
+const expiring = lapses.reduce((sum, d) => sum + d.points, 0);
 const ledger = pointsLedger(
   [
+    ...year,
     ...rides("2026-08", [
       [1, 5],
       [4, 7],
@@ -417,7 +534,9 @@ const ledger = pointsLedger(
     ]),
     // Read on Livelo's page, on the phone: the balance the e-mails already gave, and what expires.
     livelo("2026-10-02", 0, { kind: "saldo", balance: 48_237 }),
-    livelo("2026-10-02", 1_200, { kind: "vencimento", date: localDate("2027-01-31") }),
+    ...lapses.map(({ date, points }) =>
+      livelo("2026-10-02", points, { kind: "vencimento", date, balance: expiring }),
+    ),
   ],
   TODAY,
 );

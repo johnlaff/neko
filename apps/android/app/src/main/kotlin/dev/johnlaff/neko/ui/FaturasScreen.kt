@@ -69,6 +69,8 @@ import dev.johnlaff.neko.data.InvoicesView
 import dev.johnlaff.neko.data.Owed
 import dev.johnlaff.neko.data.OwedItem
 import dev.johnlaff.neko.data.ParcelPlan
+import dev.johnlaff.neko.data.PointsMonth
+import dev.johnlaff.neko.data.PointsRow
 import dev.johnlaff.neko.data.SentReading
 import dev.johnlaff.neko.data.Subscription
 import dev.johnlaff.neko.data.SubscriptionMark
@@ -450,19 +452,27 @@ private fun PointsPage(f: Faturas) {
     // By name, so a credit that arrives while the sheet is open enters it too.
     var month by rememberSaveable { mutableStateOf<String?>(null) }
     var title by rememberSaveable { mutableStateOf<String?>(null) }
+    var expiring by rememberSaveable { mutableStateOf(false) }
     // Saved: turning the phone starts Livelo's page again, and does not close it without a word.
     var signingIn by rememberSaveable { mutableStateOf(false) }
     if (signingIn) LiveloLogin(f.actions.points) { signingIn = false }
-    Over(f, "Pontos Livelo", gone = if (points == null) NO_POINTS else null) { view ->
+    Over(f, "Pontos Livelo", gone = if (points == null) NO_POINTS else null) {
         if (points == null) return@Over
-        item { PointsCard(points) }
-        item { PointsExpiryCard(points.expiry) { signingIn = true } }
-        column()
-        points.months.forEach { m -> item { key(m.key) { PointsMonthRows(m) { row ->
+        val pick = { m: PointsMonth, row: PointsRow ->
             month = m.key
             title = row.title
-        } } } }
-        points.since?.let { item { PointsSince(it, view.today) } }
+        }
+        item { PointsCard(points) }
+        item { PointsExpiryCard(points.expiry, onOpen = { expiring = true }, onSee = { signingIn = true }) }
+        column()
+        points.months.take(OPEN_MONTHS).forEach { m -> item { key(m.key) { PointsMonthRows(m) { pick(m, it) } } } }
+        points.months.drop(OPEN_MONTHS).let { if (it.isNotEmpty()) item { PointsOlder(it, pick) } }
+        if (points.footnote.isNotEmpty()) item { PointsFootnote(points.footnote) }
+    }
+    val lapses = points?.expiry?.detail
+    if (expiring && lapses != null) PointsLapsesSheet(lapses, { expiring = false }) {
+        expiring = false
+        signingIn = true
     }
     val p = points?.months?.firstOrNull { it.key == month }?.rows?.firstOrNull { it.detail != null && it.title == title }
     if (p?.detail != null) {

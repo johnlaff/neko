@@ -724,9 +724,6 @@ test("Pontos Livelo says the balance and opens each ride of a month; the eye hid
   await expect(page).toHaveURL(/pontos=true/);
   await expect(page.getByRole("heading", { name: "Pontos Livelo", exact: true })).toBeFocused();
   await expect(page.locator(".points-card")).toContainText("48.250 pontos");
-  await expect(
-    page.getByText("Vencem a partir de 31 jan1.200Soma de 12 meses · lido na Livelo em 2 out"),
-  ).toBeVisible();
   await expect(page.getByText("Entraram 1.711 · saíram 2.000")).toBeVisible();
   // One credit is only a line; a partner's month opens each of them.
   await expect(page.getByRole("button", { name: /^Troca no PagStix/ })).toHaveCount(0);
@@ -743,6 +740,47 @@ test("Pontos Livelo says the balance and opens each ride of a month; the eye hid
   await expect(page.locator("main")).not.toContainText(/48\.250|1\.200|1\.711|\+17/);
   await page.getByRole("button", { name: "Voltar" }).click();
   await expect(page.getByRole("link", { name: "Pontos Livelo •••• pontos" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("what expires opens month by month, and a month of several days opens them in place", async ({
+  page,
+}) => {
+  const errors = await open(page, "/faturas?pontos=true");
+  const next = page.getByRole("button", { name: "Vencem em janeiro 1.200 Dia 31 · lido em 2 out" });
+  await next.click();
+  const sheet = page.getByRole("dialog", { name: "Pontos a vencer" });
+  await expect(sheet).toContainText("14.799Próximos 12 meses · lido na Livelo em 2 out");
+  await expect(sheet.getByRole("listitem")).toHaveCount(9);
+  // A single day has nothing more to open.
+  await expect(sheet.locator("summary", { hasText: "Janeiro" })).toHaveCount(0);
+  const day = sheet.getByRole("term").filter({ hasText: "14 fev" });
+  await expect(day).toBeHidden();
+  await sheet.locator("summary", { hasText: "Fevereiro" }).press("Enter");
+  await expect(day).toBeVisible();
+  await expect(sheet.locator("details[open] dd")).toHaveText(["7", "8", "1.640"]);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(next).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("the months before the last two take a line each, and open what they had", async ({
+  page,
+}) => {
+  const errors = await open(page, "/faturas?pontos=true");
+  await expect(page.getByRole("heading", { name: "Agosto" })).toHaveCount(0);
+  const june = page.locator("summary", { hasText: "Junho" });
+  await expect(june).toHaveText("Junho−1.351Saíram 3.000");
+  await expect(page.getByText("Troca na Amazon")).toBeHidden();
+  await june.click();
+  await expect(page.getByText("Troca na Amazon")).toBeVisible();
+  await page.getByRole("button", { name: "Uber +36 6 viagens" }).click();
+  await expect(page.getByRole("dialog", { name: "Uber" })).toContainText("6 viagens em junho");
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("Um ano de histórico, desde novembro de 2025.")).toBeVisible();
+  await page.getByRole("button", { name: "Esconder valores" }).first().click();
+  await expect(june).toHaveText("Junho−••••Saíram ••••");
   expect(errors).toEqual([]);
 });
 
@@ -787,16 +825,16 @@ test("points about to expire take the balance's place in Faturas, and hide like 
 }) => {
   const d = JSON.parse(projection);
   Object.assign(d.points.expiry, {
-    title: "Vencem a partir de 31 out",
-    note: "Faltam 26 dias · soma de 12 meses · lido na Livelo em 2 out",
-    when: "a partir de 31 out",
+    title: "Vencem em 31 out",
+    note: "Faltam 26 dias · lido em 2 out",
+    when: "em 31 out",
     soon: true,
   });
   const errors = await open(page, "/faturas", JSON.stringify(d));
   const row = page.getByRole("link", { name: /^Pontos Livelo/ });
-  await expect(row).toHaveAccessibleName("Pontos Livelo 1.200 pontos vencem a partir de 31 out");
+  await expect(row).toHaveAccessibleName("Pontos Livelo 1.200 pontos vencem em 31 out");
   await page.getByRole("button", { name: "Esconder valores" }).first().click();
-  await expect(row).toHaveAccessibleName("Pontos Livelo •••• pontos vencem a partir de 31 out");
+  await expect(row).toHaveAccessibleName("Pontos Livelo •••• pontos vencem em 31 out");
   expect(errors).toEqual([]);
 });
 
@@ -808,6 +846,25 @@ test("before any reading on Livelo, and in a copy kept from before it, the page 
   const errors = await open(page, "/faturas?pontos=true", JSON.stringify(d));
   await expect(page.getByText("Quando os pontos vencem")).toBeVisible();
   await expect(page.getByText("Para ver aqui, use Ver na Livelo no app do Neko.")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a copy kept from before the list of days still says the sum, with nothing to open", async ({
+  page,
+}) => {
+  const d = JSON.parse(projection);
+  delete d.points.footnote;
+  d.points.expiry = {
+    points: 14_799,
+    title: "Vencem a partir de 31 jan",
+    note: "Soma de 12 meses · lido na Livelo em 2 out",
+    soon: false,
+    when: "a partir de 31 jan",
+  };
+  const errors = await open(page, "/faturas?pontos=true", JSON.stringify(d));
+  await expect(page.getByText("Vencem a partir de 31 jan14.799Soma de 12 meses")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Vencem/ })).toHaveCount(0);
+  await expect(page.locator(".points-months > .footnote")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

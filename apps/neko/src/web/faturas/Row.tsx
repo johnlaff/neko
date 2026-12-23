@@ -7,19 +7,20 @@ import { IconChevron } from "../icons.tsx";
  * takes the name's room. The chevron says the row opens something.
  */
 export const RowBody = ({
-  icon,
+  icon = null,
   name,
   value,
-  meta,
+  meta = "",
   valueMeta = null,
   quiet = false,
   chevron = true,
   children,
 }: {
-  icon: ReactNode;
+  icon?: ReactNode;
   name: string;
   value: string;
-  meta: string;
+  /** The quieter line under both; empty, there is none. */
+  meta?: string;
   /** Under the value: the owner's part, the last parcel, how much it went up. */
   valueMeta?: ReactNode;
   /** The value in muted ink: it is someone else's. */
@@ -34,10 +35,12 @@ export const RowBody = ({
         <span className="name">{name}</span>
         <span className={quiet ? "value theirs" : "value"}>{value}</span>
       </span>
-      <span className="row-line">
-        <span className="meta">{meta}</span>
-        {valueMeta !== null && <span className="value-meta">{valueMeta}</span>}
-      </span>
+      {(meta || valueMeta !== null) && (
+        <span className="row-line">
+          <span className="meta">{meta}</span>
+          {valueMeta !== null && <span className="value-meta">{valueMeta}</span>}
+        </span>
+      )}
       {children}
     </span>
     {chevron && <IconChevron />}

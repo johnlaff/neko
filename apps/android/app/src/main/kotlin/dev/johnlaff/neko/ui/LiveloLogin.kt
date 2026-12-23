@@ -79,7 +79,9 @@ import androidx.core.view.WindowCompat
 import dev.johnlaff.neko.R
 import dev.johnlaff.neko.data.PointsReading
 import dev.johnlaff.neko.data.SentReading
+import dev.johnlaff.neko.data.liveloLapses
 import dev.johnlaff.neko.data.liveloReading
+import dev.johnlaff.neko.data.with
 import java.util.UUID
 import kotlin.coroutines.resume
 import kotlinx.coroutines.delay
@@ -118,10 +120,32 @@ private const val STATEMENT = """
 })()
 """
 
-/** How long the sign-in page may take to open, and the statement to say its numbers. */
+/** What the statement's list of points to expire has on screen, a row a line. */
+private const val ROWS = """
+Array.prototype.map.call(document.querySelectorAll('.table_transactions__to_expire'), function (row) {
+  return row.innerText.replace(/\s+/g, ' ').trim();
+}).join('\n')
+"""
+
+/** Goes on in that list: to its next page, or first to the list, from "Ver detalhes" under "Pontos a expirar". */
+private const val ONWARD = """
+(function () {
+  var listed = document.querySelector('.table_transactions__to_expire');
+  var card = document.getElementById('pointsDetailsTitletrue');
+  var to = listed
+    ? document.querySelector('[data-testid$="Pagination_NextPage"]')
+    : card && card.parentElement.parentElement.querySelector('button, [data-testid$="pointsToExpiretrue"]');
+  if (to) to.click();
+})()
+"""
+
+/** How long the sign-in page may take to open, the statement to say its numbers, and then its list. */
 private const val OPEN_WITHIN = 30_000L
 private const val READ_WITHIN = 60_000L
+private const val LIST_WITHIN = 20_000L
 private const val LOOK_EVERY = 1_500L
+/** The list turns its pages without asking the site again. */
+private const val TURN_EVERY = 250L
 
 /** Times the sign-in may come back: one is right, and a site that goes round never gets there. */
 private const val ROUNDS = 3
@@ -214,17 +238,42 @@ internal suspend fun settledReading(statement: suspend () -> String): PointsRead
     last
 }
 
-/** What a visit read, kept until Neko has it. */
-private class Read(private val points: PointsReading) {
+/**
+ * What expires on each day, from the list under "Ver detalhes": [rows] says the ones on screen and
+ * [onward] goes on, to the list and then page by page, until they make the sum the top says. As it
+ * was, with that sum alone, when they never do.
+ */
+internal suspend fun listed(of: PointsReading.Expiring, rows: suspend () -> String, onward: () -> Unit): PointsReading.Expiring {
+    val read = mutableListOf<PointsReading.Lapse>()
+    withTimeoutOrNull(LIST_WITHIN) {
+        var last = ""
+        var taken = ""
+        while (read.sumOf { it.points } < of.points) {
+            val now = rows()
+            // Once a page: a second tap before it turns would skip the one after.
+            if (now.isEmpty()) onward()
+            else if (now == last && now != taken) {
+                read += liveloLapses(now) ?: break
+                taken = now
+                onward()
+            }
+            last = now
+            delay(TURN_EVERY)
+        }
+    }
+    return of.with(read)
+}
+
+/** What a visit read, kept until Neko has it; [at] is when the page said the balance. */
+private class Read(private val points: PointsReading, private val at: Long) {
     private val id = UUID.randomUUID().toString()
-    private val at = SystemClock.elapsedRealtime()
 
     fun sent() = SentReading(points, id, ago = (SystemClock.elapsedRealtime() - at) / 1_000)
 }
 
 /**
  * Pontos Livelo › Ver na Livelo (specs/011-pontos): the owner signs in on Livelo's own page, and the
- * app reads two numbers of the statement and leaves, erasing the session. The password only goes to
+ * app reads the balance and what expires, and leaves, erasing the session. The password only goes to
  * Livelo: nothing typed there is read, and no cookie is.
  */
 @Composable
@@ -262,7 +311,7 @@ internal fun LiveloLogin(save: (SentReading, after: (Boolean) -> Unit) -> Unit, 
             visit.step, visit.host, onClose = { close() },
             // What was read is not lost with the connection: only what is missing is done again.
             onRetry = { read?.let(::send) ?: run { visit = LiveloVisit() } },
-        ) { key(visit) { LiveloSite(visit, onRead = { send(Read(it)) }, onLeave = { close() }) } }
+        ) { key(visit) { LiveloSite(visit, onRead = { points, at -> send(Read(points, at)) }, onLeave = { close() }) } }
     }
 }
 
@@ -387,7 +436,7 @@ private fun Said(title: String, sub: String, mark: @Composable () -> Unit, answe
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun LiveloSite(visit: LiveloVisit, onRead: (PointsReading) -> Unit, onLeave: () -> Unit) {
+private fun LiveloSite(visit: LiveloVisit, onRead: (PointsReading, at: Long) -> Unit, onLeave: () -> Unit) {
     var web by remember { mutableStateOf<WebView?>(null) }
     val read by rememberUpdatedState(onRead)
     val step = visit.step
@@ -398,7 +447,13 @@ private fun LiveloSite(visit: LiveloVisit, onRead: (PointsReading) -> Unit, onLe
                 delay(OPEN_WITHIN)
                 visit.refused()
             }
-            LiveloStep.Reading -> settledReading(page::statement)?.let(read) ?: visit.refused()
+            LiveloStep.Reading -> {
+                val top = settledReading { page.says(STATEMENT) }
+                // The list takes a while, and an exchange meanwhile comes after this balance.
+                val at = SystemClock.elapsedRealtime()
+                if (top == null) visit.refused()
+                else read(top.copy(expiring = top.expiring?.let { listed(it, { page.says(ROWS) }) { page.evaluateJavascript(ONWARD, null) } }), at)
+            }
             else -> Unit
         }
     }
@@ -429,8 +484,8 @@ private fun LiveloSite(visit: LiveloVisit, onRead: (PointsReading) -> Unit, onLe
     )
 }
 
-private suspend fun WebView.statement(): String = if (url?.toUri()?.host != SITE) "" else suspendCancellableCoroutine { asked ->
-    evaluateJavascript(STATEMENT) { said -> if (asked.isActive) asked.resume(Json.parseToJsonElement(said).jsonPrimitive.contentOrNull.orEmpty()) }
+private suspend fun WebView.says(what: String): String = if (url?.toUri()?.host != SITE) "" else suspendCancellableCoroutine { asked ->
+    evaluateJavascript(what) { said -> if (asked.isActive) asked.resume(Json.parseToJsonElement(said).jsonPrimitive.contentOrNull.orEmpty()) }
 }
 
 private fun WebView.cameFromSignIn() = copyBackForwardList().run {

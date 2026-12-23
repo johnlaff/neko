@@ -151,25 +151,27 @@
         "Saíram 10"
       ]
     ],
-    "since": [
+    "net": [
       [
-        "2026-08-01",
-        "O histórico começa em 1 ago."
+        1803,
+        0,
+        "+1.803"
       ],
       [
-        "2025-12-15",
-        "O histórico começa em 15 dez 2025."
+        1649,
+        3000,
+        "−1.351"
       ]
     ],
     "expiry": "Quando os pontos vencem",
     "expiring": [
       [
         1,
-        "1 ponto vence a partir de 31 out"
+        "1 ponto vence em 31 out"
       ],
       [
         1200,
-        "1.200 pontos vencem a partir de 31 out"
+        "1.200 pontos vencem em 31 out"
       ]
     ]
   },
