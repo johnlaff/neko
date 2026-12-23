@@ -58,7 +58,7 @@ const strings = (v: unknown) => (typeof v === "string" && v ? [v] : []);
 /** What she searched for. One with a number stays out: this line shows with the values hidden. */
 const searched = (input: unknown) =>
   strings(field(input, "termo"))
-    .filter((t) => !/\d/.test(t))
+    .filter((t) => !/\p{N}/u.test(t))
     .map((t) => `com "${t}"`);
 
 /** "Lidos em 5 out, às 08:20", from `lido_em`: what each says of itself, whatever day it is seen. */

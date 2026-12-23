@@ -324,6 +324,17 @@ describe("compras", () => {
     expect(names(purchases({ pessoa: "Mari" }, two))).toEqual(["Mariana"]);
     expect(purchases({ pessoa: "an" }, two)).toMatchObject({ error: true });
     expect(purchases({ pessoa: "an" }, two).text).toContain("Mariana, Ana");
+    // Two names that differ only by an accent: each by its own spelling, and none by neither.
+    const accents = [
+      { ...sofa, person: "Lía" },
+      { ...fone, person: "Lia" },
+    ];
+    const near = { ...data, people: [], bank: { ...bank, owners: accents } } as ProjectionResponse;
+    expect(names(purchases({ pessoa: "Lía" }, near))).toEqual(["Lía"]);
+    expect(names(purchases({ pessoa: "Lia" }, near))).toEqual(["Lia"]);
+    expect(purchases({ pessoa: "LIA" }, near)).toMatchObject({ error: true });
+    // The owner by his name in Ajustes, too.
+    expect(purchases({ pessoa: "rui" }).out.pessoa).toBe("dono");
     expect(purchases({ cartao: "cartão" }).text).toContain("Cartão Azul, Cartão Verde");
   });
 
@@ -350,6 +361,7 @@ describe("compras", () => {
     const theirs = ask(owned({ others: true }));
     expect(theirs.parte_do_dono).toBe(0);
     expect(theirs.compras.map((c: { person: string }) => c.person)).not.toContain("Bia");
+    for (const c of theirs.compras) expect(c.part).toBe(c.amount);
     const back = ask(owned({ reimbursed: true }));
     expect(back.parte_do_dono).toBe(0);
     expect(back.faturas_reembolsadas).toEqual([
@@ -375,6 +387,7 @@ describe("compras", () => {
     };
     expect(foot("fone")).toBe('Com "fone" e Cartão Azul');
     expect(foot("R$ 450,00")).toBe("Cartão Azul");
+    expect(foot("R$ ４５０")).toBe("Cartão Azul");
   });
 
   it("does not take what the bank did not show for zero", () => {

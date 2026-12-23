@@ -567,16 +567,23 @@ const purchasesOf = (b: Bill) =>
     toCome: b.listed[i]?.projected ? true : null,
     // On a card someone else pays the whole bill is theirs, whatever an old mark says.
     person: b.others ? (b.owner ?? "outra pessoa") : l.person,
+    part: b.others ? l.amount : l.part,
     mine: b.others || b.paidBack === "toda" ? 0 : l.person === null ? l.amount : (l.mine ?? 0),
   }));
 type Purchase = Omit<ReturnType<typeof purchasesOf>[number], "key">;
 
-/** The one of `names` that was asked for: by its whole name, or by a part only it has. */
+/**
+ * The one of `names` that was asked for: as it is written, else but for accents and case, else by a
+ * part only it has.
+ */
 const oneOf = (names: readonly string[], asked: string): string | CallToolResult => {
   const all = [...new Set(names)];
-  const exact = all.find((n) => folded(n) === folded(asked));
-  if (exact) return exact;
-  const [first, ...others] = all.filter((n) => folded(n).includes(folded(asked)));
+  const by = [
+    (n: string) => n === asked,
+    (n: string) => folded(n) === folded(asked),
+    (n: string) => folded(n).includes(folded(asked)),
+  ];
+  const [first, ...others] = by.map((is) => all.filter(is)).find((x) => x.length > 0) ?? [];
   if (first && others.length === 0) return first;
   return refuse(
     first
@@ -599,13 +606,20 @@ export const purchasesTool = (
       )
     : null;
   if (card !== null && typeof card !== "string") return card;
-  const owner = pessoa && [OWNER, folded(settings.ownName)].includes(folded(pessoa));
   const people = [
     ...invoicesView(data).people,
     ...bills.flatMap((b) => purchasesOf(b).flatMap((p) => p.person ?? [])),
   ];
-  const who = owner ? OWNER : pessoa ? oneOf(people, pessoa) : null;
-  if (who !== null && typeof who !== "string") return who;
+  const { ownName } = settings;
+  const own = ownName && !people.includes(ownName) ? [ownName] : [];
+  const asked = !pessoa
+    ? null
+    : folded(pessoa) === OWNER
+      ? OWNER
+      : oneOf([...people, ...own], pessoa);
+  if (asked !== null && typeof asked !== "string") return asked;
+  const owner = asked === OWNER || own.includes(asked ?? "");
+  const who = owner ? OWNER : asked;
 
   // What no bank showed is not zero: only the bills it did show can answer.
   const ofCard = bills.filter((b) => card === null || b.card === card);
