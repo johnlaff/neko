@@ -242,6 +242,8 @@ export interface BankView {
   readonly syncedAt: string | null;
   /** Future bills of the cards tied to a sheet name, with the parcels already owed. */
   readonly checks: readonly BillCheck[];
+  /** The sheet's cards the linked banks have, as mapped in Ajustes; absent before. */
+  readonly linked?: readonly string[];
   /** Each linked card's limit and what is free of it; absent from a Worker that predates it. */
   readonly limits?: readonly CardLimit[];
   /** The last four digits of each linked card that has one number only; absent before. */

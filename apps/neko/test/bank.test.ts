@@ -831,6 +831,27 @@ describe("each card's last digits", () => {
     expect(ends(map.slice(0, 1), null)).toEqual([]);
   });
 
+  it("are not what makes a card linked: its account is", () => {
+    const linked = (accounts: BankRows["accounts"]) =>
+      bankView(
+        {
+          ...rows,
+          accounts,
+          txns: [],
+          mailedBills: [{ card: "Cartao Roxo", due_date: "2026-11-02", total: 4321 }],
+        },
+        [],
+        cards,
+        // One card with two numbers, so with no digits; no limit and no purchase either.
+        UserSettings.parse({ bankCards: map.map((m) => ({ ...m, card: "Visa" })) }),
+        localDate("2026-10-08"),
+      )?.linked;
+    expect(linked([{ id: "cartao", type: "CREDIT" }])).toEqual(["Visa"]);
+    // Its bank was removed in Ajustes, and the card's mapping stayed.
+    expect(linked([])).toEqual([]);
+    expect(linked([{ id: "cartao", type: "BANK" }])).toEqual([]);
+  });
+
   it("stay out when one sheet card stands for several numbers", () => {
     expect(ends(map.map((m) => ({ ...m, card: "Visa" })))).toEqual([]);
   });

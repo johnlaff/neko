@@ -74,6 +74,21 @@ describe("invoices view", () => {
     expect(m?.bank?.disagree).toBe(m?.cards.filter((c) => c.bank?.disagrees).length);
   });
 
+  it("says a card is linked when the bank has it, whatever is known of its bills", () => {
+    const bank = fixture.bank as NonNullable<ProjectionResponse["bank"]>;
+    const [seen] = bank.checks;
+    // A closed bill with no purchase: the bank left them out, or its total came by e-mail.
+    const checks = [...bank.checks, { ...seen, card: "Cartão Verde", closed: true, lines: [] }];
+    const verde = (linked?: string[]) =>
+      invoicesView({ ...fixture, bank: { ...bank, checks, linked } } as ProjectionResponse)
+        .months.flatMap((m) => m.cards)
+        .find((c) => c.card === "Cartão Verde")?.linked;
+    expect(verde(["Cartão Azul"])).toBe(false);
+    expect(verde(["Cartão Azul", "Cartão Verde"])).toBe(true);
+    // A copy kept from before the list goes by the signs it has.
+    expect(verde()).toBe(true);
+  });
+
   it("gives each card its own history across the months shown", () => {
     const v = invoicesView(fixture);
     const azul = v.months.flatMap((m) => m.cards).find((c) => c.card === "Cartão Azul");

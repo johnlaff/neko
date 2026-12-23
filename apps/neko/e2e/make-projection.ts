@@ -325,6 +325,7 @@ const bank = {
     ignored: false,
   },
   checks: billChecks(rows, cards, lines, TODAY),
+  linked: ["Cartão Azul"],
   cardEnds: [{ card: "Cartão Azul", last4: "4321" }],
   missing: unmatchedMovements(rows, movements, TODAY),
   subscriptions: subscriptionsView(),

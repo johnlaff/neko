@@ -525,6 +525,8 @@ describe("mcp", () => {
           ],
         },
       ]);
+      // A month's total mixes stores of every kind, and says so where the number is.
+      expect(month.o_que_o_total_conta).toContain("qualquer tipo de loja");
       // Without accents or capitals, as one types.
       const store = (await call("vales", { termo: "cantina da praca" })).out;
       expect(store.vales).toMatchObject([

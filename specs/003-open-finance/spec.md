@@ -151,7 +151,9 @@ de saldo, fatura e projeção continuam vindo só da planilha.
   aceito), o Worker lê essa frase, sem Claude e sem abrir o PDF, e guarda só o total por cartão e
   vencimento no D1 (`mailed_bill`, migração 0012; um e-mail novo da mesma fatura substitui). O total
   entra como fatura fechada daquele cartão sozinho, casado com o cartão da planilha pelo nome: a
-  fatura aparece em Faturas e, se a planilha difere e ainda não venceu, vai para Para lançar.
+  fatura aparece em Faturas e, se a planilha difere e ainda não venceu, vai para Para lançar. O total
+  não faz do cartão um cartão ligado: a página dele diz que as compras não aparecem ali, e a Mia, o
+  mesmo.
 - **Contas de luz e celular pelo e-mail da empresa (2026-11):** a conta chega por e-mail semanas
   antes do vencimento, com o valor e o dia no texto ("Data de vencimento: 01/12/2026", "Valor a
   pagar: R$ 62,50"). Os domínios dessas empresas ficam no secret `BILL_SENDERS` (onde o dono paga
