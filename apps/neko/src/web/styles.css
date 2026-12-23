@@ -7706,6 +7706,13 @@ dialog.sheet:not([open]) {
   position: relative;
   padding-right: 62px;
 }
+/* Months that open can make it long: its head stays, so none of them passes under the way out. */
+.sheet-body:has(> .month-lines) > .sheet-head.of-item {
+  position: sticky;
+}
+dialog.sheet:has(.month-lines) {
+  scroll-padding-top: 6rem;
+}
 .sheet-close {
   position: sticky;
   top: 0;
@@ -8302,6 +8309,7 @@ fieldset.bill-columns {
   gap: 12px;
   min-height: 52px;
   padding: 8px 0;
+  border-radius: 12px;
 }
 .month-lines summary {
   list-style: none;
@@ -8510,7 +8518,8 @@ fieldset.owner-who {
   .rows.lead > li.buy > .row-link:hover {
     background: transparent;
   }
-  .rows.lead > li.buy > .row-link:hover > svg {
+  .rows.lead > li.buy > .row-link:hover > svg,
+  .month-lines summary:hover > svg {
     color: var(--text);
   }
 }

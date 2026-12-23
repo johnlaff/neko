@@ -264,10 +264,9 @@ internal suspend fun listed(of: PointsReading.Expiring, rows: suspend () -> Stri
     return of.with(read)
 }
 
-/** What a visit read, kept until Neko has it. */
-private class Read(private val points: PointsReading) {
+/** What a visit read, kept until Neko has it; [at] is when the page said the balance. */
+private class Read(private val points: PointsReading, private val at: Long) {
     private val id = UUID.randomUUID().toString()
-    private val at = SystemClock.elapsedRealtime()
 
     fun sent() = SentReading(points, id, ago = (SystemClock.elapsedRealtime() - at) / 1_000)
 }
@@ -312,7 +311,7 @@ internal fun LiveloLogin(save: (SentReading, after: (Boolean) -> Unit) -> Unit, 
             visit.step, visit.host, onClose = { close() },
             // What was read is not lost with the connection: only what is missing is done again.
             onRetry = { read?.let(::send) ?: run { visit = LiveloVisit() } },
-        ) { key(visit) { LiveloSite(visit, onRead = { send(Read(it)) }, onLeave = { close() }) } }
+        ) { key(visit) { LiveloSite(visit, onRead = { points, at -> send(Read(points, at)) }, onLeave = { close() }) } }
     }
 }
 
@@ -437,7 +436,7 @@ private fun Said(title: String, sub: String, mark: @Composable () -> Unit, answe
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun LiveloSite(visit: LiveloVisit, onRead: (PointsReading) -> Unit, onLeave: () -> Unit) {
+private fun LiveloSite(visit: LiveloVisit, onRead: (PointsReading, at: Long) -> Unit, onLeave: () -> Unit) {
     var web by remember { mutableStateOf<WebView?>(null) }
     val read by rememberUpdatedState(onRead)
     val step = visit.step
@@ -450,8 +449,10 @@ private fun LiveloSite(visit: LiveloVisit, onRead: (PointsReading) -> Unit, onLe
             }
             LiveloStep.Reading -> {
                 val top = settledReading { page.says(STATEMENT) }
+                // The list takes a while, and an exchange meanwhile comes after this balance.
+                val at = SystemClock.elapsedRealtime()
                 if (top == null) visit.refused()
-                else read(top.copy(expiring = top.expiring?.let { listed(it, { page.says(ROWS) }) { page.evaluateJavascript(ONWARD, null) } }))
+                else read(top.copy(expiring = top.expiring?.let { listed(it, { page.says(ROWS) }) { page.evaluateJavascript(ONWARD, null) } }), at)
             }
             else -> Unit
         }

@@ -229,11 +229,15 @@ class LiveloLoginTest {
         site.opens(back)
         site.opens("https://www.livelo.com.br/extrato")
         site.says(page("1.200"))
+        compose.waitForIdle()
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(10))
         site.says("31/01/2027 - 1.200 pontos", every = 300)
         compose.mainClock.advanceTimeBy(300)
         compose.waitForIdle()
         val day = PointsReading.Lapse("2027-01-31", 1_200)
         assertEquals(listOf(PointsReading(48_250, PointsReading.Expiring(1_200, "2027-01-31", listOf(day)))), sent.map { it.read })
+        // Counted from the balance, not from the end of the list.
+        assertEquals(10, sent[0].ago)
         assertTrue(shadowOf(site).wasDestroyCalled())
         ShadowSystemClock.advanceBy(Duration.ofSeconds(90))
         compose.runOnUiThread { answers.last()(false) }

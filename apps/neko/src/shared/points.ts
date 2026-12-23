@@ -1,7 +1,9 @@
 import {
+  addDays,
   clockIn,
   diffDays,
   type LocalDate,
+  localDate,
   type PointsExpiring,
   type PointsLapse,
   type PointsLedger,
@@ -44,7 +46,7 @@ export interface PointsMonthView {
 export interface PointsExpiryMonth {
   /** `yyyy-MM`. */
   readonly key: string;
-  /** `Janeiro`, or `Outubro de 2027` when this month's name is a year away. */
+  /** `Janeiro`, or `Outubro de 2027` once this month's name comes again. */
   readonly name: string;
   /** `Dia 31`, `2 datas, 6 e 14`, `3 datas, de 2 a 14`. */
   readonly note: string;
@@ -87,7 +89,6 @@ export interface PointsView {
   readonly footnote: string;
 }
 
-const MONTHS_SHOWN = 12;
 /** Days before points expire when Faturas starts to say so. */
 const SOON = 30;
 
@@ -96,7 +97,13 @@ const shortDay = (day: LocalDate) => `${Number(day.slice(8, 10))} ${monthOf(day)
 /** `5 out`, or `30 dez de 2025` outside today's year. */
 const dayOf = (day: LocalDate, today: LocalDate) =>
   `${shortDay(day)}${day.slice(0, 4) === today.slice(0, 4) ? "" : ` de ${day.slice(0, 4)}`}`;
+/** This month, so many years on: `2027-10`. */
+const yearOn = (today: LocalDate, years: number) =>
+  `${Number(today.slice(0, 4)) + years}${today.slice(4, 7)}`;
 const capitalize = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+/** `Outubro`, or `Dezembro de 2025` outside today's year. */
+const monthName = (key: string, today: LocalDate) =>
+  `${capitalize(monthOf(key))}${key.slice(0, 4) === today.slice(0, 4) ? "" : ` de ${key.slice(0, 4)}`}`;
 const two = (n: number) => String(n).padStart(2, "0");
 
 /** "no PagStix", "na Amazon": the partners whose article is known. */
@@ -172,10 +179,9 @@ const monthView = (
     ),
   );
   const sum = (sign: 1 | -1) => moves.reduce((total, m) => total + Math.max(0, sign * m.points), 0);
-  const name = capitalize(monthOf(key));
   return {
     key,
-    name: key.slice(0, 4) === today.slice(0, 4) ? name : `${name} de ${key.slice(0, 4)}`,
+    name: monthName(key, today),
     in: sum(1),
     out: sum(-1),
     rows: [
@@ -236,9 +242,7 @@ const monthLapses = (
   const [first, last] = [each[0], each.at(-1)];
   return {
     key,
-    // Of the year ahead, only today's month comes twice.
-    name:
-      key.slice(5) === today.slice(5, 7) && key > today ? `${name} de ${key.slice(0, 4)}` : name,
+    name: key >= yearOn(today, 1) ? `${name} de ${key.slice(0, 4)}` : name,
     note:
       days.length === 1
         ? `Dia ${first}`
@@ -292,14 +296,9 @@ const expiryView = (e: PointsExpiring, today: LocalDate): PointsExpiryView =>
 export const pointsView = (ledger: PointsLedger, today: LocalDate): PointsView => {
   const last = new Date(ledger.at);
   const day = todayIn(last);
+  // Twelve months with this one, whether or not each has something to show.
+  const begin = addDays(localDate(`${yearOn(today, -1)}-01`), 31).slice(0, 7);
   const keys = [...new Set(ledger.moves.map((m) => m.date.slice(0, 7)))].sort().reverse();
-  const months = keys.slice(0, MONTHS_SHOWN).map((key) =>
-    monthView(
-      key,
-      ledger.moves.filter((m) => m.date.startsWith(key)),
-      today,
-    ),
-  );
   const first = ledger.moves.map((m) => m.date).sort()[0] ?? ledger.checked;
   return {
     balance: ledger.balance,
@@ -307,10 +306,18 @@ export const pointsView = (ledger: PointsLedger, today: LocalDate): PointsView =
       ? `Conferido na Livelo ${onDay(ledger.at, today)}, ${clock(last)}`
       : `Pelos e-mails da Livelo · último ${day === today ? "hoje" : shortDay(day)}, ${clock(last)}`,
     expiry: ledger.expiring && expiryView(ledger.expiring, today),
-    months,
+    months: keys
+      .filter((key) => key >= begin)
+      .map((key) =>
+        monthView(
+          key,
+          ledger.moves.filter((m) => m.date.startsWith(key)),
+          today,
+        ),
+      ),
     footnote:
-      months.length === MONTHS_SHOWN
-        ? `Um ano de histórico, desde ${months.at(-1)?.name.toLowerCase()}.`
+      first.slice(0, 7) <= begin
+        ? `Um ano de histórico, desde ${monthName(begin, today).toLowerCase()}.`
         : `O histórico começa em ${dayOf(first, today)}.`,
   };
 };

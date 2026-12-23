@@ -204,10 +204,10 @@ internal fun PointsOlder(months: List<PointsMonth>, onPick: (PointsMonth, Points
 
 /** What expires in the year ahead, a month a line; one with several days opens them. */
 @Composable
-internal fun PointsLapsesSheet(v: PointsLapses, soon: Boolean, onClose: () -> Unit, onSee: () -> Unit) {
+internal fun PointsLapsesSheet(v: PointsLapses, onClose: () -> Unit, onSee: () -> Unit) {
     val title = "Pontos a vencer"
     Sheet(title, onClose, item = {
-        ItemHead(title, v.note, points(v.points)) { RoundIcon(rememberVectorPainter(ClockIcon), warn = soon, size = 40) }
+        ItemHead(title, v.note, points(v.points)) { RoundIcon(rememberVectorPainter(ClockIcon), size = 40) }
     }) {
         Rows(v.months, id = { _, m -> m.key }, lead = 0.dp) { m ->
             MonthLine(m.name, points(m.points), m.note, if (m.days.isEmpty()) null else ({ Days(m) }))
@@ -221,7 +221,16 @@ private fun Days(m: PointsLapseMonth) = Column(
     // Its points line up with the month's, over the room of the arrow.
     Modifier.padding(start = 16.dp, end = ARROW + 12.dp, top = 2.dp, bottom = 14.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp),
-) { m.days.forEach { LedgerLine(it.name, points(it.points)) } }
+) {
+    val style = MaterialTheme.typography.bodyMedium
+    m.days.forEach {
+        TwoEnds(
+            Modifier.semantics(mergeDescendants = true) {},
+            first = { Text(it.name, color = LocalLedger.current.muted, style = style) },
+            second = { Text(points(it.points), style = style) },
+        )
+    }
+}
 
 private val ARROW = 18.dp
 

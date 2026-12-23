@@ -160,6 +160,10 @@ describe("Pontos Livelo, ready to draw", () => {
     expect(long.months).toHaveLength(12);
     expect(long.months.at(-1)?.name).toBe("Novembro de 2025");
     expect(long.footnote).toBe("Um ano de histórico, desde novembro de 2025.");
+    // A year by the calendar, not twelve months that had something.
+    const sparse = view(saldo("2025-02-15", 1_000, 200), ride("2025-12-05", 6));
+    expect(sparse.months.map((m) => m.name)).toEqual(["Dezembro de 2025"]);
+    expect(sparse.footnote).toBe("Um ano de histórico, desde novembro de 2025.");
   });
 });
 

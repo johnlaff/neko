@@ -113,6 +113,28 @@ describe("the balance of a points programme", () => {
     expect(l?.balance).toBe(10_000);
   });
 
+  it("stays the same when older history arrives, which only brings its own movements", () => {
+    const known = [
+      official("2026-10-01T04:00:00.000Z", 10_000, 1_500),
+      event("credito", "2026-10-03T10:00:00.000Z", 6),
+      ...listed("2026-10-04T10:00:00.000Z", [["2027-02-14", 700]]),
+    ];
+    const older = [
+      official("2026-08-15T04:00:00.000Z", 9_000, 1_000),
+      event("troca", "2026-08-20T10:00:00.000Z", 3_000, { who: "Amazon" }),
+      event("credito", "2026-09-02T10:00:00.000Z", 2_500),
+    ];
+    const [before, after] = [known, [...known, ...older]].map((e) => pointsLedger(e, today));
+    expect({ ...after, moves: null }).toEqual({ ...before, moves: null });
+    expect(after?.moves.map((m) => m.kind)).toEqual([
+      "credito",
+      "cartao",
+      "credito",
+      "troca",
+      "cartao",
+    ]);
+  });
+
   it("is unknown until the programme says a balance", () => {
     expect(pointsLedger([], today)).toBeNull();
     expect(pointsLedger([event("credito", "2026-09-10T10:00:00.000Z", 9)], today)).toBeNull();

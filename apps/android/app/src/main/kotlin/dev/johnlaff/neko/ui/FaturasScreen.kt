@@ -470,7 +470,7 @@ private fun PointsPage(f: Faturas) {
         if (points.footnote.isNotEmpty()) item { PointsFootnote(points.footnote) }
     }
     val lapses = points?.expiry?.detail
-    if (expiring && lapses != null) PointsLapsesSheet(lapses, points.expiry.soon, { expiring = false }) {
+    if (expiring && lapses != null) PointsLapsesSheet(lapses, { expiring = false }) {
         expiring = false
         signingIn = true
     }

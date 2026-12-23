@@ -89,7 +89,8 @@ Livelo mostra no dia, e um resgate ou uma corrida entram sozinhos quando o e-mai
 - **Cada mês diz o que entrou e o que saiu.** O fechamento do cartão, a troca e a devolução têm uma
   linha cada. Os créditos de um parceiro no mês são uma linha só ("Uber, 12 viagens"), que abre um
   por um: uma corrida por linha encheria a página de números pequenos.
-- **Um ano, com os dois últimos meses abertos.** Os outros ficam em "Meses anteriores", uma linha cada
+- **Um ano, com os dois últimos meses abertos.** São os doze meses do calendário que terminam no de
+  hoje, e o que é mais velho continua no banco, sem aparecer. Os outros ficam em "Meses anteriores", uma linha cada
   com o que o mês somou, que abre os movimentos dele. O fim da lista diz desde quando há histórico.
   O ano anterior ao encaminhamento entrou uma vez só, dos e-mails antigos da Livelo no Gmail do dono
   e com o OK dele. Como cada saldo oficial recomeça a conta, ele não muda o saldo de hoje.

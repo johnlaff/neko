@@ -266,7 +266,7 @@ export const Points = ({ view, today }: { view: PointsView; today: string }) => 
         item={
           lapses && (
             <div className="item-head">
-              <Clock warn={view.expiry?.soon === true} />
+              <Clock warn={false} />
               <div className="row-lines">
                 <div className="row-line">
                   <h2>Pontos a vencer</h2>
