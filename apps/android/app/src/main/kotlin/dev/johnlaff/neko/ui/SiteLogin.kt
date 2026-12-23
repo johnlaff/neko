@@ -140,6 +140,9 @@ internal abstract class SiteVisit(val site: String, val signIn: String, private 
     /** What to run on the page that just loaded, if anything. */
     open fun onLoaded(url: String): String? = null
 
+    /** The sign-in is taking its time: whether to show the page there is, so the owner goes on by hand. */
+    open fun waited() = Unit
+
     /** The site answered with an error, or took too long. On the sign-in page, its own words say what is wrong. */
     fun refused() {
         if (step == SiteStep.Opening) step = SiteStep.Unopened
@@ -358,8 +361,9 @@ private fun Said(title: String, sub: String, mark: @Composable () -> Unit, answe
     }
 }
 
-/** How long the sign-in page may take to open. */
+/** How long the sign-in page may take to open, and when it starts to look late. */
 private const val OPEN_WITHIN = 30_000L
+private const val LATE_AFTER = 10_000L
 
 /** The site itself, in a page of the phone's own browser; [read] is what the app does once signed in. */
 @SuppressLint("SetJavaScriptEnabled")
@@ -372,7 +376,9 @@ internal fun SiteWeb(visit: SiteVisit, onLeave: () -> Unit, read: suspend (WebVi
         val page = web ?: return@LaunchedEffect
         when (step) {
             SiteStep.Opening -> {
-                delay(OPEN_WITHIN)
+                delay(LATE_AFTER)
+                visit.waited()
+                delay(OPEN_WITHIN - LATE_AFTER)
                 visit.refused()
             }
             SiteStep.Reading -> reading(page)

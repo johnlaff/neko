@@ -7,10 +7,9 @@ import { expect, type Page, test } from "@playwright/test";
  * copy of the site: the same words in the same order, five movements until the period is changed and
  * ten at a time after it, each list asked of the site first. No request leaves the test.
  */
-const visit = readFileSync(
-  join(import.meta.dirname, "../../android/app/src/main/res/raw/alelo.js"),
-  "utf8",
-);
+const raw = (name: string) =>
+  readFileSync(join(import.meta.dirname, "../../android/app/src/main/res/raw", name), "utf8");
+const visit = raw("alelo.js");
 
 interface Neko {
   readonly cards: readonly string[];
@@ -168,3 +167,30 @@ for (const [fault, said] of [
     test.setTimeout(90_000);
     expect((await run(page, fault)).failed).toBe(said);
   });
+
+test("the welcome that Alelo opens on is tapped, though its button takes a while to work", async ({
+  page,
+}) => {
+  const welcome = () => {
+    setTimeout(() => {
+      document.body.innerHTML =
+        "<h1>Seja bem-vindo(a) ao Meu Alelo</h1><button><span>Entrar</span></button><button>Quero me cadastrar</button>";
+      setTimeout(() => {
+        const [enter, join] = document.querySelectorAll("button");
+        if (enter) enter.onclick = () => location.assign("https://login.alelo.com.br/login.do");
+        if (join) join.onclick = () => location.assign("https://login.alelo.com.br/cadastro");
+      }, 700);
+    }, 700);
+  };
+  await page.route("**/*", (route) =>
+    route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: route.request().url().includes("login.")
+        ? "<p>CPF</p>"
+        : `<!doctype html><body><style>button{text-transform:uppercase}</style></body><script>(${welcome})()</script>`,
+    }),
+  );
+  await page.goto("https://www.meualelo.com.br/");
+  await page.evaluate(raw("alelo_entrar.js"));
+  await page.waitForURL("https://login.alelo.com.br/login.do", { timeout: 10_000 });
+});

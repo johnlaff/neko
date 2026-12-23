@@ -28,6 +28,9 @@ Neko.
   que a senha é pessoal. O site recusa servidores, e o Neko não tenta passar por isso: quem entra é
   o dono, no celular dele. É o caminho da Livelo (`specs/011-pontos`), e os dois usam a mesma tela
   (`SiteLogin.kt`), cada um com as suas páginas (`LiveloLogin.kt`, `AleloLogin.kt`).
+- **O app toca em ENTRAR.** O site abre numa página de boas-vindas, e o login só vem depois desse
+  botão. `res/raw/alelo_entrar.js` toca nele por baixo de "Abrindo a Alelo…". Se em dez segundos o
+  login não veio, a página aparece e o dono toca.
 - **O app passa pelos cartões sozinho.** Depois do login, `res/raw/alelo.js` faz o que um dedo
   faria: abre o extrato de cada cartão, escolhe o período mais longo, toca em "Ver mais" até o fim e
   guarda as palavras da página, sempre depois de o site ter respondido ao que foi pedido.

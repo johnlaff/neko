@@ -80,6 +80,32 @@ class AleloLoginTest {
         assertEquals(SiteStep.Unread, v.step)
     }
 
+    /** Alelo's first page is a welcome: the sign-in only comes once its button is tapped. */
+    @Test fun theWelcomeIsTappedAndIsTheOwnersWhenThatDoesNotDo() {
+        val v = AleloVisit("tap")
+        v.opened(home)
+        v.shown(home)
+        assertEquals("tap", v.onLoaded(home))
+        assertEquals(SiteStep.Opening, v.step)
+        v.waited()
+        assertEquals(SiteStep.SignIn to "www.meualelo.com.br", v.step to v.host)
+        assertNull(v.onLoaded(home))
+        // A slow one is shown as soon as it comes.
+        val slow = AleloVisit("tap")
+        slow.opened(home)
+        slow.waited()
+        assertEquals(SiteStep.Opening, slow.step)
+        slow.shown(home)
+        assertEquals(SiteStep.SignIn, slow.step)
+        // Signed in, the same address is on its way to the cards.
+        slow.opened(signIn)
+        slow.shown(signIn)
+        slow.opened("$home?code=abc")
+        slow.shown("$home?code=abc")
+        assertEquals(SiteStep.Reading, slow.step)
+        assertNull(slow.onLoaded("$home?code=abc"))
+    }
+
     @Test fun comingBackFromTheSignInCoversThePageAtOnce() {
         val v = AleloVisit()
         v.opened(signIn)
@@ -151,6 +177,8 @@ class AleloLoginTest {
             site.webViewClient.onPageStarted(site, url, null)
             site.webViewClient.onPageFinished(site, url)
         }
+        opens(home)
+        assertTrue(shadowOf(site).lastEvaluatedJavascript.contains("nekoEntrar"))
         opens(signIn)
         compose.onNodeWithText("login.alelo.com.br").assertExists()
         opens(home)
