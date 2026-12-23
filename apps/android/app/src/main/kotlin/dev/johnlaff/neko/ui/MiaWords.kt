@@ -13,7 +13,7 @@ import java.time.temporal.ChronoUnit
  */
 object MiaWords {
     /** Her head, on every screen of hers. */
-    const val ROLE = "Lê a sua planilha"
+    const val ROLE = "Lê tudo no seu Neko"
     const val HELLO = "Oi, eu sou a Mia."
     const val HELLO_LINE = "Eu leio a sua planilha todo dia, pra você não precisar fazer conta de cabeça."
 

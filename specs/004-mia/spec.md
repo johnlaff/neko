@@ -91,6 +91,9 @@ que o celular leu na Alelo e na Livelo:
 - O vale só paga comida e os pontos não são dinheiro. Nenhum dos dois entra no saldo, no teto, em
   "Posso comprar?" ou em Para lançar, Refeição e Alimentação nunca são somados, e ponto não vira real.
   O prompt diz isso, e as ferramentas entregam cada coisa separada, já somada pelo Neko.
+- **Pergunta de gasto com comida olha também os vales.** Mercado e restaurante podem ter ido no vale e
+  não aparecer em nenhuma fatura. Ela responde primeiro o que foi perguntado e diz o vale à parte. Dos
+  pontos, ela só fala quando perguntam deles.
 - **Toda resposta traz a data da leitura** (`lido_em`), porque o número é de quando o dono leu, não de
   agora. A leitura velha avisa que é velha, e ela repassa.
 - **Não lido não é zero.** Antes da primeira leitura, num mês que a leitura daquele vale não cobre ou
@@ -169,11 +172,16 @@ saldo negativo, dívida ou fatura que não bate, fica calma e prática. Nunca fa
 Neko não tem ritmo. A voz dela, para quando houver "Ouvir", segue o mesmo jeito: Eleven v4 com a
 voz própria "Mia (Neko)", estabilidade 0,5, uma marcação de emoção só onde o sentimento muda.
 
+**Tipo de gasto e cartão de fora.** O Neko não guarda a categoria de uma compra: num "quanto gastei em
+mercado", ela lê a lista inteira e reconhece as lojas pelo nome. `compras` diz de cada cartão que ficou
+de fora o motivo: não está ligado a um banco, ou o banco ainda não mostrou compras naquela fatura.
+
 ### O que aparece sob a resposta
 
 - **Leu Faturas, Parcelas e Bancos** (`sources.ts`): de onde vieram os números, montado das
   ferramentas que responderam, nunca do que ela diz. Aberto, mostra o que leu de cada lugar e quando
-  a planilha e os bancos foram lidos. Enquanto ela trabalha, os mesmos lugares aparecem como passos.
+  a planilha e os bancos foram lidos. Em Compras dos cartões, o mês das faturas vem uma vez, depois dos
+  cartões. Enquanto ela trabalha, os mesmos lugares aparecem como passos.
 - **Gostei e Não gostei:** Não gostei pergunta o motivo entre quatro prontos. Fica guardado qual
   resposta foi e o motivo, nunca texto nem valor.
 - **Ouvir** (`voice.ts`): a resposta na voz dela, pela ElevenLabs, só depois do toque. Cada áudio é

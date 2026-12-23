@@ -84,6 +84,8 @@ const PLACES: Record<
     /** Not in the sheet nor from the banks; what has a reading of its own says when in `detalhe`. */
     readonly aparte?: true;
     readonly detalhe?: (input: unknown, out: Record<string, unknown>) => readonly string[];
+    /** The month of the bills it was asked for: said once, after the rest. */
+    readonly fatura?: (input: unknown) => readonly string[];
   }
 > = {
   hoje: { nome: "Hoje" },
@@ -125,8 +127,8 @@ const PLACES: Record<
       ...searched(i),
       ...strings(field(o, "cartao")),
       ...strings(field(o, "pessoa")).map((p) => (p === "dono" ? "as suas" : p)),
-      ...strings(monthOf(field(i, "fatura"))),
     ],
+    fatura: (i) => strings(monthOf(field(i, "fatura"))),
   },
   assinaturas: { nome: "Assinaturas", banco: true },
   bancos: { nome: "Bancos e contas", banco: true },
@@ -153,22 +155,31 @@ export const stepOf = (called: string, input: unknown): string | undefined => {
 
 /** The places an answer read, each once, in the order she read them; the banks come last. */
 export const sourcesOf = (reads: readonly Read[], when: Readings | null): Mia2Fonte[] => {
-  const places = new Map<string, { details: Set<string>; banco: boolean; aparte: boolean }>();
+  const places = new Map<
+    string,
+    { details: Set<string>; bills: Set<string>; banco: boolean; aparte: boolean }
+  >();
   for (const r of reads) {
     const place = PLACES[readBy(r.tool, r.input)];
     if (!place) continue;
     const at = places.get(place.nome) ?? {
       details: new Set<string>(),
+      bills: new Set<string>(),
       banco: false,
       aparte: place.aparte === true,
     };
     for (const d of place.detalhe?.(r.input, parse(r.text)) ?? []) at.details.add(d);
+    for (const m of place.fatura?.(r.input) ?? []) at.bills.add(m);
     at.banco ||= place.banco === true;
     places.set(place.nome, at);
   }
-  const out: Mia2Fonte[] = [...places].map(([nome, { details, banco, aparte }]) => ({
+  const saidOf = (details: ReadonlySet<string>, bills: ReadonlySet<string>) =>
+    [listOf([...details]), bills.size > 0 ? `faturas de ${listOf([...bills])}` : ""]
+      .filter(Boolean)
+      .join(", ");
+  const out: Mia2Fonte[] = [...places].map(([nome, { details, bills, banco, aparte }]) => ({
     nome,
-    ...(details.size > 0 ? { detalhe: upper(listOf([...details])) } : {}),
+    ...(details.size + bills.size > 0 ? { detalhe: upper(saidOf(details, bills)) } : {}),
     ...(aparte
       ? {}
       : banco

@@ -14,7 +14,7 @@ import type { MiaTopic } from "../Mia.tsx";
  */
 
 /** Her head, on every screen of hers. */
-export const MIA_ROLE = "Lê a sua planilha";
+export const MIA_ROLE = "Lê tudo no seu Neko";
 export const HELLO = "Oi, eu sou a Mia.";
 export const HELLO_LINE =
   "Eu leio a sua planilha todo dia, pra você não precisar fazer conta de cabeça.";
