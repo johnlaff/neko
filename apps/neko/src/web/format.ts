@@ -10,8 +10,13 @@ export const DOTS = "••••";
 export const HIDDEN_MONEY = `R$\u00a0${DOTS}`;
 /** Any amount written into a sentence by the Worker or Mia: `R$ 64,00`, `−R$ 1.234,56`, `R$ +5`, `R$ 3 mil`. */
 const MONEY_IN_TEXT = /(?:[−+-]\s?)?R\$\s?[−+-]?\s?[\d.,]*\d(?:\s+mil\b)?/g;
+/** Points written into a sentence: `48.250 pontos`, `1 ponto`; not percentage points. */
+const POINTS_IN_TEXT = /(?:[−+-]\s?)?\d[\d.,]*(?:\s+mil)?\s+pontos?\b(?!\s+percentua)/gi;
+/** The points hide as in Faturas; the word stays plural, or a single one would show. */
+export const hidePointsIn = (text: string) => text.replace(POINTS_IN_TEXT, `${DOTS} pontos`);
 /** A sentence with its amounts hidden, so text that comes ready (Mia's line) hides like the rest. */
-export const hideMoneyIn = (text: string) => text.replace(MONEY_IN_TEXT, () => HIDDEN_MONEY);
+export const hideMoneyIn = (text: string) =>
+  hidePointsIn(text.replace(MONEY_IN_TEXT, () => HIDDEN_MONEY));
 /** The sentence as it is, or with its amounts hidden while values are hidden. */
 export const maskMoney = (text: string) => (valuesHidden() ? hideMoneyIn(text) : text);
 /** A sentence in parts, its amounts (hidden or not) apart from the words. */

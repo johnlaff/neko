@@ -71,6 +71,38 @@ class MiaSemanticsTest {
         compose.onNodeWithContentDescription("Jun: Entradas R\$\u00a05.000,00, Saídas R\$\u00a04.100,50").assertDoesNotExist()
     }
 
+    @Test fun pointsHideWithTheValuesAndNeverShowTheirNumberAlone() {
+        val texto = "São **48.250 pontos**, e 3.100 pontos vencem em abril."
+        val ok = dev.johnlaff.neko.data.Mia2Valor(true, "faturas")
+        // Checked, stopped before the check, and still coming at reading pace.
+        val checked = Mia2Turno(1, "Quantos pontos?", listOf(Mia2Texto("m1", texto, mapOf("48.250 pontos" to ok, "3.100 pontos" to ok))))
+        val stopped = Mia2Turno(2, "E agora?", listOf(Mia2Texto("m2", texto, null)), "parou")
+        val coming = Mia2Turno(3, "E depois?", listOf(Mia2Texto("m3", texto, null)))
+        val chat = Mia2Chat().apply { turns = listOf(checked, stopped, coming) }
+        Format.hidden = true
+        mia(chat)
+        compose.onAllNodes(hasText("48.250", substring = true)).assertCountEquals(0)
+        compose.onAllNodes(hasText("3.100", substring = true)).assertCountEquals(0)
+        compose.onAllNodes(hasText("•••• pontos", substring = true)).assertCountEquals(3)
+        Format.hidden = false
+        compose.waitForIdle()
+        compose.onAllNodes(hasText("48.250", substring = true)).assertCountEquals(3)
+    }
+
+    @Test fun pointsStillComingHideBeforeTheirWordIsShown() {
+        val turn = Mia2Turno(1, "Quantos pontos?", listOf(Mia2Texto("m1", "Na Livelo você tem **48.250 pontos** hoje, sem nada vencendo.", null)))
+        val chat = Mia2Chat().apply { turns = listOf(turn); pending = 1 }
+        Format.hidden = true
+        compose.mainClock.autoAdvance = false
+        mia(chat)
+        repeat(60) {
+            compose.mainClock.advanceTimeByFrame()
+            // Unmerged: a text still coming is not read aloud, but it is on the screen.
+            compose.onAllNodes(hasText("48", substring = true), useUnmergedTree = true).assertCountEquals(0)
+        }
+        compose.onAllNodes(hasText("•••• pontos", substring = true), useUnmergedTree = true).assertCountEquals(1)
+    }
+
     @Test fun hiddenValuesHideInTheNamesOfAChartToo() {
         Format.hidden = true
         val named = Mia2Grafico(

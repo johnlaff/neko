@@ -269,6 +269,53 @@
         "segundos": 12
       }
     ],
+    "vales": [
+      {
+        "t": "sessao",
+        "id": "sesn_teste"
+      },
+      {
+        "t": "mensagem",
+        "id": "m1",
+        "texto": "No Refeição tem **R$ 312,40**, e no Alimentação, **R$ 508,15**. Na Livelo são **48.250 pontos**, e 3.100 pontos vencem em abril.",
+        "valores": {
+          "R$ 312,40": {
+            "conferido": true,
+            "tela": "faturas"
+          },
+          "R$ 508,15": {
+            "conferido": true,
+            "tela": "faturas"
+          },
+          "48.250 pontos": {
+            "conferido": true,
+            "tela": "faturas"
+          },
+          "3.100 pontos": {
+            "conferido": true,
+            "tela": "faturas"
+          }
+        }
+      },
+      {
+        "t": "leu",
+        "fontes": [
+          {
+            "nome": "Alelo",
+            "detalhe": "Vales lidos em 5 out, às 08:20"
+          },
+          {
+            "nome": "Pontos Livelo",
+            "detalhe": "Lidos em 4 out, às 19:05"
+          }
+        ]
+      },
+      {
+        "t": "fim",
+        "turno": 1,
+        "segundos": 9
+      }
+    ],
     "escolha": [
       {
         "t": "sessao",

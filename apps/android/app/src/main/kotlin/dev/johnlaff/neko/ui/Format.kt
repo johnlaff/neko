@@ -30,8 +30,15 @@ object Format {
     /** Any amount written into a sentence by the Worker or Mia: `R$ 64,00`, `−R$ 1.234,56`, `R$ 3 mil`. */
     private val MONEY_IN_TEXT = Regex("""(?:[−+-][\s\u00A0]?)?R\$[\s\u00A0]?[−+-]?[\s\u00A0]?[\d.,]*\d(?:[\s\u00A0]+mil\b)?""")
 
+    /** Points written into a sentence: `48.250 pontos`, `1 ponto`; not percentage points. */
+    private val POINTS_IN_TEXT =
+        Regex("""(?:[−+-][\s\u00A0]?)?\d[\d.,]*(?:[\s\u00A0]+mil)?[\s\u00A0]+pontos?\b(?![\s\u00A0]+percentua)""", RegexOption.IGNORE_CASE)
+
+    /** The points hide as in Faturas; the word stays plural, or a single one would show. */
+    fun hidePointsIn(text: String): String = POINTS_IN_TEXT.replace(text) { "$DOTS pontos" }
+
     /** A sentence with its amounts hidden, so text that comes ready (Mia's line) hides like the rest. */
-    fun hideMoneyIn(text: String): String = MONEY_IN_TEXT.replace(text) { HIDDEN_MONEY }
+    fun hideMoneyIn(text: String): String = hidePointsIn(MONEY_IN_TEXT.replace(text) { HIDDEN_MONEY })
 
     /** The sentence as it is, or with its amounts hidden while values are hidden. */
     fun maskMoney(text: String): String = if (hidden) hideMoneyIn(text) else text

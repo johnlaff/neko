@@ -1,6 +1,7 @@
 /**
- * Mia 2's number check: every R$ she writes must have come out of a Neko tool, out of code she ran
- * on those numbers, or out of the owner's own question. What does not is marked, never trusted.
+ * Mia 2's number check: every R$ and every count of points she writes must have come out of a Neko
+ * tool, out of code she ran on those numbers, or out of the owner's own question. What does not is
+ * marked, never trusted. Points are never money: what a tool said of one never vouches for the other.
  */
 
 /** The screen a number was read from, so a checked value can lead back to it. */
@@ -12,8 +13,13 @@ export interface Source {
   readonly mes?: string | undefined;
 }
 
-/** Every number seen so far, in cents and without sign, with where it was first seen. */
-export type Seen = Map<number, Source>;
+/** Every number seen so far, without sign, with where it was first seen. */
+export interface Seen {
+  /** In cents. */
+  readonly money: Map<number, Source>;
+  readonly points: Map<number, Source>;
+}
+export const newSeen = (): Seen => ({ money: new Map(), points: new Map() });
 
 /** Where each tool's numbers are shown in the app; the month comes from the data itself. */
 const TOOL_TELA: Record<string, Tela> = {
@@ -31,15 +37,21 @@ const TOOL_TELA: Record<string, Tela> = {
   dias_do_mes: "mes",
   simular: "simular",
   posso_comprar: "simular",
+  vales: "faturas",
+  pontos: "faturas",
 };
+/** The one whose numbers are points. */
+const POINTS_TOOL = "pontos";
 
 const MONTH = /^\d{4}-\d{2}$/;
 
-const keep = (seen: Seen, reais: number, source: Source) => {
-  if (!Number.isFinite(reais)) return;
-  const c = Math.round(Math.abs(reais) * 100);
-  if (!seen.has(c)) seen.set(c, source);
+const keep = (seen: Map<number, Source>, n: number, source: Source) => {
+  if (Number.isFinite(n) && !seen.has(n)) seen.set(n, source);
 };
+const keepMoney = (seen: Seen, reais: number, source: Source) =>
+  keep(seen.money, Math.round(Math.abs(reais) * 100), source);
+const keepPoints = (seen: Seen, points: number, source: Source) =>
+  keep(seen.points, Math.abs(points), source);
 
 /**
  * The numbers of a Neko tool's answer (JSON in reais). A number inside an object that names its
@@ -49,6 +61,7 @@ export const seeToolResult = (seen: Seen, tool: string, input: unknown, text: st
   // It only repeats the entry she proposed: a value read off a photo is not one the Neko knows.
   if (tool === "propor_lancamento") return;
   const tela = TOOL_TELA[tool];
+  const see = tool === POINTS_TOOL ? keepPoints : keepMoney;
   const asked = (input as { mes?: unknown } | null)?.mes;
   let data: unknown;
   try {
@@ -58,7 +71,8 @@ export const seeToolResult = (seen: Seen, tool: string, input: unknown, text: st
     return;
   }
   const walk = (v: unknown, mes: string | undefined) => {
-    if (typeof v === "number") keep(seen, v, { tela, mes });
+    // Faturas opens as it is, not on a month.
+    if (typeof v === "number") see(seen, v, tela === "faturas" ? { tela } : { tela, mes });
     else if (Array.isArray(v)) for (const x of v) walk(x, mes);
     else if (v && typeof v === "object") {
       const own = (v as { mes?: unknown }).mes;
@@ -71,11 +85,15 @@ export const seeToolResult = (seen: Seen, tool: string, input: unknown, text: st
 
 /**
  * The numbers of free text: code output (`1234.5`, `1,234.50`) or the owner's question
- * (`R$ 1.234,56`, `2000`). A form that reads two ways keeps both readings.
+ * (`R$ 1.234,56`, `2000`). A form that reads two ways keeps both readings, and a number that does
+ * not say what it counts may be reais or points.
  */
 export const seeText = (seen: Seen, text: string, source: Source = {}) => {
   for (const [token] of text.matchAll(/\d[\d.,]*\d|\d/g)) {
-    for (const reais of readings(token)) keep(seen, reais, source);
+    for (const n of readings(token)) {
+      keepMoney(seen, n, source);
+      keepPoints(seen, n, source);
+    }
   }
 };
 
@@ -104,6 +122,23 @@ const readings = (token: string): number[] => {
 const MONEY =
   /[−-]?\s?R\$\s?[−-]?\s?\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?(?!\d)|[−-]?\s?R\$\s?[−-]?\s?\d+(?:,\d{1,2})?(?![\d.])/g;
 
+/** A count of points as she writes it, `48.250 pontos`; percentage points are something else. */
+const POINTS = /(?<![\d.,])\d[\d.,]*(?:\s+mil)?\s+pontos?\b(?!\s+percentua)/gi;
+
+/** "**48.250** pontos" as "**48.250 pontos**": the app finds, links and hides the two as one. */
+export const withUnit = (text: string) =>
+  text.replace(/\*\*([−+-]?\d[\d.]*)\*\*(\s+pontos?\b)/gi, "**$1$2**");
+
+/**
+ * Her text while it still comes, without a number at its end that may turn out to be points: the
+ * app would show it before it could know to hide it. Money says what it is first (`R$`).
+ */
+export const arriving = (text: string) =>
+  withUnit(text).replace(
+    /(?<![\d.,]|R\$\s?[−+-]?\s?)(?:\*\*(?=\S+\*\*))?[−+-]?\d[\d.]*(?:\*\*)?(?:\s+(?:mil\s+)?\p{L}*)?$/u,
+    "",
+  );
+
 export interface Checked {
   readonly texto: string;
   readonly conferido: boolean;
@@ -111,7 +146,7 @@ export interface Checked {
   readonly mes?: string | undefined;
 }
 
-/** Each money value in `text`, as written, and whether it came from somewhere. */
+/** Each money value and count of points in `text`, as written, and whether it came from somewhere. */
 export const checkText = (seen: Seen, text: string): Checked[] => {
   const out = new Map<string, Checked>();
   for (const [raw] of text.matchAll(MONEY)) {
@@ -122,6 +157,12 @@ export const checkText = (seen: Seen, text: string): Checked[] => {
     const source = find(seen, cents, digits.includes(","));
     out.set(texto, { texto, conferido: source !== null, ...(source ?? {}) });
   }
+  for (const [texto] of text.matchAll(POINTS)) {
+    const digits = texto.replace(/[^\d,]/g, "").replace(",", ".");
+    const n = Math.round(Number(digits) * (/\bmil\b/i.test(texto) ? 1_000 : 1));
+    const source = seen.points.get(n);
+    out.set(texto, { texto, conferido: source !== undefined, ...source });
+  }
   return [...out.values()];
 };
 
@@ -129,11 +170,11 @@ export const checkText = (seen: Seen, text: string): Checked[] => {
  * Where a value came from: the exact cents, or, written without cents, any number that rounds or
  * truncates to the same reais.
  */
-const find = (seen: Seen, cents: number, exact: boolean): Source | null => {
-  const hit = seen.get(cents);
+const find = ({ money }: Seen, cents: number, exact: boolean): Source | null => {
+  const hit = money.get(cents);
   if (hit) return hit;
   if (exact) return null;
-  for (const [c, source] of seen) {
+  for (const [c, source] of money) {
     if (Math.round(c / 100) * 100 === cents || Math.trunc(c / 100) * 100 === cents) return source;
   }
   return null;

@@ -243,6 +243,57 @@ describe("mia2 turn", () => {
     expect(JSON.stringify(correction.events[1])).toContain("R$ 320");
   });
 
+  it("checks points as it checks money, and never shows a number before its word", async () => {
+    const db = sqliteD1();
+    const partial = (text: string): Ev => ({
+      type: "event_delta",
+      event_id: "m1",
+      delta: { content: { text } },
+    });
+    const board: Ev = {
+      type: "agent.custom_tool_use",
+      id: "b1",
+      name: NUMBERS_TOOL,
+      input: {
+        itens: [
+          { rotulo: "Pontos", valor: 48250 },
+          { rotulo: "Vencem", valor: 1200 },
+        ],
+      },
+    };
+    const api = fakeApi({
+      streams: [
+        [
+          toolUse("u1", "pontos", {}),
+          toolResult("u1", { saldo: 48250, vencem: { pontos: 1200 } }),
+          board,
+          idle("requires_action"),
+          { type: "event_start", event: { type: "agent.message", id: "m1" } },
+          partial("Você tem **48.250"),
+          partial("** pon"),
+          partial("tos, e"),
+          message("m1", "Você tem **48.250** pontos, e 1.200 pontos vencem em janeiro."),
+          idle("end_turn"),
+        ],
+      ],
+    });
+    const lines = await turn(api, db, { pergunta: "Quantos pontos eu tenho?" });
+    expect(lines.flatMap((l) => (l.t === "parcial" ? [l.texto] : []))).toEqual([
+      "Você tem **",
+      "Você tem ",
+      "Você tem **48.250 pontos**, e",
+    ]);
+    const m = lines.find((l) => l.t === "mensagem") as Extract<Mia2Line, { t: "mensagem" }>;
+    expect(m.texto).toBe("Você tem **48.250 pontos**, e 1.200 pontos vencem em janeiro.");
+    expect(m.valores).toEqual({
+      "48.250 pontos": { conferido: true, tela: "faturas" },
+      "1.200 pontos": { conferido: true, tela: "faturas" },
+    });
+    // A board is in reais: points on it are refused, never drawn as money.
+    expect(lines.some((l) => l.t === "numeros")).toBe(false);
+    expect(JSON.stringify(api.posted("/events")[1]?.body)).toContain("estes são pontos");
+  });
+
   it("finds a value in an earlier question of the conversation before calling it unchecked", async () => {
     const db = sqliteD1();
     const api = fakeApi({

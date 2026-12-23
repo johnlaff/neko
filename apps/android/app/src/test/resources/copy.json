@@ -740,6 +740,14 @@
         "Próxima meta: R$ ••••, em 4 milhas."
       ],
       [
+        "Você tem **48.250 pontos**, e 1 ponto vence em janeiro.",
+        "Você tem **•••• pontos**, e •••• pontos vence em janeiro."
+      ],
+      [
+        "Subiu 3 pontos percentuais, com 12 mil pontos.",
+        "Subiu 3 pontos percentuais, com •••• pontos."
+      ],
+      [
         "Nada aqui tem valor.",
         "Nada aqui tem valor."
       ]
@@ -3467,7 +3475,7 @@
         {
           "icon": "planilha",
           "title": "O que ela lê",
-          "text": "Sua planilha, os bancos que você ligou e as fotos que enviar. Ela sugere lançamentos, mas só você confirma o que entra na planilha."
+          "text": "Sua planilha, os bancos que você ligou, os vales da Alelo, os pontos da Livelo e as fotos que enviar. Ela sugere lançamentos, mas só você confirma o que entra na planilha."
         },
         {
           "icon": "nuvem",
@@ -3482,7 +3490,7 @@
         {
           "icon": "certo",
           "title": "Valores conferidos pelo Neko",
-          "text": "O Neko compara cada valor da resposta com a planilha e os bancos e marca quando não acha a origem."
+          "text": "O Neko compara cada valor da resposta com o que a Mia leu e marca quando não acha a origem."
         }
       ],
       "start": "Começar",
@@ -3511,7 +3519,7 @@
           "Quanto vem nas próximas faturas?",
           "Posso comprar…?",
           "Mostra as faturas dos próximos meses",
-          "Quanto ainda cabe este mês?"
+          "Quanto tenho nos vales?"
         ]
       ],
       [

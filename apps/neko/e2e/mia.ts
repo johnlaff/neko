@@ -164,6 +164,30 @@ export const ANSWERS = {
     READ,
     { t: "fim", turno: 1, segundos: 12 },
   ],
+  // Money that is not the sheet's, and points, which are not money (specs/011 and 012).
+  vales: [
+    { t: "sessao", id: SESSION },
+    {
+      t: "mensagem",
+      id: "m1",
+      texto:
+        "No Refeição tem **R$ 312,40**, e no Alimentação, **R$ 508,15**. Na Livelo são **48.250 pontos**, e 3.100 pontos vencem em abril.",
+      valores: {
+        "R$ 312,40": CARD,
+        "R$ 508,15": CARD,
+        "48.250 pontos": CARD,
+        "3.100 pontos": CARD,
+      },
+    },
+    {
+      t: "leu",
+      fontes: [
+        { nome: "Alelo", detalhe: "Vales lidos em 5 out, às 08:20" },
+        { nome: "Pontos Livelo", detalhe: "Lidos em 4 out, às 19:05" },
+      ],
+    },
+    { t: "fim", turno: 1, segundos: 9 },
+  ],
   escolha: [
     { t: "sessao", id: SESSION },
     { t: "mensagem", id: "m1", texto: "Pra ver se cabe, me diz:", valores: {} },

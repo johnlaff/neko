@@ -6,12 +6,21 @@ import { invoicesView } from "../src/shared/screens.ts";
 import type { ProjectionResponse } from "../src/shared/types.ts";
 import type { Env } from "../src/worker/env.ts";
 import worker from "../src/worker/index.ts";
-import { type McpData, serveMcp } from "../src/worker/mcp.ts";
+import { type McpData, type McpSources, serveMcp } from "../src/worker/mcp.ts";
 
 const fixture = JSON.parse(
   readFileSync(join(import.meta.dirname, "..", "e2e", "projection.json"), "utf8"),
 ) as ProjectionResponse;
 const load = async (): Promise<McpData> => ({ data: fixture, ceiling: cents(3_600_00) });
+/** 08:20 of 5 October in São Paulo. */
+const at = "2026-10-05T11:20:00.000Z";
+const { vouchers: vouchersPage, points: pointsPage } = fixture;
+if (!vouchersPage || !pointsPage) throw new Error("fixture without vouchers or points");
+const sources: McpSources = {
+  load,
+  vouchers: async () => ({ at, view: vouchersPage }),
+  points: async () => ({ at, view: pointsPage }),
+};
 
 let id = 0;
 /** A 2026-07-28 request: no handshake, the version and method in headers and `_meta`. */
@@ -67,9 +76,9 @@ const result = async (res: Response) => {
   return json.result;
 };
 
-const call = async (name: string, args: Record<string, unknown> = {}) => {
+const call = async (name: string, args: Record<string, unknown> = {}, from = sources) => {
   const r = await result(
-    await serveMcp(modern("tools/call", { name, arguments: args }, name), load),
+    await serveMcp(modern("tools/call", { name, arguments: args }, name), from),
   );
   return {
     error: r.isError === true,
@@ -79,7 +88,7 @@ const call = async (name: string, args: Record<string, unknown> = {}) => {
 
 describe("mcp", () => {
   it("lists the read-only tools in both protocol eras", async () => {
-    const now = await result(await serveMcp(modern("tools/list"), load));
+    const now = await result(await serveMcp(modern("tools/list"), sources));
     const names = now.tools.map((t: { name: string }) => t.name);
     expect(names).toEqual([
       "periodo",
@@ -97,6 +106,8 @@ describe("mcp", () => {
       "para_lancar",
       "parcelas",
       "vigia",
+      "vales",
+      "pontos",
     ]);
     expect(
       now.tools.every(
@@ -111,11 +122,11 @@ describe("mcp", () => {
           capabilities: {},
           clientInfo: { name: "old", version: "1" },
         }),
-        load,
+        sources,
       ),
     );
     expect(init.capabilities.tools).toBeDefined();
-    const old = await result(await serveMcp(legacy("tools/list"), load));
+    const old = await result(await serveMcp(legacy("tools/list"), sources));
     expect(old.tools).toHaveLength(names.length);
   });
 
@@ -203,7 +214,10 @@ describe("mcp", () => {
       ceiling: null,
     });
     const r = await result(
-      await serveMcp(modern("tools/call", { name: "semana", arguments: {} }, "semana"), withWeek),
+      await serveMcp(modern("tools/call", { name: "semana", arguments: {} }, "semana"), {
+        ...sources,
+        load: withWeek,
+      }),
     );
     expect(JSON.parse(r.content[0].text)).toEqual({
       de: "2026-11-08",
@@ -244,7 +258,10 @@ describe("mcp", () => {
       ceiling: null,
     });
     const r = await result(
-      await serveMcp(modern("tools/call", { name: "vigia", arguments: {} }, "vigia"), watched),
+      await serveMcp(modern("tools/call", { name: "vigia", arguments: {} }, "vigia"), {
+        ...sources,
+        load: watched,
+      }),
     );
     expect(JSON.parse(r.content[0].text)).toMatchObject({
       banco_ligado: true,
@@ -264,10 +281,10 @@ describe("mcp", () => {
   it("tells the parcels as Faturas does, the owner's apart from each person's", async () => {
     const ask = async (data: ProjectionResponse) => {
       const r = await result(
-        await serveMcp(
-          modern("tools/call", { name: "parcelas", arguments: {} }, "parcelas"),
-          async () => ({ data, ceiling: null }),
-        ),
+        await serveMcp(modern("tools/call", { name: "parcelas", arguments: {} }, "parcelas"), {
+          ...sources,
+          load: async () => ({ data, ceiling: null }),
+        }),
       );
       return JSON.parse(r.content[0].text);
     };
@@ -284,6 +301,105 @@ describe("mcp", () => {
     expect((await ask({ ...fixture, bank: null })).compras).toEqual([]);
   });
 
+  describe("vales", () => {
+    it("tells each voucher apart, as Faturas › Alelo does, without reading the sheet", async () => {
+      const { out } = await call(
+        "vales",
+        {},
+        {
+          ...sources,
+          load: async () => {
+            throw new Error("the vouchers are not in the sheet");
+          },
+        },
+      );
+      expect(out).toMatchObject({
+        lido_em: "2026-10-05 08:20",
+        vales: [
+          { vale: "Refeição", saldo: 802 },
+          { vale: "Alimentação", saldo: 470.55 },
+        ],
+        gasto_diario_que_a_alelo_sugere: [{ vale: "Refeição", valor: 32.08 }],
+      });
+      expect(out.meses[0]).toEqual({
+        mes: "2026-10",
+        refeicao: { entrou: 0, gasto: 101.4 },
+        alimentacao: { entrou: 0, gasto: 262.2 },
+      });
+      // VR and VA are never one amount: the sum of the two is nowhere.
+      expect(JSON.stringify(out)).not.toMatch(/1272\.55|363\.6/);
+      expect(out.movimentos).toBeUndefined();
+    });
+
+    it("lists what a month or a store had, with the total of each voucher", async () => {
+      const month = (await call("vales", { mes: "2026-10", vale: "refeicao" })).out;
+      expect(month.vales).toEqual([{ vale: "Refeição", saldo: 802 }]);
+      expect(month.totais).toEqual({ refeicao: { entrou: 0, gasto: 101.4 } });
+      expect(month.movimentos).toHaveLength(3);
+      expect(month.movimentos[0]).toMatchObject({
+        mes: "2026-10",
+        dia: "5 out",
+        vale: "Refeição",
+        valor: -18.5,
+      });
+      // Without accents or capitals, as one types.
+      const store = (await call("vales", { termo: "cantina da praca" })).out;
+      expect(store.totais).toEqual({
+        refeicao: { entrou: 0, gasto: 90.5 },
+        alimentacao: { entrou: 0, gasto: 0 },
+      });
+    });
+
+    it("never says zero of what was not read", async () => {
+      const never = await call(
+        "vales",
+        {},
+        {
+          ...sources,
+          vouchers: async () => ({
+            at: null,
+            view: { ...vouchersPage, cards: [], months: [], source: "" },
+          }),
+        },
+      );
+      expect(never).toMatchObject({ error: true, out: expect.stringContaining("não é zero") });
+      for (const mes of ["2026-11", "2026-01"])
+        expect(await call("vales", { mes })).toMatchObject({
+          error: true,
+          out: expect.stringContaining(`de ${mes}`),
+        });
+    });
+  });
+
+  describe("pontos", () => {
+    it("tells the balance, what expires and where points came from, as Faturas does", async () => {
+      const { out } = await call("pontos");
+      expect(out).toMatchObject({
+        unidade: "pontos",
+        lido_em: "2026-10-05 08:20",
+        saldo: pointsPage.balance,
+        vencem: { pontos: 1_200, em_12_meses: 14_799 },
+      });
+      expect(out.vencem.por_mes[0]).toEqual({ mes: "2027-01", pontos: 1_200, quando: "Dia 31" });
+      expect(out.meses).toHaveLength(pointsPage.months.length);
+      expect(out.meses[0].entraram).toBe(pointsPage.months[0]?.in);
+    });
+
+    it("never says zero of what was not read", async () => {
+      const never = await call("pontos", {}, { ...sources, points: async () => null });
+      expect(never).toMatchObject({ error: true, out: expect.stringContaining("não é zero") });
+      const { out } = await call(
+        "pontos",
+        {},
+        {
+          ...sources,
+          points: async () => ({ at, view: { ...pointsPage, expiry: null } }),
+        },
+      );
+      expect(out.vencem).toContain("não é zero");
+    });
+  });
+
   it("leaves an entry in Para lançar through propor_lancamento, never in the sheet", async () => {
     const kept: EntryInput[] = [];
     const phrases: (string | undefined)[] = [];
@@ -292,15 +408,14 @@ describe("mcp", () => {
       phrases.push(said);
       return "p1";
     };
-    const listed = await result(await serveMcp(modern("tools/list"), load, propose));
+    const listed = await result(await serveMcp(modern("tools/list"), { ...sources, propose }));
     const tool = listed.tools.find((t: { name: string }) => t.name === "propor_lancamento");
     expect(tool.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false });
     const ask = async (args: Record<string, unknown>) => {
       const r = await result(
         await serveMcp(
           modern("tools/call", { name: "propor_lancamento", arguments: args }, "propor_lancamento"),
-          load,
-          propose,
+          { ...sources, propose },
         ),
       );
       return r.isError === true ? null : JSON.parse(r.content[0].text);

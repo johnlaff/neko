@@ -5,6 +5,7 @@ import {
   mergeStatement,
   type VoucherCard,
   type VoucherMove,
+  vouchersNow,
 } from "@neko/engine";
 import { z } from "zod";
 import { type VouchersView, vouchersView } from "../shared/vouchers.ts";
@@ -18,9 +19,19 @@ const kept = async (db: D1Database): Promise<readonly VoucherCard[]> => {
   return results.map((r) => ({ ...r, moves: JSON.parse(r.moves) as VoucherMove[] }));
 };
 
+/** A page as its screens show it, and the instant (ISO) of what it tells; null before any reading. */
+export interface VouchersRead {
+  readonly at: string | null;
+  readonly view: VouchersView;
+}
+
 /** VR and VA as last read on the phone (saveVouchers); with no card before the first reading. */
+export const readVouchers = async (db: D1Database, today: LocalDate): Promise<VouchersRead> => {
+  const cards = await kept(db);
+  return { at: vouchersNow(cards)[0]?.at ?? null, view: vouchersView(cards, today) };
+};
 export const loadVouchers = async (db: D1Database, today: LocalDate): Promise<VouchersView> =>
-  vouchersView(await kept(db), today);
+  (await readVouchers(db, today)).view;
 
 // Only days that exist, so localDate has nothing to refuse.
 const Day = z.iso.date().transform((s) => localDate(s));

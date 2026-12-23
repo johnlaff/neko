@@ -667,6 +667,8 @@ const contract = () => ({
       "Saíram −R$ 1.234,56 e entraram R$ 5.",
       "Um ajuste de R$ +10,00 e outro de - R$ 3,20.",
       "Próxima meta: R$\u00a03 mil, em 4 milhas.",
+      "Você tem **48.250 pontos**, e 1 ponto vence em janeiro.",
+      "Subiu 3 pontos percentuais, com 12 mil pontos.",
       "Nada aqui tem valor.",
     ].map((t) => [t, hideMoneyIn(t)]),
     // The bank-read day is São Paulo's day, not UTC's.

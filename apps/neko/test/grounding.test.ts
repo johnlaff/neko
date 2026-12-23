@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  arriving,
   checkText,
-  type Seen,
+  newSeen,
   seenValue,
   seeText,
   seeToolResult,
+  withUnit,
 } from "../src/worker/grounding.ts";
 
-const fresh = (): Seen => new Map();
+const fresh = newSeen;
 
 describe("grounding", () => {
   it("accepts values a tool gave, with the screen and month they came from", () => {
@@ -79,5 +81,66 @@ describe("grounding", () => {
     expect(seenValue(seen, 3999.9)).toBe(true);
     expect(seenValue(seen, 4000)).toBe(true);
     expect(seenValue(seen, 3999.5)).toBe(false);
+  });
+
+  it("leads a voucher's value to Faturas, whatever its month", () => {
+    const seen = fresh();
+    seeToolResult(
+      seen,
+      "vales",
+      { mes: "2026-10" },
+      JSON.stringify({ meses: [{ mes: "2026-10", refeicao: { gasto: 101.4 } }] }),
+    );
+    expect(checkText(seen, "Foram R$ 101,40 no VR.")).toEqual([
+      { texto: "R$ 101,40", conferido: true, tela: "faturas" },
+    ]);
+  });
+
+  describe("points", () => {
+    const livelo = () => {
+      const seen = fresh();
+      seeToolResult(seen, "pontos", {}, JSON.stringify({ saldo: 48250, vencem: { pontos: 1200 } }));
+      return seen;
+    };
+
+    it("checks each count of points as it checks money", () => {
+      expect(checkText(livelo(), "Você tem 48.250 pontos, e 1.300 pontos vencem.")).toEqual([
+        { texto: "48.250 pontos", conferido: true, tela: "faturas" },
+        { texto: "1.300 pontos", conferido: false },
+      ]);
+    });
+
+    it("never takes points for money, nor money for points", () => {
+      const seen = livelo();
+      expect(checkText(seen, "Eles valem R$ 1.200.")[0]?.conferido).toBe(false);
+      expect(seenValue(seen, 48250)).toBe(false);
+      seeToolResult(seen, "hoje", {}, JSON.stringify({ saldo_hoje: 1500 }));
+      expect(checkText(seen, "Você tem 1.500 pontos.")[0]?.conferido).toBe(false);
+    });
+
+    it("accepts a sum of points she ran, and leaves percentage points alone", () => {
+      const seen = livelo();
+      seeText(seen, "49450");
+      expect(checkText(seen, "Somam 49.450 pontos.")[0]?.conferido).toBe(true);
+      expect(checkText(seen, "Subiu 3 pontos percentuais.")).toEqual([]);
+      seeToolResult(seen, "pontos", {}, JSON.stringify({ saldo: 12_500 }));
+      expect(checkText(seen, "São 12,5 mil pontos.")[0]?.conferido).toBe(true);
+    });
+
+    it("keeps a number and its word together, so hiding one hides the other", () => {
+      expect(withUnit("Você tem **48.250** pontos na Livelo.")).toBe(
+        "Você tem **48.250 pontos** na Livelo.",
+      );
+    });
+
+    it("holds a number still arriving until the word after it is whole", () => {
+      expect(arriving("Você tem **48.250")).toBe("Você tem **");
+      expect(arriving("Você tem 48.250 pon")).toBe("Você tem ");
+      expect(arriving("Você tem **48.250** ")).toBe("Você tem ");
+      expect(arriving("Você tem **48.250** pontos, e")).toBe("Você tem **48.250 pontos**, e");
+      // Money says what it is before the number: nothing to wait for.
+      expect(arriving("Sobram R$ 1.234,5")).toBe("Sobram R$ 1.234,5");
+      expect(arriving("Vence dia 15, e")).toBe("Vence dia 15, e");
+    });
   });
 });

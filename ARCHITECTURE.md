@@ -87,7 +87,8 @@ returns the new formula and note exactly as the owner would type them.
   keeps what the owner's phone read on Livelo's own page (`LiveloLogin.kt`): the balance and what
   expires on each day, never the session.
 - Vouchers: `vouchers.ts` keeps what the phone read of each card on Alelo's site
-  (`POST /vouchers/reading`) and adds the page to each answer, as `points.ts` does.
+  (`POST /vouchers/reading`) and adds the page to each answer, as `points.ts` does. Mia's tools
+  `vales` and `pontos` read the same tables through `readVouchers` and `readPoints`.
 - Messages: `push.ts` (what to say), `notices.ts` (getting it to the browser and the phone).
 - Moments: `moments.ts` (which one waits today, and what was already seen, kept in `setting`).
 - Mia: `mia.ts` (Mia 1, Messages API), `mia2.ts` (Mia 2, managed agent), `mcp.ts` (her tools),
@@ -209,9 +210,9 @@ has no push service and asks the API at those hours and every 3 hours with the w
 **Mia 2.** The Worker creates an Anthropic managed agent once and opens a session per
 conversation. The agent reads Neko through the MCP endpoint `/api/mcp` (bearer token), does sums
 in its sandbox and draws charts and number boards through custom tools. The Worker relays her
-events to the client as NDJSON, checks every R$ she writes against tool and code output
-(`grounding.ts`) and books the cost against a monthly cap. Her only non-read tool,
-`propor_lancamento`, leaves an item in Para lançar, and the conversation shows that item with the
+events to the client as NDJSON, checks every R$ she writes against tool and code output, and every
+count of points against Livelo's alone (`grounding.ts`), and books the cost against a monthly cap.
+Her only non-read tool, `propor_lancamento`, leaves an item in Para lançar, and the conversation shows that item with the
 same card and the same Lançar as Hoje. Each answer is kept in D1 as it was shown, so a conversation
 opens again; deleting one, or a memory, goes to Anthropic first and only then here. Mia 1 (Haiku, then Sonnet, over the Messages
 API) still answers when Mia 2 is not configured, and parses the sentence in Lançar à mão.

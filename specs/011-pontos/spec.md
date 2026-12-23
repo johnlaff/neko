@@ -97,6 +97,8 @@ Livelo mostra no dia, e um resgate ou uma corrida entram sozinhos quando o e-mai
   O ano anterior ao encaminhamento entrou uma vez só, dos e-mails antigos da Livelo no Gmail do dono
   e com o OK dele. Como cada saldo oficial recomeça a conta, ele não muda o saldo de hoje.
 - **O olho esconde os pontos** como esconde os valores.
+- **A Mia lê os pontos** pela ferramenta `pontos` (004), só para responder: com a data da leitura, sem
+  valor em reais e fora do saldo e do teto.
 - **O dia de cada movimento é o dele, não o do e-mail**, que pode chegar depois. A ordem dos e-mails só
   serve para a conta do saldo.
 - **As frases vêm prontas** de `apps/neko/src/shared/points.ts`, as mesmas nos dois. Os pontos vão

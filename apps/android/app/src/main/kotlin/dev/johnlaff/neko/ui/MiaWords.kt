@@ -48,7 +48,7 @@ object MiaWords {
 
     private val TOPICS = mapOf(
         "hoje" to listOf(ROOM, "Como foram meus últimos 6 meses?"),
-        "faturas" to listOf("Quanto vem nas próximas faturas?", "Mostra as faturas dos próximos meses"),
+        "faturas" to listOf("Quanto vem nas próximas faturas?", "Mostra as faturas dos próximos meses", "Quanto tenho nos vales?"),
         "mes" to listOf("Este mês está melhor que o anterior?", "Quanto gastei com mercado este ano?"),
     )
     private val ALL = TOPICS.values.flatten()
@@ -63,7 +63,7 @@ object MiaWords {
     fun questionKind(q: String): String = when {
         q == ROOM -> "teto"
         q == FILL -> "compra"
-        "fatura" in q -> "fatura"
+        "fatura" in q || "vales" in q -> "fatura"
         else -> "meses"
     }
 
@@ -308,7 +308,7 @@ object MiaWords {
         val ROWS = listOf(
             Row(
                 "planilha", "O que ela lê",
-                "Sua planilha, os bancos que você ligou e as fotos que enviar. Ela sugere lançamentos, mas só você confirma o que entra na planilha.",
+                "Sua planilha, os bancos que você ligou, os vales da Alelo, os pontos da Livelo e as fotos que enviar. Ela sugere lançamentos, mas só você confirma o que entra na planilha.",
             ),
             Row(
                 "nuvem", "Quem recebe",
@@ -320,7 +320,7 @@ object MiaWords {
             ),
             Row(
                 "certo", "Valores conferidos pelo Neko",
-                "O Neko compara cada valor da resposta com a planilha e os bancos e marca quando não acha a origem.",
+                "O Neko compara cada valor da resposta com o que a Mia leu e marca quando não acha a origem.",
             ),
         )
         const val START = "Começar"

@@ -51,7 +51,7 @@ export const waysOut = (t: Turn) => {
   return [...seen.values()].slice(0, 2);
 };
 
-const MONEY = /[−-]?\s?R\$\s?[−-]?\s?[\d.,]*\d/;
+const AMOUNT = /[−-]?\s?R\$\s?[−-]?\s?[\d.,]*\d|\d\s+pontos?\b/;
 
 /** The values of one piece of her text that came from nowhere. */
 const unchecked = (p: PartOf<"mensagem">) =>
@@ -60,7 +60,7 @@ const unchecked = (p: PartOf<"mensagem">) =>
 /** Whether a stopped answer has values she never got to check. */
 export const stoppedValues = (t: Turn) =>
   t.end === "parou" &&
-  t.parts.some((p) => p.t === "mensagem" && p.valores === null && MONEY.test(p.texto));
+  t.parts.some((p) => p.t === "mensagem" && p.valores === null && AMOUNT.test(p.texto));
 
 /**
  * A number of her board, counting up from zero as it arrives, as the Neko's figures do (an answer

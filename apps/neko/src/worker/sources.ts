@@ -54,6 +54,13 @@ const parse = (text: string): Record<string, unknown> => {
 const field = (v: unknown, name: string) => (v as Record<string, unknown> | null)?.[name];
 const strings = (v: unknown) => (typeof v === "string" && v ? [v] : []);
 
+/** "Lidos em 5 out, às 08:20", from `lido_em`: what each says of itself, whatever day it is seen. */
+const readOn = (what: string, out: Record<string, unknown>) => {
+  const at = /^\d{4}-(\d{2})-(\d{2}) (\d{2}:\d{2})$/.exec(String(out.lido_em));
+  const month = at && MONTHS[Number(at[1]) - 1];
+  return month ? [`${what} ${Number(at[2])} ${month.slice(0, 3)}, às ${at[3]}`] : [];
+};
+
 const range = (input: unknown) => {
   const from = monthOf(field(input, "de"));
   const to = monthOf(field(input, "ate"));
@@ -67,6 +74,8 @@ const PLACES: Record<
   {
     readonly nome: string;
     readonly banco?: true;
+    /** Not in the sheet nor from the banks: its `detalhe` says when it was read. */
+    readonly aparte?: true;
     readonly detalhe?: (input: unknown, out: Record<string, unknown>) => readonly string[];
   }
 > = {
@@ -101,6 +110,8 @@ const PLACES: Record<
   posso_comprar: { nome: "Simular", detalhe: () => ["posso comprar"] },
   para_lancar: { nome: "Para lançar", banco: true },
   vigia: { nome: "Vigia dos cartões", banco: true },
+  vales: { nome: "Alelo", aparte: true, detalhe: (_, o) => readOn("vales lidos em", o) },
+  pontos: { nome: "Pontos Livelo", aparte: true, detalhe: (_, o) => readOn("lidos em", o) },
 };
 
 /** What the steps under the wait call this reading; none for what is not a place of the app. */
@@ -117,19 +128,27 @@ export const stepOf = (tool: string, input: unknown): string | undefined => {
 
 /** The places an answer read, each once, in the order she read them; the banks come last. */
 export const sourcesOf = (reads: readonly Read[], when: Readings | null): Mia2Fonte[] => {
-  const places = new Map<string, { details: Set<string>; banco: boolean }>();
+  const places = new Map<string, { details: Set<string>; banco: boolean; aparte: boolean }>();
   for (const r of reads) {
     const place = PLACES[r.tool];
     if (!place) continue;
-    const at = places.get(place.nome) ?? { details: new Set<string>(), banco: false };
+    const at = places.get(place.nome) ?? {
+      details: new Set<string>(),
+      banco: false,
+      aparte: place.aparte === true,
+    };
     for (const d of place.detalhe?.(r.input, parse(r.text)) ?? []) at.details.add(d);
     at.banco ||= place.banco === true;
     places.set(place.nome, at);
   }
-  const out: Mia2Fonte[] = [...places].map(([nome, { details, banco }]) => ({
+  const out: Mia2Fonte[] = [...places].map(([nome, { details, banco, aparte }]) => ({
     nome,
     ...(details.size > 0 ? { detalhe: upper(listOf([...details])) } : {}),
-    ...(banco ? { de: "bancos" as const } : { de: "planilha" as const, lida: when?.planilha }),
+    ...(aparte
+      ? {}
+      : banco
+        ? { de: "bancos" as const }
+        : { de: "planilha" as const, lida: when?.planilha }),
   }));
   if (when?.bancos && [...places.values()].some((p) => p.banco))
     out.push({

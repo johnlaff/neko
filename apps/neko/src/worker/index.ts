@@ -111,7 +111,7 @@ import {
   syncAll,
   WebhookEvent,
 } from "./pluggy.ts";
-import { loadPoints, PointsReading, saveReading } from "./points.ts";
+import { loadPoints, PointsReading, readPoints, saveReading } from "./points.ts";
 import { loadPrefs } from "./prefs.ts";
 import { eveningMessage, morningMessage, readFailedMessage, sendReminder } from "./push.ts";
 import { ScenarioBody } from "./scenario.ts";
@@ -130,7 +130,7 @@ import {
 } from "./settings.ts";
 import { takeStatement } from "./statement.ts";
 import { recordUse, UsagePost, usageSummary } from "./usage.ts";
-import { loadVouchers, saveVouchers, VouchersReading } from "./vouchers.ts";
+import { loadVouchers, readVouchers, saveVouchers, VouchersReading } from "./vouchers.ts";
 
 const app = new Hono<AppEnv>().basePath("/api");
 
@@ -693,20 +693,22 @@ app.all("/mcp", async (c) => {
     return c.json({ error: "unauthorized" }, 401, { "WWW-Authenticate": "Bearer" });
   // Loaded on the first call only: the MCP SDK stays out of every other request's start-up.
   const { serveMcp } = await import("./mcp.ts");
-  return serveMcp(
-    c.req.raw,
-    async () => {
+  const today = todayIn(new Date());
+  return serveMcp(c.req.raw, {
+    load: async () => {
       const [data, settings] = await Promise.all([
-        getProjection(c.env, todayIn(new Date())),
+        getProjection(c.env, today),
         loadSettings(c.env.DB),
       ]);
       return { data, ceiling: settings.cycleBudget === null ? null : cents(settings.cycleBudget) };
     },
-    async (entry, said) => {
+    vouchers: () => readVouchers(c.env.DB, today),
+    points: () => readPoints(c.env.DB, today),
+    propose: async (entry, said) => {
       const { saveProposal } = await import("./proposals.ts");
       return saveProposal(c.env.DB, entry, new Date(), said);
     },
-  );
+  });
 });
 
 /** Faturas › "Ler a fatura do banco". */
