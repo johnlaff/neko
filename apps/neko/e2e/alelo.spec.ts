@@ -86,8 +86,12 @@ const site = (fault: Fault) => {
         select.value = long ? "4" : "5";
         select.onchange = async () => {
           if (FAULT === "deaf") return;
-          // A tracker's request that names the one that failed is not its answer.
-          if (!(await ask("LONG"))) return void fetch("/metrics?url=/api/cards/x/transactions");
+          if (!(await ask("LONG"))) {
+            // Neither is the answer that did not come: a tracker that names it, the short list again.
+            await fetch("/metrics?url=/api/cards/x/transactions");
+            await ask("SHORT");
+            return;
+          }
           statement(select.value === "4");
         };
       }
@@ -167,9 +171,9 @@ for (const fault of ["slow", "early", "flicker", "plain"] as const)
 for (const [fault, said, where] of [
   ["dead", "no more", "card 2 of 2, movements 10, answers 200 200 200 200"],
   ["deaf", "no answer", "card 1 of 2, movements 3, answers 200"],
-  ["broken", "no answer", "card 1 of 2, movements 3, answers 200 500"],
-  ["cut", "no answer", "card 1 of 2, movements 3, answers 200 0"],
-  ["expired", "no answer", "card 1 of 2, movements 0, answers 200 401"],
+  ["broken", "no answer", "card 1 of 2, movements 3, answers 200 500 200"],
+  ["cut", "no answer", "card 1 of 2, movements 3, answers 200 0 200"],
+  ["expired", "no answer", "card 1 of 2, movements 0, answers 200 401 200"],
   ["swapped", "same card", "card 2 of 2, movements 3, answers 200 200 200"],
 ] as const)
   test(`Ver na Alelo says it failed when the site is ${fault}`, async ({ page }) => {

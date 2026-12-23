@@ -65,26 +65,31 @@
 
   // The browser keeps 250 of the page's requests unless told otherwise, and drops the ones after them.
   performance.setResourceTimingBufferSize(5_000);
-  /** The site's requests for a card's movements that were answered: when it asked, and the code. */
+  /** The site's requests for a card's movements that were answered: when it asked, what, and the code. */
   const asks = () =>
     performance
       .getEntriesByType('resource')
       .filter((e) => /^[^?#]*\/cards\/[^/?#]+\/transactions([?#]|$)/i.test(e.name))
-      .map((e) => ({ at: e.startTime, code: e.responseStatus }));
+      .map((e) => ({ at: e.startTime, url: e.name, code: e.responseStatus }));
   /**
    * Waits for the movements the site asks for from [since] on. Only their answer says that they came: a
-   * page still waiting, or whose request failed, shows a shorter list as if it were the whole one.
+   * page still waiting, or whose request failed, shows a shorter list as if it were the whole one. The
+   * site can ask for the short list again: [short], what was asked for it, is not the longer one.
    */
-  const movements = async (since) => {
-    const given = () => asks().some(({ at, code }) => at >= since && code >= 200 && code < 400);
-    if (!(await until(given, 20_000))) throw new Error('no answer');
+  const movements = async (since, short) => {
+    const given = await until(
+      () => asks().find(({ at, url, code }) => at >= since && url !== short && code >= 200 && code < 400),
+      20_000,
+    );
+    if (!given) throw new Error('no answer');
     await settled();
     // The site takes this sign-in: movements came with it.
     if (count()) neko.served = true;
+    return given.url;
   };
 
   /** The longest period the site offers: `Últimos 4 meses`, today. */
-  const longest = async () => {
+  const longest = async (short) => {
     const months = (o) => (/m[eê]s/i.test(o.text) ? Number(o.text.match(/\d+/)?.[0] ?? 1) : 0);
     const list = [...document.querySelectorAll('select')].find((s) => [...s.options].some(months));
     if (!list) throw new Error('no period');
@@ -94,7 +99,7 @@
     // Past the page's own copy of the value, or it takes the choice for the one it already had.
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(list, best.value);
     list.dispatchEvent(new Event('change', { bubbles: true }));
-    await movements(now);
+    await movements(now, short);
   };
 
   /** The button under the last movement, while the site holds some back. */
@@ -138,8 +143,7 @@
       if (!(await until(() => location.pathname.startsWith('/extrato') && number() && !seen.has(number()), 20_000)))
         throw new Error(number() ? 'same card' : 'no statement');
       seen.add(number());
-      await movements(now);
-      await longest();
+      await longest(await movements(now));
       await wholeList();
       neko.cards.push(statement());
       history.back();
