@@ -139,8 +139,8 @@ Kotlin, Jetpack Compose and Glance, package `dev.johnlaff.neko`. `data/` talks t
 keeps an encrypted cache, `ui/` has one file per screen (Faturas' pages in `CardBill.kt`,
 `PersonPage.kt`, `Subscriptions.kt`, `Review.kt`, `Parcels.kt`, `Points.kt`, `Vouchers.kt` and `OwnerForm.kt`,
 over the parts in `BankCard.kt` and `FaturasParts.kt`; a visit to another company's site, signed in by the
-owner, in `SiteLogin.kt`, with what is Livelo's in `LiveloLogin.kt` and what is Alelo's in `AleloLogin.kt`
-and `res/raw/alelo.js`; Para lançar's parts in the `Launch*.kt` files, one for each
+owner, in `SiteLogin.kt`, with what is Livelo's in `LiveloLogin.kt` and `res/raw/livelo.js` and what is
+Alelo's in `AleloLogin.kt` and `res/raw/alelo*.js`; Para lançar's parts in the `Launch*.kt` files, one for each
 of the site's; Hoje's top in `Answer.kt`, its lines in `SaveTip.kt`, `Alerts.kt` and `Streak.kt`; Mês' in
 `MesTop.kt`, `DayLine.kt` and `MesText.kt`; Simular's in `SimChart.kt`, `ChangeSheet.kt` and `SimText.kt`; the
 coloured top and its strip in `Frame.kt`; the moments in `StoryScreen.kt`, `StoryFigures.kt` and

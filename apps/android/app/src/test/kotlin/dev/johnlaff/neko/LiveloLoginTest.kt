@@ -5,6 +5,7 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.activity.ComponentDialog
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -19,7 +20,6 @@ import dev.johnlaff.neko.ui.LiveloPage
 import dev.johnlaff.neko.ui.SiteStep
 import dev.johnlaff.neko.ui.LiveloVisit
 import dev.johnlaff.neko.ui.NekoTheme
-import dev.johnlaff.neko.ui.listed
 import dev.johnlaff.neko.ui.settledReading
 import java.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -133,41 +133,6 @@ class LiveloLoginTest {
         assertEquals(60_000L, currentTime)
     }
 
-    private val sum = PointsReading.Expiring(1_215, "2027-01-31")
-
-    @Test fun theListIsReadAPageAtATimeUntilItMakesTheSum() = runTest {
-        val pages = listOf("", "31/01/2027 - 1.200 pontos\n02/02/2027 - 7 pontos", "09/02/2027 - 8 pontos")
-        var at = 0
-        var taps = 0
-        val read = listed(sum, { pages[at] }) {
-            taps++
-            if (at < pages.lastIndex) at++
-        }
-        assertEquals(
-            sum.copy(dates = listOf(PointsReading.Lapse("2027-01-31", 1_200), PointsReading.Lapse("2027-02-02", 7), PointsReading.Lapse("2027-02-09", 8))),
-            read,
-        )
-        assertEquals(3, taps)
-    }
-
-    /** A page that takes long to turn is not tapped again, which would skip the one after it. */
-    @Test fun aSlowPageIsTappedOnce() = runTest {
-        val said = ArrayDeque(listOf("31/01/2027 - 1.200", "31/01/2027 - 1.200", "31/01/2027 - 1.200", "31/01/2027 - 1.200", "09/02/2027 - 15"))
-        var taps = 0
-        assertEquals(2, listed(sum, { if (said.size > 1) said.removeFirst() else said.first() }) { taps++ }.dates?.size)
-        assertEquals(2, taps)
-    }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    @Test fun withoutTheListTheSumIsKept() = runTest {
-        assertEquals(sum, listed(sum, { "" }) {})
-        assertEquals(20_000L, currentTime)
-        // Nor with one that says something else, which ends the wait.
-        assertEquals(sum, listed(sum, { "Nenhum ponto a expirar" }) {})
-        assertEquals(sum, listed(sum, { "31/01/2027 - 9.000" }) {})
-        assertTrue(currentTime < 21_000L)
-    }
-
     /** Livelo's page is only there while the owner needs it: read or refused, it goes, and its session with it. */
     @Test fun livelosPageLeavesAsSoonAsItIsRead() {
         var step by mutableStateOf(SiteStep.SignIn)
@@ -210,11 +175,16 @@ class LiveloLoginTest {
     }
 
     /** What the statement says each time the app looks. */
-    private fun WebView.says(text: String, every: Long = 1_600) = repeat(2) {
+    private fun WebView.says(text: String) = repeat(2) {
         compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(every)
+        compose.mainClock.advanceTimeBy(1_600)
         compose.waitForIdle()
+        answers(text)
+    }
+
+    private fun WebView.answers(text: String) {
         compose.runOnUiThread { shadowOf(this).lastEvaluatedJavascriptCallback.onReceiveValue(JsonPrimitive(text).toString()) }
+        compose.waitForIdle()
     }
 
     @Test fun aReadingIsSentOnceAndAgainAsTheSameOne() {
@@ -229,16 +199,13 @@ class LiveloLoginTest {
         compose.onNodeWithText("acesso.livelo.com.br").assertExists()
         site.opens(back)
         site.opens("https://www.livelo.com.br/extrato")
-        site.says(page("1.200"))
-        compose.waitForIdle()
-        ShadowSystemClock.advanceBy(Duration.ofSeconds(10))
-        site.says("31/01/2027 - 1.200 pontos", every = 300)
-        compose.mainClock.advanceTimeBy(300)
-        compose.waitForIdle()
-        val day = PointsReading.Lapse("2027-01-31", 1_200)
-        assertEquals(listOf(PointsReading(48_250, PointsReading.Expiring(1_200, "2027-01-31", listOf(day)))), sent.map { it.read })
+        site.says(page("1.215"))
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(5))
+        site.answers("31/01/2027 - 1.200\n02/02/2027 - 7\n09/02/2027 - 8")
+        val days = listOf(PointsReading.Lapse("2027-01-31", 1_200), PointsReading.Lapse("2027-02-02", 7), PointsReading.Lapse("2027-02-09", 8))
+        assertEquals(listOf(PointsReading(48_250, PointsReading.Expiring(1_215, "2027-01-31", days))), sent.map { it.read })
         // Counted from the balance, not from the end of the list.
-        assertEquals(10, sent[0].ago)
+        assertEquals(5, sent[0].ago)
         assertTrue(shadowOf(site).wasDestroyCalled())
         ShadowSystemClock.advanceBy(Duration.ofSeconds(90))
         compose.runOnUiThread { answers.last()(false) }
@@ -256,6 +223,25 @@ class LiveloLoginTest {
         compose.runOnUiThread { answers.last()(true) }
         compose.waitForIdle()
         assertTrue(open)
+    }
+
+    /** The balance and the sum are worth having without the days, whatever became of the list. */
+    @Test fun withoutTheListTheSumIsSent() {
+        var shown by mutableStateOf<@Composable () -> Unit>({})
+        compose.setContent { NekoTheme { shown() } }
+        listOf("", "31/01/2027 - 9.000", "Nenhum ponto a expirar", null).forEach { list ->
+            val sent = mutableListOf<SentReading>()
+            shown = { LiveloLogin({ read, _ -> sent += read }) {} }
+            val site = site()
+            site.opens(back)
+            site.opens("https://www.livelo.com.br/extrato")
+            site.says(page("1.215"))
+            if (list != null) site.answers(list) else compose.mainClock.advanceTimeBy(10_100)
+            compose.waitForIdle()
+            assertEquals(list, listOf(PointsReading(48_250, PointsReading.Expiring(1_215, "2027-01-31"))), sent.map { it.read })
+            shown = {}
+            compose.waitForIdle()
+        }
     }
 
     @Test fun backGoesToTheSignInBeforeItLeaves() {
