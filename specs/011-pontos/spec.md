@@ -53,10 +53,12 @@ Livelo mostra no dia, e um resgate ou uma corrida entram sozinhos quando o e-mai
   próximos doze meses. Depois apaga cookies e dados do site e sai. Se a página não abrir, ou se a Livelo
   recusar, der voltas ou não mostrar os números em um minuto, o app diz qual dos dois foi e oferece
   tentar de novo; o saldo segue pelos e-mails. Uma página fora de `livelo.com.br` encerra a visita.
-- **A lista só vale se fechar com o topo.** Ela vem em páginas, e o app as passa uma a uma, em até
-  20 segundos. Se a soma ou o primeiro dia não forem os do topo, ou se a lista não abrir, o app manda
-  só o total, e o Neko mostra a soma. O Worker confere a mesma coisa e recusa a leitura que não
-  fecha.
+- **A lista vem inteira, de uma vez** (`res/raw/livelo.js`). O app toca em "Ver detalhes" e ouve a lista
+  que o cartão entrega à parte da página que a mostra. Ele não passa as páginas: a partir da segunda, o
+  "Próximo" da Livelo volta para a primeira (dezembro de 2026).
+- **A lista só vale se fechar com o topo.** Se a soma ou o primeiro dia não forem os do topo, ou se a
+  lista não abrir, o app manda só o total, e o Neko mostra a soma. O Worker confere a mesma coisa e
+  recusa a leitura que não fecha.
 - **A leitura vira linhas** em `livelo_event` (`POST /api/points/reading`): um `saldo`, que
   recomeça a conta como o de um e-mail e diz "Conferido na Livelo" como origem, e um `vencimento` por
   dia da lista, cada um com a soma de todos em `balance`. Sem a lista, é um `vencimento` só, com
