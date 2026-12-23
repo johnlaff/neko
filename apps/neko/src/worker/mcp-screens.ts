@@ -622,8 +622,9 @@ export const purchasesTool = (
   const who = owner ? OWNER : asked;
 
   // What no bank showed is not zero: only the bills it did show can answer. A total alone, from the
-  // bank or by e-mail, shows no purchase.
-  const showed = (b: Bill) => (b.bank?.lines.length ?? 0) > 0;
+  // bank or by e-mail, shows no purchase; a linked card's bill closed at nothing is a zero.
+  const showed = ({ bank, linked }: Bill) =>
+    bank !== null && (bank.lines.length > 0 || (linked && bank.closed && bank.amount === 0));
   const ofCard = bills.filter((b) => card === null || b.card === card);
   const read = ofCard.filter(showed);
   const months = [...new Set(read.map((b) => b.month))].sort();

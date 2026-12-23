@@ -405,6 +405,10 @@ describe("compras", () => {
     expect(closed.cartoes_sem_compras).toEqual([
       { cartao: "Cartão Verde", motivo: expect.stringContaining("ainda não mostrou") },
     ]);
+    // Closed at nothing, as an additional card nobody used: that is a zero.
+    const unused = { ...known, checks: [...(data.bank?.checks ?? []), { ...mailed, bank: 0 }] };
+    const zero = purchases({ fatura: BILL }, { ...data, bank: unused } as never).out;
+    expect(zero.cartoes_sem_compras).toEqual([]);
   });
 
   it("says its totals are of every kind of store", () => {

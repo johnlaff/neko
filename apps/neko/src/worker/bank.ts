@@ -519,7 +519,7 @@ export const bankView = (
     linked: [
       ...new Set(
         settings.bankCards
-          .filter((m) => rows.accounts.some((a) => a.id === m.accountId))
+          .filter((m) => rows.accounts.some((a) => a.type === "CREDIT" && a.id === m.accountId))
           .map((m) => m.card),
       ),
     ],

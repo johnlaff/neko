@@ -849,6 +849,7 @@ describe("each card's last digits", () => {
     expect(linked([{ id: "cartao", type: "CREDIT" }])).toEqual(["Visa"]);
     // Its bank was removed in Ajustes, and the card's mapping stayed.
     expect(linked([])).toEqual([]);
+    expect(linked([{ id: "cartao", type: "BANK" }])).toEqual([]);
   });
 
   it("stay out when one sheet card stands for several numbers", () => {
