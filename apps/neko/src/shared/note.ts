@@ -113,7 +113,7 @@ export const firstLineOf = (parts: readonly Mia2Parte[]): string => {
  */
 export const beforeNumber = (s: string) =>
   s.replace(
-    /(?<![\d.,]|R\$\s?[−+-]?\s?)(?:\*\*)?[−+-]?\d(?:[\d.,]*\d)?(?:[.,]|(?:[^\S\n]|\*)*(?:mil(?:[^\S\n]|\*)+)?\p{L}*)$/u,
+    /(?<![\d.,]|R\$\s?[−+-]?\s?)(?:\*\*)?[−+-]?\d(?:[\d.,]*\d)?(?:[.,]|(?:[^\S\n]|\*)*(?:mil(?:[^\S\n]|\*)+)?\p{L}*)$/iu,
     "",
   );
 

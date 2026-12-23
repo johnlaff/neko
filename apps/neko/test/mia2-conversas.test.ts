@@ -118,7 +118,7 @@ describe("mia2 conversations", () => {
 
   it("cut a long line before a number that would lose its word, so it can still be hidden", () => {
     for (const max of [60, 160])
-      for (const tail of ["48.250 pontos", "12,5 mil pontos"])
+      for (const tail of ["48.250 pontos", "12,5 MIL pontos"])
         for (let k = 1; k <= tail.length + 1; k++)
           expect(clip(`${"a".repeat(max - k)} ${tail} e mais`, max)).toMatch(/^a+(?: \D+)?…$/);
     expect(clip(`${"a".repeat(50)} R$ 1.234,56 no dia`, 60)).toBe(`${"a".repeat(50)} R$ 1.234…`);

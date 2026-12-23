@@ -52,9 +52,12 @@ const keep = (seen: Map<number, Source>, n: number, source: Source) => {
 };
 const keepMoney = (seen: Seen, reais: number, source: Source) =>
   keep(seen.money, Math.round(Math.abs(reais) * 100), source);
-const readLivelo = (seen: Seen) => [...seen.points.values()].some((s) => s.tela !== undefined);
-const keepPoints = (seen: Seen, points: number, source: Source) =>
-  keep(seen.points, Math.abs(points), source);
+const keepPoints = (seen: Seen, points: number, source: Source) => {
+  const n = Math.abs(points);
+  // Livelo's word is worth more than the question's: it leads to the screen.
+  if (source.tela && !seen.points.get(n)?.tela) seen.points.delete(n);
+  keep(seen.points, n, source);
+};
 
 /**
  * The numbers of a Neko tool's answer (JSON in reais). A number inside an object that names its
@@ -88,20 +91,24 @@ export const seeToolResult = (seen: Seen, tool: string, input: unknown, text: st
 
 /**
  * The numbers of free text: code output (`1234.5`, `1,234.50`) or the owner's question
- * (`R$ 1.234,56`, `2000`). A form that reads two ways keeps both readings, and a number that does
- * not say what it counts may be reais or points.
+ * (`R$ 1.234,56`, `2000`, `12 mil pontos`). A form that reads two ways keeps both readings, and a
+ * number that does not say what it counts may be reais or points.
  */
 export const seeText = (seen: Seen, text: string, source: Source = {}) => {
-  for (const m of text.matchAll(/(R\$\s?[−+-]?\s?)?(\d[\d.,]*\d|\d)([^\S\n]+pontos?\b)?/gi)) {
-    const [, reais, token = "", points] = m;
-    for (const n of readings(token)) {
-      if (!points) keepMoney(seen, n, source);
-      if (!reais) keepPoints(seen, n, source);
+  for (const m of text.replaceAll("*", " ").matchAll(COUNTED)) {
+    const [, sign, token = "", mil, unit = "", percent] = m;
+    if (percent) continue;
+    const isPoints = /^p/i.test(unit);
+    for (const reading of readings(token)) {
+      const n = mil ? reading * 1_000 : reading;
+      if (!isPoints) keepMoney(seen, n, source);
+      if (!sign && (isPoints || !unit)) keepPoints(seen, n, source);
     }
   }
 };
+const COUNTED =
+  /(R\$\s*[−+-]?\s*)?(\d[\d.,]*\d|\d)(?:[^\S\n]+(mil)\b)?(?:[^\S\n]+(reais|pontos?)\b([^\S\n]+percentua)?)?/gi;
 
-/** The values a digit string can stand for, Brazilian or plain. */
 const readings = (token: string): number[] => {
   const dot = token.lastIndexOf(".");
   const comma = token.lastIndexOf(",");
@@ -126,24 +133,30 @@ const readings = (token: string): number[] => {
 const MONEY =
   /[−-]?\s?R\$\s?[−-]?\s?\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?(?!\d)|[−-]?\s?R\$\s?[−-]?\s?\d+(?:,\d{1,2})?(?![\d.])/g;
 
-/** A count of points as she writes it, `48.250 pontos`; percentage points are something else. */
-const POINTS =
-  /(?<![\d.,])\d(?:[\d.,]*\d)?(?:[^\S\n]+mil)?[^\S\n]+pontos?\b(?!(?:[^\S\n]|\*)+percentua)/gi;
+/** "3 pontos percentuais" and "2 pontos de atenção" are not Livelo's. */
+const OTHER =
+  "(?!(?:[^\\S\\n]|\\*)+(?:percentua|de aten|de melhor|de vista|importante|positiv|negativ|princip|frac|fort))";
+/** A count of points as she writes it, `48.250 pontos`. */
+const POINTS = new RegExp(
+  `(?<![\\d.,])\\d(?:[\\d.,]*\\d)?(?:[^\\S\\n]+mil)?[^\\S\\n]+pontos?\\b${OTHER}`,
+  "gi",
+);
 /** The same with bold that ends or starts between the number and its word. */
-const SPLIT =
-  /(\d(?:[\d.,]*\d)?)((?:[^\S\n]|\*)+)(?:(mil)((?:[^\S\n]|\*)+))?(pontos?\b)(?!(?:[^\S\n]|\*)+percentua)/gi;
-/** A number of thousands with no unit: not money (`R$`), and not followed by its word. */
+const SPLIT = new RegExp(
+  `(\\d(?:[\\d.,]*\\d)?)((?:[^\\S\\n]|\\*)+)(?:(mil)((?:[^\\S\\n]|\\*)+))?(pontos?\\b)${OTHER}`,
+  "gi",
+);
+/** A whole number that does not say what it counts: not `R$`, a cent, a percentage or `12 dias`. */
 const BARE =
-  /(?<![\d.,]|R\$\s?[−+-]?\s?)\d{1,3}(?:\.\d{3})+(?![\d%]|[.,]\d|[^\S\n]+(?:mil[^\S\n]+)?pontos?\b)/gi;
+  /(?<![\d.,]|R\$[\s*−+-]*)(?:\d[\d.]*(?:,\d+)?[^\S\n]+mil\b|\d{1,3}(?:\.\d{3})+|\d{3,})(?![\d%]|[.,]\d|(?:[^\S\n]|\*)+(?:%|(?:mil|pontos?|rea[il]s?|centavos?|milhas?|dias?|m[eê]s|meses|anos?|vez|vezes|horas?|minutos?|km|viage(?:m|ns)|corridas?|compras?|trocas?)\b))/gi;
 
 /** `48.250 pontos` and `12,5 mil pontos` as a count; NaN for what is not one, like `48.250,4`. */
 const countOf = (texto: string) => {
-  const [digits = ""] = texto.split(/[^\S\n]/, 1);
-  if (!/^(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$/.test(digits)) return Number.NaN;
-  const n = Number(digits.replaceAll(".", "").replace(",", "."));
-  // In thousandths first: 1,1 mil is 1100, not what floats make of it.
-  const count = /\bmil\b/i.test(texto) ? Math.round(n * 1e6) / 1e3 : n;
-  return Number.isInteger(count) ? count : Number.NaN;
+  const m = /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?[^\S\n]+(mil\b)?/i.exec(texto);
+  if (!m) return Number.NaN;
+  const [, whole = "", part = "", mil] = m;
+  if (part.length > (mil ? 3 : 0)) return Number.NaN;
+  return Number(whole.replaceAll(".", "") + (mil ? part.padEnd(3, "0") : ""));
 };
 
 const marks = (s: string) => s.split("**").length - 1;
@@ -151,20 +164,24 @@ const marks = (s: string) => s.split("**").length - 1;
 /**
  * Her points with their word in reach: the app finds, checks, links and hides the two as one. So
  * "**48.250** pontos" is "**48.250 pontos**", and a number of Livelo's left without the word, as in
- * "entraram 1.200 e saíram 800 pontos", gets it.
+ * "tem 48.250 pontos, e 3.100 vencem em abril", gets it.
  */
-export const withUnit = (seen: Seen, text: string) =>
-  text
+export const withUnit = (seen: Seen, text: string) => {
+  const line = text.replace(/(\d(?:[^\S\n]+mil)?\**)\s*\n\s*(?=\**pontos?\b)/gi, "$1 ");
+  return line
     .replace(SPLIT, (_, n, a, mil, b, word, at: number) => {
       const whole = `${n}${mil ? ` ${mil}` : ""} ${word}`;
       if (marks(`${a}${b ?? ""}`) !== 1) return whole;
       // The one mark between them closes the number's bold, or opens the word's.
-      return marks(text.slice(0, at)) % 2 === 1 ? `${whole}**` : `**${whole}`;
+      return marks(line.slice(0, at)) % 2 === 1 ? `${whole}**` : `**${whole}`;
     })
-    .replace(BARE, (n) =>
-      // Only one that Livelo's tool gave: a number of the question or of a sum may count anything.
-      seen.points.get(Number(n.replaceAll(".", "")))?.tela ? `${n} pontos` : n,
-    );
+    .replace(BARE, (n) => {
+      const count = countOf(`${n} `);
+      // Only one Livelo gave: a number of the question or of a sum may count anything. Nor a year.
+      const year = /^\d{4}$/.test(n) && count >= 1900 && count < 2100;
+      return seen.points.get(count)?.tela && !year ? `${n} pontos` : n;
+    });
+};
 
 /**
  * Her text while it still comes, without a number at its end that may turn out to be points: the
@@ -191,10 +208,7 @@ export const checkText = (seen: Seen, text: string): Checked[] => {
     out.set(texto, { texto, conferido: source !== null, ...(source ?? {}) });
   }
   for (const [texto] of text.matchAll(POINTS)) {
-    const n = countOf(texto);
-    const source = seen.points.get(n);
-    // "2 pontos de atenção" are not Livelo's, unless she just read those.
-    if (n < 10 && !source && !readLivelo(seen)) continue;
+    const source = seen.points.get(countOf(texto));
     out.set(texto, { texto, conferido: source !== undefined, ...source });
   }
   return [...out.values()];

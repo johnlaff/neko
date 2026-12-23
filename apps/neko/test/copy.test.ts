@@ -670,7 +670,7 @@ const contract = () => ({
       "Você tem **48.250 pontos**, e 1 ponto vence em janeiro.",
       "Subiu 3 pontos percentuais, com 12 mil pontos.",
       "- 800 pontos do cartão\n- 1.200 pontos da Uber",
-      "Vencem em 2026.\nPontos da Uber, de 2026. Pontos do cartão: 12,5 mil pontos.",
+      "Vencem em 2026.\nPontos da Uber, de 2026. Pontos do cartão: 12,5 mil\u202fpontos.",
       "Nada aqui tem valor.",
     ].map((t) => [t, hideMoneyIn(t)]),
     // The bank-read day is São Paulo's day, not UTC's.

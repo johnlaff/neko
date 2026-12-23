@@ -90,7 +90,7 @@ const Inline = ({
   const money =
     keys.length > 0
       ? new RegExp(`(${keys.map(literal).join("|")})`, "g")
-      : /((?:[−+-]\s?)?R\$\s?[−+-]?\s?[\d.,]*\d|\d(?:[\d.,]*\d)?[^\S\n]+pontos?\b)/g;
+      : /((?:[−+-]\s?)?R\$\s?[−+-]?\s?[\d.,]*\d|\d(?:[\d.,]*\d)?[ \t\u00A0\u202F]+pontos?\b)/g;
   // A word keeps its place (its key) as more words come after it, so only new words fade in.
   let at = 0;
   const pieces = (s: string, bold: boolean, key: string): ReactNode[] =>
