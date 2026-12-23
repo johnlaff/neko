@@ -21,7 +21,17 @@ export interface Seen {
 }
 export const newSeen = (): Seen => ({ money: new Map(), points: new Map() });
 
-/** Where each tool's numbers are shown in the app; the month comes from the data itself. */
+/** Reads one screen whole; which one is in its input, by the names below (mcp-screens.ts). */
+export const SCREEN_TOOL = "tela";
+/** Marks what Mia proposed herself: she may have read it off a photo, so it vouches for nothing. */
+export const HERS = "proposta_da_mia";
+/** What a tool read: itself, or the screen it was asked for. */
+export const readBy = (tool: string, input: unknown): string => {
+  const screen = (input as { tela?: unknown } | null | undefined)?.tela;
+  return tool === SCREEN_TOOL && typeof screen === "string" ? screen : tool;
+};
+
+/** Where each reading's numbers are shown in the app; the month comes from the data itself. */
 const TOOL_TELA: Record<string, Tela> = {
   hoje: "hoje",
   periodo: "hoje",
@@ -30,6 +40,8 @@ const TOOL_TELA: Record<string, Tela> = {
   semana: "hoje",
   faturas: "faturas",
   parcelas: "faturas",
+  compras: "faturas",
+  assinaturas: "faturas",
   mes: "mes",
   comparar_meses: "mes",
   gasto_com: "mes",
@@ -64,7 +76,7 @@ const keepPoints = (seen: Seen, points: number, source: Source) => {
 export const seeToolResult = (seen: Seen, tool: string, input: unknown, text: string) => {
   // It only repeats the entry she proposed: a value read off a photo is not one the Neko knows.
   if (tool === "propor_lancamento") return;
-  const tela = TOOL_TELA[tool];
+  const tela = TOOL_TELA[readBy(tool, input)];
   const see = tool === POINTS_TOOL ? keepPoints : keepMoney;
   const asked = (input as { mes?: unknown } | null)?.mes;
   let data: unknown;
@@ -78,7 +90,7 @@ export const seeToolResult = (seen: Seen, tool: string, input: unknown, text: st
     // Faturas opens as it is, not on a month.
     if (typeof v === "number") see(seen, v, tela === "faturas" ? { tela } : { tela, mes });
     else if (Array.isArray(v)) for (const x of v) walk(x, mes);
-    else if (v && typeof v === "object") {
+    else if (v && typeof v === "object" && !(HERS in v)) {
       const own = (v as { mes?: unknown }).mes;
       const here = typeof own === "string" && MONTH.test(own) ? own : mes;
       for (const x of Object.values(v)) walk(x, here);

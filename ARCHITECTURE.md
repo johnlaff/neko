@@ -92,6 +92,8 @@ returns the new formula and note exactly as the owner would type them.
 - Messages: `push.ts` (what to say), `notices.ts` (getting it to the browser and the phone).
 - Moments: `moments.ts` (which one waits today, and what was already seen, kept in `setting`).
 - Mia: `mia.ts` (Mia 1, Messages API), `mia2.ts` (Mia 2, managed agent), `mcp.ts` (her tools),
+  `mcp-screens.ts` (`tela`, every screen from the views the clients draw, and `compras`: a new number
+  on a screen or a new route fails the check until it reaches her) with `guide.ts` (the app's map),
   `grounding.ts` (her number check), `routines.ts` (Sunday and month-end summaries),
   `proposals.ts` (entries she leaves in Para lançar), `note.ts` (Mia's line on Hoje: what was
   tapped or set aside). Around the agent: `mia2-routes.ts` (her routes), `conversations.ts`

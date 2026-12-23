@@ -49,6 +49,8 @@ finances, names, sheet id or e-mails in code, tests or docs (use invented data l
   Applying them (or any other change to the remote database) needs the owner's written OK.
 - A change in behavior updates its spec in the same PR; a new feature gets a new numbered spec.
   Update `ARCHITECTURE.md` when a module, flow or invariant changes.
+- What the owner can see, Mia can read: a new feature reaches her in the same PR, through `tela` or a
+  tool (`specs/004-mia`, "Tudo o que está no Neko"), and a new page goes into `guide.ts`.
 - The API contract fixtures in `apps/android/app/src/test/resources/` are written by the
   TypeScript tests: `UPDATE_CONTRACT=1 pnpm test` after an intended change, then the Kotlin tests
   read them.

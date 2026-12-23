@@ -1,6 +1,5 @@
 import { type CallToolResult, createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import {
-  type Cents,
   type Change,
   cents,
   checkPurchase,
@@ -22,29 +21,31 @@ import {
 import { z } from "zod";
 import { invoicesView, scenarioInput, scenarioView } from "../shared/screens.ts";
 import { clockText } from "../shared/text.ts";
-import type { ProjectionResponse } from "../shared/types.ts";
 import type { VoucherSums, VouchersView } from "../shared/vouchers.ts";
+import { answer, folded, Month, reais, refuse } from "./mcp-answer.ts";
+import {
+  ceilingOf,
+  type McpData,
+  PurchasesInput,
+  purchasesTool,
+  ScreenInput,
+  type ScreenSources,
+  screenTool,
+} from "./mcp-screens.ts";
 import type { PointsRead } from "./points.ts";
 import type { VouchersRead } from "./vouchers.ts";
 
 /**
- * Mia 2's window on Neko: the sheet, the bills, the reserve, Para lançar, Simular, Alelo's vouchers
- * and Livelo's points as MCP tools, for the agent that holds the token (Model Context Protocol,
- * both the 2026-07-28 stateless era and the 2025 one). Nothing here writes to the sheet: all tools read, except propor_lancamento,
+ * Mia 2's window on Neko as MCP tools, for the agent that holds the token (Model Context Protocol,
+ * both the 2026-07-28 stateless era and the 2025 one): one for each usual question, and `tela` and
+ * `compras` (mcp-screens.ts) for everything else the owner sees. Nothing here writes to the sheet: all tools read, except propor_lancamento,
  * which leaves an entry in Para lançar for the owner to launch or ignore. Unlike Mia 1's tools,
  * values go out in reais, so the agent can chart and reason over them; every number it shows must
  * still come from a tool.
  */
 
-/** What most tools read: the projection and the ceiling of Ajustes. */
-export interface McpData {
-  readonly data: ProjectionResponse;
-  readonly ceiling: Cents | null;
-}
-
 /** Where the tools read, each only when one needs it. */
-export interface McpSources {
-  readonly load: () => Promise<McpData>;
+export interface McpSources extends ScreenSources {
   /** VR and VA, apart from the sheet and never mixed with it (specs/012-alelo). */
   readonly vouchers: () => Promise<VouchersRead | null>;
   /** Livelo's points, never money (specs/011-pontos). */
@@ -52,8 +53,6 @@ export interface McpSources {
   /** Without it, propor_lancamento is left out and every tool only reads. */
   readonly propose?: Propose;
 }
-
-const reais = (c: number) => c / 100;
 
 /** Mia 1's references (`{ref, cents}` and `{ref, pct}`) back to plain values in reais and percent. */
 const plain = (v: unknown): unknown => {
@@ -65,14 +64,6 @@ const plain = (v: unknown): unknown => {
   return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, plain(x)]));
 };
 
-const answer = (out: unknown): CallToolResult => ({
-  content: [{ type: "text", text: JSON.stringify(out) }],
-});
-const refuse = (text: string): CallToolResult => ({
-  content: [{ type: "text", text }],
-  isError: true,
-});
-
 /** A Mia 1 tool, same checks and words, with real values. */
 const engineTool = (d: McpData, name: string, input: unknown): CallToolResult => {
   const out = runMiaTool(d.data.projection, name, input, refBook());
@@ -80,10 +71,6 @@ const engineTool = (d: McpData, name: string, input: unknown): CallToolResult =>
 };
 
 const keyOf = (m: MonthView) => `${m.year}-${String(m.month).padStart(2, "0")}`;
-const Month = z
-  .string()
-  .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
-  .describe("Mês no formato AAAA-MM.");
 const situation = (today: string, key: string) =>
   key < today.slice(0, 7) ? "fechado" : key === today.slice(0, 7) ? "em andamento" : "futuro";
 /** resumo_meses reads at most three years at once. */
@@ -107,9 +94,20 @@ const SimulateInput = z.object({
     .array(
       z.discriminatedUnion("tipo", [
         z.object({
-          tipo: z.literal("compra").describe("Compra hoje no cartão de sempre."),
+          tipo: z.literal("compra").describe("Compra hoje num cartão."),
           valor: Reais.describe("Valor total em reais."),
           parcelas: z.number().int().min(1).max(MAX_INSTALLMENTS),
+          cartao: z
+            .string()
+            .trim()
+            .min(1)
+            .max(60)
+            .optional()
+            .describe("O nome do cartão, como Faturas mostra. Sem ele, o cartão principal."),
+        }),
+        z.object({
+          tipo: z.literal("pix").describe("Compra hoje no Pix ou no débito, de uma vez."),
+          valor: Reais.describe("Valor em reais."),
         }),
         z.object({
           tipo: z.enum(["entrada", "saida"]),
@@ -128,15 +126,13 @@ const SimulateInput = z.object({
     .default([]),
 });
 
-const toChange = (m: z.infer<typeof SimulateInput>["mudancas"][number]): Change =>
-  m.tipo === "compra"
-    ? { kind: "compra", amount: cents(Math.round(m.valor * 100)), count: m.parcelas }
-    : {
-        kind: m.tipo,
-        amount: cents(Math.round(m.valor * 100)),
-        date: localDate(m.data),
-        months: m.meses,
-      };
+const toChange = (m: z.infer<typeof SimulateInput>["mudancas"][number]): Change => {
+  const amount = cents(Math.round(m.valor * 100));
+  if (m.tipo === "pix") return { kind: "pix", amount };
+  if (m.tipo === "compra")
+    return { kind: "compra", amount, count: m.parcelas, ...(m.cartao ? { card: m.cartao } : {}) };
+  return { kind: m.tipo, amount, date: localDate(m.data), months: m.meses };
+};
 
 /** An entry the owner asked Mia to launch, in Mia 1's words (engine `entryFromMia`). */
 const ProposeInput = z.object({
@@ -218,7 +214,7 @@ const point = (p: { date: string; balance: number } | null) =>
 
 const simulateTool = (d: McpData, input: z.infer<typeof SimulateInput>): CallToolResult => {
   try {
-    const v = scenarioView(d.data, d.ceiling, {
+    const v = scenarioView(d.data, ceilingOf(d), {
       pace: input.ritmo,
       changes: input.mudancas.map(toChange),
     });
@@ -321,8 +317,9 @@ const purchaseTool = (d: McpData, input: z.infer<typeof PurchaseInput>): CallToo
     return refuse(
       "Parcelado: mande dura_meses, quanto o bem dura. Se não souber o que é, pergunte.",
     );
+  const ceiling = ceilingOf(d);
   try {
-    const c = checkPurchase(scenarioInput(d.data, d.ceiling), {
+    const c = checkPurchase(scenarioInput(d.data, ceiling), {
       amount: cents(Math.round(input.valor * 100)),
       count: input.parcelas,
       via: input.meio,
@@ -362,7 +359,7 @@ const purchaseTool = (d: McpData, input: z.infer<typeof PurchaseInput>): CallToo
             }
           : null,
       ritmo: c.pace,
-      teto_por_mes: d.ceiling === null ? null : reais(d.ceiling),
+      teto_por_mes: ceiling === null ? null : reais(ceiling),
       meses_sem_folga: c.tight.map((t) => ({
         mes: t.month,
         faturas_com_a_parcela: reais(t.bills),
@@ -448,15 +445,6 @@ const VouchersInput = z.object({
 });
 
 const voucherSums = (s: VoucherSums) => ({ entrou: reais(s.in), gasto: reais(s.out) });
-/** A store's name as anyone types it: no accents, no capitals. */
-const folded = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
-
 /** VR and VA as Faturas › Alelo shows them, one beside the other, never one sum of the two. */
 const vouchersTool = (
   read: VouchersRead | null,
@@ -559,7 +547,14 @@ const pointsTool = (read: PointsRead | null): CallToolResult => {
       mes: m.key,
       entraram: m.in,
       sairam: m.out,
-      movimentos: m.rows.map((r) => ({ nome: r.title, nota: r.note, pontos: r.points })),
+      movimentos: m.rows.map((r) => ({
+        nome: r.title,
+        nota: r.note,
+        pontos: r.points,
+        ...(r.detail
+          ? { um_a_um: r.detail.each.map((e) => ({ dia: e.date, pontos: e.points })) }
+          : {}),
+      })),
     })),
     historico: view.footnote,
   });
@@ -568,10 +563,11 @@ const pointsTool = (read: PointsRead | null): CallToolResult => {
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 
 /** One server with every tool, over the data `load` reads once, on the first call that needs it. */
-export const nekoServer = ({ load, vouchers, points, propose }: McpSources): McpServer => {
+export const nekoServer = (sources: McpSources): McpServer => {
+  const { vouchers, points, propose } = sources;
   let cached: Promise<McpData> | null = null;
   const data = () => {
-    cached ??= load();
+    cached ??= sources.load();
     return cached;
   };
   const server = new McpServer(
@@ -617,7 +613,7 @@ export const nekoServer = ({ load, vouchers, points, propose }: McpSources): Mcp
   engine(
     "gasto_com",
     "Gasto com um nome",
-    "Quanto saiu com um nome (mercado, aluguel, um cartão) entre dois meses, mês a mês e no total. Procura nas saídas; o diário não tem nomes.",
+    "Quanto saiu com um nome (mercado, aluguel, um cartão) entre dois meses, mês a mês e no total. Procura nas saídas da planilha; o diário não tem nomes, e as compras de cada fatura estão em compras.",
     z.object({
       termo: z.string().min(2).max(60),
       de: Month.describe("Primeiro mês, AAAA-MM."),
@@ -853,6 +849,30 @@ export const nekoServer = ({ load, vouchers, points, propose }: McpSources): Mcp
     async () => pointsTool(await points()),
   );
 
+  server.registerTool(
+    "compras",
+    {
+      title: "Compras dos cartões",
+      description:
+        "As compras e os estornos que o banco mostra nas faturas dos cartões, uma a uma, com o total: por loja (termo), cartão, pessoa ou fatura. Use para quanto foi gasto numa loja no cartão, o que tem numa fatura, a maior compra ou o que uma pessoa comprou. gasto_com procura só nos nomes das saídas da planilha, onde uma fatura é uma linha só.",
+      inputSchema: PurchasesInput,
+      annotations: READ_ONLY,
+    },
+    async (input) => purchasesTool(await data(), input),
+  );
+
+  server.registerTool(
+    "tela",
+    {
+      title: "Uma tela do Neko",
+      description:
+        "Uma tela do Neko inteira, com tudo o que o dono vê nela. Use quando a ferramenta do assunto não traz o que foi perguntado, e antes de dizer que não consegue ver algo. Use ajuda para explicar como o Neko funciona ou onde se faz algo. Número é valor em reais; contagem e porcentagem vêm em texto. Um campo que não veio é algo que o Neko não tem.",
+      inputSchema: ScreenInput,
+      annotations: READ_ONLY,
+    },
+    async (input) => screenTool({ ...sources, load: data }, input),
+  );
+
   if (propose)
     server.registerTool(
       "propor_lancamento",
@@ -869,8 +889,29 @@ export const nekoServer = ({ load, vouchers, points, propose }: McpSources): Mcp
   return server;
 };
 
+/**
+ * The sources, with a failure told in plain words: the protocol hands an error's text to the agent,
+ * and Google's has the sheet's address in it. The log keeps the real one.
+ */
+const quiet = (sources: McpSources): McpSources =>
+  Object.fromEntries(
+    Object.entries(sources)
+      .filter(([, source]) => source !== undefined)
+      .map(([name, source]) => [
+        name,
+        async (...args: unknown[]) => {
+          try {
+            return await (source as (...a: unknown[]) => unknown)(...args);
+          } catch (e) {
+            console.error("mcp", name, e);
+            throw new Error("O Neko não conseguiu fazer isso agora. Diga que não deu: não é zero.");
+          }
+        },
+      ]),
+  ) as unknown as McpSources;
+
 /** One MCP request, answered by a fresh server (the transport keeps nothing between requests). */
 export const serveMcp = (request: Request, sources: McpSources): Promise<Response> =>
-  createMcpHandler(() => nekoServer(sources), {
+  createMcpHandler(() => nekoServer(quiet(sources)), {
     onerror: (e) => console.error("mcp", e),
   }).fetch(request);

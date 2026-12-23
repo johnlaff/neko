@@ -2,17 +2,18 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cents, type EntryInput, localDate, type VoucherCard } from "@neko/engine";
 import { describe, expect, it } from "vitest";
-import { invoicesView } from "../src/shared/screens.ts";
+import { invoicesView, scenarioInput, scenarioView } from "../src/shared/screens.ts";
 import type { ProjectionResponse } from "../src/shared/types.ts";
 import { vouchersView } from "../src/shared/vouchers.ts";
 import type { Env } from "../src/worker/env.ts";
 import worker from "../src/worker/index.ts";
-import { type McpData, type McpSources, serveMcp } from "../src/worker/mcp.ts";
+import { type McpSources, serveMcp } from "../src/worker/mcp.ts";
+import { stepOf } from "../src/worker/sources.ts";
+import { screenSources } from "./mcp-sources.ts";
 
 const fixture = JSON.parse(
   readFileSync(join(import.meta.dirname, "..", "e2e", "projection.json"), "utf8"),
 ) as ProjectionResponse;
-const load = async (): Promise<McpData> => ({ data: fixture, ceiling: cents(3_600_00) });
 /** 08:20 of 5 October in São Paulo. */
 const at = "2026-10-05T11:20:00.000Z";
 const { points: pointsPage } = fixture;
@@ -52,7 +53,7 @@ const vouchersOf = (...cards: readonly VoucherCard[]) => ({
   pages: cards.map((c) => ({ kind: c.kind, view: vouchersView([c], localDate("2026-10-05")) })),
 });
 const sources: McpSources = {
-  load,
+  ...screenSources(fixture, { cycleBudget: 3_600_00 }),
   vouchers: async () => vouchersOf(meal, food),
   points: async () => ({ at, view: pointsPage }),
 };
@@ -143,7 +144,12 @@ describe("mcp", () => {
       "vigia",
       "vales",
       "pontos",
+      "compras",
+      "tela",
     ]);
+    // Each says what it is reading while the owner waits: `tela`, by the screen it is asked for;
+    // `periodo` only says which days there are.
+    expect(names.filter((n: string) => stepOf(n, {}) === undefined)).toEqual(["periodo", "tela"]);
     expect(
       now.tools.every(
         (t: { annotations?: { readOnlyHint?: boolean } }) => t.annotations?.readOnlyHint,
@@ -197,6 +203,28 @@ describe("mcp", () => {
     expect(buy.out.efeito_das_mudancas.no_fim).toBe(-1200);
   });
 
+  it("simulates a purchase on another card and on Pix, as Simular does", async () => {
+    const cards = scenarioInput(fixture, null).cards ?? [];
+    const other = cards.at(-1)?.name ?? "";
+    const asked = [
+      [{ tipo: "compra", valor: 100, parcelas: 1, cartao: other }, "compra"],
+      [{ tipo: "pix", valor: 100 }, "pix"],
+    ] as const;
+    for (const [mudanca, kind] of asked) {
+      const { out } = await call("simular", { ritmo: "planilha", mudancas: [mudanca] });
+      const amount = cents(100_00);
+      const change = kind === "pix" ? { kind, amount } : { kind, amount, count: 1, card: other };
+      const view = scenarioView(fixture, null, { pace: "planilha", changes: [change] });
+      expect(out.fim_de_cada_mes.map((m: { simulacao: number }) => m.simulacao)).toEqual(
+        view.months.map((m) => m.endSim / 100),
+      );
+    }
+    const unknown = [{ tipo: "compra", valor: 100, parcelas: 1, cartao: "Cartão Roxo" }];
+    const { out } = await call("simular", { ritmo: "planilha", mudancas: unknown });
+    expect(out.mudancas_recusadas).toHaveLength(1);
+    expect(out.efeito_das_mudancas).toBeNull();
+  });
+
   it("checks a purchase against the ceiling and the balance, in reais", async () => {
     const buy = await call("posso_comprar", { valor: 600, parcelas: 3, dura_meses: 60 });
     expect(buy.error).toBe(false);
@@ -240,18 +268,15 @@ describe("mcp", () => {
         cartoes_e_pix: fixture.week.total / 100,
       });
     } else expect(week.error).toBe(true);
-    const withWeek = async (): Promise<McpData> => ({
-      data: {
-        ...fixture,
-        week: { from: "2026-11-08", to: "2026-11-14", total: 81_240, previous: 102_000 },
-        habit: { ...fixture.habit, lastWeek: 5 } as ProjectionResponse["habit"],
-      } as ProjectionResponse,
-      ceiling: null,
-    });
+    const withWeek = {
+      ...fixture,
+      week: { from: "2026-11-08", to: "2026-11-14", total: 81_240, previous: 102_000 },
+      habit: { ...fixture.habit, lastWeek: 5 },
+    } as ProjectionResponse;
     const r = await result(
       await serveMcp(modern("tools/call", { name: "semana", arguments: {} }, "semana"), {
         ...sources,
-        load: withWeek,
+        ...screenSources(withWeek),
       }),
     );
     expect(JSON.parse(r.content[0].text)).toEqual({
@@ -264,38 +289,48 @@ describe("mcp", () => {
     });
   });
 
+  it("tells a reading that failed without the error's text, which has the sheet's address", async () => {
+    const down = {
+      ...sources,
+      load: async () => {
+        throw new Error("Google /v4/spreadsheets/planilha-secreta: 503");
+      },
+    };
+    const { error, out } = await call("tela", { tela: "faturas" }, down);
+    expect(error).toBe(true);
+    expect(out).toContain("não é zero");
+    expect(out).not.toContain("planilha-secreta");
+  });
+
   it("refuses what it cannot read, as an error the agent can correct", async () => {
     expect((await call("mes", { mes: "1999-01" })).error).toBe(true);
     expect((await call("resumo_meses", { de: "2027-05", ate: "2026-01" })).error).toBe(true);
   });
 
   it("tells Mia what the daily watch found, in reais, with the subscriptions' month", async () => {
-    const watched = async (): Promise<McpData> => ({
-      data: {
-        ...fixture,
-        bank: {
-          ...(fixture.bank ?? { syncedAt: null, checks: [], missing: [] }),
-          watch: [
-            {
-              kind: "repetida",
-              key: "repetida|petzloja|8990|cartao azul|2026-11-18",
-              description: "PETZ LOJA 12",
-              card: "Cartão Azul",
-              amount: cents(89_90),
-              dates: ["2026-11-18", "2026-11-19"],
-              date: "2026-11-19",
-              dispute: false,
-            },
-          ],
-          subscriptions: { items: [], total: cents(120_00), toCancel: cents(0), news: [] },
-        } as unknown as NonNullable<ProjectionResponse["bank"]>,
-      },
-      ceiling: null,
-    });
+    const watched: ProjectionResponse = {
+      ...fixture,
+      bank: {
+        ...(fixture.bank ?? { syncedAt: null, checks: [], missing: [] }),
+        watch: [
+          {
+            kind: "repetida",
+            key: "repetida|petzloja|8990|cartao azul|2026-11-18",
+            description: "PETZ LOJA 12",
+            card: "Cartão Azul",
+            amount: cents(89_90),
+            dates: ["2026-11-18", "2026-11-19"],
+            date: "2026-11-19",
+            dispute: false,
+          },
+        ],
+        subscriptions: { items: [], total: cents(120_00), toCancel: cents(0), news: [] },
+      } as unknown as NonNullable<ProjectionResponse["bank"]>,
+    };
     const r = await result(
       await serveMcp(modern("tools/call", { name: "vigia", arguments: {} }, "vigia"), {
         ...sources,
-        load: watched,
+        ...screenSources(watched),
       }),
     );
     expect(JSON.parse(r.content[0].text)).toMatchObject({
@@ -318,7 +353,7 @@ describe("mcp", () => {
       const r = await result(
         await serveMcp(modern("tools/call", { name: "parcelas", arguments: {} }, "parcelas"), {
           ...sources,
-          load: async () => ({ data, ceiling: null }),
+          ...screenSources(data),
         }),
       );
       return JSON.parse(r.content[0].text);
@@ -452,6 +487,13 @@ describe("mcp", () => {
       expect(out.vencem.por_mes[0]).toEqual({ mes: "2027-01", pontos: 1_200, quando: "Dia 31" });
       expect(out.meses).toHaveLength(pointsPage.months.length);
       expect(out.meses[0].entraram).toBe(pointsPage.months[0]?.in);
+      // A partner's credits come on one line, and each one of them too.
+      const each = pointsPage.months.flatMap((m) => m.rows).find((r) => r.detail)?.detail?.each;
+      const rows = out.meses.flatMap((m: { movimentos: { um_a_um?: object[] }[] }) => m.movimentos);
+      expect(each?.length).toBeGreaterThan(1);
+      expect(rows.find((r: { um_a_um?: object[] }) => r.um_a_um)?.um_a_um).toEqual(
+        each?.map((e) => ({ dia: e.date, pontos: e.points })),
+      );
     });
 
     it("never says zero of what was not read", async () => {

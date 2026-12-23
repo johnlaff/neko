@@ -308,7 +308,7 @@ object MiaWords {
         val ROWS = listOf(
             Row(
                 "planilha", "O que ela lê",
-                "Sua planilha, os bancos que você ligou, os vales da Alelo, os pontos da Livelo e as fotos que enviar. Ela sugere lançamentos, mas só você confirma o que entra na planilha.",
+                "Tudo o que você vê no Neko: a planilha, os bancos que você ligou, os vales da Alelo, os pontos da Livelo, seus ajustes e o uso do app. E as fotos que enviar. O celular das pessoas não vai. Ela sugere lançamentos, mas só você confirma o que entra na planilha.",
             ),
             Row(
                 "nuvem", "Quem recebe",

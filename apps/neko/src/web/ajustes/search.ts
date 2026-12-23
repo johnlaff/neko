@@ -1,6 +1,6 @@
 // Kept apart from the screen, so the router reads Ajustes' address without loading the screen.
 
-const PAGES = [
+export const AJUSTES_PAGES = [
   "voce",
   "pessoa",
   "hoje",
@@ -13,7 +13,7 @@ const PAGES = [
   "uso",
   "ajuda",
 ] as const;
-export type AjustesPage = (typeof PAGES)[number];
+export type AjustesPage = (typeof AJUSTES_PAGES)[number];
 
 /** What Ajustes shows: the list, or one page of it (`p`); `nome` is whose page `pessoa` opens. */
 export interface AjustesSearch {
@@ -22,7 +22,7 @@ export interface AjustesSearch {
 }
 
 export const ajustesSearch = (s: Record<string, unknown>): AjustesSearch => {
-  const p = PAGES.find((x) => x === s.p);
+  const p = AJUSTES_PAGES.find((x) => x === s.p);
   if (!p) return {};
   // A name of digits alone comes out of the address as a number.
   const nome = typeof s.nome === "number" ? String(s.nome) : s.nome;
