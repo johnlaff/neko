@@ -76,7 +76,7 @@ O endpoint `/api/mcp` (`mcp.ts`) serve as ferramentas pelo Model Context Protoco
 | `vigia` | O que a vigia diária achou (abaixo) e as assinaturas novas ou mais caras |
 | `vales` | O saldo de cada vale da Alelo (012) e quanto entrou e saiu por mês; com mês ou termo, os movimentos |
 | `pontos` | Os pontos da Livelo (011): saldo, o que vence em cada mês e o que entrou e saiu |
-| `compras` | As compras que o banco mostra nas faturas, por fatura, cartão, pessoa ou loja, com os totais e a parte do dono |
+| `compras` | As compras que o banco mostra nas faturas, por fatura, cartão, pessoa ou loja, com a parte do dono e, à parte, o que já foi cobrado e as parcelas que ainda vêm |
 | `tela` | Uma tela inteira do Neko, como o dono a vê (abaixo) |
 | `propor_lancamento` | A única que não só lê: deixa um lançamento em Para lançar |
 
@@ -112,8 +112,10 @@ calcula"). Ela lê a tela antes de dizer que o Neko não tem alguma coisa.
 O que segura a regra nas próximas features:
 
 - **Campo novo numa tela:** chega sozinho, porque `tela` manda o objeto inteiro.
-- **Número novo:** não compila sem dizer em `UNITS` se é real, percentual ou contagem. Só dinheiro sai
-  como número; o resto sai em texto, para uma contagem nunca valer como um valor em R$ na conferência.
+- **Número com nome novo:** não compila sem dizer em `UNITS` se é real, percentual ou contagem. Só
+  dinheiro sai como número; o resto sai em texto, para uma contagem nunca valer como um valor em R$ na
+  conferência. Uma contagem com um nome que já é de dinheiro (`amount`, `value`) precisa de outro nome.
+- **Vales e pontos** não passam por `tela`: o que essas páginas ganharem entra nas ferramentas delas.
 - **Rota nova que entrega dados ou página nova de Ajustes:** `test/mcp-screens.test.ts` falha até ela
   ter uma ferramenta, uma tela ou o motivo de ficar de fora.
 - **O que fica de fora** está em `LEFT_OUT`, com o motivo de cada um: o telefone das pessoas, os
@@ -126,9 +128,10 @@ O que segura a regra nas próximas features:
 Todo R$ no texto, no quadro, no gráfico e nos rótulos e notas deles precisa ter aparecido na saída
 de uma ferramenta do Neko, numa conta que ela rodou sobre esses números ou na pergunta do dono.
 Cada valor conferido leva à tela de onde veio. Em `tela` valem também os R$ das frases que o Neko
-escreveu, como o resumo de um mês, menos os títulos das conversas, que são perguntas do dono. Um
-valor do texto sem origem faz a resposta ser refeita uma vez (`refazendo`); se continuar sem origem,
-ele aparece marcado, nunca como conferido.
+escreveu, como o resumo de um mês, menos os títulos das conversas, que são perguntas do dono. O que
+ela mesma propôs em Para lançar não vale: ela pode ter lido o valor numa foto. Um valor do texto sem
+origem faz a resposta ser refeita uma vez (`refazendo`); se continuar sem origem, ele aparece
+marcado, nunca como conferido.
 
 **Pontos são conferidos à parte** ("48.250 pontos"): só contra os pontos que `pontos` devolveu, e um
 valor em R$ nunca vale por eles, nem eles por um valor em R$. Como em R$, só é conferido o número que
