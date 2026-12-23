@@ -36,6 +36,9 @@ private val MONEY = Regex("""([-−–]?)\s*R\$\s*(\d{1,3}(?:\.\d{3})+|\d+),(\d{
 /** What the site calls the list and each period it can show. */
 private val PERIOD = Regex("""Extrato|Exibindo:?|Últim[oa]s?(?: \d+)? (?:transações|dias|mês|meses)""", RegexOption.IGNORE_CASE)
 
+/** The words of [lines] with every letter and number covered: what a page looks like, and nothing it says. */
+private fun shape(lines: List<String>) = lines.joinToString(" / ") { it.take(40).replace(Regex("\\p{L}"), "x").replace(Regex("\\d"), "9") }
+
 private fun cents(line: String?): Long? {
     val (sign, whole, part) = line?.let(MONEY::matchEntire)?.destructured ?: return null
     val amount = "${whole.replace(".", "")}$part".toLongOrNull() ?: return null
@@ -51,29 +54,32 @@ private fun day(text: String?): String? {
  * Reads the words of one statement, one thing a line: the card's number, "Alelo Refeição", "Saldo
  * disponível", the balance, "Gasto diário sugerido" on a meal card only, "Último benefício",
  * "Próximo benefício" ("A confirmar" before Alelo knows the day), then each movement: the store, the
- * day, the amount. Null when something is not where it should be, instead of a number half read.
+ * day, the amount. When something is not where it should be, it throws an [IllegalStateException] that
+ * says what, with nothing of the card's, instead of giving a number half read.
  */
-internal fun aleloCard(statement: String): VoucherCard? {
+internal fun aleloCard(statement: String): VoucherCard {
     val lines = statement.replace('\u00A0', ' ').lines().map { it.trim() }.filter { it.isNotEmpty() }
     fun after(label: String) = lines.indexOfLast { it.equals(label, ignoreCase = true) }.takeIf { it >= 0 }?.let { lines.getOrNull(it + 1) }
     val kind = when (lines.firstNotNullOfOrNull(KIND::matchEntire)?.groupValues?.get(1)?.lowercase()) {
         "refeição" -> "refeicao"
         "alimentação" -> "alimentacao"
-        else -> return null
+        else -> error("no kind")
     }
-    val last4 = lines.firstNotNullOfOrNull(NUMBER::find)?.groupValues?.get(1) ?: return null
-    val balance = cents(after("Saldo disponível"))?.takeIf { it >= 0 } ?: return null
-    val next = after("Próximo benefício") ?: return null
+    val last4 = lines.firstNotNullOfOrNull(NUMBER::find)?.groupValues?.get(1) ?: error("no number")
+    val balance = cents(after("Saldo disponível"))?.takeIf { it >= 0 } ?: error("no balance")
+    val next = after("Próximo benefício") ?: error("no next benefit")
     // Its value is a line, so the movements start two lines on, and every day there is a movement's.
     val rest = lines.drop(lines.indexOfLast { it.equals("Próximo benefício", ignoreCase = true) } + 2)
+    fun around(i: Int) = shape(rest.subList(maxOf(i - 2, 0), minOf(i + 3, rest.size)))
     val moves = rest.indices.filter { DAY.matches(rest[it]) }.map { i ->
+        val amount = cents(rest.getOrNull(i + 1)) ?: error("no amount: ${around(i)}")
         // With no store of its own, the line before is the amount of the movement above, or the period
-        // over the first one.
-        val who = rest.getOrNull(i - 1)?.takeUnless { l -> listOf(MONEY, DAY, PERIOD).any { it.matches(l) } } ?: return null
-        VoucherCard.Move(day(rest[i]) ?: return null, who, cents(rest.getOrNull(i + 1)) ?: return null)
+        // over the first one. The day and the amount are still what they are.
+        val who = rest.getOrNull(i - 1)?.takeUnless { l -> listOf(MONEY, DAY, PERIOD).any { it.matches(l) } }
+        VoucherCard.Move(day(rest[i]) ?: error("no such day"), who ?: if (amount > 0) "Crédito" else "Compra", amount)
     }
     // An amount that is of no movement is one whose day did not come.
-    if (rest.count(MONEY::matches) != moves.size) return null
+    rest.indices.find { MONEY.matches(rest[it]) && !DAY.matches(rest.getOrElse(it - 1) { "" }) }?.let { error("no day: ${around(it)}") }
     return VoucherCard(
         kind, last4, balance,
         daily = cents(after("Gasto diário sugerido"))?.takeIf { it > 0 },

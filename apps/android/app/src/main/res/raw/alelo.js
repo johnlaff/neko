@@ -2,17 +2,20 @@
  * Runs on Alelo's own site, where the owner has just signed in (AleloLogin.kt): goes over the cards as
  * a finger would, opening each statement and asking for the longest one, and leaves in `window.neko`
  * the words of each, for data/Alelo.kt to read. It looks only at what the page shows, and at when the
- * site was given the movements it asked for: no field, no cookie, nothing of what was answered.
+ * site was given the movements it asked for: no field, no cookie, nothing of what was answered. When
+ * it stops half way, `window.neko.where` says at what: only counts and answers' codes, which the owner
+ * can copy (AleloVisit.details).
  */
 (() => {
   if (window.neko) return;
-  const neko = { cards: [], done: false };
+  const neko = { cards: [], done: false, where: 'cards' };
   window.neko = neko;
 
   const DAY = /^\d\d\/\d\d\/\d{4}$/;
   const MONEY = /R\$\s*[\d.]+,\d\d$/;
   const NEXT = /^pr[oó]ximo benef[ií]cio$/i;
   const STATEMENT = /^extrato$/i;
+  const ENTER = /^entrar$/i;
   const MORE = /^(ver|mostrar|carregar|exibir) mais( transações| lançamentos)?$/i;
 
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -60,19 +63,27 @@
     return all.slice(all.findLastIndex((l) => NEXT.test(l)) + 2).filter((l) => DAY.test(l)).length;
   };
 
-  /** When the site asked for a card's movements, of the times it was given them. */
+  /** The site's requests for a card's movements: when it asked, and the code of the answer. */
   const asks = [];
-  const given = (e) =>
-    /\/cards\/[^/]+\/transactions$/i.test(new URL(e.name).pathname) && e.responseStatus >= 200 && e.responseStatus < 400;
   new PerformanceObserver((list) => {
-    asks.push(...list.getEntries().filter(given).map((e) => e.startTime));
+    for (const { name, startTime, responseStatus } of list.getEntries())
+      if (/\/cards\/[^/]+\/transactions([?#]|$)/i.test(name)) asks.push({ at: startTime, code: responseStatus });
   }).observe({ type: 'resource' });
   /**
    * Waits for the movements the site asks for from [since] on. Only their answer says that they came: a
-   * page still waiting, or whose request failed, shows a shorter list as if it were the whole one.
+   * page still waiting, or whose request failed, shows a shorter list as if it were the whole one. If
+   * the browser never tells of an answer, [drawn] says whether the page itself shows that they came.
+   * Either way the site takes this sign-in, which `window.neko.served` tells the app.
    */
-  const movements = async (since) => {
-    if (!(await until(() => asks.some((at) => at >= since), 20_000))) throw new Error('no answer');
+  const movements = async (since, drawn) => {
+    const heard = () => asks.filter(({ at }) => at >= since);
+    const given = () => heard().some(({ code }) => code >= 200 && code < 400);
+    // Where one answer was not heard the others will not be either, and the visit has an end.
+    if (!(await until(given, neko.deaf ? 5_000 : 20_000))) {
+      if (heard().length || !drawn()) throw new Error('no answer');
+      neko.deaf = true;
+    }
+    neko.served = true;
     await settled();
   };
 
@@ -84,10 +95,11 @@
     const best = [...list.options].reduce((a, b) => (months(b) > months(a) ? b : a));
     if (list.value === best.value) return;
     const now = performance.now();
+    const before = count();
     // Past the page's own copy of the value, or it takes the choice for the one it already had.
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(list, best.value);
     list.dispatchEvent(new Event('change', { bubbles: true }));
-    await movements(now);
+    await movements(now, () => before > 0 && count() > before);
   };
 
   /** The button under the last movement, while the site holds some back. */
@@ -106,22 +118,32 @@
     }
   };
 
+  /** The number of the card whose statement is on screen. */
+  const number = () => statement().split('\n')[0];
+  /** Back from the sign-in, the site can stay on its welcome: signed in, its button leads to the cards. */
+  const enter = async () => {
+    if (await until(() => location.pathname !== '/', 10_000)) return;
+    saying(ENTER)[0]?.click();
+  };
+
   const visit = async () => {
+    enter();
     if (!(await until(() => saying(STATEMENT).length, 30_000))) throw new Error('no cards');
     await settled();
     const cards = saying(STATEMENT).length;
     const seen = new Set();
     for (let i = 0; i < cards; i++) {
+      neko.where = `card ${i + 1} of ${cards}`;
       const button = await until(() => saying(STATEMENT)[i], 15_000);
       if (!button) throw new Error('no card');
       const now = performance.now();
       button.click();
-      if (!(await until(() => location.pathname.startsWith('/extrato') && statement(), 20_000))) throw new Error('no statement');
-      // The cards are taken by their order: in another one, a card would be read twice, and one missed.
-      const card = `${location.pathname} ${statement().split('\n')[0]}`;
-      if (seen.has(card)) throw new Error('same card');
-      seen.add(card);
-      await movements(now);
+      // The page may still show the card before it. The cards are taken by their order: in another one,
+      // a card would be read twice, and one missed.
+      if (!(await until(() => location.pathname.startsWith('/extrato') && number() && !seen.has(number()), 20_000)))
+        throw new Error(number() ? 'same card' : 'no statement');
+      seen.add(number());
+      await movements(now, () => count() > 0);
       await longest();
       await wholeList();
       neko.cards.push(statement());
@@ -133,6 +155,8 @@
   visit()
     .catch((e) => {
       neko.failed = e.message;
+      const codes = asks.map(({ code }) => code).join(' ');
+      neko.where += `, movements ${count()}, answers ${codes || 'none'}, buttons ${saying(STATEMENT).length}, page /${location.pathname.split('/')[1]}`;
     })
     .finally(() => {
       neko.done = true;

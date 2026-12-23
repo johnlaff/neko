@@ -1,8 +1,12 @@
 package dev.johnlaff.neko.ui
 
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import android.view.WindowManager
@@ -77,6 +81,7 @@ import androidx.core.view.WindowCompat
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import dev.johnlaff.neko.BuildConfig
 import dev.johnlaff.neko.R
 import kotlin.coroutines.resume
 import kotlinx.coroutines.delay
@@ -123,6 +128,20 @@ internal abstract class SiteVisit(val site: String, val signIn: String, private 
     /** Whether the owner stays signed in there for the next visit, on this phone only. */
     open val stays get() = false
 
+    private val began = SystemClock.elapsedRealtime()
+    private val trail = mutableListOf<String>()
+
+    /** How the visit went, a line for each thing with its second, for the owner to copy when it fails. */
+    val details get() = trail.joinToString("\n")
+
+    /** Adds [what] to the [details]: never an amount, a name or a number of the owner's. */
+    protected fun note(what: String) {
+        if (trail.lastOrNull()?.substringAfter(' ') != what) trail += "+${(SystemClock.elapsedRealtime() - began) / 1_000}s $what"
+    }
+
+    /** Whose page and which, without what may name the owner: only the first word of the address. */
+    private fun note(at: Uri) = note("${at.scheme}://${at.host}/${at.pathSegments.firstOrNull().orEmpty()}" + if (at.getQueryParameter("code") != null) " signed in" else "")
+
     /** A page of the site's own. */
     fun owns(at: Uri) = at.scheme == "https" && domains.any { at.host == it || at.host.orEmpty().endsWith(".$it") }
 
@@ -130,6 +149,7 @@ internal abstract class SiteVisit(val site: String, val signIn: String, private 
         val at = url.toUri()
         host = at.host ?: return
         if (!step.onSite) return
+        note(at)
         // Links are stopped before they open (SiteClient); a form sent elsewhere is only seen here.
         if (!owns(at)) step = SiteStep.Unread
         else if (host == site) cameTo(at)
@@ -152,15 +172,20 @@ internal abstract class SiteVisit(val site: String, val signIn: String, private 
     /** The sign-in is taking its time: whether to show the page there is, so the owner goes on by hand. */
     open fun waited() = Unit
 
+    /** The page came with an error, such as 404. */
+    open fun answered(status: Int) = refused("HTTP $status")
+
     /** The site answered with an error, or took too long. On the sign-in page, its own words say what is wrong. */
-    fun refused() {
+    fun refused(why: String = "too long") {
+        note(why)
         refused = refused || step == SiteStep.Opening
         if (step == SiteStep.Opening) step = SiteStep.Unopened
         if (step == SiteStep.Reading) step = SiteStep.Unread
     }
 
-    /** A page that did not come at all: there are no words of the site's to read. */
-    fun dropped() {
+    /** A page that did not come at all, by the browser's [code]: there are no words of the site's to read. */
+    fun dropped(code: Int) {
+        note("no page ($code)")
         if (step.onSite) step = SiteStep.Unopened
     }
 
@@ -254,6 +279,8 @@ internal fun SitePage(
     onClose: () -> Unit,
     onRetry: () -> Unit,
     site: @Composable () -> Unit,
+    /** Copies how the visit went, where a failure of the site's can be told. */
+    onCopy: (() -> Unit)? = null,
 ) {
     val l = LocalLedger.current
     Column(Modifier.fillMaxSize().background(l.bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
@@ -301,10 +328,35 @@ internal fun SitePage(
                 ) {
                     Answer("Tentar de novo", Modifier.fillMaxWidth(), filled = true, onClick = onRetry)
                     Answer("Agora não", Modifier.fillMaxWidth(), raised = true, onClick = onClose)
+                    if (onCopy != null && step != SiteStep.Unsaved) CopyDetails(onCopy)
                 }
             }
         }
     }
+}
+
+/** The least of the answers: for whoever will look into the failure. */
+@Composable
+private fun CopyDetails(onCopy: () -> Unit) {
+    var copied by remember { mutableStateOf(false) }
+    TextButton(
+        onClick = { onCopy(); copied = true },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Text(
+            if (copied) "Detalhes copiados, sem valores nem lojas" else "Copiar detalhes do erro",
+            color = LocalLedger.current.muted,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** Puts how [visit] went where the owner can paste it, with the versions that it depends on. */
+internal fun Context.copyDetails(title: String, visit: SiteVisit) {
+    val versions = "Neko ${BuildConfig.VERSION_NAME}, Android ${Build.VERSION.RELEASE}, WebView ${WebViewCompat.getCurrentWebViewPackage(this)?.versionName}"
+    val text = "$title\n$versions\n${visit.details}"
+    getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(title, text))
 }
 
 /** The site's page is white in both themes, and so is the bar over it that says whose page it is. */
@@ -491,10 +543,10 @@ private class SiteClient(private val visit: SiteVisit) : WebViewClient() {
     }
 
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-        if (request.isForMainFrame) if (error.errorCode == ERROR_REDIRECT_LOOP) visit.refused() else visit.dropped()
+        if (request.isForMainFrame) if (error.errorCode == ERROR_REDIRECT_LOOP) visit.refused("goes round") else visit.dropped(error.errorCode)
     }
 
     override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
-        if (request.isForMainFrame) visit.refused()
+        if (request.isForMainFrame) visit.answered(response.statusCode)
     }
 }

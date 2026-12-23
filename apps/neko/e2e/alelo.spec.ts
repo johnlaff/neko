@@ -15,13 +15,16 @@ interface Neko {
   readonly cards: readonly string[];
   readonly done: boolean;
   readonly failed?: string;
+  readonly where: string;
+  readonly served?: boolean;
 }
 
 /**
  * How the invented site misbehaves: "Ver mais" brings nothing, or goes for a moment while it brings
  * more; a new period is not taken, or its answer takes a while, or is an error, or never comes, and
  * the short list stays; the short list shows before its answer, which comes after the new period is
- * asked for; the cards change places. Or how it is another site: every statement at the same address.
+ * asked for; the cards change places. Or how it is another site: every statement at the same address,
+ * or a browser that never tells the page of an answer.
  */
 type Fault =
   | ""
@@ -33,12 +36,13 @@ type Fault =
   | "slow"
   | "early"
   | "swapped"
-  | "plain";
+  | "plain"
+  | "unheard";
 
 const site = (fault: Fault) => {
   const page = () => {
     const cards = [
-      { id: "a1", name: "Alimentação", last4: "1111", balance: "R$ 470,55", moves: 3 },
+      { id: "a1", name: "Alimentação", last4: "1111", balance: "R$ 470,55", moves: FEW },
       { id: "b2", name: "Refeição", last4: "2222", balance: "R$ 802,00", moves: 23 },
     ];
     const root = document.body;
@@ -99,9 +103,16 @@ const site = (fault: Fault) => {
     });
     home();
   };
-  return `<!doctype html><meta charset="utf-8"><body></body><script>(${page.toString().replaceAll("FAULT", JSON.stringify(fault))})()</script>`;
+  return `<!doctype html><meta charset="utf-8"><body></body><script>(${page
+    .toString()
+    .replaceAll("FAULT", JSON.stringify(fault))
+    .replaceAll("FEW", String(few(fault)))})()</script>`;
 };
 declare const FAULT: Fault;
+declare const FEW: number;
+
+/** Movements of the first card: with no answer told of, only a list that grows says that it came. */
+const few = (fault: Fault) => (fault === "unheard" ? 8 : 3);
 
 const run = async (page: Page, fault: Fault = "") => {
   await page.route("**/*", (route) =>
@@ -115,6 +126,8 @@ const run = async (page: Page, fault: Fault = "") => {
     await route.fulfill({ status: long && fault === "broken" ? 500 : 200, json: {} });
   });
   await page.goto("https://www.meualelo.com.br/home");
+  if (fault === "unheard")
+    await page.evaluate(() => (PerformanceObserver.prototype.observe = () => undefined));
   await page.evaluate(visit);
   await page.waitForFunction(() => (window as unknown as { neko: Neko }).neko.done, null, {
     timeout: 60_000,
@@ -148,24 +161,29 @@ test("Ver na Alelo reads every card's statement, whole, and nothing of the page 
   expect(cards.join("\n")).not.toMatch(/Fulana|Central|4000/);
 });
 
-for (const fault of ["slow", "early", "flicker", "plain"] as const)
+for (const fault of ["slow", "early", "flicker", "plain", "unheard"] as const)
   test(`Ver na Alelo reads all the movements of a site that is ${fault}`, async ({ page }) => {
     test.setTimeout(90_000);
     const { cards, failed } = await run(page, fault);
     expect(failed).toBeUndefined();
-    expect(cards.map((c) => c.match(/^LOJA/gm)?.length)).toEqual([3, 23]);
+    expect(cards.map((c) => c.match(/^LOJA/gm)?.length)).toEqual([few(fault), 23]);
   });
 
-for (const [fault, said] of [
-  ["dead", "no more"],
-  ["deaf", "no answer"],
-  ["broken", "no answer"],
-  ["cut", "no answer"],
-  ["swapped", "same card"],
+for (const [fault, said, where] of [
+  ["dead", "no more", "card 2 of 2, movements 10, answers 200 200 200 200"],
+  ["deaf", "no answer", "card 1 of 2, movements 3, answers 200"],
+  ["broken", "no answer", "card 1 of 2, movements 3, answers 200 500"],
+  ["cut", "no answer", "card 1 of 2, movements 3, answers 200 0"],
+  ["swapped", "same card", "card 2 of 2, movements 3, answers 200 200 200"],
 ] as const)
   test(`Ver na Alelo says it failed when the site is ${fault}`, async ({ page }) => {
     test.setTimeout(90_000);
-    expect((await run(page, fault)).failed).toBe(said);
+    // What the owner copies says where it stopped, and nothing of the cards.
+    expect(await run(page, fault)).toMatchObject({
+      failed: said,
+      where: `${where}, buttons 0, page /extrato`,
+      served: true,
+    });
   });
 
 test("the welcome that Alelo opens on is tapped, though its button takes a while to work", async ({
@@ -193,6 +211,29 @@ test("the welcome that Alelo opens on is tapped, though its button takes a while
   await page.goto("https://www.meualelo.com.br/");
   await page.evaluate(raw("alelo_entrar.js"));
   await page.waitForURL("https://login.alelo.com.br/login.do", { timeout: 10_000 });
+});
+
+test("a site that stays on its welcome after the sign-in is entered once more", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.route("**/*", (route) =>
+    route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: "<!doctype html><button onclick='window.taps = (window.taps ?? 0) + 1'>ENTRAR</button>",
+    }),
+  );
+  const taps = () => page.evaluate(() => (window as unknown as { taps?: number }).taps);
+  await page.goto("https://www.meualelo.com.br/?code=x");
+  await page.evaluate(visit);
+  await page.clock.runFor(9_000);
+  expect(await taps()).toBeUndefined();
+  await page.clock.runFor(30_000);
+  expect(await taps()).toBe(1);
+  expect(await page.evaluate(() => (window as unknown as { neko: Neko }).neko)).toMatchObject({
+    failed: "no cards",
+    where: "cards, movements 0, answers none, buttons 0, page /",
+  });
 });
 
 for (const [why, stop] of [
