@@ -495,6 +495,12 @@ const vouchersTool = (
   };
   return answer({
     lido_em: at,
+    ...(mes || term
+      ? {
+          o_que_o_total_conta:
+            "Tudo o que a busca achou, de qualquer tipo de loja. Para um tipo só, como mercado, some as compras dele.",
+        }
+      : {}),
     vales: pages.map(({ kind, view: v }) => ({
       vale: VOUCHERS[kind],
       cartoes: v.cards.map((c) => ({ cartao: c.name, saldo: reais(c.balance) })),

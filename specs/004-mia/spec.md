@@ -173,8 +173,11 @@ Neko não tem ritmo. A voz dela, para quando houver "Ouvir", segue o mesmo jeito
 voz própria "Mia (Neko)", estabilidade 0,5, uma marcação de emoção só onde o sentimento muda.
 
 **Tipo de gasto e cartão de fora.** O Neko não guarda a categoria de uma compra: num "quanto gastei em
-mercado", ela lê a lista inteira e reconhece as lojas pelo nome. `compras` diz de cada cartão que ficou
-de fora o motivo: não está ligado a um banco, ou o banco ainda não mostrou compras naquela fatura.
+mercado", ela lê a lista inteira, reconhece as lojas pelo nome e soma só as daquele tipo, na fatura e
+no vale. O total que `compras` e `vales` trazem conta lojas de qualquer tipo, e as duas dizem isso junto
+do número. A loja que ela não reconhece fica fora da soma, com o nome e o valor à parte. `compras` diz
+de cada cartão que ficou de fora o motivo: não está ligado a um banco, ou o banco ainda não mostrou
+compras naquela fatura.
 
 ### O que aparece sob a resposta
 

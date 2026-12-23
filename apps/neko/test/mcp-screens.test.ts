@@ -387,6 +387,25 @@ describe("compras", () => {
     expect(purchases({ fatura: "2026-10", cartao: "azul" }).text).toContain("2026-11, 2026-12");
   });
 
+  it("never takes a bill's total that came by e-mail for the card's purchases", () => {
+    const [seen] = data.bank?.checks ?? [];
+    const mailed = { ...seen, card: "Cartão Verde", bank: 9, parcels: 0, closed: true, lines: [] };
+    const bank = { ...data.bank, checks: [...(data.bank?.checks ?? []), mailed] };
+    const from = { ...data, bank } as unknown as ProjectionResponse;
+    // On the very bill the e-mail told of, and asked for by name.
+    const { out } = purchases({ fatura: BILL }, from);
+    expect(out.cartoes_sem_compras).toEqual([
+      { cartao: "Cartão Verde", motivo: expect.stringContaining("não está ligado a um banco") },
+    ]);
+    const named = purchases({ cartao: "verde" }, from);
+    expect(named).toMatchObject({ error: true });
+    expect(named.text).toContain("não está ligado a um banco");
+  });
+
+  it("says its totals are of every kind of store", () => {
+    expect(purchases({ fatura: BILL }).out.o_que_e_cada_campo).toContain("qualquer tipo de loja");
+  });
+
   it("names the search under the answer, never one with a value", () => {
     const foot = (termo: string) => {
       const input = { termo, cartao: "azul" };

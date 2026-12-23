@@ -657,8 +657,10 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
       })
       .sort((a, b) => b.total - a.total || a.person.localeCompare(b.person));
   };
-  // Which cards the linked banks have, by any sign of them: a limit, their digits, a bill.
-  const linked = new Set([...limits, ...ends, ...checks].map((x) => normalizeName(x.card)));
+  // Which cards the linked banks have, by any sign of them: a limit, their digits, a purchase. A
+  // bill with no purchase is no sign: its total may have come by e-mail (worker/inbox.ts).
+  const bought = checks.filter((c) => c.lines.length > 0);
+  const linked = new Set([...limits, ...ends, ...bought].map((x) => normalizeName(x.card)));
   const historyOf = (card: string) =>
     months.map((m) => ({
       month: m.month,

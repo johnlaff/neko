@@ -74,6 +74,19 @@ describe("invoices view", () => {
     expect(m?.bank?.disagree).toBe(m?.cards.filter((c) => c.bank?.disagrees).length);
   });
 
+  it("does not take a card for linked when only its bill's total came, by e-mail", () => {
+    const bank = fixture.bank as NonNullable<ProjectionResponse["bank"]>;
+    const linkedWith = (check: object) => {
+      const [seen] = bank.checks;
+      const checks = [...bank.checks, { ...seen, card: "Cartão Verde", ...check }];
+      return invoicesView({ ...fixture, bank: { ...bank, checks } } as ProjectionResponse)
+        .months.flatMap((m) => m.cards)
+        .find((c) => c.card === "Cartão Verde")?.linked;
+    };
+    expect(linkedWith({ closed: true, lines: [] })).toBe(false);
+    expect(linkedWith({})).toBe(true);
+  });
+
   it("gives each card its own history across the months shown", () => {
     const v = invoicesView(fixture);
     const azul = v.months.flatMap((m) => m.cards).find((c) => c.card === "Cartão Azul");

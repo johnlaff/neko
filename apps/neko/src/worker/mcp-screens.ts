@@ -621,15 +621,17 @@ export const purchasesTool = (
   const owner = asked === OWNER || own.includes(asked ?? "");
   const who = owner ? OWNER : asked;
 
-  // What no bank showed is not zero: only the bills it did show can answer.
+  // What no bank showed is not zero: only the bills it did show can answer. A total that came by
+  // e-mail, for a card that is not linked, shows no purchase.
+  const showed = (b: Bill) => b.linked && b.bank !== null;
   const ofCard = bills.filter((b) => card === null || b.card === card);
-  const read = ofCard.filter((b) => b.bank !== null);
+  const read = ofCard.filter(showed);
   const months = [...new Set(read.map((b) => b.month))].sort();
   const current = data.projection.invoiceMonth ?? data.projection.today.slice(0, 7);
   const month = fatura ?? (card || who || termo ? null : current);
   if (card && !ofCard.some((b) => b.linked))
     return refuse(
-      `O ${card} não está ligado a um banco: o Neko não vê as compras dele (não é zero). A planilha tem só o total de cada fatura.`,
+      `O ${card} não está ligado a um banco: o Neko não vê as compras dele (não é zero). O Neko tem só o total de cada fatura.`,
     );
   if (months.length === 0 || (month && !months.includes(month)))
     return refuse(
@@ -651,11 +653,11 @@ export const purchasesTool = (
     parcelas_a_vir: add(of, (p) => (p.toCome ? p.amount : 0)),
     parte_do_dono: add(of, (p) => p.mine),
   });
-  const unread = ofCard.filter((b) => (month ? b.month === month && !b.bank : !b.linked));
+  const unread = ofCard.filter((b) => (month ? b.month === month && !showed(b) : !b.linked));
   const paidBack = read.filter((b) => b.paidBack && (!month || b.month === month));
   return answer({
     o_que_e_cada_campo:
-      "Compras e estornos (valor negativo) que o banco mostra em cada fatura. mes: quando a fatura vence. person: de quem é, vazio é do dono; mine: a parte do dono; endsIn: a última fatura da parcela; toCome: uma parcela que o banco ainda não cobrou. total soma ja_cobrado e parcelas_a_vir. Numa fatura reembolsada toda, a parte do dono é zero; na reembolsada em parte, parte_do_dono não desconta o que volta.",
+      "Compras e estornos (valor negativo) que o banco mostra em cada fatura. mes: quando a fatura vence. person: de quem é, vazio é do dono; mine: a parte do dono; endsIn: a última fatura da parcela; toCome: uma parcela que o banco ainda não cobrou. total soma ja_cobrado e parcelas_a_vir, de qualquer tipo de loja: para um tipo só, some as compras dele. Numa fatura reembolsada toda, a parte do dono é zero; na reembolsada em parte, parte_do_dono não desconta o que volta.",
     ...(card ? { cartao: card } : {}),
     ...(who ? { pessoa: who } : {}),
     bancos_lidos_em: shown(data.bank.syncedAt),
@@ -665,7 +667,7 @@ export const purchasesTool = (
         cartao,
         motivo: linked
           ? "o banco ainda não mostrou nenhuma compra nesta fatura (não é zero)"
-          : "não está ligado a um banco: o Neko só tem o total de cada fatura, pela planilha",
+          : "não está ligado a um banco: o Neko só tem o total de cada fatura, não as compras",
       }),
     ),
     faturas_reembolsadas: paidBack.map((b) => ({
