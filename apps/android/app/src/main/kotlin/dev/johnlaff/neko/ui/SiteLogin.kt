@@ -74,6 +74,9 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
+import androidx.webkit.ProfileStore
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import dev.johnlaff.neko.R
 import kotlin.coroutines.resume
 import kotlinx.coroutines.delay
@@ -113,6 +116,12 @@ internal abstract class SiteVisit(val site: String, val signIn: String, private 
     /** Whose page is on screen, as the bar over it says. */
     var host by mutableStateOf(site)
         private set
+    /** The site itself did not open, which is not a connection that dropped. */
+    protected var refused = false
+        private set
+
+    /** Whether the owner stays signed in there for the next visit, on this phone only. */
+    open val stays get() = false
 
     /** A page of the site's own. */
     fun owns(at: Uri) = at.scheme == "https" && domains.any { at.host == it || at.host.orEmpty().endsWith(".$it") }
@@ -145,6 +154,7 @@ internal abstract class SiteVisit(val site: String, val signIn: String, private 
 
     /** The site answered with an error, or took too long. On the sign-in page, its own words say what is wrong. */
     fun refused() {
+        refused = refused || step == SiteStep.Opening
         if (step == SiteStep.Opening) step = SiteStep.Unopened
         if (step == SiteStep.Reading) step = SiteStep.Unread
     }
@@ -391,15 +401,17 @@ internal fun SiteWeb(visit: SiteVisit, onLeave: () -> Unit, read: suspend (WebVi
         modifier = Modifier.fillMaxSize(),
         factory = { context ->
             WebView(context).apply {
+                if (visit.stays) keepApart(visit.site)
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 settings.allowFileAccess = false
                 webViewClient = SiteClient(visit)
-                val cookies = CookieManager.getInstance()
+                val (cookies) = left()
                 cookies.setAcceptCookie(true)
                 cookies.setAcceptThirdPartyCookies(this, true)
+                val start = "https://${visit.site}/"
                 // What an earlier visit left, if the app was closed in the middle of it.
-                cookies.removeAllCookies { loadUrl("https://${visit.site}/") }
+                if (visit.stays) loadUrl(start) else cookies.removeAllCookies { loadUrl(start) }
                 web = this
             }
         },
@@ -408,7 +420,7 @@ internal fun SiteWeb(visit: SiteVisit, onLeave: () -> Unit, read: suspend (WebVi
             it.importantForAccessibility =
                 if (step == SiteStep.SignIn) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         },
-        onRelease = WebView::leaveSite,
+        onRelease = { it.leaveSite(visit.stays) },
     )
 }
 
@@ -421,16 +433,45 @@ private fun WebView.cameFrom(host: String) = copyBackForwardList().run {
     currentIndex > 0 && getItemAtIndex(currentIndex - 1).url.toUri().host == host
 }
 
-/** The end of a visit, whichever way it ended: nothing of the owner's session stays on the phone. */
-private fun WebView.leaveSite() {
+/** The end of a visit, whichever way it ended: nothing of it stays on the phone, unless the sign-in [stays]. */
+private fun WebView.leaveSite(stays: Boolean) {
+    val left = left()
     stopLoading()
-    clearCache(true)
+    if (!stays) clearCache(true)
     destroy()
-    WebStorage.getInstance().deleteAllData()
-    CookieManager.getInstance().run {
-        removeAllCookies(null)
-        flush()
+    if (stays) left.cookies.flush() else left.erase()
+}
+
+/** Signs the owner out of every site opened in the app. */
+internal fun forgetSites() {
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+        val apart = ProfileStore.getInstance()
+        apart.allProfileNames.mapNotNull(apart::getProfile).forEach { Left(it.cookieManager, it.webStorage).erase() }
+    } else {
+        Left(CookieManager.getInstance(), WebStorage.getInstance()).erase()
     }
+}
+
+/** What sites leave on the phone. */
+private data class Left(val cookies: CookieManager, val storage: WebStorage) {
+    fun erase() {
+        storage.deleteAllData()
+        cookies.removeAllCookies(null)
+        cookies.flush()
+    }
+}
+
+/** What the page of this visit leaves, and where. */
+private fun WebView.left() =
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) WebViewCompat.getProfile(this).run { Left(cookieManager, webStorage) }
+    else Left(CookieManager.getInstance(), WebStorage.getInstance())
+
+/**
+ * Gives [site] a place of its own on the phone, so the end of a visit to another one does not sign the
+ * owner out of it. Before anything else is done with the page; without it, they share the one there is.
+ */
+private fun WebView.keepApart(site: String) {
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) WebViewCompat.setProfile(this, site)
 }
 
 /** Keeps the visit on the site, and tells [visit] each page it opens. */
@@ -450,7 +491,7 @@ private class SiteClient(private val visit: SiteVisit) : WebViewClient() {
     }
 
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-        if (request.isForMainFrame) visit.dropped()
+        if (request.isForMainFrame) if (error.errorCode == ERROR_REDIRECT_LOOP) visit.refused() else visit.dropped()
     }
 
     override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {

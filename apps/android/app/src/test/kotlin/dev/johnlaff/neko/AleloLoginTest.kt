@@ -2,6 +2,7 @@ package dev.johnlaff.neko
 
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.CookieManager
 import android.webkit.WebView
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
@@ -14,8 +15,10 @@ import dev.johnlaff.neko.data.SentVouchers
 import dev.johnlaff.neko.ui.AleloLogin
 import dev.johnlaff.neko.ui.AleloPage
 import dev.johnlaff.neko.ui.AleloVisit
+import dev.johnlaff.neko.ui.LiveloVisit
 import dev.johnlaff.neko.ui.NekoTheme
 import dev.johnlaff.neko.ui.SiteStep
+import dev.johnlaff.neko.ui.forgetSites
 import dev.johnlaff.neko.ui.readCards
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.currentTime
@@ -160,6 +163,28 @@ class AleloLoginTest {
         compose.onNodeWithText("Confira se o site da Alelo está abrindo e tente de novo.").assertExists()
     }
 
+    /** The next reading asks for no password while the last one ended well; what stopped a visit goes. */
+    @Test fun theSignInStaysUnlessItStoppedTheVisit() {
+        fun visit(vararg steps: AleloVisit.() -> Unit) = AleloVisit().apply { opened(home); steps.forEach { it() } }
+        val asked: AleloVisit.() -> Unit = { shown(this@AleloLoginTest.signIn) }
+        val reading: AleloVisit.() -> Unit = { moved(inside) }
+        assertTrue(visit().stays)
+        assertTrue(visit(reading).stays)
+        assertTrue(visit(reading, { saving() }).stays)
+        assertTrue(visit(reading, { saving() }, { unsaved() }).stays)
+        // No connection says nothing about the sign-in.
+        assertTrue(visit({ dropped() }).stays)
+        assertTrue(visit(reading, { dropped() }).stays)
+        assertFalse(visit({ refused() }).stays)
+        assertFalse(visit(reading, { refused() }).stays)
+        assertFalse(visit(asked).stays)
+        // A password typed wrong before the right one takes nothing from it.
+        assertTrue(visit(asked, { refused() }, reading, { saving() }).stays)
+        assertFalse(LiveloVisit().stays)
+    }
+
+    private val cookies get() = CookieManager.getInstance()
+
     private fun View.webView(): WebView? =
         this as? WebView ?: (this as? ViewGroup)?.children?.firstNotNullOfOrNull { it.webView() }
 
@@ -177,6 +202,7 @@ class AleloLoginTest {
             site.webViewClient.onPageStarted(site, url, null)
             site.webViewClient.onPageFinished(site, url)
         }
+        cookies.setCookie(signIn, "signed=in")
         opens(home)
         assertTrue(shadowOf(site).lastEvaluatedJavascript.contains("nekoEntrar"))
         opens(signIn)
@@ -197,5 +223,8 @@ class AleloLoginTest {
         assertEquals(listOf("2222", "1111"), sent.single().cards.map { it.last4 })
         assertTrue(shadowOf(site).wasDestroyCalled())
         assertFalse(open)
+        assertEquals("signed=in", cookies.getCookie(signIn))
+        forgetSites()
+        assertNull(cookies.getCookie(signIn))
     }
 }

@@ -784,6 +784,7 @@ val AppModelFactory = viewModelFactory {
                 WidgetRefresh.redraw(app)
                 Shortcuts.lancar(app, view?.todayUrl)
                 dev.johnlaff.neko.tile.LancarTile.refresh(app)
+                if (view == null) forgetSites()
             },
             routineSeen = RoutineSeen.Stored(app),
             moments = MomentMemory.Stored(app),

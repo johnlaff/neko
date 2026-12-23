@@ -40,6 +40,9 @@ internal class AleloVisit(private val enter: String = "") : SiteVisit(SITE, SIGN
     private var welcomed = false
     private var late = false
 
+    /** A sign-in that does not work any more would stop every visit: the next one starts from none. */
+    override val stays get() = !refused && step != SiteStep.SignIn && step != SiteStep.Unread
+
     override fun cameTo(at: Uri) {
         if (at.path.orEmpty().startsWith("/home") || at.getQueryParameter("code") != null) step = SiteStep.Reading
     }
@@ -85,7 +88,7 @@ internal suspend fun readCards(pickUp: suspend () -> String?): List<VoucherCard>
 
 private fun words(source: String) = SiteWords(
     title = "Entrar na Alelo",
-    promise = "A senha vai direto para a Alelo. O Neko lê só saldo, extrato e próximo benefício, e não guarda a sessão.",
+    promise = "A senha vai direto para a Alelo. O Neko lê só saldo, extrato e próximo benefício, e o login fica só neste celular.",
     opening = "Abrindo a Alelo…",
     reading = "Lendo Refeição e Alimentação",
     returns = "Leva cerca de meio minuto e volta sozinho para a página Alelo.",
@@ -96,7 +99,8 @@ private fun words(source: String) = SiteWords(
 
 /**
  * Alelo › Ver na Alelo (specs/012-alelo): the owner signs in on Alelo's own site, and the app goes over
- * the cards, reads each statement and leaves, erasing the session.
+ * the cards, reads each statement and leaves. The sign-in stays on this phone, so the next reading
+ * asks for no password while Alelo accepts it.
  */
 @Composable
 internal fun AleloLogin(

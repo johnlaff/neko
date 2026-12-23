@@ -16,8 +16,8 @@ Neko.
   Para lançar.
 - **Só o que a Alelo disse.** A data do próximo benefício e o gasto diário são os dela. Se ela ainda
   não disse a data, o Neko também não diz, e não calcula uma pelo mês anterior.
-- **Sem senha nem sessão da Alelo no servidor.** A senha é digitada na página dela, o Neko não lê o
-  que se digita nem os cookies, e a sessão é apagada na saída. Só saem do aparelho o que a página do
+- **Sem senha nem sessão da Alelo no servidor.** A senha é digitada na página dela, e o Neko não lê o
+  que se digita nem os cookies. O login fica só no celular. Só sai do aparelho o que a página do
   extrato mostra de cada cartão: tipo, final, saldo, gasto diário, as datas dos benefícios e os
   movimentos.
 
@@ -31,6 +31,12 @@ Neko.
 - **O app toca em ENTRAR.** O site abre numa página de boas-vindas, e o login só vem depois desse
   botão. `res/raw/alelo_entrar.js` toca nele por baixo de "Abrindo a Alelo…". Se em dez segundos o
   login não veio, a página aparece e o dono toca.
+- **O login fica no celular (pedido do dono, dezembro de 2026).** Entrar toda vez cansa, e no teste o
+  login ainda valia mais de sete horas depois. O celular guarda o login num lugar só da Alelo
+  (`ProfileStore`, do `androidx.webkit`), que a saída da Livelo não apaga, e a próxima leitura não
+  pede senha enquanto a Alelo aceitar. Um login que parou de servir travaria todas as visitas, então
+  ele é apagado quando o site recusa abrir, quando não mostra o extrato e quando a visita termina na
+  página de login. Sair do Neko também apaga. Uma queda de conexão não.
 - **O app passa pelos cartões sozinho.** Depois do login, `res/raw/alelo.js` faz o que um dedo
   faria: abre o extrato de cada cartão, escolhe o período mais longo, toca em "Ver mais" até o fim e
   guarda as palavras da página, sempre depois de o site ter respondido ao que foi pedido.
@@ -70,6 +76,6 @@ Neko.
 
 ## Fora do escopo
 
-- Entrar na Alelo pelo servidor, ou guardar senha, cookie ou token dela.
+- Entrar na Alelo pelo servidor, ou guardar nele senha, cookie ou token dela.
 - Outros cartões de benefício.
 - Categorias, médias ou previsão de quanto o vale dura.
