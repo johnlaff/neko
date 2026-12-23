@@ -74,17 +74,19 @@ describe("invoices view", () => {
     expect(m?.bank?.disagree).toBe(m?.cards.filter((c) => c.bank?.disagrees).length);
   });
 
-  it("does not take a card for linked when only its bill's total came, by e-mail", () => {
+  it("says a card is linked when the bank has it, whatever is known of its bills", () => {
     const bank = fixture.bank as NonNullable<ProjectionResponse["bank"]>;
-    const linkedWith = (check: object) => {
-      const [seen] = bank.checks;
-      const checks = [...bank.checks, { ...seen, card: "Cartão Verde", ...check }];
-      return invoicesView({ ...fixture, bank: { ...bank, checks } } as ProjectionResponse)
+    const [seen] = bank.checks;
+    // A closed bill with no purchase: the bank left them out, or its total came by e-mail.
+    const checks = [...bank.checks, { ...seen, card: "Cartão Verde", closed: true, lines: [] }];
+    const verde = (linked?: string[]) =>
+      invoicesView({ ...fixture, bank: { ...bank, checks, linked } } as ProjectionResponse)
         .months.flatMap((m) => m.cards)
         .find((c) => c.card === "Cartão Verde")?.linked;
-    };
-    expect(linkedWith({ closed: true, lines: [] })).toBe(false);
-    expect(linkedWith({})).toBe(true);
+    expect(verde(["Cartão Azul"])).toBe(false);
+    expect(verde(["Cartão Azul", "Cartão Verde"])).toBe(true);
+    // A copy kept from before the list goes by the signs it has.
+    expect(verde()).toBe(true);
   });
 
   it("gives each card its own history across the months shown", () => {

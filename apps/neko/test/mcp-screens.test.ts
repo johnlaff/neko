@@ -379,9 +379,8 @@ describe("compras", () => {
     // Never linked is not a reading that failed: she says which one it is.
     const without = (d = data) => purchases({ fatura: BILL }, d).out.cartoes_sem_compras;
     expect(without()).toEqual([{ cartao: "Cartão Verde", motivo: expect.any(String) }]);
-    const [limit] = data.bank?.limits ?? [];
-    const limits = [...(data.bank?.limits ?? []), { ...limit, card: "Cartão Verde" }];
-    const linked = without({ ...data, bank: { ...data.bank, limits } } as ProjectionResponse);
+    const both = { ...data.bank, linked: ["Cartão Azul", "Cartão Verde"] };
+    const linked = without({ ...data, bank: both } as ProjectionResponse);
     expect(without()[0].motivo).toContain("não está ligado a um banco");
     expect(linked[0].motivo).toContain("ainda não mostrou");
     expect(purchases({ fatura: "2026-10", cartao: "azul" }).text).toContain("2026-11, 2026-12");
@@ -400,6 +399,12 @@ describe("compras", () => {
     const named = purchases({ cartao: "verde" }, from);
     expect(named).toMatchObject({ error: true });
     expect(named.text).toContain("não está ligado a um banco");
+    // A linked card whose closed bill came with no purchase: its total is no proof of zero.
+    const known = { ...bank, linked: ["Cartão Azul", "Cartão Verde"] };
+    const closed = purchases({ fatura: BILL }, { ...data, bank: known } as never).out;
+    expect(closed.cartoes_sem_compras).toEqual([
+      { cartao: "Cartão Verde", motivo: expect.stringContaining("ainda não mostrou") },
+    ]);
   });
 
   it("says its totals are of every kind of store", () => {

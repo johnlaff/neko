@@ -515,6 +515,14 @@ export const bankView = (
     saldo,
     // Faturas shows five months back: their bills keep what the bank had on them.
     checks: billChecks(ledger, cards, lines, today, closed, addDays(today, -160), gaps),
+    // A mapping outlives its bank when the bank is removed: the account has to be here too.
+    linked: [
+      ...new Set(
+        settings.bankCards
+          .filter((m) => rows.accounts.some((a) => a.id === m.accountId))
+          .map((m) => m.card),
+      ),
+    ],
     // A holder and an additional card share one account, and so one limit.
     limits: rows.accounts.flatMap((a) =>
       a.type === "CREDIT" && a.credit_limit != null && a.available_limit != null
