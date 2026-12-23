@@ -65,27 +65,30 @@
 
   // The browser keeps 250 of the page's requests unless told otherwise, and drops the ones after them.
   performance.setResourceTimingBufferSize(5_000);
-  /** The site's requests for a card's movements that were answered: when it asked, what, and the code. */
+  /** The site's requests for a card's movements that were answered: when it asked, for what, and the code and size of the answer. */
   const asks = () =>
     performance
       .getEntriesByType('resource')
       .filter((e) => /^[^?#]*\/cards\/[^/?#]+\/transactions([?#]|$)/i.test(e.name))
-      .map((e) => ({ at: e.startTime, url: e.name, code: e.responseStatus }));
+      .map((e) => ({ at: e.startTime, period: new URL(e.name).search, code: e.responseStatus, size: e.decodedBodySize }));
   /**
    * Waits for the movements the site asks for from [since] on. Only their answer says that they came: a
-   * page still waiting, or whose request failed, shows a shorter list as if it were the whole one. The
-   * site can ask for the short list again: [short], what was asked for it, is not the longer one.
+   * page still waiting, or whose request failed, shows a shorter list as if it were the whole one.
+   * After [short], the answer that the page opened with, it is the one for another period, and it is on
+   * screen: an answer that says more, or that the connection cut, does not leave the list as it was.
    */
   const movements = async (since, short) => {
     const given = await until(
-      () => asks().find(({ at, url, code }) => at >= since && url !== short && code >= 200 && code < 400),
+      () => asks().find((a) => a.at >= since && a.period !== short?.period && a.code >= 200 && a.code < 400),
       20_000,
     );
     if (!given) throw new Error('no answer');
+    const same = !short || Math.abs(given.size - short.size) < 100;
+    if (!same && !(await until(() => count() > short.count, 10_000))) throw new Error('same list');
     await settled();
     // The site takes this sign-in: movements came with it.
     if (count()) neko.served = true;
-    return given.url;
+    return { ...given, count: count() };
   };
 
   /** The longest period the site offers: `Últimos 4 meses`, today. */

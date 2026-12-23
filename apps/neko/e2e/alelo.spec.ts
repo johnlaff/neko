@@ -21,8 +21,8 @@ interface Neko {
 
 /**
  * How the invented site misbehaves: "Ver mais" brings nothing, or goes for a moment while it brings
- * more; a new period is not taken, or its answer takes a while, or is an error, or never comes, and
- * the short list stays; the short list shows before its answer, which comes after the new period is
+ * more; a new period is not taken, or its answer takes a while, or is an error, or never comes, or is
+ * cut half way, and the short list stays; the longer one takes a while to draw; the short list shows before its answer, which comes after the new period is
  * asked for; the cards change places; the sign-in is no good, and the statement is empty. Or how it is
  * another site: every statement at the same address.
  */
@@ -33,6 +33,8 @@ type Fault =
   | "deaf"
   | "broken"
   | "cut"
+  | "torn"
+  | "late"
   | "slow"
   | "early"
   | "swapped"
@@ -65,8 +67,8 @@ const site = (fault: Fault) => {
           if (FAULT !== "early") statement();
         };
     };
-    const ask = (period: string) =>
-      fetch(`/api/cards/x/transactions?period=${period}`).then(
+    const ask = (period: string, id = open) =>
+      fetch(`/api/cards/${id}/transactions?period=${period}`).then(
         (r) => r.ok,
         () => false,
       );
@@ -87,12 +89,14 @@ const site = (fault: Fault) => {
         select.onchange = async () => {
           if (FAULT === "deaf") return;
           if (!(await ask("LONG"))) {
-            // Neither is the answer that did not come: a tracker that names it, the short list again.
+            // Neither is the answer that did not come: a tracker that names it, a short list again.
             await fetch("/metrics?url=/api/cards/x/transactions");
-            await ask("SHORT");
+            await ask("SHORT", "c3");
             return;
           }
-          statement(select.value === "4");
+          if (FAULT === "torn") return;
+          if (FAULT === "late") await new Promise((done) => setTimeout(done, 4_000));
+          if (location.pathname !== "/home") statement(select.value === "4");
         };
       }
       const more = [...root.querySelectorAll("button")].at(-1);
@@ -117,12 +121,15 @@ const run = async (page: Page, fault: Fault = "") => {
     route.fulfill({ contentType: "text/html; charset=utf-8", body: site(fault) }),
   );
   await page.route("**/transactions?*", async (route) => {
-    const long = route.request().url().endsWith("LONG");
+    const url = route.request().url();
+    const long = url.endsWith("LONG");
     if (long && fault === "cut") return route.abort();
     if (fault === "early" || (long && fault === "slow"))
       await new Promise((done) => setTimeout(done, 5_000));
     const refused = fault === "broken" ? 500 : fault === "expired" ? 401 : 200;
-    await route.fulfill({ status: long ? refused : 200, json: {} });
+    const count = url.includes("a1") ? 3 : long ? 23 : 5;
+    const moves = Array(count).fill({ store: "LOJA", amount: 1.9 });
+    await route.fulfill({ status: long ? refused : 200, json: { moves } });
   });
   await page.goto("https://www.meualelo.com.br/home");
   // As many requests as the browser keeps by itself, as a site full of trackers makes.
@@ -160,7 +167,7 @@ test("Ver na Alelo reads every card's statement, whole, and nothing of the page 
   expect(cards.join("\n")).not.toMatch(/Fulana|Central|4000/);
 });
 
-for (const fault of ["slow", "early", "flicker", "plain"] as const)
+for (const fault of ["slow", "early", "late", "flicker", "plain"] as const)
   test(`Ver na Alelo reads all the movements of a site that is ${fault}`, async ({ page }) => {
     test.setTimeout(90_000);
     const { cards, failed } = await run(page, fault);
@@ -173,6 +180,7 @@ for (const [fault, said, where] of [
   ["deaf", "no answer", "card 1 of 2, movements 3, answers 200"],
   ["broken", "no answer", "card 1 of 2, movements 3, answers 200 500 200"],
   ["cut", "no answer", "card 1 of 2, movements 3, answers 200 0 200"],
+  ["torn", "same list", "card 2 of 2, movements 5, answers 200 200 200 200"],
   ["expired", "no answer", "card 1 of 2, movements 0, answers 200 401 200"],
   ["swapped", "same card", "card 2 of 2, movements 3, answers 200 200 200"],
 ] as const)
