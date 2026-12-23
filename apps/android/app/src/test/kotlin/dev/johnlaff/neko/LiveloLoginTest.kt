@@ -19,6 +19,7 @@ import dev.johnlaff.neko.ui.LiveloPage
 import dev.johnlaff.neko.ui.LiveloStep
 import dev.johnlaff.neko.ui.LiveloVisit
 import dev.johnlaff.neko.ui.NekoTheme
+import dev.johnlaff.neko.ui.listed
 import dev.johnlaff.neko.ui.settledReading
 import java.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -131,6 +132,41 @@ class LiveloLoginTest {
         assertEquals(60_000L, currentTime)
     }
 
+    private val sum = PointsReading.Expiring(1_215, "2027-01-31")
+
+    @Test fun theListIsReadAPageAtATimeUntilItMakesTheSum() = runTest {
+        val pages = listOf("", "31/01/2027 - 1.200 pontos\n02/02/2027 - 7 pontos", "09/02/2027 - 8 pontos")
+        var at = 0
+        var taps = 0
+        val read = listed(sum, { pages[at] }) {
+            taps++
+            if (at < pages.lastIndex) at++
+        }
+        assertEquals(
+            sum.copy(dates = listOf(PointsReading.Lapse("2027-01-31", 1_200), PointsReading.Lapse("2027-02-02", 7), PointsReading.Lapse("2027-02-09", 8))),
+            read,
+        )
+        assertEquals(3, taps)
+    }
+
+    /** A page that takes long to turn is not tapped again, which would skip the one after it. */
+    @Test fun aSlowPageIsTappedOnce() = runTest {
+        val said = ArrayDeque(listOf("31/01/2027 - 1.200", "31/01/2027 - 1.200", "31/01/2027 - 1.200", "31/01/2027 - 1.200", "09/02/2027 - 15"))
+        var taps = 0
+        assertEquals(2, listed(sum, { if (said.size > 1) said.removeFirst() else said.first() }) { taps++ }.dates?.size)
+        assertEquals(2, taps)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun withoutTheListTheSumIsKept() = runTest {
+        assertEquals(sum, listed(sum, { "" }) {})
+        assertEquals(20_000L, currentTime)
+        // Nor with one that says something else, which ends the wait.
+        assertEquals(sum, listed(sum, { "Nenhum ponto a expirar" }) {})
+        assertEquals(sum, listed(sum, { "31/01/2027 - 9.000" }) {})
+        assertTrue(currentTime < 21_000L)
+    }
+
     /** Livelo's page is only there while the owner needs it: read or refused, it goes, and its session with it. */
     @Test fun livelosPageLeavesAsSoonAsItIsRead() {
         var step by mutableStateOf(LiveloStep.SignIn)
@@ -173,9 +209,9 @@ class LiveloLoginTest {
     }
 
     /** What the statement says each time the app looks. */
-    private fun WebView.says(text: String) = repeat(2) {
+    private fun WebView.says(text: String, every: Long = 1_600) = repeat(2) {
         compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(1_600)
+        compose.mainClock.advanceTimeBy(every)
         compose.waitForIdle()
         compose.runOnUiThread { shadowOf(this).lastEvaluatedJavascriptCallback.onReceiveValue(JsonPrimitive(text).toString()) }
     }
@@ -193,8 +229,11 @@ class LiveloLoginTest {
         site.opens(back)
         site.opens("https://www.livelo.com.br/extrato")
         site.says(page("1.200"))
+        site.says("31/01/2027 - 1.200 pontos", every = 300)
+        compose.mainClock.advanceTimeBy(300)
         compose.waitForIdle()
-        assertEquals(listOf(PointsReading(48_250, PointsReading.Expiring(1_200, "2027-01-31"))), sent.map { it.read })
+        val day = PointsReading.Lapse("2027-01-31", 1_200)
+        assertEquals(listOf(PointsReading(48_250, PointsReading.Expiring(1_200, "2027-01-31", listOf(day)))), sent.map { it.read })
         assertTrue(shadowOf(site).wasDestroyCalled())
         ShadowSystemClock.advanceBy(Duration.ofSeconds(90))
         compose.runOnUiThread { answers.last()(false) }

@@ -114,6 +114,41 @@ describe("what the phone read on Livelo's page", () => {
     ]);
   });
 
+  it("keeps each day some expire, when the phone read the list", async () => {
+    now();
+    const { post, kept } = await signedIn();
+    const reading = {
+      ...made,
+      balance: 1_010,
+      expiring: {
+        points: 300,
+        date: "2027-01-31",
+        dates: [
+          { date: "2027-01-31", points: 120 },
+          { date: "2027-02-14", points: 180 },
+        ],
+      },
+    };
+    const res = await post(reading);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      balance: 1_010,
+      expiry: {
+        points: 120,
+        title: "Vencem em janeiro",
+        detail: { points: 300, months: [{ name: "Janeiro" }, { name: "Fevereiro" }] },
+      },
+    });
+    const days = [
+      { kind: "vencimento", at, date: "2027-01-31", who: null, points: 120, balance: 300 },
+      { kind: "vencimento", at, date: "2027-02-14", who: null, points: 180, balance: 300 },
+    ];
+    expect((await kept()).slice(1)).toEqual(days);
+    // Sent again, it is still one reading.
+    expect((await post(reading)).status).toBe(200);
+    expect((await kept()).slice(1)).toEqual(days);
+  });
+
   it("shows what the e-mails had not told as an adjustment", async () => {
     now();
     const { db, post } = await signedIn();
@@ -162,6 +197,47 @@ describe("what the phone read on Livelo's page", () => {
     ["nothing to expire on a day", { balance: 100, expiring: { points: 0, date: "2027-01-31" } }],
     ["a day that is over", { balance: 100, expiring: { points: 10, date: "2026-10-04" } }],
     ["a day that does not exist", { balance: 100, expiring: { points: 10, date: "2027-02-30" } }],
+    ...(
+      [
+        [
+          "days that do not add up",
+          [
+            ["2027-01-31", 5],
+            ["2027-02-14", 4],
+          ],
+        ],
+        ["days that start later than it says", [["2027-02-14", 10]]],
+        [
+          "a day told twice",
+          [
+            ["2027-01-31", 5],
+            ["2027-01-31", 5],
+          ],
+        ],
+        [
+          "days out of order",
+          [
+            ["2027-01-31", 5],
+            ["2027-03-14", 2],
+            ["2027-02-14", 3],
+          ],
+        ],
+        ["a list of no days", []],
+      ] as const
+    ).map(
+      ([why, days]) =>
+        [
+          why,
+          {
+            balance: 100,
+            expiring: {
+              points: 10,
+              date: "2027-01-31",
+              dates: days.map(([date, points]) => ({ date, points })),
+            },
+          },
+        ] as const,
+    ),
     ["no word on what expires", { balance: 100 }],
     ["no word on when", { ago: null, balance: 100, expiring: null }],
     ["a reading of the future", { ago: -60, balance: 100, expiring: null }],

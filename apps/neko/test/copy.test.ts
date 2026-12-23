@@ -27,7 +27,7 @@ import {
   EXPIRY,
   NO_POINTS,
   pointsExpiring,
-  pointsSince,
+  pointsNet,
   pointsSums,
   pointsText,
   signedPoints,
@@ -526,9 +526,12 @@ const contract = () => ({
       [1_711, 2_000],
       [0, 10],
     ].map(([i = 0, out = 0]) => [i, out, pointsSums({ in: i, out })]),
-    since: ["2026-08-01", "2025-12-15"].map((d) => [d, pointsSince(d, "2026-10-05")]),
+    net: [
+      [1_803, 0],
+      [1_649, 3_000],
+    ].map(([i = 0, out = 0]) => [i, out, pointsNet({ in: i, out })]),
     expiry: EXPIRY,
-    expiring: [1, 1_200].map((n) => [n, pointsExpiring({ points: n, when: "a partir de 31 out" })]),
+    expiring: [1, 1_200].map((n) => [n, pointsExpiring({ points: n, when: "em 31 out" })]),
   },
   learn: {
     hints: HINTS,

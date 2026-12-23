@@ -127,6 +127,7 @@ describe("Pontos Livelo, ready to draw", () => {
       saldo("2026-09-01", 1_000, 200),
       event("troca", "2026-09-05", 500, { who: "PagStix" }),
       event("devolucao", "2026-09-06", 500, { who: "Loja Azul" }),
+      event("troca", "2026-09-07", 0, { who: "Amazon" }),
       saldo("2026-09-15", 1_310, 300),
       saldo("2026-09-20", 1_300, 0),
     );
@@ -134,6 +135,7 @@ describe("Pontos Livelo, ready to draw", () => {
       ["ajuste", "Ajuste da Livelo", "20 set · saiu sem e-mail", -10],
       ["cartao", "Cartão Banco Azul", "15 set · saldo conferido", 300],
       ["ajuste", "Ajuste da Livelo", "15 set · veio sem e-mail", 10],
+      ["troca", "Troca na Amazon", "7 set", -0],
       ["troca", "Pontos devolvidos", "6 set · Loja Azul", 500],
       ["troca", "Troca no PagStix", "5 set", -500],
       ["cartao", "Cartão Banco Azul", "1 set · saldo conferido", 200],
@@ -142,7 +144,9 @@ describe("Pontos Livelo, ready to draw", () => {
 
   it("shows a year of movements, and says where a shorter history begins", () => {
     const short = view(saldo("2026-09-15", 1_000, 200), ride("2026-10-05", 6));
-    expect(short.since).toBe("2026-09-15");
+    expect(short.footnote).toBe("O histórico começa em 15 set.");
+    const winter = view(saldo("2025-12-15", 1_000, 200), ride("2026-10-05", 6));
+    expect(winter.footnote).toBe("O histórico começa em 15 dez de 2025.");
     const long = view(
       saldo("2025-09-15", 1_000, 200),
       ...Array.from({ length: 13 }, (_, i) =>
@@ -155,7 +159,7 @@ describe("Pontos Livelo, ready to draw", () => {
     expect(long.balance).toBe(1_065);
     expect(long.months).toHaveLength(12);
     expect(long.months.at(-1)?.name).toBe("Novembro de 2025");
-    expect(long.since).toBeNull();
+    expect(long.footnote).toBe("Um ano de histórico, desde novembro de 2025.");
   });
 });
 
@@ -173,6 +177,7 @@ describe("what expires, as read on Livelo", () => {
       note: "Soma de 12 meses · lido na Livelo hoje",
       soon: false,
       when: "a partir de 31 jan",
+      detail: null,
     });
   });
 
@@ -221,6 +226,137 @@ describe("what expires, as read on Livelo", () => {
       note: "Em 12 meses · lido na Livelo hoje",
       soon: false,
       when: "",
+      detail: null,
+    });
+  });
+
+  /** The same reading day by day: `["2027-01-31", 1_200]`. */
+  const listed = (days: readonly (readonly [day: string, points: number])[], on = "2026-10-05") => {
+    const all = days.reduce((sum, [, points]) => sum + points, 0);
+    return days.map(([day, points]) => ({ ...read(points, day, on), balance: all }));
+  };
+
+  it("says first what expires first, a month, and keeps the year one tap away", () => {
+    const e = expiry(
+      ...listed([
+        ["2027-01-31", 1_200],
+        ["2027-02-02", 7],
+        ["2027-02-09", 8],
+        ["2027-02-14", 1_640],
+        ["2027-04-06", 88],
+        ["2027-04-14", 1_500],
+      ]),
+    );
+    expect(e).toEqual({
+      points: 1_200,
+      title: "Vencem em janeiro",
+      note: "Dia 31 · lido hoje",
+      soon: false,
+      when: "em janeiro",
+      detail: {
+        points: 4_443,
+        note: "Próximos 12 meses · lido na Livelo hoje",
+        months: [
+          { key: "2027-01", name: "Janeiro", note: "Dia 31", points: 1_200, days: [] },
+          {
+            key: "2027-02",
+            name: "Fevereiro",
+            note: "3 datas, de 2 a 14",
+            points: 1_655,
+            days: [
+              { name: "2 fev", points: 7 },
+              { name: "9 fev", points: 8 },
+              { name: "14 fev", points: 1_640 },
+            ],
+          },
+          {
+            key: "2027-04",
+            name: "Abril",
+            note: "2 datas, 6 e 14",
+            points: 1_588,
+            days: [
+              { name: "6 abr", points: 88 },
+              { name: "14 abr", points: 1_500 },
+            ],
+          },
+        ],
+      },
+    });
+  });
+
+  it("counts the days to a date near, and says when others follow it in the month", () => {
+    const said = (...days: string[]) => {
+      const e = expiry(
+        ...listed(
+          days.map((d) => [d, 600] as const),
+          "2026-10-04",
+        ),
+      );
+      return [e?.soon, e?.title, e?.note, e?.when, e?.points];
+    };
+    expect(said("2026-11-05", "2026-11-20")).toEqual([
+      false,
+      "Vencem em novembro",
+      "2 datas, 5 e 20 · lido em 4 out",
+      "em novembro",
+      1_200,
+    ]);
+    expect(said("2026-10-31", "2026-11-20")).toEqual([
+      true,
+      "Vencem em 31 out",
+      "Faltam 26 dias · lido em 4 out",
+      "em 31 out",
+      600,
+    ]);
+    expect(said("2026-10-20", "2026-10-31")).toEqual([
+      true,
+      "Vencem a partir de 20 out",
+      "Faltam 15 dias · lido em 4 out",
+      "a partir de 20 out",
+      1_200,
+    ]);
+    expect(said("2026-10-06")).toEqual([true, "Vencem amanhã", "Lido em 4 out", "amanhã", 600]);
+    expect(said("2026-10-05", "2026-10-31")).toEqual([
+      true,
+      "Vencem a partir de hoje",
+      "2 datas, 5 e 31 · lido em 4 out",
+      "a partir de hoje",
+      1_200,
+    ]);
+  });
+
+  it("says the year of a month that comes twice, today's and the next one", () => {
+    const e = expiry(
+      ...listed([
+        ["2026-10-31", 600],
+        ["2027-10-02", 50],
+      ]),
+    );
+    expect(e?.detail?.months.map((m) => m.name)).toEqual(["Outubro", "Outubro de 2027"]);
+    expect(expiry(...listed([["2027-10-02", 50]]))).toMatchObject({
+      title: "Vencem em outubro de 2027",
+      when: "em outubro de 2027",
+    });
+  });
+
+  it("drops a day once it passes, and keeps the others", () => {
+    const e = expiry(
+      ...listed(
+        [
+          ["2026-10-04", 600],
+          ["2026-12-20", 50],
+        ],
+        "2026-09-30",
+      ),
+    );
+    expect(e).toMatchObject({
+      points: 50,
+      title: "Vencem em dezembro",
+      note: "Dia 20 · lido em 30 set",
+    });
+    expect(e?.detail).toMatchObject({
+      points: 50,
+      note: "Próximos 12 meses · lido na Livelo em 30 set",
     });
   });
 

@@ -8,8 +8,9 @@ import { diffDays, type LocalDate } from "./date.ts";
 export interface PointsEvent {
   /**
    * `saldo` is the programme's own balance, which already counts the `points` a card's bill gave
-   * with it (none when read on its own site); `vencimento` is how many points expire next, from
-   * `date` on, or 0 when read on `date` that none do.
+   * with it (none when read on its own site); `vencimento` is points about to expire: all of them
+   * from `date` on, or 0 when read on `date` that there are none. Read day by day it is one event
+   * a day, all of the same instant, each with what they add up to as its `balance`.
    */
   readonly kind: "saldo" | "credito" | "troca" | "devolucao" | "vencimento";
   /**
@@ -22,7 +23,7 @@ export interface PointsEvent {
   readonly who: string | null;
   /** Always positive; the kind says the direction. */
   readonly points: number;
-  /** Only in `saldo`. */
+  /** In `saldo`, the balance; in a `vencimento` read day by day, the sum of its days. */
   readonly balance: number | null;
 }
 
@@ -32,6 +33,12 @@ export interface PointsMove {
   readonly date: LocalDate;
   readonly who: string | null;
   /** Signed: what it did to the balance. */
+  readonly points: number;
+}
+
+/** Points that expire on a day. */
+export interface PointsLapse {
+  readonly date: LocalDate;
   readonly points: number;
 }
 
@@ -50,11 +57,14 @@ export interface PointsLedger {
    * never read, when that is too old to hold, and once points left, by an exchange or with no word
    * of why: they may be the ones that went.
    */
-  readonly expiring: {
-    readonly points: number;
-    readonly date: LocalDate;
-    readonly at: string;
-  } | null;
+  readonly expiring: PointsExpiring | null;
+}
+
+/** How many points expire in the year after `at`, when they were read, and the first day some do. */
+export interface PointsExpiring extends PointsLapse {
+  readonly at: string;
+  /** Each day some do, the soonest first; null when only their sum was read. */
+  readonly dates: readonly PointsLapse[] | null;
 }
 
 /**
@@ -73,8 +83,23 @@ const inOrder = (a: PointsEvent, b: PointsEvent): number =>
 const rank = (e: PointsEvent) =>
   e.kind === "vencimento" ? Number.MAX_SAFE_INTEGER : (e.balance ?? -1);
 
-const holds = ({ points, date }: { points: number; date: LocalDate }, today: LocalDate) =>
+const holds = ({ points, date }: PointsLapse, today: LocalDate) =>
   points === 0 ? diffDays(date, today) < NONE_HOLDS : date >= today;
+
+/**
+ * What still expires of a reading, null when it no longer holds. A day that passed took only its own
+ * points; of a sum, nobody knows how many went.
+ */
+const upcoming = (e: PointsExpiring, today: LocalDate): PointsExpiring | null => {
+  if (!e.dates) return holds(e, today) ? e : null;
+  const dates = e.dates
+    .filter((d) => d.date >= today)
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const [first] = dates;
+  return first
+    ? { ...e, date: first.date, points: dates.reduce((sum, d) => sum + d.points, 0), dates }
+    : null;
+};
 
 /** Null until the programme says a balance: credits alone do not tell how many points there are. */
 export const pointsLedger = (
@@ -86,10 +111,18 @@ export const pointsLedger = (
   let checked: LocalDate | null = null;
   let last = "";
   let read = false;
-  let expiring: PointsLedger["expiring"] = null;
+  let expiring: PointsExpiring | null = null;
   for (const e of [...events].sort(inOrder)) {
     if (e.kind === "vencimento") {
-      expiring = { points: e.points, date: e.date, at: e.at };
+      const { at, date, points } = e;
+      const before: readonly PointsLapse[] =
+        expiring?.at === at && expiring.dates ? expiring.dates : [];
+      expiring = {
+        points: e.balance ?? points,
+        date,
+        at,
+        dates: e.balance === null ? null : [...before, { date, points }],
+      };
       continue;
     }
     last = e.at;
@@ -116,6 +149,6 @@ export const pointsLedger = (
     at: last,
     moves: moves.reverse(),
     read,
-    expiring: expiring && holds(expiring, today) ? expiring : null,
+    expiring: expiring && upcoming(expiring, today),
   };
 };

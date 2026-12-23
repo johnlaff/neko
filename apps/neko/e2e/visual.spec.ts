@@ -98,10 +98,10 @@ const toItem = async (page: Page, name: string) => {
 /** Livelo's points about to expire: what Faturas and their page say about it. */
 const SOON = {
   points: 1_200,
-  title: "Vencem a partir de 31 out",
-  note: "Faltam 26 dias · soma de 12 meses · lido na Livelo em 2 out",
+  title: "Vencem em 31 out",
+  note: "Faltam 26 dias · lido em 2 out",
   soon: true,
-  when: "a partir de 31 out",
+  when: "em 31 out",
 };
 
 const states: Record<"question" | "mia", unknown> = JSON.parse(
@@ -544,11 +544,47 @@ const SCREENS: Screen[] = [
     },
   },
   {
+    // Only the sum of the year, as an app from before the list of days read it.
+    name: "faturas-pontos-soma",
+    path: "/faturas?pontos=true",
+    data: (d) => {
+      if (d.points)
+        d.points.expiry = {
+          points: 14_799,
+          title: "Vencem a partir de 31 jan",
+          note: "Soma de 12 meses · lido na Livelo em 2 out",
+          soon: false,
+          when: "a partir de 31 jan",
+          detail: null,
+        };
+    },
+  },
+  {
     // Points about to expire: the amber clock, and the days left.
     name: "faturas-pontos-vencendo",
     path: "/faturas?pontos=true",
     data: (d) => {
-      if (d.points) d.points.expiry = SOON;
+      if (d.points) Object.assign(d.points.expiry, SOON);
+    },
+  },
+  {
+    // What expires in the year, a month a line, and the days of one of them.
+    name: "faturas-pontos-a-vencer",
+    path: "/faturas?pontos=true",
+    reach: async (page) => {
+      await page.getByRole("button", { name: /^Vencem em janeiro/ }).click();
+      const sheet = page.getByRole("dialog", { name: "Pontos a vencer" });
+      await sheet.locator("summary", { hasText: "Fevereiro" }).click();
+      await sheet.getByText("14 fev").waitFor();
+    },
+  },
+  {
+    // An older month, opened in place.
+    name: "faturas-pontos-mes-aberto",
+    path: "/faturas?pontos=true",
+    reach: async (page) => {
+      await page.locator("summary", { hasText: "Junho" }).click();
+      await page.getByText("Troca na Amazon").waitFor();
     },
   },
   {
@@ -556,7 +592,7 @@ const SCREENS: Screen[] = [
     name: "faturas-vencendo",
     path: "/faturas",
     data: (d) => {
-      if (d.points) d.points.expiry = SOON;
+      if (d.points) Object.assign(d.points.expiry, SOON);
     },
   },
   {
@@ -588,6 +624,7 @@ const SCREENS: Screen[] = [
         note: "Em 12 meses · lido na Livelo hoje",
         soon: false,
         when: "",
+        detail: null,
       };
       const row = { icon: "ajuste", detail: null };
       points.months[0].rows.unshift(
@@ -603,7 +640,6 @@ const SCREENS: Screen[] = [
       points.months[0].in += 2_000;
       points.months[0].out = 10;
       points.balance += 1_990;
-      points.since = null;
     },
   },
   { name: "faturas-revisar", path: "/faturas?revisar=true" },

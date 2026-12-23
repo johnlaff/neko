@@ -8279,13 +8279,68 @@ fieldset.bill-columns {
   padding-inline: 4px;
 }
 /* The room of the arrow the other rows have, so the points line up. */
-.points-month > .rows:has(button) > li.buy > div.row-link,
+.points-month .rows.lead:has(button) > li.buy > div.row-link,
 .points-expiry.rows.lead > li.buy > div.row-link {
   padding-inline-end: calc(12px + 18px);
 }
 .points-month-head > .meta {
   color: var(--muted);
   font-size: 0.8125rem;
+}
+/* A month on one line, that opens under itself: what expires in it, or what an older one had. */
+.panel.month-lines {
+  gap: 0;
+  padding: 4px 18px;
+}
+.month-lines > li {
+  display: block;
+  padding: 0;
+}
+.month-lines .row-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 0;
+}
+.month-lines summary {
+  list-style: none;
+  cursor: pointer;
+}
+.month-lines summary::-webkit-details-marker {
+  display: none;
+}
+.month-lines details {
+  --open-turn: -90deg;
+}
+.month-lines summary > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--faint);
+  rotate: 90deg;
+  transition: rotate 180ms ease-out;
+}
+/* The room of the arrow the other months have, so the points line up. */
+.month-lines div.row-link,
+.month-days {
+  padding-inline-end: calc(12px + 18px);
+}
+.month-days {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 16px;
+  margin: 0;
+  padding-block: 2px 14px;
+  padding-inline-start: 16px;
+  font-size: 0.875rem;
+}
+.month-days dt {
+  color: var(--muted);
+}
+.month-days dd {
+  margin: 0;
+  text-align: right;
 }
 .item-head > .round-icon {
   width: 40px;
