@@ -23,13 +23,24 @@ import {
   cardLine,
   monthOf,
   NO_POINTS,
+  NO_VOUCHERS,
   plural,
   pointsExpiring,
   pointsText,
   shortMonth,
+  vouchersLine,
 } from "../faturas/text.ts";
+import { Vouchers } from "../faturas/Vouchers.tsx";
 import { capitalize, days, money, shortDate } from "../format.ts";
-import { IconAlert, IconCard, IconChevron, IconGift, IconMonth, IconRepeat } from "../icons.tsx";
+import {
+  IconAlert,
+  IconCard,
+  IconChevron,
+  IconGift,
+  IconMeal,
+  IconMonth,
+  IconRepeat,
+} from "../icons.tsx";
 import { CARDS_COME_FROM } from "../learn.ts";
 import { Masthead } from "../Masthead.tsx";
 import { PersonAvatar } from "../PersonAvatar.tsx";
@@ -195,7 +206,12 @@ const Bills = ({
   const subs = v.subscriptions;
   const again = subs?.items.find((r) => r.again !== null);
   const own = v.parcels?.sides.find((s) => s.person === null);
-  const links = (v.parcels || subs || v.points || m.owed.length > 0 || v.buyToday.length > 0) && (
+  const links = (v.parcels ||
+    subs ||
+    v.points ||
+    v.vouchers ||
+    m.owed.length > 0 ||
+    v.buyToday.length > 0) && (
     <ul className="panel nav-rows">
       {v.parcels && (
         <NavRow
@@ -251,6 +267,19 @@ const Bills = ({
             v.points.expiry?.soon ? pointsExpiring(v.points.expiry) : pointsText(v.points.balance)
           }
           search={{ m: m.key, pontos: true }}
+        />
+      )}
+      {v.vouchers && (
+        <NavRow
+          id="f-alelo"
+          icon={
+            <Round warn={v.vouchers.late !== ""}>
+              <IconMeal />
+            </Round>
+          }
+          title="Alelo"
+          sub={vouchersLine(v.vouchers)}
+          search={{ m: m.key, alelo: true }}
         />
       )}
       {m.owed.map((o) => (
@@ -363,13 +392,15 @@ const Gone = ({ text }: { text: string }) => (
 const titleOf = (s: FaturasSearch) =>
   s.pontos
     ? "Pontos Livelo"
-    : s.parcelas
-      ? "Parcelas"
-      : s.revisar
-        ? "Revisar"
-        : s.assinaturas
-          ? "Assinaturas"
-          : (s.cartao ?? s.pessoa ?? "Faturas");
+    : s.alelo
+      ? "Alelo"
+      : s.parcelas
+        ? "Parcelas"
+        : s.revisar
+          ? "Revisar"
+          : s.assinaturas
+            ? "Assinaturas"
+            : (s.cartao ?? s.pessoa ?? "Faturas");
 
 /** Where the way back leads when the step before was not Faturas (a link, a notification). */
 const parentOf = (s: FaturasSearch): FaturasSearch => ({
@@ -378,7 +409,7 @@ const parentOf = (s: FaturasSearch): FaturasSearch => ({
   ...(s.revisar ? { assinaturas: true } : {}),
 });
 
-/** A page over the month's bills, with its own head: a card's bill, a person, Livelo's points. */
+/** A page over the month's bills, with its own head: a card's bill, a person, the points, VR and VA. */
 const Over = ({ search }: { search: FaturasSearch }) => {
   const router = useRouter();
   const canGoBack = useCanGoBack();
@@ -420,6 +451,15 @@ const Over = ({ search }: { search: FaturasSearch }) => {
             <>
               {head()}
               <Points view={v.points} today={v.today} />
+            </>
+          );
+        }
+        if (search.alelo) {
+          if (!v.vouchers) return gone(NO_VOUCHERS);
+          return (
+            <>
+              {head()}
+              <Vouchers view={v.vouchers} />
             </>
           );
         }

@@ -23,6 +23,7 @@ import { z } from "zod";
 import { Person } from "./people.ts";
 import type { PointsView } from "./points.ts";
 import type { IgnoredItem, LaunchedView, QueueItemView, SaldoRead } from "./queue.ts";
+import type { VouchersView } from "./vouchers.ts";
 
 /** Shared by the Worker and the web app; no runtime-specific types here. */
 
@@ -89,6 +90,11 @@ export interface ProjectionResponse {
    * Livelo's first balance, absent from older copies.
    */
   readonly points?: PointsView | null;
+  /**
+   * The owner's VR and VA (specs/012-alelo), for Faturas; attached fresh, never cached. Absent from
+   * older copies and when they could not be read.
+   */
+  readonly vouchers?: VouchersView;
 }
 
 /** A moment (specs/009-momentos) in full: the pages both the site and the app draw as they come. */

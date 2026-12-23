@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -72,6 +73,7 @@ import dev.johnlaff.neko.data.ParcelPlan
 import dev.johnlaff.neko.data.PointsMonth
 import dev.johnlaff.neko.data.PointsRow
 import dev.johnlaff.neko.data.SentReading
+import dev.johnlaff.neko.data.SentVouchers
 import dev.johnlaff.neko.data.Subscription
 import dev.johnlaff.neko.data.SubscriptionMark
 import dev.johnlaff.neko.ui.Format.capitalize
@@ -98,19 +100,22 @@ class FaturasActions(
     val person: (person: String, onArrival: Boolean, after: (Boolean) -> Unit) -> Unit = { _, _, a -> a(true) },
     /** What was read on Livelo's own page, kept by the Worker. */
     val points: (read: SentReading, after: (Boolean) -> Unit) -> Unit = { _, a -> a(true) },
+    /** What was read on Alelo's own site, kept by the Worker. */
+    val vouchers: (read: SentVouchers, after: (Boolean) -> Unit) -> Unit = { _, a -> a(true) },
 )
 
 private const val PARCELAS = "parcelas"
 private const val ASSINATURAS = "assinaturas"
 private const val REVISAR = "revisar"
 private const val PONTOS = "pontos"
+private const val ALELO = "alelo"
 private const val CARTAO = "cartao:"
 private const val PESSOA = "pessoa:"
 
 /**
  * Where Faturas is, as the site's URL says it: the month (null for the current one) and the page
- * open over it (`cartao:<card>`, `pessoa:<name>`, `parcelas`, `assinaturas`, `revisar`, `pontos`), null for
- * the month's bills.
+ * open over it (`cartao:<card>`, `pessoa:<name>`, `parcelas`, `assinaturas`, `revisar`, `pontos`,
+ * `alelo`), null for the month's bills.
  */
 private data class Place(val month: String?, val page: String?)
 
@@ -153,8 +158,8 @@ private class Faturas(
 /**
  * The site's Faturas (web/screens/Faturas.tsx): what leaves the account in a month, each bill as
  * its bank's card, and the months. A card, a person, the parcels, the subscriptions, their review
- * and Livelo's points open pages of their own over it, which back closes one by one; a purchase, a plan and a
- * subscription open a sheet.
+ * Livelo's points and Alelo's cards open pages of their own over it, which back closes one by one; a
+ * purchase, a plan and a subscription open a sheet.
  */
 @Composable
 fun FaturasScreen(
@@ -235,6 +240,7 @@ fun FaturasScreen(
                 at.page == ASSINATURAS -> SubscriptionsPage(f, at)
                 at.page == REVISAR -> ReviewPage(f)
                 at.page == PONTOS -> PointsPage(f)
+                at.page == ALELO -> VouchersPage(f)
                 at.page.startsWith(CARTAO) -> CardPage(f, at, at.page.removePrefix(CARTAO))
                 else -> PersonPage(f, at, at.page.removePrefix(PESSOA))
             }
@@ -467,7 +473,7 @@ private fun PointsPage(f: Faturas) {
         column()
         points.months.take(OPEN_MONTHS).forEach { m -> item { key(m.key) { PointsMonthRows(m) { pick(m, it) } } } }
         points.months.drop(OPEN_MONTHS).let { if (it.isNotEmpty()) item { PointsOlder(it, pick) } }
-        if (points.footnote.isNotEmpty()) item { PointsFootnote(points.footnote) }
+        if (points.footnote.isNotEmpty()) item { HistoryFoot(points.footnote) }
     }
     val lapses = points?.expiry?.detail
     if (expiring && lapses != null) PointsLapsesSheet(lapses, { expiring = false }) {
@@ -479,6 +485,32 @@ private fun PointsPage(f: Faturas) {
         Sheet(p.title, { title = null }, item = { ItemHead(p.title, p.detail.note, signedPoints(p.points)) { PointsIcon(p.icon, size = 40) } }) {
             PointsCredits(p.detail, v.today)
         }
+    }
+}
+
+@Composable
+private fun VouchersPage(f: Faturas) {
+    val vouchers = f.state.view?.vouchers
+    var picked by rememberSaveable { mutableStateOf(VoucherFilter.Tudo) }
+    // Saved: turning the phone starts Alelo's site again, and does not close it without a word.
+    var signingIn by rememberSaveable { mutableStateOf(false) }
+    if (signingIn) AleloLogin(vouchers?.source.orEmpty(), f.actions.vouchers) { signingIn = false }
+    Over(f, "Alelo", gone = if (vouchers == null) NO_VOUCHERS else null) {
+        if (vouchers == null) return@Over
+        if (vouchers.cards.isEmpty()) return@Over item { VouchersUnread { signingIn = true } }
+        item { VoucherCards(vouchers) { signingIn = true } }
+        item { VoucherNext(vouchers) }
+        column()
+        val both = vouchers.cards.distinctBy { it.kind }.size > 1
+        // A new reading may leave one card, and then there is nothing to choose.
+        val filter = if (both) picked else VoucherFilter.Tudo
+        if (both && vouchers.months.isNotEmpty()) item {
+            Segments("O que mostrar no extrato", VoucherFilter.entries.map { Segment(it, it.label) }, filter, { picked = it })
+        }
+        val months = vouchers.months.filter { m -> m.rows.any(filter::shows) }
+        months.take(OPEN_MONTHS).forEach { m -> item { key(m.key) { VoucherMonthRows(m, filter) } } }
+        months.drop(OPEN_MONTHS).let { if (it.isNotEmpty()) item { VouchersOlder(it, filter) } }
+        item { HistoryFoot(if (months.isEmpty()) "Nenhum movimento no extrato." else vouchers.footnote) }
     }
 }
 
@@ -690,7 +722,7 @@ private fun MonthsPanel(v: InvoicesView, m: InvoiceMonth, onPick: (String) -> Un
 /** A way into a page or a sheet, under the months. */
 private class LinkRow(val key: String, val row: @Composable () -> Unit)
 
-/** What else there is about the month's bills: the parcels, the subscriptions, Livelo's points, each person, where to buy today. */
+/** What else there is about the month's bills: the parcels, the subscriptions, the points, VR and VA, each person, where to buy today. */
 private fun linksOf(v: InvoicesView, m: InvoiceMonth, returned: String?, open: (String) -> Unit, onBuy: () -> Unit): List<LinkRow> = buildList {
     v.parcels?.let { p ->
         val own = p.sides.firstOrNull { it.person == null }
@@ -727,6 +759,13 @@ private fun linksOf(v: InvoicesView, m: InvoiceMonth, returned: String?, open: (
                 { open(PONTOS) },
                 modifier = Modifier.takesFocus(returned == PONTOS),
             ) { PointsIcon("troca", warn = soon != null) }
+        })
+    }
+    v.vouchers?.let { a ->
+        add(LinkRow(ALELO) {
+            NavRow("Alelo", vouchersLine(a), { open(ALELO) }, modifier = Modifier.takesFocus(returned == ALELO)) {
+                RoundIcon(rememberVectorPainter(MealIcon), warn = a.late.isNotEmpty())
+            }
         })
     }
     m.owed.forEach { o ->

@@ -1,3 +1,5 @@
+import { addDays, clockIn, type LocalDate, localDate, todayIn } from "@neko/engine";
+
 export const MONTHS = [
   "janeiro",
   "fevereiro",
@@ -12,6 +14,46 @@ export const MONTHS = [
   "novembro",
   "dezembro",
 ];
+
+const monthOf = (day: string) => MONTHS[Number(day.slice(5, 7)) - 1] ?? "";
+
+/** `5 out`. */
+export const shortDay = (day: string) => `${Number(day.slice(8, 10))} ${monthOf(day).slice(0, 3)}`;
+
+/** `5 out`, or `30 dez de 2025` outside today's year. */
+export const dayOf = (day: string, today: string) =>
+  `${shortDay(day)}${day.slice(0, 4) === today.slice(0, 4) ? "" : ` de ${day.slice(0, 4)}`}`;
+
+/** `Outubro`, or `Dezembro de 2025` outside today's year, over a month of a statement. */
+export const monthTitle = (key: string, today: string) => {
+  const name = monthOf(key);
+  const title = `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+  return key.slice(0, 4) === today.slice(0, 4) ? title : `${title} de ${key.slice(0, 4)}`;
+};
+
+/** `hoje`, `em 5 out`, `em 30 dez de 2025`: the day the owner opened the site something came from. */
+export const readDay = (at: string, today: string) => {
+  const day = todayIn(new Date(at));
+  return day === today ? "hoje" : `em ${dayOf(day, today)}`;
+};
+
+/** `08:20`, in São Paulo. */
+export const clockText = (at: string) => {
+  const { hour, minute } = clockIn(new Date(at));
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+};
+
+/** The first month a statement shows: twelve with this one, whether or not each has something in it. */
+export const historyBegin = (today: LocalDate) =>
+  addDays(localDate(`${Number(today.slice(0, 4)) - 1}${today.slice(4, 7)}-01`), 31).slice(0, 7);
+
+/** Under a statement's oldest month, from the first day it knows of: since when it is. */
+export const historyNote = (first: LocalDate, today: LocalDate) => {
+  const begin = historyBegin(today);
+  return first.slice(0, 7) <= begin
+    ? `Um ano de histórico, desde ${monthTitle(begin, today).toLowerCase()}.`
+    : `O histórico começa em ${dayOf(first, today)}.`;
+};
 
 /** Joining words that stay lowercase inside a name. */
 const SMALL_WORDS = new Set("a as o os e de da das do dos em na no para".split(" "));

@@ -69,6 +69,7 @@ import type {
   SubscriptionsView,
   UserSettings,
 } from "./types.ts";
+import type { VouchersView } from "./vouchers.ts";
 
 /**
  * Faturas, Mês and Ajustes ready to draw, for the Android app. Same rules as the site's screens
@@ -239,6 +240,8 @@ export interface InvoicesView {
   readonly parcels: ParcelsView | null;
   /** Livelo's points (specs/011-pontos); null before Livelo's first balance. */
   readonly points: PointsView | null;
+  /** VR and VA (specs/012-alelo), with no card before the first reading; null when not read now. */
+  readonly vouchers: VouchersView | null;
 }
 
 /** One purchase in parcels, as one side sees it: the owner's part, or one person's. */
@@ -738,6 +741,7 @@ export const invoicesView = (r: ProjectionResponse): InvoicesView => {
     onArrival: r.bank?.onArrival ?? [],
     parcels: parcelsView(r, monthViews),
     points: r.points ?? null,
+    vouchers: r.vouchers ?? null,
   };
 };
 

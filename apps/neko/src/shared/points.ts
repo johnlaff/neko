@@ -1,16 +1,21 @@
 import {
-  addDays,
-  clockIn,
   diffDays,
   type LocalDate,
-  localDate,
   type PointsExpiring,
   type PointsLapse,
   type PointsLedger,
   type PointsMove,
   todayIn,
 } from "@neko/engine";
-import { MONTHS } from "./text.ts";
+import {
+  clockText,
+  historyBegin,
+  historyNote,
+  MONTHS,
+  monthTitle,
+  readDay,
+  shortDay,
+} from "./text.ts";
 
 /** What a movement was, for its icon. */
 export type PointsIcon = "cartao" | "viagem" | "compra" | "troca" | "ajuste";
@@ -93,19 +98,9 @@ export interface PointsView {
 const SOON = 30;
 
 const monthOf = (day: string) => MONTHS[Number(day.slice(5, 7)) - 1] ?? "";
-const shortDay = (day: LocalDate) => `${Number(day.slice(8, 10))} ${monthOf(day).slice(0, 3)}`;
-/** `5 out`, or `30 dez de 2025` outside today's year. */
-const dayOf = (day: LocalDate, today: LocalDate) =>
-  `${shortDay(day)}${day.slice(0, 4) === today.slice(0, 4) ? "" : ` de ${day.slice(0, 4)}`}`;
-/** This month, so many years on: `2027-10`. */
-const yearOn = (today: LocalDate, years: number) =>
-  `${Number(today.slice(0, 4)) + years}${today.slice(4, 7)}`;
+/** This month, a year on: `2027-10`. */
+const yearOn = (today: LocalDate) => `${Number(today.slice(0, 4)) + 1}${today.slice(4, 7)}`;
 const capitalize = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
-/** `Outubro`, or `Dezembro de 2025` outside today's year. */
-const monthName = (key: string, today: LocalDate) =>
-  `${capitalize(monthOf(key))}${key.slice(0, 4) === today.slice(0, 4) ? "" : ` de ${key.slice(0, 4)}`}`;
-const two = (n: number) => String(n).padStart(2, "0");
-
 /** "no PagStix", "na Amazon": the partners whose article is known. */
 const EXCHANGED: Readonly<Record<string, string>> = { PagStix: "no", Amazon: "na" };
 
@@ -181,7 +176,7 @@ const monthView = (
   const sum = (sign: 1 | -1) => moves.reduce((total, m) => total + Math.max(0, sign * m.points), 0);
   return {
     key,
-    name: monthName(key, today),
+    name: monthTitle(key, today),
     in: sum(1),
     out: sum(-1),
     rows: [
@@ -191,21 +186,9 @@ const monthView = (
   };
 };
 
-/** `08:20`, in São Paulo. */
-const clock = (at: Date) => {
-  const { hour, minute } = clockIn(at);
-  return `${two(hour)}:${two(minute)}`;
-};
-
-/** `hoje`, `em 5 out`, `em 30 dez de 2025`: the day the owner opened Livelo's page. */
-const onDay = (at: string, today: LocalDate) => {
-  const day = todayIn(new Date(at));
-  return day === today ? "hoje" : `em ${dayOf(day, today)}`;
-};
-
 /** Only the sum of a year and its first day, as the top of Livelo's page has it. */
 const sumView = ({ points, date, at }: PointsExpiring, today: LocalDate): PointsExpiryView => {
-  const read = `lido na Livelo ${onDay(at, today)}`;
+  const read = `lido na Livelo ${readDay(at, today)}`;
   if (points === 0)
     return {
       points,
@@ -242,7 +225,7 @@ const monthLapses = (
   const [first, last] = [each[0], each.at(-1)];
   return {
     key,
-    name: key >= yearOn(today, 1) ? `${name} de ${key.slice(0, 4)}` : name,
+    name: key >= yearOn(today) ? `${name} de ${key.slice(0, 4)}` : name,
     note:
       days.length === 1
         ? `Dia ${first}`
@@ -279,12 +262,12 @@ const listView = (
   return {
     points: next.points,
     title: `Vencem ${when}`,
-    note: capitalize([which, `lido ${onDay(at, today)}`].filter(Boolean).join(" · ")),
+    note: capitalize([which, `lido ${readDay(at, today)}`].filter(Boolean).join(" · ")),
     soon,
     when,
     detail: {
       points,
-      note: `Próximos 12 meses · lido na Livelo ${onDay(at, today)}`,
+      note: `Próximos 12 meses · lido na Livelo ${readDay(at, today)}`,
       months: [...new Set(dates.map((d) => d.date.slice(0, 7)))].map(month),
     },
   };
@@ -294,17 +277,15 @@ const expiryView = (e: PointsExpiring, today: LocalDate): PointsExpiryView =>
   e.dates ? listView(e.dates, e, today) : sumView(e, today);
 
 export const pointsView = (ledger: PointsLedger, today: LocalDate): PointsView => {
-  const last = new Date(ledger.at);
-  const day = todayIn(last);
-  // Twelve months with this one, whether or not each has something to show.
-  const begin = addDays(localDate(`${yearOn(today, -1)}-01`), 31).slice(0, 7);
+  const day = todayIn(new Date(ledger.at));
+  const begin = historyBegin(today);
   const keys = [...new Set(ledger.moves.map((m) => m.date.slice(0, 7)))].sort().reverse();
   const first = ledger.moves.map((m) => m.date).sort()[0] ?? ledger.checked;
   return {
     balance: ledger.balance,
     source: ledger.read
-      ? `Conferido na Livelo ${onDay(ledger.at, today)}, ${clock(last)}`
-      : `Pelos e-mails da Livelo · último ${day === today ? "hoje" : shortDay(day)}, ${clock(last)}`,
+      ? `Conferido na Livelo ${readDay(ledger.at, today)}, ${clockText(ledger.at)}`
+      : `Pelos e-mails da Livelo · último ${day === today ? "hoje" : shortDay(day)}, ${clockText(ledger.at)}`,
     expiry: ledger.expiring && expiryView(ledger.expiring, today),
     months: keys
       .filter((key) => key >= begin)
@@ -315,9 +296,6 @@ export const pointsView = (ledger: PointsLedger, today: LocalDate): PointsView =
           today,
         ),
       ),
-    footnote:
-      first.slice(0, 7) <= begin
-        ? `Um ano de histórico, desde ${monthName(begin, today).toLowerCase()}.`
-        : `O histórico começa em ${dayOf(first, today)}.`,
+    footnote: historyNote(first, today),
   };
 };

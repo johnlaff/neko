@@ -33,6 +33,8 @@ data class InvoicesView(
     val parcels: Parcels? = null,
     /** Pontos Livelo (specs/011-pontos); null before its first e-mail. */
     val points: PointsView? = null,
+    /** VR and VA (specs/012-alelo), with no card before the first reading; null when they could not be read. */
+    val vouchers: VouchersView? = null,
 )
 
 /** Faturas › Pontos Livelo (shared/points.ts): how many points there are and what moved them. */
@@ -122,6 +124,78 @@ data class PointsDetail(val note: String, val each: List<PointsCredit> = emptyLi
 
 @Serializable
 data class PointsCredit(val date: String, val points: Long)
+
+/** Faturas › Alelo (shared/vouchers.ts): what VR and VA have, the next benefit and the statement. */
+@Serializable
+data class VouchersView(
+    /** `Lido na Alelo hoje, 08:20`; empty before the first reading. */
+    val source: String = "",
+    /** `lido em 28 set`, once a card's next benefit is overdue: Faturas says it. Empty while it holds. */
+    val late: String = "",
+    /** Refeição first; empty before the first reading. */
+    val cards: List<VoucherCardView> = emptyList(),
+    val benefits: List<VoucherBenefit> = emptyList(),
+    val daily: List<VoucherDaily> = emptyList(),
+    /** Newest first, a year at most. */
+    val months: List<VoucherMonth> = emptyList(),
+    /** `O histórico começa em 15 set.`, as in Pontos Livelo; empty with no movement. */
+    val footnote: String = "",
+)
+
+@Serializable
+data class VoucherCardView(
+    /** `refeicao` or `alimentacao`. */
+    val kind: String,
+    /** `Refeição`, with the card's last digits when there are two of a kind. */
+    val name: String,
+    /** `VR`, `VA`, told apart as the names are. */
+    val short: String,
+    val balance: Long,
+)
+
+@Serializable
+data class VoucherBenefit(
+    /** `Próximo benefício em 30 out`. */
+    val title: String,
+    val note: String,
+    /** What was read no longer holds: only a new reading tells. */
+    val late: Boolean = false,
+)
+
+/** What Alelo suggests spending a day on a card. */
+@Serializable
+data class VoucherDaily(val name: String, val amount: Long, val note: String)
+
+@Serializable
+data class VoucherMonth(
+    /** `yyyy-MM`. */
+    val key: String,
+    /** `Outubro`, or `Dezembro de 2025` outside today's year. */
+    val name: String,
+    val sums: VoucherFilterSums = VoucherFilterSums(),
+    val rows: List<VoucherRow> = emptyList(),
+)
+
+/** What came in and went out in a month, for each thing the statement can show. */
+@Serializable
+data class VoucherFilterSums(
+    val tudo: VoucherSums = VoucherSums(),
+    val refeicao: VoucherSums = VoucherSums(),
+    val alimentacao: VoucherSums = VoucherSums(),
+)
+
+@Serializable
+data class VoucherSums(@SerialName("in") val entered: Long = 0, @SerialName("out") val left: Long = 0)
+
+@Serializable
+data class VoucherRow(
+    val kind: String,
+    val title: String,
+    /** `5 out`. */
+    val day: String,
+    /** Signed: what it did to the card. */
+    val amount: Long,
+)
 
 @Serializable
 data class BankRead(val syncedAt: String? = null)

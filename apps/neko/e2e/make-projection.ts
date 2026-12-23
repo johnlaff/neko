@@ -28,6 +28,7 @@ import {
   saldoCheck,
   subscriptionList,
   unmatchedMovements,
+  type VoucherCard,
   variableSpend,
   type WatchNews,
 } from "../../../packages/engine/src/index.ts";
@@ -35,6 +36,7 @@ import { miaNote } from "../src/shared/note.ts";
 import { pointsView } from "../src/shared/points.ts";
 import { ignoredView, queueView } from "../src/shared/queue.ts";
 import type { ProjectionResponse } from "../src/shared/types.ts";
+import { vouchersView } from "../src/shared/vouchers.ts";
 
 /** Seeded, so the fixture only changes when this file does. */
 const mulberry32 = (seed: number) => () => {
@@ -541,8 +543,47 @@ const ledger = pointsLedger(
   TODAY,
 );
 
+/** VR and VA as the phone read them on Alelo's site, invented: `[day, store, amount]`, newest first. */
+const voucher = (
+  kind: VoucherCard["kind"],
+  more: Pick<VoucherCard, "last4" | "balance" | "daily">,
+  moves: readonly (readonly [day: string, who: string, amount: number])[],
+): VoucherCard => ({
+  ...more,
+  kind,
+  at: "2026-10-05T11:20:00.000Z",
+  latest: localDate("2026-09-30"),
+  next: localDate("2026-10-30"),
+  moves: moves.map(([day, who, amount]) => ({ date: localDate(day), who, amount: cents(amount) })),
+});
+const vouchers = [
+  voucher("refeicao", { last4: "2222", balance: cents(802_00), daily: cents(32_08) }, [
+    ["2026-10-05", "PADARIA AURORA", -18_50],
+    ["2026-10-02", "CANTINA DA PRAÇA", -44_00],
+    ["2026-10-01", "RESTAURANTE BOM PRATO", -38_90],
+    ["2026-09-30", "Seu Benefício Caiu", 880_00],
+    ["2026-09-29", "CAFÉ DO PORTO", -21_00],
+    ["2026-09-18", "CANTINA DA PRAÇA", -46_50],
+    ["2026-08-31", "Seu Benefício Caiu", 880_00],
+    ["2026-08-21", "RESTAURANTE BOM PRATO", -38_90],
+    ["2026-08-05", "PADARIA AURORA", -17_00],
+    ["2026-07-31", "Seu Benefício Caiu", 880_00],
+    ["2026-07-15", "CAFÉ DO PORTO", -21_00],
+  ]),
+  voucher("alimentacao", { last4: "1111", balance: cents(470_55), daily: null }, [
+    ["2026-10-04", "HORTIFRUTI CENTRAL", -47_90],
+    ["2026-10-03", "MERCADO BELA VISTA", -214_30],
+    ["2026-09-30", "Seu Benefício Caiu", 620_00],
+    ["2026-09-27", "MERCADO BELA VISTA", -132_45],
+    ["2026-08-31", "Seu Benefício Caiu", 620_00],
+    ["2026-08-15", "HORTIFRUTI CENTRAL", -62_10],
+    ["2026-07-31", "Seu Benefício Caiu", 620_00],
+  ]),
+];
+
 const response: ProjectionResponse = {
   points: ledger && pointsView(ledger, TODAY),
+  vouchers: vouchersView(vouchers, TODAY),
   projection,
   daily: { value: dailyForecast, source: "inferred", sheetNote: null, inferred: dailyForecast },
   cardsKnown: cards,

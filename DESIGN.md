@@ -502,7 +502,9 @@ way Hoje is counted are jade, as every phone's settings show "on".
   Pago's is its blue under the white logo, because the navy one read as black. A bank Neko does not
   know gets a neutral card with its name. A brand colour never means a state, and nothing is told by
   it alone: each card and each stretch is named in words beside it or for screen readers. Livelo's
-  magenta follows the same rule, only on the card with its points.
+  magenta follows the same rule, only on the card with its points. Alelo's two cards keep the
+  colours of the plastic: Refeição is the lime one (`#cbe267` to `#aecb42`), with its words in
+  `#00382a` instead of white, and Alimentação the dark green one (`#0b6b51` to `#003a2b`).
 - **Attention (amber):** above the pace, something to check, a subscription charged after it was
   marked to cancel (the amber only on its icon). Mia's amber lives only in her eyes,
   never in a title, so it is never read as a warning.
@@ -763,9 +765,15 @@ what it was ("R$ 81,95 por dia até o fim do mês. Eram R$ 95,00"). "≈" marks 
   What expires is a row of its own under the card, amber only on its clock from thirty days before;
   it says the first month and opens a sheet with the year, a month a line. The last two months are
   open on the page, and the ones before them take a line each, which opens under itself.
-- **Someone else's page (Entrar na Livelo, Android):** one line of what Neko does with it, then the
-  site on a white sheet round 24 at the top, in both themes, whose bar shows a lock and the address
-  that is open. What Neko does after the sign-in covers the page with its own ground: the brand's
+- **Vale cards (Faturas › Alelo):** VR and VA side by side, two short bill cards with the mark, the
+  thing each pays for (a fork and knife, a cart), the name and the balance; they stack when the text
+  is large. The two are never added up. Under them, when it was read, then the next benefit and
+  Alelo's daily amount as rows, and the statement by month, filtered by card, its older months folded
+  as the points' are. The calendar of the next benefit is amber only once that day has passed, and
+  then so is the icon of its line in Faturas, which says when it was read.
+- **Someone else's page (Entrar na Livelo, Entrar na Alelo, Android):** one line of what Neko does
+  with it, then the site on a white sheet round 24 at the top, in both themes, whose bar shows a lock
+  and the address that is open. What Neko does after the sign-in covers the page with its own ground: the brand's
   mark, a bar and one sentence, or what failed with "Tentar de novo" and "Agora não".
 - **Months (Faturas):** one column per month, a stretch per bank in a quieter shade of its colour,
   the open month in the full one; months ahead are dashed outlines ("Meses à frente: o que a

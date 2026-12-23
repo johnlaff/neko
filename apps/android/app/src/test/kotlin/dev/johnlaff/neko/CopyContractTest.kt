@@ -63,6 +63,18 @@ import kotlinx.serialization.json.long
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import dev.johnlaff.neko.data.VoucherCardView
+import dev.johnlaff.neko.data.VouchersView
+import dev.johnlaff.neko.data.VoucherDaily
+import dev.johnlaff.neko.data.VoucherRow
+import dev.johnlaff.neko.data.VoucherSums
+import dev.johnlaff.neko.ui.NO_VOUCHERS
+import dev.johnlaff.neko.ui.VoucherFilter
+import dev.johnlaff.neko.ui.voucherAmount
+import dev.johnlaff.neko.ui.voucherDaily
+import dev.johnlaff.neko.ui.voucherNote
+import dev.johnlaff.neko.ui.voucherSums
+import dev.johnlaff.neko.ui.vouchersLine
 
 /**
  * Every sentence and label the site and the app both show, as the site says it (written by
@@ -99,6 +111,21 @@ class CopyContractTest {
         p.cases("net").forEach { (entered, left, text) -> assertEquals(text.s, pointsNet(entered.jsonPrimitive.long, left.jsonPrimitive.long)) }
         assertEquals(p.str("expiry"), EXPIRY)
         p.cases("expiring").forEach { (n, text) -> assertEquals(text.s, pointsExpiring(n.jsonPrimitive.long, "em 31 out")) }
+    }
+
+    @Test fun vouchers() {
+        val v = c.obj("vouchers")
+        assertEquals(v.str("none"), NO_VOUCHERS)
+        v.cases("lines").forEach { (cards, late, text) ->
+            val has = cards.jsonArray.map { it.jsonArray }.map { (short, balance) -> VoucherCardView("", "", short.s, balance.jsonPrimitive.long) }
+            assertEquals(text.s, vouchersLine(VouchersView(late = late.s, cards = has)))
+        }
+        assertEquals(v.str("daily"), voucherDaily(VoucherDaily("Refeição", 32_08, "")))
+        v.cases("sums").forEach { (entered, left, text) -> assertEquals(text.s, voucherSums(VoucherSums(entered.jsonPrimitive.long, left.jsonPrimitive.long))) }
+        v.cases("notes").forEach { (filter, text) ->
+            assertEquals(text.s, voucherNote(VoucherRow("refeicao", "", "5 out", 0), VoucherFilter.entries.first { it.key == filter.s }))
+        }
+        v.cases("moves").forEach { (cents, text) -> assertEquals(text.s, voucherAmount(cents.jsonPrimitive.long)) }
     }
 
     @Test fun learn() {

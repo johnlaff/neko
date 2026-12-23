@@ -19,6 +19,7 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
@@ -47,8 +48,12 @@ import dev.johnlaff.neko.data.StatementAnswer
 import dev.johnlaff.neko.data.StatementLine
 import dev.johnlaff.neko.data.PersonSetting
 import dev.johnlaff.neko.data.PhoneTrust
+import dev.johnlaff.neko.data.VoucherBenefit
+import dev.johnlaff.neko.data.VoucherSums
+import dev.johnlaff.neko.data.VouchersView
+import dev.johnlaff.neko.ui.AleloPage
 import dev.johnlaff.neko.ui.LiveloPage
-import dev.johnlaff.neko.ui.LiveloStep
+import dev.johnlaff.neko.ui.SiteStep
 import dev.johnlaff.neko.ui.LockScreen
 import dev.johnlaff.neko.ui.BankCard
 import dev.johnlaff.neko.ui.CardMark
@@ -922,25 +927,79 @@ class ScreenshotTest {
     )
 
     /** Ver na Livelo: Livelo's own page in the middle, then what the app says once the owner is in. */
-    @Test fun liveloEntrarDark() = shot("livelo-entrar-dark", night = true) { Livelo(LiveloStep.SignIn) }
+    @Test fun liveloEntrarDark() = shot("livelo-entrar-dark", night = true) { Livelo(SiteStep.SignIn) }
 
-    @Test fun liveloEntrarLight() = shot("livelo-entrar-light", night = false) { Livelo(LiveloStep.SignIn) }
+    @Test fun liveloEntrarLight() = shot("livelo-entrar-light", night = false) { Livelo(SiteStep.SignIn) }
 
-    @Test fun liveloAbrindoDark() = shot("livelo-abrindo-dark", night = true) { Livelo(LiveloStep.Opening) }
+    @Test fun liveloAbrindoDark() = shot("livelo-abrindo-dark", night = true) { Livelo(SiteStep.Opening) }
 
-    @Test fun liveloLendoDark() = shot("livelo-lendo-dark", night = true) { Livelo(LiveloStep.Reading) }
+    @Test fun liveloLendoDark() = shot("livelo-lendo-dark", night = true) { Livelo(SiteStep.Reading) }
 
-    @Test fun liveloLendoLight() = shot("livelo-lendo-light", night = false) { Livelo(LiveloStep.Reading) }
+    @Test fun liveloLendoLight() = shot("livelo-lendo-light", night = false) { Livelo(SiteStep.Reading) }
 
-    @Test fun liveloFalhouDark() = shot("livelo-falhou-dark", night = true) { Livelo(LiveloStep.Unread) }
+    @Test fun liveloFalhouDark() = shot("livelo-falhou-dark", night = true) { Livelo(SiteStep.Unread) }
 
-    @Test fun liveloNaoAbriuLight() = shot("livelo-nao-abriu-light", night = false) { Livelo(LiveloStep.Unopened) }
+    @Test fun liveloNaoAbriuLight() = shot("livelo-nao-abriu-light", night = false) { Livelo(SiteStep.Unopened) }
 
-    @Test fun liveloNaoGuardouLight() = shot("livelo-nao-guardou-light", night = false) { Livelo(LiveloStep.Unsaved) }
+    @Test fun liveloNaoGuardouLight() = shot("livelo-nao-guardou-light", night = false) { Livelo(SiteStep.Unsaved) }
 
     @Composable
-    private fun Livelo(step: LiveloStep) = LiveloPage(step, if (step == LiveloStep.Opening) "www.livelo.com.br" else "acesso.livelo.com.br", {}, {}) {
+    private fun Livelo(step: SiteStep) = LiveloPage(step, if (step == SiteStep.Opening) "www.livelo.com.br" else "acesso.livelo.com.br", {}, {}) {
         Text("Aqui fica a página de login da Livelo.", Modifier.padding(24.dp), color = Color.DarkGray)
+    }
+
+    /** Alelo: the two cards, the next benefit and the statement. */
+    @Test fun aleloDark() = shot("alelo-dark", night = true, tall = 1300) { FaturasScreen(ScreenState(invoices), {}, {}, startPage = "alelo") }
+
+    @Test fun aleloLight() = shot("alelo-light", night = false, tall = 1300) { FaturasScreen(ScreenState(invoices), {}, {}, startPage = "alelo") }
+
+    @Test fun aleloRefeicaoDark() = shot("alelo-refeicao-dark", night = true, then = {
+        compose.onNode(hasText("Refeição") and isSelectable()).performClick()
+    }) {
+        FaturasScreen(ScreenState(invoices), {}, {}, startPage = "alelo")
+    }
+
+    @Test fun aleloSemLeituraDark() = shot("alelo-sem-leitura-dark", night = true) {
+        FaturasScreen(ScreenState(invoices.copy(vouchers = VouchersView())), {}, {}, startPage = "alelo")
+    }
+
+    /** The day Alelo expected went by, and a card whose next benefit has no day yet. */
+    @Test fun aleloVencidaLight() = shot("alelo-vencida-light", night = false) {
+        val late = listOf(
+            VoucherBenefit("Refeição: era previsto para 30 set", "Leia de novo para ver se já caiu", late = true),
+            VoucherBenefit("Alimentação: próximo ainda sem data", "Esperando a Alelo informar · último em 30 ago"),
+        )
+        // Nothing after the day it was read.
+        val (september, august) = invoices.vouchers!!.months.drop(1)
+        val before = september.copy(
+            sums = september.sums.copy(tudo = VoucherSums(0, 178_95)),
+            rows = september.rows.filterNot { it.day == "30 set" || it.day == "29 set" },
+        )
+        val old = invoices.vouchers!!.copy(source = "Lido na Alelo em 28 set, 19:05", late = "lido em 28 set", benefits = late, daily = emptyList(), months = listOf(before, august))
+        FaturasScreen(ScreenState(invoices.copy(vouchers = old)), {}, {}, startPage = "alelo")
+    }
+
+    @Test fun aleloEscondidosDark() {
+        dev.johnlaff.neko.ui.Format.hidden = true
+        try {
+            shot("alelo-escondidos-dark", night = true) { FaturasScreen(ScreenState(invoices), {}, {}, startPage = "alelo") }
+        } finally {
+            dev.johnlaff.neko.ui.Format.hidden = false
+        }
+    }
+
+    /** Ver na Alelo: Alelo's own page in the middle, then what the app says once the owner is in. */
+    @Test fun aleloEntrarDark() = shot("alelo-entrar-dark", night = true) { Alelo(SiteStep.SignIn) }
+
+    @Test fun aleloLendoDark() = shot("alelo-lendo-dark", night = true) { Alelo(SiteStep.Reading) }
+
+    @Test fun aleloLendoLight() = shot("alelo-lendo-light", night = false) { Alelo(SiteStep.Reading) }
+
+    @Test fun aleloFalhouDark() = shot("alelo-falhou-dark", night = true) { Alelo(SiteStep.Unread) }
+
+    @Composable
+    private fun Alelo(step: SiteStep) = AleloPage(step, "login.alelo.com.br", "Lido na Alelo em 28 set, 19:05", {}, {}) {
+        Text("Aqui fica a página de login da Alelo.", Modifier.padding(24.dp), color = Color.DarkGray)
     }
 
     /** One partner's month: each credit it gave. */

@@ -104,6 +104,25 @@ const SOON = {
   when: "em 31 out",
 };
 
+/** VR and VA read before the benefit was due, each card with its own day. */
+const LATE = {
+  source: "Lido na Alelo em 28 set, 19:05",
+  late: "lido em 28 set",
+  benefits: [
+    {
+      title: "Refeição: era previsto para 30 set",
+      note: "Leia de novo para ver se já caiu",
+      late: true,
+    },
+    {
+      title: "Alimentação: próximo ainda sem data",
+      note: "Esperando a Alelo informar · último em 30 ago",
+      late: false,
+    },
+  ],
+  daily: [],
+};
+
 const states: Record<"question" | "mia", unknown> = JSON.parse(
   readFileSync(join(import.meta.dirname, "queue-states.json"), "utf8"),
 );
@@ -642,6 +661,55 @@ const SCREENS: Screen[] = [
       points.balance += 1_990;
     },
   },
+  { name: "faturas-alelo", path: "/faturas?alelo=true" },
+  {
+    // One of the cards: its movements, and the sums of only them.
+    name: "faturas-alelo-refeicao",
+    path: "/faturas?alelo=true",
+    reach: (page) => page.getByText("Refeição", { exact: true }).nth(1).click(),
+  },
+  {
+    // Before the phone first read Alelo's site.
+    name: "faturas-alelo-sem-leitura",
+    path: "/faturas?alelo=true",
+    data: (d) => {
+      if (d.vouchers)
+        d.vouchers = {
+          source: "",
+          late: "",
+          cards: [],
+          benefits: [],
+          daily: [],
+          months: [],
+          footnote: "",
+        };
+    },
+  },
+  {
+    // The day Alelo expected went by: it asks for a new reading.
+    name: "faturas-alelo-vencida",
+    path: "/faturas?alelo=true",
+    data: (d) => {
+      if (!d.vouchers) return;
+      Object.assign(d.vouchers, LATE);
+      // Nothing after the day it was read.
+      const [, september, ...older] = d.vouchers.months;
+      september.rows = september.rows.filter((r: { day: string }) => !/^(29|30) /.test(r.day));
+      september.sums.tudo = { in: 0, out: 178_95 };
+      d.vouchers.months = [september, ...older];
+    },
+  },
+  {
+    // A month of the older ones, opened under its line.
+    name: "faturas-alelo-meses",
+    path: "/faturas?alelo=true",
+    reach: (page) => page.locator("summary", { hasText: "Agosto" }).click(),
+  },
+  {
+    name: "faturas-alelo-escondidos",
+    path: "/faturas?alelo=true",
+    reach: (page) => page.getByRole("button", { name: "Esconder valores" }).first().click(),
+  },
   { name: "faturas-revisar", path: "/faturas?revisar=true" },
   {
     // The end of a review: what was marked to cancel.
@@ -748,6 +816,11 @@ const SCREENS: Screen[] = [
   {
     name: "faturas-pontos-cores-forcadas",
     path: "/faturas?pontos=true",
+    reach: (page) => page.emulateMedia({ forcedColors: "active" }),
+  },
+  {
+    name: "faturas-alelo-cores-forcadas",
+    path: "/faturas?alelo=true",
     reach: (page) => page.emulateMedia({ forcedColors: "active" }),
   },
   {

@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.viewModelScope
 import dev.johnlaff.neko.NekoApp
 import dev.johnlaff.neko.data.SentReading
+import dev.johnlaff.neko.data.SentVouchers
 import dev.johnlaff.neko.data.SubscriptionMark
 import dev.johnlaff.neko.data.ApiException
 import dev.johnlaff.neko.data.AjustesView
@@ -384,6 +385,13 @@ class AppModel(
     fun savePoints(sent: SentReading, after: (Boolean) -> Unit) = change(after) {
         val points = neko.api.pointsReading(sent)
         _invoices.update { it.copy(view = it.view?.copy(points = points)) }
+        read(Tab.Faturas, shown = false, after = true)
+    }
+
+    /** Alelo › Ver na Alelo: what was read there, on the page at once, then the screen read again. */
+    fun saveVouchers(sent: SentVouchers, after: (Boolean) -> Unit) = change(after) {
+        val vouchers = neko.api.vouchersReading(sent)
+        _invoices.update { it.copy(view = it.view?.copy(vouchers = vouchers)) }
         read(Tab.Faturas, shown = false, after = true)
     }
 

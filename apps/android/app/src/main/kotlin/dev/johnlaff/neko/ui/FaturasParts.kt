@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -365,7 +366,7 @@ internal fun BuyRow(
             val strong = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
             TwoEnds(
                 first = { Text(name, style = strong) },
-                second = { Text(value, color = if (quiet) l.muted else l.text, style = strong) },
+                second = if (value.isEmpty()) null else ({ Text(value, color = if (quiet) l.muted else l.text, style = strong) }),
             )
             TwoEnds(
                 first = { Text(meta, color = l.muted, style = MaterialTheme.typography.labelMedium) },
@@ -523,42 +524,50 @@ internal fun <K> Segments(
         val shape = RoundedCornerShape(26.dp)
         val track = if (!onSheet && l.bg.luminance() > 0.5f) Modifier.background(l.surface, shape).border(1.dp, l.border, shape)
         else Modifier.background(l.surface2, shape)
-        FlowRow(
-            Modifier.fillMaxWidth().then(track).padding(4.dp).selectableGroup().semantics { contentDescription = legend },
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+        BoxWithConstraints(Modifier.fillMaxWidth().then(track).padding(4.dp)) {
             val measure = rememberTextMeasurer()
             val style = MaterialTheme.typography.labelLarge
-            options.forEach { o ->
-                val on = o.key == value
-                // As wide as its words at least: what has no room goes to the next line, never cut.
+            // As wide as its words at least: what has no room goes to the next line, never cut.
+            val least = options.map { o ->
                 val words = with(LocalDensity.current) { measure.measure(o.label, style, softWrap = false, maxLines = 1).size.width.toDp() }
-                val ease = tween<Color>(160, easing = LinearOutSlowInEasing)
-                val ground by animateColorAsState(if (on) l.text else l.text.copy(alpha = 0f), ease, label = "segment")
-                val ink by animateColorAsState(if (on) l.bg else l.muted, ease, label = "ink")
-                Row(
-                    Modifier.weight(1f).widthIn(min = words + (if (o.icon != null) 52 else 24).dp + 1.dp).clip(RoundedCornerShape(22.dp)).background(ground)
-                        .selectable(on, role = Role.RadioButton) {
-                            if (!on) {
-                                haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
-                                onChange(o.key)
+                words + (if (o.icon != null) 52 else 24).dp + 1.dp
+            }
+            // Alike while the longest fits an equal share; past that, each by its words.
+            val room = maxWidth - 4.dp * (options.size - 1)
+            val alike = least.max() * options.size <= room || least.fold(0.dp, Dp::plus) > room
+            FlowRow(
+                Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = legend },
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                options.forEachIndexed { i, o ->
+                    val on = o.key == value
+                    val ease = tween<Color>(160, easing = LinearOutSlowInEasing)
+                    val ground by animateColorAsState(if (on) l.text else l.text.copy(alpha = 0f), ease, label = "segment")
+                    val ink by animateColorAsState(if (on) l.bg else l.muted, ease, label = "ink")
+                    Row(
+                        Modifier.weight(if (alike) 1f else least[i].value).widthIn(min = least[i]).clip(RoundedCornerShape(22.dp)).background(ground)
+                            .selectable(on, role = Role.RadioButton) {
+                                if (!on) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                                    onChange(o.key)
+                                }
                             }
-                        }
-                        .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                ) {
-                    o.icon?.invoke()
-                    Text(
-                        o.label,
-                        color = ink,
-                        style = style,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                            .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    ) {
+                        o.icon?.invoke()
+                        Text(
+                            o.label,
+                            color = ink,
+                            style = style,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }

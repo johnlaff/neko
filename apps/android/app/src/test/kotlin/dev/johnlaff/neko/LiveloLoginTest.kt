@@ -16,7 +16,7 @@ import dev.johnlaff.neko.data.PointsReading
 import dev.johnlaff.neko.data.SentReading
 import dev.johnlaff.neko.ui.LiveloLogin
 import dev.johnlaff.neko.ui.LiveloPage
-import dev.johnlaff.neko.ui.LiveloStep
+import dev.johnlaff.neko.ui.SiteStep
 import dev.johnlaff.neko.ui.LiveloVisit
 import dev.johnlaff.neko.ui.NekoTheme
 import dev.johnlaff.neko.ui.listed
@@ -28,6 +28,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -57,38 +58,38 @@ class LiveloLoginTest {
     @Test fun aVisitGoesFromTheSiteToTheSignInAndTheStatement() {
         val v = LiveloVisit()
         v.opened(home)
-        assertEquals(LiveloStep.Opening to "www.livelo.com.br", v.step to v.host)
+        assertEquals(SiteStep.Opening to "www.livelo.com.br", v.step to v.host)
         // The sign-in starts once, from the site's first page.
-        assertTrue(v.startsAt(home))
+        assertNotNull(v.onLoaded(home))
         v.opened(signIn)
-        assertFalse(v.startsAt(signIn))
+        assertNull(v.onLoaded(signIn))
         // Uncovered once painted, not before.
-        assertEquals(LiveloStep.Opening, v.step)
+        assertEquals(SiteStep.Opening, v.step)
         v.shown(signIn)
-        assertEquals(LiveloStep.SignIn to "acesso.livelo.com.br", v.step to v.host)
+        assertEquals(SiteStep.SignIn to "acesso.livelo.com.br", v.step to v.host)
         // A wrong password answers on the same page.
         v.refused()
         v.opened(signIn)
-        assertEquals(LiveloStep.SignIn, v.step)
+        assertEquals(SiteStep.SignIn, v.step)
         v.opened(back)
-        assertFalse(v.startsAt(back))
+        assertNull(v.onLoaded(back))
         v.opened("https://www.livelo.com.br/extrato")
-        assertEquals(LiveloStep.Reading, v.step)
+        assertEquals(SiteStep.Reading, v.step)
         v.refused()
-        assertEquals(LiveloStep.Unread, v.step)
+        assertEquals(SiteStep.Unread, v.step)
     }
 
     @Test fun aSiteThatDoesNotOpenIsNotTheOneThatDoesNotSay() {
         val slow = LiveloVisit()
         slow.opened(home)
         slow.refused()
-        assertEquals(LiveloStep.Unopened, slow.step)
+        assertEquals(SiteStep.Unopened, slow.step)
         // Without a connection the sign-in page has no words of its own.
         val dropped = LiveloVisit()
         dropped.opened(signIn)
         dropped.shown(signIn)
         dropped.dropped()
-        assertEquals(LiveloStep.Unopened, dropped.step)
+        assertEquals(SiteStep.Unopened, dropped.step)
     }
 
     @Test fun aPageThatIsNotLivelosEndsTheVisit() {
@@ -97,27 +98,27 @@ class LiveloLoginTest {
             v.opened(signIn)
             v.shown(signIn)
             v.opened(it)
-            assertEquals(it, LiveloStep.Unread, v.step)
+            assertEquals(it, SiteStep.Unread, v.step)
         }
         val v = LiveloVisit()
         v.opened("https://livelo.com.br/")
-        assertEquals(LiveloStep.Opening, v.step)
+        assertEquals(SiteStep.Opening, v.step)
     }
 
     @Test fun aSignInThatLiveloRefusesOrThatGoesRoundEnds() {
         val refused = LiveloVisit()
         refused.opened(signIn)
         refused.opened("https://www.livelo.com.br/redirect-login-page?error=access_denied")
-        assertEquals(LiveloStep.Unread, refused.step)
+        assertEquals(SiteStep.Unread, refused.step)
         val round = LiveloVisit()
         round.opened(signIn)
         repeat(3) { round.opened(back) }
-        assertEquals(LiveloStep.Reading, round.step)
+        assertEquals(SiteStep.Reading, round.step)
         round.opened(back)
-        assertEquals(LiveloStep.Unread, round.step)
+        assertEquals(SiteStep.Unread, round.step)
         // The page may go on behind; the visit is over.
         round.opened(back)
-        assertEquals(LiveloStep.Unread, round.step)
+        assertEquals(SiteStep.Unread, round.step)
     }
 
     @Test fun theNumbersCountOnceTheySettle() = runTest {
@@ -169,22 +170,22 @@ class LiveloLoginTest {
 
     /** Livelo's page is only there while the owner needs it: read or refused, it goes, and its session with it. */
     @Test fun livelosPageLeavesAsSoonAsItIsRead() {
-        var step by mutableStateOf(LiveloStep.SignIn)
+        var step by mutableStateOf(SiteStep.SignIn)
         var retried = 0
         var closed = 0
         compose.setContent { NekoTheme { LiveloPage(step, "acesso.livelo.com.br", { closed++ }, { retried++ }) { Text("CPF") } } }
         compose.onNodeWithText("acesso.livelo.com.br").assertExists()
         compose.onNodeWithText("CPF").assertExists()
-        step = LiveloStep.Reading
+        step = SiteStep.Reading
         compose.onNodeWithText("Lendo saldo e vencimento").assertExists()
-        step = LiveloStep.Saving
+        step = SiteStep.Saving
         compose.onNodeWithText("Lendo saldo e vencimento").assertExists()
         compose.onNodeWithText("CPF").assertDoesNotExist()
-        step = LiveloStep.Unsaved
+        step = SiteStep.Unsaved
         compose.onNodeWithText("O Neko não guardou a leitura").assertExists()
-        step = LiveloStep.Unread
+        step = SiteStep.Unread
         compose.onNodeWithText("A Livelo não mostrou o vencimento").assertExists()
-        step = LiveloStep.Unopened
+        step = SiteStep.Unopened
         compose.onNodeWithText("A Livelo não abriu").assertExists()
         compose.onNodeWithText("Tentar de novo").performClick()
         compose.onNodeWithText("Agora não").performClick()

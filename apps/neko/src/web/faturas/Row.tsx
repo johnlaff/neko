@@ -33,7 +33,7 @@ export const RowBody = ({
     <span className="row-lines">
       <span className="row-line">
         <span className="name">{name}</span>
-        <span className={quiet ? "value theirs" : "value"}>{value}</span>
+        {value && <span className={quiet ? "value theirs" : "value"}>{value}</span>}
       </span>
       {(meta || valueMeta !== null) && (
         <span className="row-line">

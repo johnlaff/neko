@@ -175,6 +175,78 @@
       ]
     ]
   },
+  "vouchers": {
+    "none": "Sem VR e VA para mostrar agora. A última leitura continua guardada.",
+    "lines": [
+      [
+        [],
+        "",
+        "Saldo do seu VR e do seu VA"
+      ],
+      [
+        [
+          [
+            "VR",
+            80200
+          ]
+        ],
+        "",
+        "VR R$ 802,00"
+      ],
+      [
+        [
+          [
+            "VR",
+            80200
+          ],
+          [
+            "VA",
+            47055
+          ]
+        ],
+        "lido em 28 set",
+        "VR R$ 802,00 · VA R$ 470,55 · lido em 28 set"
+      ]
+    ],
+    "daily": "R$ 32,08 por dia na Refeição",
+    "sums": [
+      [
+        0,
+        36360,
+        "Saíram R$ 363,60"
+      ],
+      [
+        150000,
+        19995,
+        "Entraram R$ 1.500,00 · saíram R$ 199,95"
+      ],
+      [
+        88000,
+        0,
+        "Entraram R$ 880,00"
+      ]
+    ],
+    "notes": [
+      [
+        "tudo",
+        "5 out · Refeição"
+      ],
+      [
+        "refeicao",
+        "5 out"
+      ]
+    ],
+    "moves": [
+      [
+        -1850,
+        "−R$ 18,50"
+      ],
+      [
+        88000,
+        "+R$ 880,00"
+      ]
+    ]
+  },
   "learn": {
     "hints": {
       "mes": "O saldo de cada dia vem da planilha. Com o gasto dos dias à frente previsto, ele fica realista."

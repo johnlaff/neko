@@ -30,5 +30,6 @@ export * from "./subscriptions.ts";
 export * from "./thermometer.ts";
 export * from "./transfers.ts";
 export * from "./trend.ts";
+export * from "./vouchers.ts";
 export * from "./watch.ts";
 export * from "./yields.ts";

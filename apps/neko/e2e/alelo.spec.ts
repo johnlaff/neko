@@ -1,0 +1,170 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+
+/**
+ * What the Android app runs on Alelo's site (res/raw/alelo.js), in a real browser, on an invented
+ * copy of the site: the same words in the same order, five movements until the period is changed and
+ * ten at a time after it, each list asked of the site first. No request leaves the test.
+ */
+const visit = readFileSync(
+  join(import.meta.dirname, "../../android/app/src/main/res/raw/alelo.js"),
+  "utf8",
+);
+
+interface Neko {
+  readonly cards: readonly string[];
+  readonly done: boolean;
+  readonly failed?: string;
+}
+
+/**
+ * How the invented site misbehaves: "Ver mais" brings nothing, or goes for a moment while it brings
+ * more; a new period is not taken, or its answer takes a while, or is an error, or never comes, and
+ * the short list stays; the short list shows before its answer, which comes after the new period is
+ * asked for; the cards change places. Or how it is another site: every statement at the same address.
+ */
+type Fault =
+  | ""
+  | "dead"
+  | "flicker"
+  | "deaf"
+  | "broken"
+  | "cut"
+  | "slow"
+  | "early"
+  | "swapped"
+  | "plain";
+
+const site = (fault: Fault) => {
+  const page = () => {
+    const cards = [
+      { id: "a1", name: "Alimentação", last4: "1111", balance: "R$ 470,55", moves: 3 },
+      { id: "b2", name: "Refeição", last4: "2222", balance: "R$ 802,00", moves: 23 },
+    ];
+    const root = document.body;
+    let open: string | undefined;
+    const card = (c: (typeof cards)[number]) =>
+      `<p>ALELO ${c.name.toUpperCase()}</p><p>•••• •••• •••• ${c.last4}</p>`;
+    const list = (n: number) =>
+      Array.from({ length: n }, (_, i) => {
+        const day = `${String(28 - i).padStart(2, "0")}/09/2026`;
+        return `<div><p>LOJA ${i + 1}</p><p>${day}</p><p>- R$ ${i + 1},90</p></div>`;
+      }).join("");
+    const home = () => {
+      root.innerHTML = `<p>Olá, Fulana</p>${cards.map((c) => `${card(c)}<button>SALDO</button><button data-id="${c.id}"><span>EXTRATO</span></button>`).join("")}`;
+      for (const b of root.querySelectorAll<HTMLElement>("[data-id]"))
+        b.onclick = async () => {
+          open = b.dataset.id;
+          history.pushState({}, "", FAULT === "plain" ? "/extrato" : `/extrato/${open}`);
+          if (FAULT === "early") statement();
+          await ask("SHORT");
+          if (FAULT !== "early") statement();
+        };
+    };
+    const ask = (period: string) =>
+      fetch(`/api/cards/x/transactions?period=${period}`).then(
+        (r) => r.ok,
+        () => false,
+      );
+    const statement = (long = false, pages = 1, ready = true) => {
+      const c = cards.find((x) => x.id === open);
+      if (!c) return;
+      const n = Math.min(c.moves, long ? pages * 10 : 5);
+      root.innerHTML = `<p>Olá, Fulana</p>${card(c)}<p>SALDO DISPONÍVEL</p><p>${c.balance}</p>
+        <p>Alelo ${c.name}</p><p>Saldo disponível</p><p>${c.balance}</p>
+        ${c.name === "Refeição" ? "<p>Gasto diário sugerido</p><p>R$ 32,08</p>" : ""}
+        <p>Último benefício</p><p>30/09/2026 - R$ 880,00</p><p>Próximo benefício</p><p>${c.name === "Refeição" ? "30/10/2026" : "A confirmar"}</p>
+        <p>Exibindo:</p><select><option value="5">Últimas 5 transações</option><option value="15">Últimos 15 dias</option><option value="1">Último mês</option><option value="4">Últimos 4 meses</option></select>
+        ${list(n)}${ready && long && n < c.moves ? "<button>VER MAIS</button>" : ""}
+        <p>Central de Atendimento</p><p>4000 0000</p>`;
+      const select = root.querySelector("select");
+      if (select) {
+        select.value = long ? "4" : "5";
+        select.onchange = async () => {
+          if (FAULT === "deaf") return;
+          if (!(await ask("LONG"))) return;
+          statement(select.value === "4");
+        };
+      }
+      const more = [...root.querySelectorAll("button")].at(-1);
+      if (more && FAULT !== "dead")
+        more.onclick = () => {
+          setTimeout(() => statement(true, pages + 1, FAULT !== "flicker"), 100);
+          if (FAULT === "flicker") setTimeout(() => statement(true, pages + 1), 2_500);
+        };
+    };
+    addEventListener("popstate", () => {
+      if (FAULT === "swapped") cards.reverse();
+      home();
+    });
+    home();
+  };
+  return `<!doctype html><meta charset="utf-8"><body></body><script>(${page.toString().replaceAll("FAULT", JSON.stringify(fault))})()</script>`;
+};
+declare const FAULT: Fault;
+
+const run = async (page: Page, fault: Fault = "") => {
+  await page.route("**/*", (route) =>
+    route.fulfill({ contentType: "text/html; charset=utf-8", body: site(fault) }),
+  );
+  await page.route("**/transactions?*", async (route) => {
+    const long = route.request().url().endsWith("LONG");
+    if (long && fault === "cut") return route.abort();
+    if (fault === "early" || (long && fault === "slow"))
+      await new Promise((done) => setTimeout(done, 5_000));
+    await route.fulfill({ status: long && fault === "broken" ? 500 : 200, json: {} });
+  });
+  await page.goto("https://www.meualelo.com.br/home");
+  await page.evaluate(visit);
+  await page.waitForFunction(() => (window as unknown as { neko: Neko }).neko.done, null, {
+    timeout: 60_000,
+  });
+  return page.evaluate(() => (window as unknown as { neko: Neko }).neko);
+};
+
+test("Ver na Alelo reads every card's statement, whole, and nothing of the page around it", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const { cards, failed } = await run(page);
+  expect(failed).toBeUndefined();
+  expect(cards).toHaveLength(2);
+  const [food = "", meal = ""] = cards;
+  expect(food.match(/^LOJA/gm)).toHaveLength(3);
+  expect(meal.match(/^LOJA/gm)).toHaveLength(23);
+  expect(meal.split("\n").slice(0, 11)).toEqual([
+    "•••• •••• •••• 2222",
+    "SALDO DISPONÍVEL",
+    "R$ 802,00",
+    "Alelo Refeição",
+    "Saldo disponível",
+    "R$ 802,00",
+    "Gasto diário sugerido",
+    "R$ 32,08",
+    "Último benefício",
+    "30/09/2026 - R$ 880,00",
+    "Próximo benefício",
+  ]);
+  expect(cards.join("\n")).not.toMatch(/Fulana|Central|4000/);
+});
+
+for (const fault of ["slow", "early", "flicker", "plain"] as const)
+  test(`Ver na Alelo reads all the movements of a site that is ${fault}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const { cards, failed } = await run(page, fault);
+    expect(failed).toBeUndefined();
+    expect(cards.map((c) => c.match(/^LOJA/gm)?.length)).toEqual([3, 23]);
+  });
+
+for (const [fault, said] of [
+  ["dead", "no more"],
+  ["deaf", "no answer"],
+  ["broken", "no answer"],
+  ["cut", "no answer"],
+  ["swapped", "same card"],
+] as const)
+  test(`Ver na Alelo says it failed when the site is ${fault}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    expect((await run(page, fault)).failed).toBe(said);
+  });

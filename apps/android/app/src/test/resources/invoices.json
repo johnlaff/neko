@@ -2459,5 +2459,228 @@
       }
     ],
     "footnote": "Um ano de histórico, desde novembro de 2025."
+  },
+  "vouchers": {
+    "source": "Lido na Alelo hoje, 08:20",
+    "late": "",
+    "cards": [
+      {
+        "kind": "refeicao",
+        "name": "Refeição",
+        "short": "VR",
+        "balance": 80200
+      },
+      {
+        "kind": "alimentacao",
+        "name": "Alimentação",
+        "short": "VA",
+        "balance": 47055
+      }
+    ],
+    "benefits": [
+      {
+        "title": "Próximo benefício em 30 out",
+        "note": "Data que a Alelo prevê · último em 30 set",
+        "late": false
+      }
+    ],
+    "daily": [
+      {
+        "name": "Refeição",
+        "amount": 3208,
+        "note": "Gasto diário que a Alelo sugere"
+      }
+    ],
+    "months": [
+      {
+        "key": "2026-10",
+        "name": "Outubro",
+        "sums": {
+          "tudo": {
+            "in": 0,
+            "out": 36360
+          },
+          "refeicao": {
+            "in": 0,
+            "out": 10140
+          },
+          "alimentacao": {
+            "in": 0,
+            "out": 26220
+          }
+        },
+        "rows": [
+          {
+            "kind": "refeicao",
+            "title": "Padaria Aurora",
+            "day": "5 out",
+            "amount": -1850
+          },
+          {
+            "kind": "alimentacao",
+            "title": "Hortifruti Central",
+            "day": "4 out",
+            "amount": -4790
+          },
+          {
+            "kind": "alimentacao",
+            "title": "Mercado Bela Vista",
+            "day": "3 out",
+            "amount": -21430
+          },
+          {
+            "kind": "refeicao",
+            "title": "Cantina da Praça",
+            "day": "2 out",
+            "amount": -4400
+          },
+          {
+            "kind": "refeicao",
+            "title": "Restaurante Bom Prato",
+            "day": "1 out",
+            "amount": -3890
+          }
+        ]
+      },
+      {
+        "key": "2026-09",
+        "name": "Setembro",
+        "sums": {
+          "tudo": {
+            "in": 150000,
+            "out": 19995
+          },
+          "refeicao": {
+            "in": 88000,
+            "out": 6750
+          },
+          "alimentacao": {
+            "in": 62000,
+            "out": 13245
+          }
+        },
+        "rows": [
+          {
+            "kind": "refeicao",
+            "title": "Benefício",
+            "day": "30 set",
+            "amount": 88000
+          },
+          {
+            "kind": "alimentacao",
+            "title": "Benefício",
+            "day": "30 set",
+            "amount": 62000
+          },
+          {
+            "kind": "refeicao",
+            "title": "Café do Porto",
+            "day": "29 set",
+            "amount": -2100
+          },
+          {
+            "kind": "alimentacao",
+            "title": "Mercado Bela Vista",
+            "day": "27 set",
+            "amount": -13245
+          },
+          {
+            "kind": "refeicao",
+            "title": "Cantina da Praça",
+            "day": "18 set",
+            "amount": -4650
+          }
+        ]
+      },
+      {
+        "key": "2026-08",
+        "name": "Agosto",
+        "sums": {
+          "tudo": {
+            "in": 150000,
+            "out": 11800
+          },
+          "refeicao": {
+            "in": 88000,
+            "out": 5590
+          },
+          "alimentacao": {
+            "in": 62000,
+            "out": 6210
+          }
+        },
+        "rows": [
+          {
+            "kind": "refeicao",
+            "title": "Benefício",
+            "day": "31 ago",
+            "amount": 88000
+          },
+          {
+            "kind": "alimentacao",
+            "title": "Benefício",
+            "day": "31 ago",
+            "amount": 62000
+          },
+          {
+            "kind": "refeicao",
+            "title": "Restaurante Bom Prato",
+            "day": "21 ago",
+            "amount": -3890
+          },
+          {
+            "kind": "alimentacao",
+            "title": "Hortifruti Central",
+            "day": "15 ago",
+            "amount": -6210
+          },
+          {
+            "kind": "refeicao",
+            "title": "Padaria Aurora",
+            "day": "5 ago",
+            "amount": -1700
+          }
+        ]
+      },
+      {
+        "key": "2026-07",
+        "name": "Julho",
+        "sums": {
+          "tudo": {
+            "in": 150000,
+            "out": 2100
+          },
+          "refeicao": {
+            "in": 88000,
+            "out": 2100
+          },
+          "alimentacao": {
+            "in": 62000,
+            "out": 0
+          }
+        },
+        "rows": [
+          {
+            "kind": "refeicao",
+            "title": "Benefício",
+            "day": "31 jul",
+            "amount": 88000
+          },
+          {
+            "kind": "alimentacao",
+            "title": "Benefício",
+            "day": "31 jul",
+            "amount": 62000
+          },
+          {
+            "kind": "refeicao",
+            "title": "Café do Porto",
+            "day": "15 jul",
+            "amount": -2100
+          }
+        ]
+      }
+    ],
+    "footnote": "O histórico começa em 15 jul."
   }
 }

@@ -42,6 +42,14 @@ internal val GiftIcon = stroke(
 )
 internal val DiffIcon = stroke("diff", "M12 4v10M7 9h10M7 19h10")
 
+/** Alelo (Lucide utensils and shopping-cart, ISC): the meal card, the groceries card. */
+internal val MealIcon = stroke("meal", "M3 2v7a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6a2 2 0 0 0 2 2zM21 15v7")
+internal val CartIcon = stroke(
+    "cart",
+    "M7 21a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 21a1 1 0 1 0 2 0a1 1 0 1 0-2 0" +
+        "M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12",
+)
+
 /** The sheet, still: what is being read, or what stays as it is. */
 internal val SheetIcon = stroke("sheet", "M6.5 3.5h11a2.5 2.5 0 0 1 2.5 2.5v12a2.5 2.5 0 0 1-2.5 2.5h-11a2.5 2.5 0 0 1-2.5-2.5V6a2.5 2.5 0 0 1 2.5-2.5zM4 9h16M4 14.5h16M10 3.5v17")
 

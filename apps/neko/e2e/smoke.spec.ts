@@ -743,6 +743,78 @@ test("Pontos Livelo says the balance and opens each ride of a month; the eye hid
   expect(errors).toEqual([]);
 });
 
+test("Alelo says what VR and VA have, and shows the statement of each; the eye hides them", async ({
+  page,
+}) => {
+  const errors = await open(page, "/faturas");
+  await page.getByRole("link", { name: "Alelo VR R$ 802,00 · VA R$ 470,55" }).click();
+  await expect(page).toHaveURL(/alelo=true/);
+  await expect(page.getByRole("heading", { name: "Alelo", exact: true })).toBeFocused();
+  await expect(page.locator(".voucher-card")).toHaveText([/^Refeição.*802,00/, /^Alimentação/]);
+  const main = page.locator("main");
+  await expect(main).toContainText(
+    "Lido na Alelo hoje, 08:20. Para ler de novo, use o app do Neko.",
+  );
+  await expect(main).toContainText("Próximo benefício em 30 out");
+  await expect(main).toContainText("R$ 32,08 por dia na Refeição");
+  await expect(main).toContainText("Saíram R$ 363,60");
+  await page.getByRole("radio", { name: "Refeição" }).check();
+  await expect(main).toContainText("Saíram R$ 101,40");
+  await expect(main).toContainText("Padaria Aurora");
+  await expect(main).not.toContainText("Mercado Bela Vista");
+  await page.getByRole("button", { name: "Esconder valores" }).first().click();
+  await expect(main).not.toContainText(/802|470,55|32,08|101,40|18,50/);
+  await page.getByRole("button", { name: "Voltar" }).click();
+  await expect(page.getByRole("link", { name: "Alelo VR R$ •••• · VA R$ ••••" })).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("Alelo folds the older months, and a reading with one card leaves nothing filtered", async ({
+  page,
+}) => {
+  const errors = await open(page, "/faturas?alelo=true");
+  const august = page.locator("summary", { hasText: "Agosto" });
+  await expect(august).toHaveText("AgostoEntraram R$ 1.500,00 · saíram R$ 118,00");
+  await expect(page.getByText("Hortifruti Central")).toHaveCount(2);
+  await expect(page.getByText("Hortifruti Central").nth(1)).toBeHidden();
+  await august.click();
+  await expect(page.getByText("Hortifruti Central").nth(1)).toBeVisible();
+  await page.getByRole("radio", { name: "Alimentação" }).check();
+  await expect(page.locator("main")).not.toContainText("Padaria Aurora");
+  // The next reading has only the other card.
+  const d = JSON.parse(projection);
+  d.vouchers.cards.pop();
+  d.vouchers.late = "lido em 28 set";
+  await page.route("**/api/projection", (route) => route.fulfill({ json: d }));
+  await page.clock.setFixedTime(new Date(Date.now() + 120_000));
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.getByRole("radio", { name: "Alimentação" })).toHaveCount(0);
+  await expect(page.locator("main")).toContainText("Padaria Aurora");
+  await page.getByRole("button", { name: "Voltar" }).click();
+  await expect(page.getByRole("link", { name: /^Alelo VR.* · lido em 28 set$/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("Alelo before the first reading says the app reads it, and an older copy has no line", async ({
+  page,
+}) => {
+  const d = JSON.parse(projection);
+  Object.assign(d.vouchers, { source: "", cards: [], benefits: [], daily: [], months: [] });
+  const errors = await open(page, "/faturas", JSON.stringify(d));
+  await page.getByRole("link", { name: "Alelo Saldo do seu VR e do seu VA" }).click();
+  await expect(page.getByText("use Ver na Alelo no app do Neko")).toBeVisible();
+  delete d.vouchers;
+  await page.route("**/api/projection", (route) => route.fulfill({ json: d }));
+  await page.reload();
+  await expect(
+    page.getByText("Sem VR e VA para mostrar agora. A última leitura continua guardada."),
+  ).toBeVisible();
+  await page.goto("/faturas");
+  await expect(page.getByRole("link", { name: /^Parcelas/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Alelo/ })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("what expires opens month by month, and a month of several days opens them in place", async ({
   page,
 }) => {

@@ -12,6 +12,7 @@ import { IconBag, IconCar, IconCard, IconClock, IconDiff, IconGift } from "../ic
 import { useValuesHidden } from "../privacy.ts";
 import { Sheet } from "../Sheet.tsx";
 import { LiveloMark } from "./LiveloMark.tsx";
+import { MonthHead, MonthLine, Older, OPEN_MONTHS } from "./Months.tsx";
 import { RowBody } from "./Row.tsx";
 import {
   buyDay,
@@ -98,33 +99,6 @@ const Expiry = ({ expiry, onOpen }: { expiry: PointsExpiryView | null; onOpen: (
   );
 };
 
-/** A month on one line. With more to say of it, it opens under itself. */
-const MonthLine = ({
-  name,
-  value,
-  note,
-  children,
-}: {
-  name: string;
-  value: string;
-  note: string;
-  children?: ReactNode;
-}) => {
-  const line = <RowBody name={name} value={value} meta={note} chevron={Boolean(children)} />;
-  return (
-    <li>
-      {children ? (
-        <details>
-          <summary className="row-link">{line}</summary>
-          {children}
-        </details>
-      ) : (
-        <div className="row-link">{line}</div>
-      )}
-    </li>
-  );
-};
-
 /** The year of what expires, a month a line; one with several days opens them. */
 const Lapses = ({ months }: { months: readonly PointsExpiryMonth[] }) => (
   <ul className="rows month-lines">
@@ -197,16 +171,10 @@ const Month = ({
   onPick: (row: PointsRowView) => void;
 }) => (
   <section className="points-month">
-    <div className="points-month-head">
-      <h2>{month.name}</h2>
-      <span className="meta">{pointsSums(month)}</span>
-    </div>
+    <MonthHead name={month.name} sums={pointsSums(month)} />
     <Moves className="panel rows lead" month={month} onPick={onPick} />
   </section>
 );
-
-/** Months open on the page; the ones before them take a line each. */
-const OPEN_MONTHS = 2;
 
 /**
  * Faturas › Pontos Livelo (specs/011-pontos): how many points there are and where that comes from,
@@ -236,23 +204,18 @@ export const Points = ({ view, today }: { view: PointsView; today: string }) => 
                 <Month key={m.key} month={m} onPick={pick(m)} />
               ))}
               {older.length > 0 && (
-                <section className="points-month">
-                  <div className="points-month-head">
-                    <h2>Meses anteriores</h2>
-                  </div>
-                  <ul className="panel rows month-lines">
-                    {older.map((m) => (
-                      <MonthLine
-                        key={m.key}
-                        name={m.name}
-                        value={pointsNet(m)}
-                        note={m.out > 0 ? pointsSums({ in: 0, out: m.out }) : ""}
-                      >
-                        <Moves month={m} onPick={pick(m)} />
-                      </MonthLine>
-                    ))}
-                  </ul>
-                </section>
+                <Older>
+                  {older.map((m) => (
+                    <MonthLine
+                      key={m.key}
+                      name={m.name}
+                      value={pointsNet(m)}
+                      note={m.out > 0 ? pointsSums({ in: 0, out: m.out }) : ""}
+                    >
+                      <Moves month={m} onPick={pick(m)} />
+                    </MonthLine>
+                  ))}
+                </Older>
               )}
               {view.footnote && <p className="footnote">{view.footnote}</p>}
             </div>

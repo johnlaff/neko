@@ -18,6 +18,7 @@ import { describe, expect, it } from "vitest";
 import { PERSON_COLORS, phoneOf, phoneText } from "../src/shared/people.ts";
 import type { InvoiceRow, MonthItem } from "../src/shared/screens.ts";
 import type { Mia2Fonte } from "../src/shared/types.ts";
+import type { VoucherCardView } from "../src/shared/vouchers.ts";
 import { winText } from "../src/shared/wins.ts";
 import { insightView, issueText } from "../src/web/Alerts.tsx";
 import { answerOf, boxOf, howOf } from "../src/web/Answer.tsx";
@@ -26,11 +27,17 @@ import {
   billOwner,
   EXPIRY,
   NO_POINTS,
+  NO_VOUCHERS,
   pointsExpiring,
   pointsNet,
   pointsSums,
   pointsText,
   signedPoints,
+  voucherAmount,
+  voucherDaily,
+  voucherNote,
+  voucherSums,
+  vouchersLine,
 } from "../src/web/faturas/text.ts";
 import {
   banksRead,
@@ -532,6 +539,37 @@ const contract = () => ({
     ].map(([i = 0, out = 0]) => [i, out, pointsNet({ in: i, out })]),
     expiry: EXPIRY,
     expiring: [1, 1_200].map((n) => [n, pointsExpiring({ points: n, when: "em 31 out" })]),
+  },
+  vouchers: {
+    none: NO_VOUCHERS,
+    lines: (
+      [
+        [[], ""],
+        [[["VR", 802_00]], ""],
+        [
+          [
+            ["VR", 802_00],
+            ["VA", 470_55],
+          ],
+          "lido em 28 set",
+        ],
+      ] as [[string, number][], string][]
+    ).map(([cards, late]) => [
+      cards,
+      late,
+      vouchersLine({ cards: cards.map(([short, balance]) => ({ short, balance })), late }),
+    ]),
+    daily: voucherDaily({ amount: 32_08, name: "Refeição" }),
+    sums: [
+      [0, 363_60],
+      [1_500_00, 199_95],
+      [880_00, 0],
+    ].map(([i = 0, out = 0]) => [i, out, voucherSums({ in: i, out })]),
+    notes: (["tudo", "refeicao"] as const).map((f) => [
+      f,
+      voucherNote({ day: "5 out", kind: "refeicao" }, f),
+    ]),
+    moves: [-18_50, 880_00].map((c) => [c, voucherAmount(c)]),
   },
   learn: {
     hints: HINTS,

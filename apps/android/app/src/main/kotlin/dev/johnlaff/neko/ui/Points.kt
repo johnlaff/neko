@@ -150,23 +150,27 @@ internal fun PointsExpiryCard(e: PointsExpiry?, onOpen: () -> Unit, onSee: () ->
     }
 }
 
+/** Over a month of a statement: its name, and what came in and went out of it. */
+@Composable
+internal fun MonthHead(name: String, sums: String) = FlowRow(
+    Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+    horizontalArrangement = Arrangement.SpaceBetween,
+    itemVerticalAlignment = Alignment.Bottom,
+) {
+    Text(
+        name,
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(end = 12.dp).semantics { heading() },
+    )
+    Text(sums, color = LocalLedger.current.muted, style = MaterialTheme.typography.labelMedium)
+}
+
 /** A month: its name, what came in and went out of it, and each movement. */
 @Composable
 internal fun PointsMonthRows(m: PointsMonth, onPick: (PointsRow) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FlowRow(
-            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            itemVerticalAlignment = Alignment.Bottom,
-        ) {
-            Text(
-                m.name,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(end = 12.dp).semantics { heading() },
-            )
-            Text(pointsSums(m.entered, m.left), color = LocalLedger.current.muted, style = MaterialTheme.typography.labelMedium)
-        }
+        MonthHead(m.name, pointsSums(m.entered, m.left))
         RowsPanel(m.rows, id = { i, _ -> i }) { Move(m, it, onPick) }
     }
 }
@@ -181,12 +185,12 @@ private fun Move(m: PointsMonth, r: PointsRow, onPick: (PointsRow) -> Unit) = Bu
     chevronRoom = m.rows.any { it.detail != null },
 ) { PointsIcon(r.icon) }
 
-/** Months open on the page; the ones before them take a line each ([PointsOlder]). */
+/** Months open on the page; the ones before them take a line each ([OlderMonths]). */
 internal const val OPEN_MONTHS = 2
 
-/** The months before, each on a line with what it did to the balance, that opens its movements. */
+/** The months of a statement before the open ones, each a [MonthLine]. */
 @Composable
-internal fun PointsOlder(months: List<PointsMonth>, onPick: (PointsMonth, PointsRow) -> Unit) {
+internal fun <M> OlderMonths(months: List<M>, key: (M) -> String, line: @Composable (M) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             "Meses anteriores",
@@ -194,11 +198,15 @@ internal fun PointsOlder(months: List<PointsMonth>, onPick: (PointsMonth, Points
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
         )
-        RowsPanel(months, id = { _, m -> m.key }, lead = 0.dp) { m ->
-            MonthLine(m.name, pointsNet(m.entered, m.left), if (m.left > 0) pointsSums(0, m.left) else "") {
-                Rows(m.rows, id = { i, _ -> i }) { r -> Move(m, r) { onPick(m, it) } }
-            }
-        }
+        RowsPanel(months, id = { _, m -> key(m) }, lead = 0.dp) { line(it) }
+    }
+}
+
+/** An older month, with what it did to the balance, that opens its movements. */
+@Composable
+internal fun PointsOlder(months: List<PointsMonth>, onPick: (PointsMonth, PointsRow) -> Unit) = OlderMonths(months, { it.key }) { m ->
+    MonthLine(m.name, pointsNet(m.entered, m.left), if (m.left > 0) pointsSums(0, m.left) else "") {
+        Rows(m.rows, id = { i, _ -> i }) { r -> Move(m, r) { onPick(m, it) } }
     }
 }
 
@@ -236,7 +244,7 @@ private val ARROW = 18.dp
 
 /** A month on one line. With more to say of it, it opens under itself. */
 @Composable
-private fun MonthLine(name: String, value: String, note: String, content: (@Composable () -> Unit)?) {
+internal fun MonthLine(name: String, value: String, note: String, content: (@Composable () -> Unit)?) {
     val l = LocalLedger.current
     var open by rememberSaveable { mutableStateOf(false) }
     Row(
@@ -251,7 +259,7 @@ private fun MonthLine(name: String, value: String, note: String, content: (@Comp
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val strong = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
-            TwoEnds(first = { Text(name, style = strong) }, second = { Text(value, style = strong) })
+            TwoEnds(first = { Text(name, style = strong) }, second = if (value.isEmpty()) null else ({ Text(value, style = strong) }))
             if (note.isNotEmpty()) Text(note, color = l.muted, style = MaterialTheme.typography.labelMedium)
         }
         if (content == null) Spacer(Modifier.width(ARROW)) else Disclosure(open, l.faint, Modifier.size(ARROW))
@@ -261,7 +269,7 @@ private fun MonthLine(name: String, value: String, note: String, content: (@Comp
 
 /** Under the oldest month: since when the history is. */
 @Composable
-internal fun PointsFootnote(text: String) = Text(
+internal fun HistoryFoot(text: String) = Text(
     text,
     color = LocalLedger.current.faint,
     style = MaterialTheme.typography.bodySmall,

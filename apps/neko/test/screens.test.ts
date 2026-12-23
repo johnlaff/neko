@@ -86,6 +86,12 @@ describe("invoices view", () => {
     expect(invoicesView(old).points).toBeNull();
   });
 
+  it("carries VR and VA, and none in a copy kept from before them", () => {
+    expect(invoicesView(fixture).vouchers?.cards.map((c) => c.balance)).toEqual([802_00, 470_55]);
+    const { vouchers: _, ...old } = fixture;
+    expect(invoicesView(old).vouchers).toBeNull();
+  });
+
   it("reads a copy kept on the device from before a bill said the day it is paid back", () => {
     const old = structuredClone(fixture) as unknown as {
       projection: { invoices: { cards: { reimbursed: boolean; payback?: string | null }[] }[] };

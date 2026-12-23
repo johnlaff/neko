@@ -51,6 +51,7 @@ into the `Projection` every screen reads. Around it:
 - Entries: `entries.ts` (`EntryInput`, `placeEntry`), `queue.ts` ("Para lançar"), `yields.ts`
   (yields the bank does not list), `forecast.ts` (Diário previsto), `mia-entry.ts`.
 - Points: `points.ts` (Livelo's balance from what its e-mails said; never money).
+- Vouchers: `vouchers.ts` (VR and VA: a reading joined to what was kept, and which cards count).
 - What-ifs: `scenario.ts` (Simular), `purchase.ts` ("Posso comprar?").
 - `mia.ts`: Mia 1's tools and the answer check.
 
@@ -85,6 +86,8 @@ returns the new formula and note exactly as the owner would type them.
   so a new e-mail needs no recompute and a failure hides only the points. `POST /points/reading`
   keeps what the owner's phone read on Livelo's own page (`LiveloLogin.kt`): the balance and what
   expires on each day, never the session.
+- Vouchers: `vouchers.ts` keeps what the phone read of each card on Alelo's site
+  (`POST /vouchers/reading`) and adds the page to each answer, as `points.ts` does.
 - Messages: `push.ts` (what to say), `notices.ts` (getting it to the browser and the phone).
 - Moments: `moments.ts` (which one waits today, and what was already seen, kept in `setting`).
 - Mia: `mia.ts` (Mia 1, Messages API), `mia2.ts` (Mia 2, managed agent), `mcp.ts` (her tools),
@@ -99,14 +102,16 @@ returns the new formula and note exactly as the owner would type them.
   `types.ts` holds the response types. `institutions.ts` has each bank's name, logo and colours and
   `categories.ts` the icon a purchase gets from its text; Android draws both from the same lists.
   `people.ts` has who the owner splits with: the six colours, whose a card is, and the phone.
-  `points.ts` writes the page of Livelo's points, month by month.
+  `points.ts` writes the page of Livelo's points, month by month, and `vouchers.ts` the one of
+  Alelo's cards.
 - `src/web/`: React 19 SPA with TanStack Router and Query. Screens in `web/screens/` (Hoje,
   Faturas, Mês, Simular, Ajustes) plus Mia: `Mia.tsx` (Mia 1 and what
   both share) and `web/mia/` (the conversation, its cards, Conversas, O que a Mia lembra, and every
   word of hers in `text.ts`). Faturas' pages
   live in `web/faturas/` (a card's bill, a person's month, the subscriptions and their review,
-  every parcel, Livelo's points, the "De quem é?" form), opened through the URL's search
-  (`?cartao=`, `?pessoa=`, `?assinaturas=true`, `?revisar=true`, `?parcelas=true`, `?pontos=true`), with the parts they share beside them
+  every parcel, Livelo's points, Alelo's cards, the "De quem é?" form), opened through the URL's search
+  (`?cartao=`, `?pessoa=`, `?assinaturas=true`, `?revisar=true`, `?parcelas=true`, `?pontos=true`,
+  `?alelo=true`), with the parts they share beside them
   (`BankCard.tsx`, `Row.tsx`, `SplitBar.tsx`, `Segments.tsx`); what a tap opens over a page is a
   `Sheet.tsx` (a native `<dialog>`). Para lançar lives in `web/lancar/`: the deck (`Deck.tsx`), a
   card per kind of item (`Item.tsx`, `Bill.tsx`, `Saldo.tsx`), the entry form behind Lançar à mão,
@@ -132,8 +137,10 @@ returns the new formula and note exactly as the owner would type them.
 
 Kotlin, Jetpack Compose and Glance, package `dev.johnlaff.neko`. `data/` talks to the API and
 keeps an encrypted cache, `ui/` has one file per screen (Faturas' pages in `CardBill.kt`,
-`PersonPage.kt`, `Subscriptions.kt`, `Review.kt`, `Parcels.kt`, `Points.kt` and `OwnerForm.kt`, over the parts
-in `BankCard.kt` and `FaturasParts.kt`; Para lançar's parts in the `Launch*.kt` files, one for each
+`PersonPage.kt`, `Subscriptions.kt`, `Review.kt`, `Parcels.kt`, `Points.kt`, `Vouchers.kt` and `OwnerForm.kt`,
+over the parts in `BankCard.kt` and `FaturasParts.kt`; a visit to another company's site, signed in by the
+owner, in `SiteLogin.kt`, with what is Livelo's in `LiveloLogin.kt` and what is Alelo's in `AleloLogin.kt`
+and `res/raw/alelo.js`; Para lançar's parts in the `Launch*.kt` files, one for each
 of the site's; Hoje's top in `Answer.kt`, its lines in `SaveTip.kt`, `Alerts.kt` and `Streak.kt`; Mês' in
 `MesTop.kt`, `DayLine.kt` and `MesText.kt`; Simular's in `SimChart.kt`, `ChangeSheet.kt` and `SimText.kt`; the
 coloured top and its strip in `Frame.kt`; the moments in `StoryScreen.kt`, `StoryFigures.kt` and
@@ -240,7 +247,7 @@ These are mostly things that are absent, so they are easy to break without notic
 | Google Sheet | The money. Everything else can be rebuilt from it and the banks. |
 | D1 `snapshot`, `setting` | Cached projections and month-end history; settings edited in Ajustes (the people among them, never their photos: those stay on each device), and the moments already seen. |
 | D1 `session`, `passkey`, `passkey_invite`, `webauthn_challenge`, `push_subscription` | Devices and sign-in. Tokens are stored only as SHA-256. |
-| D1 `bank_*`, `meu_pluggy`, `statement*`, `mailed_*`, `livelo_event` | What banks and e-mails said. Only fields a screen uses. |
+| D1 `bank_*`, `meu_pluggy`, `statement*`, `mailed_*`, `livelo_event`, `alelo_card` | What banks, e-mails and Alelo's site said. Only fields a screen uses. |
 | D1 `entry_op`, `queue_decision`, `mia_proposal` | The write journal and what the owner decided in Para lançar. |
 | D1 `notice`, `phone_purchase`, `bank_notice`, `usage_day` | Pending notices, phone reads (15 days), usage counts (no amounts). |
 | D1 `mia_usage`, `mia2_setup` | Mia's spending and the Anthropic objects the Worker created. |

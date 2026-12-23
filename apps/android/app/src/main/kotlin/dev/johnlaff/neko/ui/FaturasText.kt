@@ -2,8 +2,14 @@ package dev.johnlaff.neko.ui
 
 import dev.johnlaff.neko.data.BankLine
 import dev.johnlaff.neko.data.InvoiceRow
+import dev.johnlaff.neko.data.VouchersView
+import dev.johnlaff.neko.data.VoucherDaily
+import dev.johnlaff.neko.data.VoucherMonth
+import dev.johnlaff.neko.data.VoucherRow
+import dev.johnlaff.neko.data.VoucherSums
 import dev.johnlaff.neko.ui.Format.bankText
 import dev.johnlaff.neko.ui.Format.capitalize
+import dev.johnlaff.neko.ui.Format.money
 import dev.johnlaff.neko.ui.Format.monthName
 import dev.johnlaff.neko.ui.Format.shortDate
 import java.time.LocalDate
@@ -168,3 +174,46 @@ internal fun pointsNet(entered: Long, left: Long) = signedPoints(entered - left)
 internal fun pointsSums(entered: Long, left: Long) = capitalize(
     listOfNotNull("entraram ${points(entered)}".takeIf { entered > 0 }, "saíram ${points(left)}".takeIf { left > 0 }).joinToString(" · "),
 )
+
+/** The page when VR and VA could not be read now. */
+internal const val NO_VOUCHERS = "Sem VR e VA para mostrar agora. A última leitura continua guardada."
+
+/**
+ * Faturas' line: `VR R$ 802,00 · VA R$ 470,55`, with when they were read once that no longer holds,
+ * or what the page is before the first reading.
+ */
+internal fun vouchersLine(v: VouchersView) = (v.cards.map { "${it.short}\u00A0${money(it.balance)}" } + v.late)
+    .filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { "Saldo do seu VR e do seu VA" }
+
+/** `R$ 32,08 por dia na Refeição`. */
+internal fun voucherDaily(d: VoucherDaily) = "${money(d.amount)} por dia na ${d.name}"
+
+/** A month's money beside its name: `Entraram R$ 880,00 · saíram R$ 101,40`. */
+internal fun voucherSums(m: VoucherSums) = capitalize(
+    listOfNotNull("entraram ${money(m.entered)}".takeIf { m.entered > 0 }, "saíram ${money(m.left)}".takeIf { m.left > 0 }).joinToString(" · "),
+)
+
+/** Which cards the statement shows: both, or one kind. */
+internal enum class VoucherFilter(val key: String, val label: String) {
+    Tudo("tudo", "Tudo"), Refeicao("refeicao", "Refeição"), Alimentacao("alimentacao", "Alimentação");
+
+    fun shows(row: VoucherRow) = this == Tudo || row.kind == key
+
+    fun sums(m: VoucherMonth) = when (this) {
+        Tudo -> m.sums.tudo
+        Refeicao -> m.sums.refeicao
+        Alimentacao -> m.sums.alimentacao
+    }
+}
+
+/** Under a movement: `5 out · Refeição`, or only the day while one card is on screen. */
+internal fun voucherNote(r: VoucherRow, filter: VoucherFilter) =
+    if (filter == VoucherFilter.Tudo) "${r.day} · ${VoucherFilter.entries.first { it.key == r.kind }.label}" else r.day
+
+/** What a movement did to the card: `−R$ 18,50`, `+R$ 880,00`. */
+internal fun voucherAmount(cents: Long) = Format.signed(cents, if (cents < 0) '−' else '+')
+
+/** What still holds when Alelo's site did not answer, from the page's `Lido na Alelo em 28 set, 19:05`. */
+internal fun vouchersStill(source: String) =
+    if (source.isEmpty()) "Confira se o site da Alelo está abrindo e tente de novo."
+    else "Continua valendo a leitura de ${source.removePrefix("Lido na Alelo ").removePrefix("em ")}."

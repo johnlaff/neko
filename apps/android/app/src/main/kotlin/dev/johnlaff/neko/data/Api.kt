@@ -17,6 +17,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.JsonObject
@@ -305,6 +306,15 @@ class Api(
             } ?: JsonNull)
         }
         return json.decodeFromString(call("/points/reading", body.asBody()))
+    }
+
+    /** Alelo › Ver na Alelo: each card as the phone read it there; the answer is the page with them. */
+    suspend fun vouchersReading(sent: SentVouchers): VouchersView {
+        val body = buildJsonObject {
+            put("ago", sent.ago)
+            put("cards", json.encodeToJsonElement(sent.cards))
+        }
+        return json.decodeFromString(call("/vouchers/reading", body.asBody()))
     }
 
     /** Faturas › a person: their part goes into the sheet on the due day, or when their Pix lands. */

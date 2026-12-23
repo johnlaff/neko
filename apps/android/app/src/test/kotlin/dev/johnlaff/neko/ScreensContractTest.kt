@@ -1,5 +1,6 @@
 package dev.johnlaff.neko
 
+import dev.johnlaff.neko.ui.VoucherFilter
 import dev.johnlaff.neko.data.AjustesView
 import dev.johnlaff.neko.data.PersonSetting
 import dev.johnlaff.neko.data.InstallmentSimulation
@@ -65,6 +66,13 @@ class ScreensContractTest {
         val rides = points.months.flatMap { it.rows }.filter { it.icon == "viagem" }
         assertTrue(rides.isNotEmpty())
         rides.forEach { r -> assertEquals(r.points, r.detail!!.each.sumOf { it.points }) }
+        // VR and VA: each month's sums are its rows', of the two and of each.
+        val vouchers = v.vouchers!!
+        assertEquals(listOf("refeicao" to 802_00L, "alimentacao" to 470_55L), vouchers.cards.map { it.kind to it.balance })
+        assertEquals("O histórico começa em 15 jul.", vouchers.footnote)
+        vouchers.months.forEach { m ->
+            VoucherFilter.entries.forEach { f -> assertEquals(f.sums(m).run { entered - left }, m.rows.filter(f::shows).sumOf { it.amount }) }
+        }
         // What expires: the row says the first month, and the months make the year, each one its days.
         val lapses = points.expiry!!.detail!!
         assertEquals(lapses.months.first().points, points.expiry.points)

@@ -130,6 +130,7 @@ import {
 } from "./settings.ts";
 import { takeStatement } from "./statement.ts";
 import { recordUse, UsagePost, usageSummary } from "./usage.ts";
+import { loadVouchers, saveVouchers, VouchersReading } from "./vouchers.ts";
 
 const app = new Hono<AppEnv>().basePath("/api");
 
@@ -246,6 +247,7 @@ app.use("/entries/*", requireSession);
 app.use("/queue/*", requireSession);
 app.use("/usage", requireSession);
 app.use("/points/*", requireSession);
+app.use("/vouchers/*", requireSession);
 app.use("/purchases", requireSession);
 app.use("/purchases/*", requireSession);
 app.use("/statement", requireSession);
@@ -781,9 +783,21 @@ const withPoints = async (env: Env, data: ProjectionResponse): Promise<Projectio
   }
 };
 
+/** The owner's VR and VA for Faturas (vouchers.ts); a failure only hides them. */
+const withVouchers = async (env: Env, data: ProjectionResponse): Promise<ProjectionResponse> => {
+  try {
+    return { ...data, vouchers: await loadVouchers(env.DB, data.projection.today) };
+  } catch (error) {
+    console.error("vouchers failed", error);
+    Sentry.captureException(error);
+    return data;
+  }
+};
+
 app.get("/projection", async (c) => {
   const data = await getProjection(c.env, todayIn(new Date()));
-  return c.json(await withPoints(c.env, await withMoments(c.env, await withNote(c.env, data))));
+  const cards = await withVouchers(c.env, await withPoints(c.env, data));
+  return c.json(await withMoments(c.env, await withNote(c.env, cards)));
 });
 
 /**
@@ -796,6 +810,18 @@ app.post("/points/reading", async (c) => {
   if (!parsed.success || !(await saveReading(c.env.DB, parsed.data, now)))
     throw new HTTPException(400);
   return c.json(await loadPoints(c.env.DB, todayIn(now)));
+});
+
+/**
+ * Alelo › Ver na Alelo: the owner signed in on Alelo's own site, on the phone, and the app read each
+ * card there. Answers with the page as it is now.
+ */
+app.post("/vouchers/reading", async (c) => {
+  const parsed = VouchersReading.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) throw new HTTPException(400);
+  const now = new Date();
+  await saveVouchers(c.env.DB, parsed.data, now);
+  return c.json(await loadVouchers(c.env.DB, todayIn(now)));
 });
 
 /** Hoje already grouped and filtered, for the Android app and its widget. */
@@ -839,9 +865,10 @@ app.post("/habit/check", async (c) => {
 });
 
 /** Faturas, Mês and Ajustes ready to draw, for the Android app (see shared/screens.ts). */
-app.get("/invoices", async (c) =>
-  c.json(invoicesView(await withPoints(c.env, await getProjection(c.env, todayIn(new Date()))))),
-);
+app.get("/invoices", async (c) => {
+  const data = await getProjection(c.env, todayIn(new Date()));
+  return c.json(invoicesView(await withVouchers(c.env, await withPoints(c.env, data))));
+});
 
 app.get("/months", async (c) =>
   c.json(monthsView(await withMoments(c.env, await getProjection(c.env, todayIn(new Date()))))),

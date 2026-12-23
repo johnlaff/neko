@@ -8277,6 +8277,10 @@ fieldset.bill-columns {
   display: grid;
   gap: 8px;
 }
+/* Over a statement, as wide as its months. */
+.points-months > .segments > .segments-track {
+  max-width: none;
+}
 .points-month-head {
   display: flex;
   flex-wrap: wrap;
@@ -8293,6 +8297,82 @@ fieldset.bill-columns {
 .points-month-head > .meta {
   color: var(--muted);
   font-size: 0.8125rem;
+}
+/* Alelo: VR and VA side by side, each in Alelo's own colour for it in both themes. Dark ink holds
+   4.5:1 on every stop of the lime, and white on every stop of the green. */
+.voucher-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.voucher-card {
+  container-type: inline-size;
+  min-height: 128px;
+  padding: 16px;
+}
+/* Clear of the cards' shade, which would take the words under 4.5:1. */
+.voucher-cards + .footnote {
+  margin-top: 12px;
+}
+.voucher-card.refeicao {
+  --card-from: #cbe267;
+  --card-mid: #bdd753;
+  --card-to: #aecb42;
+  color: #00382a;
+}
+.voucher-card.alimentacao {
+  --card-from: #0b6b51;
+  --card-mid: #00503c;
+  --card-to: #003a2b;
+}
+.voucher-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.voucher-card-top > svg:last-child {
+  width: 20px;
+  height: 20px;
+}
+.alelo-mark {
+  flex: none;
+  width: auto;
+  height: 24px;
+}
+.voucher-card h2 {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.voucher-card .big-money,
+.voucher-card .big-money :is(.cur, .dec) {
+  color: inherit;
+}
+.voucher-card .big-money {
+  gap: 2px;
+  margin-top: 6px;
+}
+/* As large as the text asks for, up to what a card of thousands has room for. */
+.voucher-card .big-money .cur {
+  font-size: min(0.875rem, 9cqi);
+  font-weight: 600;
+}
+.voucher-card .big-money .int {
+  font-size: min(1.6875rem, 17.4cqi);
+}
+.voucher-card .big-money .dec {
+  font-size: min(1rem, 10.3cqi);
+}
+.voucher-unread {
+  gap: 8px;
+  max-width: 40rem;
+}
+.voucher-unread > .alelo-mark {
+  align-self: start;
+  height: 34px;
+  margin-bottom: 8px;
 }
 /* A month on one line, that opens under itself: what expires in it, or what an older one had. */
 .panel.month-lines {
