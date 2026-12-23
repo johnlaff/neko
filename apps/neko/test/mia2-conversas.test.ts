@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { localDate } from "@neko/engine";
 import { describe, expect, it } from "vitest";
 import { ANSWERS, MEMORIES, ROUTINE, TALKS } from "../e2e/mia.ts";
+import { clip } from "../src/shared/note.ts";
 import type { Mia2Conversas, Mia2Line, Mia2Turno } from "../src/shared/types.ts";
 import {
   deleteAllConversations,
@@ -105,7 +106,7 @@ describe("mia2 conversations", () => {
   });
 
   it("are called by their question when the name fails or carries money or points", async () => {
-    for (const title of ["Compra de R$ 600", "Saldo de 48.250 pontos"]) {
+    for (const title of ["Compra de R$ 600", "Saldo de 48.250 pontos", "Livelo com 48.250"]) {
       const db = sqliteD1();
       const api = fakeApi({ title, streams: [[message("m1", "Cabe."), end]] });
       await turn(api, db, { pergunta: "Posso comprar a cadeira?" });
@@ -113,6 +114,14 @@ describe("mia2 conversations", () => {
         "Posso comprar a cadeira?",
       );
     }
+  });
+
+  it("cut a long line before a number that would lose its word, so it can still be hidden", () => {
+    for (const max of [60, 160])
+      for (const tail of ["48.250 pontos", "12,5 mil pontos"])
+        for (let k = 1; k <= tail.length + 1; k++)
+          expect(clip(`${"a".repeat(max - k)} ${tail} e mais`, max)).toMatch(/^a+(?: \D+)?…$/);
+    expect(clip(`${"a".repeat(50)} R$ 1.234,56 no dia`, 60)).toBe(`${"a".repeat(50)} R$ 1.234…`);
   });
 
   it("put an answer asked again in the place of the one that failed or was stopped", async () => {

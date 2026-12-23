@@ -32,7 +32,7 @@ object Format {
 
     /** Points written into a sentence: `48.250 pontos`, `1 ponto`; not percentage points. */
     private val POINTS_IN_TEXT =
-        Regex("""(?:[−+-][\s\u00A0]?)?\d[\d.,]*(?:[\s\u00A0]+mil)?[\s\u00A0]+pontos?\b(?![\s\u00A0]+percentua)""", RegexOption.IGNORE_CASE)
+        Regex("""[−+-]?\d(?:[\d.,]*\d)?(?:[ \t\u00A0]+mil)?[ \t\u00A0]+pontos?\b(?![ \t\u00A0]+percentua)""", RegexOption.IGNORE_CASE)
 
     /** The points hide as in Faturas; the word stays plural, or a single one would show. */
     fun hidePointsIn(text: String): String = POINTS_IN_TEXT.replace(text) { "$DOTS pontos" }

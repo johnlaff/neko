@@ -695,8 +695,8 @@ const answer = async (
 const TITLE_SYSTEM =
   "Você dá nome a conversas de um aplicativo de finanças pessoais, para uma lista. Leia a pergunta e a resposta e responda só com o título: de 2 a 6 palavras em português do Brasil, só a primeira letra maiúscula, sem valores em dinheiro nem quantidade de pontos, sem aspas, sem ponto final e sem travessão. Exemplos: Posso comprar a cadeira em 3x? / Faturas de dezembro / Por que o saldo caiu?";
 
-/** Money, or a count of points: "48.250 pontos". */
-const AMOUNT = /R\$|\d\s+(?:mil\s+)?pontos?\b/i;
+/** Money, or a count of points: "48.250 pontos", or a bare "48.250". */
+const AMOUNT = /R\$|\d\.\d{3}|\d\s+(?:mil\s+)?pontos?\b/i;
 
 /** A short name for the list, by a small model; the question stands when it fails. */
 const nameIt = async (deps: TurnDeps, id: string, ask: Ask, parts: readonly Mia2Parte[]) => {
@@ -853,7 +853,7 @@ const relay = async (deps: TurnDeps, id: string, ask: Ask, reads: Read[]): Promi
       } else if (ev.type === "event_delta") {
         const text = (previews.get(ev.event_id) ?? "") + (ev.delta.content?.text ?? "");
         previews.set(ev.event_id, text);
-        write({ t: "parcial", id: ev.event_id, texto: arriving(text) });
+        write({ t: "parcial", id: ev.event_id, texto: arriving(seen, text) });
       } else if (ev.type === "user.interrupt") {
         stopped = true;
       } else if (ev.type === "agent.thinking") {
@@ -893,7 +893,7 @@ const relay = async (deps: TurnDeps, id: string, ask: Ask, reads: Read[]): Promi
         if (note) keep(note);
       } else if (ev.type === "agent.message") {
         previews.delete(ev.id);
-        const texto = withUnit(textOf(ev.content));
+        const texto = withUnit(seen, textOf(ev.content));
         if (!texto) continue;
         said = true;
         const checked = await check(texto);

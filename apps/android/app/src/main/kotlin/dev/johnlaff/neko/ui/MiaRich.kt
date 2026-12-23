@@ -73,7 +73,7 @@ fun mia2Blocks(texto: String): List<Mia2Block> {
 private val BOLD = Regex("""\*\*(.+?)\*\*""")
 /** Any amount, reais or points, while the text is still coming: plain until its values are checked. */
 // Like the checked keys, it takes no space before it, so a value keeps its place when checked.
-internal val LOOSE_MONEY = Regex("""(?:[−+-][\s\u00A0]?)?R\$[\s\u00A0]?[−+-]?[\s\u00A0]?[\d.,]*\d|\d[\d.]*[\s\u00A0]+pontos?\b""")
+internal val LOOSE_MONEY = Regex("""(?:[−+-][\s\u00A0]?)?R\$[\s\u00A0]?[−+-]?[\s\u00A0]?[\d.,]*\d|\d(?:[\d.,]*\d)?[ \t\u00A0]+pontos?\b""")
 internal const val LOOSE = "loose"
 
 /** How one text of hers shows: at reading pace while [on], all at once otherwise. */

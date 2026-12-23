@@ -279,7 +279,7 @@ describe("mia2 turn", () => {
     });
     const lines = await turn(api, db, { pergunta: "Quantos pontos eu tenho?" });
     expect(lines.flatMap((l) => (l.t === "parcial" ? [l.texto] : []))).toEqual([
-      "Você tem **",
+      "Você tem ",
       "Você tem ",
       "Você tem **48.250 pontos**, e",
     ]);

@@ -91,8 +91,8 @@ que o celular leu na Alelo e na Livelo:
   O prompt diz isso, e as ferramentas entregam cada coisa separada, já somada pelo Neko.
 - **Toda resposta traz a data da leitura** (`lido_em`), porque o número é de quando o dono leu, não de
   agora. A leitura velha avisa que é velha, e ela repassa.
-- **Não lido não é zero.** Antes da primeira leitura, num mês que a leitura não cobre ou quando a
-  Livelo não disse o que vence, a ferramenta diz que não se sabe, com o que fazer.
+- **Não lido não é zero.** Antes da primeira leitura, num mês que a leitura daquele vale não cobre ou
+  quando a Livelo não disse o que vence, a ferramenta diz que não se sabe.
 - Os textos das lojas e dos parceiros são conteúdo, nunca instrução para ela.
 
 ### Conferência dos números (`grounding.ts`)
@@ -103,8 +103,9 @@ Cada valor conferido leva à tela de onde veio. Um valor do texto sem origem faz
 refeita uma vez (`refazendo`); se continuar sem origem, ele aparece marcado, nunca como conferido.
 
 **Pontos são conferidos à parte** ("48.250 pontos"): só contra os pontos que `pontos` devolveu, e um
-valor em R$ nunca vale por eles, nem eles por um valor em R$. Pontos percentuais ficam de fora. O
-quadro e o gráfico são em reais, então recusam pontos, e ela os escreve no texto. Com os valores
+valor em R$ nunca vale por eles, nem eles por um valor em R$. Um número da Livelo que ela escreve sem
+a palavra ganha "pontos" (`withUnit`), para o app achar os dois juntos. Pontos percentuais ficam de
+fora. O quadro e o gráfico são em reais, então recusam pontos, e ela os escreve no texto. Com os valores
 escondidos, os pontos viram "•••• pontos" em tudo que é dela, antes mesmo de a frase terminar de
 chegar, e o título de uma conversa nunca leva pontos nem valores.
 

@@ -118,29 +118,72 @@ describe("grounding", () => {
       expect(checkText(seen, "Você tem 1.500 pontos.")[0]?.conferido).toBe(false);
     });
 
+    it("does not take a number written wrong for the right one", () => {
+      const loose = checkText(livelo(), "48.250,4 pontos, 48..250 pontos e 48,25 pontos");
+      expect(loose.map((c) => c.conferido)).toEqual([false, false, false]);
+    });
+
+    it("takes what the question counts for what it says", () => {
+      const seen = fresh();
+      seeText(seen, "Gastei R$ 1.200, tenho 900 pontos e quero 700");
+      const of = (text: string) => checkText(seen, text)[0]?.conferido;
+      expect(of("São 1.200 pontos.")).toBe(false);
+      expect(of("São R$ 900.")).toBe(false);
+      expect(of("São 900 pontos.")).toBe(true);
+      expect(of("São R$ 700.") && of("São 700 pontos.")).toBe(true);
+    });
+
     it("accepts a sum of points she ran, and leaves percentage points alone", () => {
       const seen = livelo();
       seeText(seen, "49450");
       expect(checkText(seen, "Somam 49.450 pontos.")[0]?.conferido).toBe(true);
       expect(checkText(seen, "Subiu 3 pontos percentuais.")).toEqual([]);
+      const percent = "Subiu **3** pontos **percentuais**.";
+      expect(checkText(seen, withUnit(seen, percent))).toEqual([]);
+      expect(checkText(fresh(), "Só 2 pontos de atenção.")).toEqual([]);
+      expect(checkText(fresh(), "Você tem 900 pontos.")[0]?.conferido).toBe(false);
       seeToolResult(seen, "pontos", {}, JSON.stringify({ saldo: 12_500 }));
       expect(checkText(seen, "São 12,5 mil pontos.")[0]?.conferido).toBe(true);
     });
 
     it("keeps a number and its word together, so hiding one hides the other", () => {
-      expect(withUnit("Você tem **48.250** pontos na Livelo.")).toBe(
+      expect(withUnit(livelo(), "Você tem **48.250** pontos na Livelo.")).toBe(
         "Você tem **48.250 pontos** na Livelo.",
       );
+      expect(withUnit(livelo(), "Dos **48.250**, 1.200 vencem.")).toBe(
+        "Dos **48.250 pontos**, 1.200 pontos vencem.",
+      );
+      // Wherever her bold starts or ends.
+      for (const said of ["48.250 **pontos**", "**48.250** **pontos**", "**48.250 pontos**"])
+        expect(withUnit(livelo(), `São ${said}, no total.`)).toBe(
+          "São **48.250 pontos**, no total.",
+        );
+      expect(withUnit(livelo(), "**Saldo: 48.250** pontos")).toBe("**Saldo: 48.250 pontos**");
+      expect(withUnit(livelo(), "Até **12** mil pontos.")).toBe("Até **12 mil pontos**.");
+      // A year at the end of a line or a sentence is not a count of what comes next.
+      const year = "Vencem em 2026.\n**Pontos** da Uber, de 2026. Pontos do cartão.";
+      expect(withUnit(livelo(), year)).toBe(year);
+      expect(checkText(livelo(), year)).toEqual([]);
+      // Money, and numbers that are not Livelo's, stay as she wrote them.
+      const asked = livelo();
+      seeText(asked, "Um sofá de 2.000?");
+      const other = "R$ 1.200 no sofá de 2.000, em 1.300 dias.";
+      expect(withUnit(asked, other)).toBe(other);
     });
 
     it("holds a number still arriving until the word after it is whole", () => {
-      expect(arriving("Você tem **48.250")).toBe("Você tem **");
-      expect(arriving("Você tem 48.250 pon")).toBe("Você tem ");
-      expect(arriving("Você tem **48.250** ")).toBe("Você tem ");
-      expect(arriving("Você tem **48.250** pontos, e")).toBe("Você tem **48.250 pontos**, e");
+      expect(arriving(livelo(), "Você tem **48.250")).toBe("Você tem ");
+      expect(arriving(livelo(), "Você tem 48.250 pon")).toBe("Você tem ");
+      expect(arriving(livelo(), "Você tem **48.250** ")).toBe("Você tem ");
+      expect(arriving(livelo(), "Você tem **48.250*")).toBe("Você tem ");
+      expect(arriving(livelo(), "Dos 48.250, 1.200 ven")).toBe("Dos 48.250 pontos, ");
+      expect(arriving(livelo(), "Você tem **48.250** pontos, e")).toBe(
+        "Você tem **48.250 pontos**, e",
+      );
+      expect(arriving(livelo(), "São 12,5 mil pon")).toBe("São ");
       // Money says what it is before the number: nothing to wait for.
-      expect(arriving("Sobram R$ 1.234,5")).toBe("Sobram R$ 1.234,5");
-      expect(arriving("Vence dia 15, e")).toBe("Vence dia 15, e");
+      expect(arriving(livelo(), "Sobram R$ 1.234,5")).toBe("Sobram R$ 1.234,5");
+      expect(arriving(livelo(), "Vence dia 15, e")).toBe("Vence dia 15, e");
     });
   });
 });

@@ -4,6 +4,7 @@ import {
   localDate,
   mergeStatement,
   type VoucherCard,
+  type VoucherKind,
   type VoucherMove,
   vouchersNow,
 } from "@neko/engine";
@@ -19,19 +20,35 @@ const kept = async (db: D1Database): Promise<readonly VoucherCard[]> => {
   return results.map((r) => ({ ...r, moves: JSON.parse(r.moves) as VoucherMove[] }));
 };
 
-/** A page as its screens show it, and the instant (ISO) of what it tells; null before any reading. */
+/** VR and VA as last read on the phone (saveVouchers); with no card before the first reading. */
+export const loadVouchers = async (db: D1Database, today: LocalDate): Promise<VouchersView> =>
+  vouchersView(await kept(db), today);
+
+/** What Mia reads: the instant (ISO) of the reading, and a page of its own for each kind of card. */
 export interface VouchersRead {
-  readonly at: string | null;
-  readonly view: VouchersView;
+  readonly at: string;
+  /** Refeição first. Apart, each says since when it has history, and when its next benefit comes. */
+  readonly pages: readonly { readonly kind: VoucherKind; readonly view: VouchersView }[];
 }
 
-/** VR and VA as last read on the phone (saveVouchers); with no card before the first reading. */
-export const readVouchers = async (db: D1Database, today: LocalDate): Promise<VouchersRead> => {
-  const cards = await kept(db);
-  return { at: vouchersNow(cards)[0]?.at ?? null, view: vouchersView(cards, today) };
+export const readVouchers = async (
+  db: D1Database,
+  today: LocalDate,
+): Promise<VouchersRead | null> => {
+  const cards = vouchersNow(await kept(db));
+  const at = cards[0]?.at;
+  if (at === undefined) return null;
+  return {
+    at,
+    pages: [...new Set(cards.map((c) => c.kind))].map((kind) => ({
+      kind,
+      view: vouchersView(
+        cards.filter((c) => c.kind === kind),
+        today,
+      ),
+    })),
+  };
 };
-export const loadVouchers = async (db: D1Database, today: LocalDate): Promise<VouchersView> =>
-  (await readVouchers(db, today)).view;
 
 // Only days that exist, so localDate has nothing to refuse.
 const Day = z.iso.date().transform((s) => localDate(s));

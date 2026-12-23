@@ -107,9 +107,19 @@ export const firstLineOf = (parts: readonly Mia2Parte[]): string => {
   );
 };
 
+/**
+ * A text cut short, without a number at its end that may have lost its "pontos": nothing would
+ * know to hide it. Money says what it is first (`R$`), so it stays.
+ */
+export const beforeNumber = (s: string) =>
+  s.replace(
+    /(?<![\d.,]|R\$\s?[−+-]?\s?)(?:\*\*)?[−+-]?\d(?:[\d.,]*\d)?(?:[.,]|(?:[^\S\n]|\*)*(?:mil(?:[^\S\n]|\*)+)?\p{L}*)$/u,
+    "",
+  );
+
 /** A sentence for a notification or the line: long ones end in "…". */
 export const clip = (s: string, max = 160) =>
-  s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s;
+  s.length > max ? `${beforeNumber(s.slice(0, max - 1)).trimEnd()}…` : s;
 
 export interface NoteInput {
   readonly watch: readonly WatchNews[];

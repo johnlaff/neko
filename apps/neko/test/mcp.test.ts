@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cents, type EntryInput } from "@neko/engine";
+import { cents, type EntryInput, localDate, type VoucherCard } from "@neko/engine";
 import { describe, expect, it } from "vitest";
 import { invoicesView } from "../src/shared/screens.ts";
 import type { ProjectionResponse } from "../src/shared/types.ts";
+import { vouchersView } from "../src/shared/vouchers.ts";
 import type { Env } from "../src/worker/env.ts";
 import worker from "../src/worker/index.ts";
 import { type McpData, type McpSources, serveMcp } from "../src/worker/mcp.ts";
@@ -14,11 +15,45 @@ const fixture = JSON.parse(
 const load = async (): Promise<McpData> => ({ data: fixture, ceiling: cents(3_600_00) });
 /** 08:20 of 5 October in São Paulo. */
 const at = "2026-10-05T11:20:00.000Z";
-const { vouchers: vouchersPage, points: pointsPage } = fixture;
-if (!vouchersPage || !pointsPage) throw new Error("fixture without vouchers or points");
+const { points: pointsPage } = fixture;
+if (!pointsPage) throw new Error("fixture without points");
+const moves = (...all: readonly [string, string, number][]) =>
+  all.map(([date, who, amount]) => ({ date: localDate(date), who, amount: cents(amount) }));
+const meal: VoucherCard = {
+  kind: "refeicao",
+  last4: "2222",
+  at,
+  balance: cents(802_00),
+  daily: cents(32_08),
+  latest: localDate("2026-09-30"),
+  next: localDate("2026-10-30"),
+  moves: moves(
+    ["2026-10-05", "PADARIA AURORA", -18_50],
+    ["2026-10-02", "CANTINA DA PRAÇA", -82_90],
+    ["2026-09-30", "Seu Benefício Caiu", 880_00],
+    ["2026-07-10", "PADARIA AURORA", -12_00],
+  ),
+};
+/** Its history starts later than the other's. */
+const food: VoucherCard = {
+  ...meal,
+  kind: "alimentacao",
+  last4: "1111",
+  balance: cents(470_55),
+  daily: null,
+  next: localDate("2026-10-26"),
+  moves: moves(
+    ["2026-10-03", "MERCADO SOL", -262_20],
+    ["2026-09-26", "Seu Benefício Caiu", 620_00],
+  ),
+};
+const vouchersOf = (...cards: readonly VoucherCard[]) => ({
+  at,
+  pages: cards.map((c) => ({ kind: c.kind, view: vouchersView([c], localDate("2026-10-05")) })),
+});
 const sources: McpSources = {
   load,
-  vouchers: async () => ({ at, view: vouchersPage }),
+  vouchers: async () => vouchersOf(meal, food),
   points: async () => ({ at, view: pointsPage }),
 };
 
@@ -313,61 +348,95 @@ describe("mcp", () => {
           },
         },
       );
-      expect(out).toMatchObject({
-        lido_em: "2026-10-05 08:20",
-        vales: [
-          { vale: "Refeição", saldo: 802 },
-          { vale: "Alimentação", saldo: 470.55 },
-        ],
-        gasto_diario_que_a_alelo_sugere: [{ vale: "Refeição", valor: 32.08 }],
-      });
-      expect(out.meses[0]).toEqual({
-        mes: "2026-10",
-        refeicao: { entrou: 0, gasto: 101.4 },
-        alimentacao: { entrou: 0, gasto: 262.2 },
-      });
+      expect(out.lido_em).toBe("2026-10-05 08:20");
+      expect(out.vales).toEqual([
+        {
+          vale: "Refeição",
+          cartoes: [{ cartao: "Refeição", saldo: 802 }],
+          beneficio: expect.stringContaining("em 30 out"),
+          gasto_diario_que_a_alelo_sugere: [
+            { cartao: "Refeição", valor: 32.08, nota: "Gasto diário que a Alelo sugere" },
+          ],
+          meses: [
+            { mes: "2026-10", entrou: 0, gasto: 101.4 },
+            { mes: "2026-09", entrou: 880, gasto: 0 },
+            { mes: "2026-07", entrou: 0, gasto: 12 },
+          ],
+          historico: "O histórico começa em 10 jul.",
+        },
+        // Its own benefit and history, not the other's: July is not a zero here.
+        {
+          vale: "Alimentação",
+          cartoes: [{ cartao: "Alimentação", saldo: 470.55 }],
+          beneficio: expect.stringContaining("em 26 out"),
+          gasto_diario_que_a_alelo_sugere: [],
+          meses: [
+            { mes: "2026-10", entrou: 0, gasto: 262.2 },
+            { mes: "2026-09", entrou: 620, gasto: 0 },
+          ],
+          historico: "O histórico começa em 26 set.",
+        },
+      ]);
       // VR and VA are never one amount: the sum of the two is nowhere.
       expect(JSON.stringify(out)).not.toMatch(/1272\.55|363\.6/);
-      expect(out.movimentos).toBeUndefined();
     });
 
     it("lists what a month or a store had, with the total of each voucher", async () => {
       const month = (await call("vales", { mes: "2026-10", vale: "refeicao" })).out;
-      expect(month.vales).toEqual([{ vale: "Refeição", saldo: 802 }]);
-      expect(month.totais).toEqual({ refeicao: { entrou: 0, gasto: 101.4 } });
-      expect(month.movimentos).toHaveLength(3);
-      expect(month.movimentos[0]).toMatchObject({
-        mes: "2026-10",
-        dia: "5 out",
-        vale: "Refeição",
-        valor: -18.5,
-      });
+      expect(month.vales).toMatchObject([
+        {
+          vale: "Refeição",
+          total: { entrou: 0, gasto: 101.4 },
+          movimentos: [
+            { mes: "2026-10", dia: "5 out", nome: "Padaria Aurora", valor: -18.5 },
+            { mes: "2026-10", dia: "2 out", valor: -82.9 },
+          ],
+        },
+      ]);
       // Without accents or capitals, as one types.
       const store = (await call("vales", { termo: "cantina da praca" })).out;
-      expect(store.totais).toEqual({
-        refeicao: { entrou: 0, gasto: 90.5 },
-        alimentacao: { entrou: 0, gasto: 0 },
-      });
+      expect(store.vales).toMatchObject([
+        { total: { entrou: 0, gasto: 82.9 } },
+        { total: { entrou: 0, gasto: 0 }, movimentos: [] },
+      ]);
+      // A mark that is in no name finds nothing, and never everything.
+      const odd = (await call("vales", { termo: "#12" })).out;
+      expect(odd.vales).toMatchObject([{ movimentos: [] }, { movimentos: [] }]);
+      expect(await call("vales", { termo: "´´" })).toMatchObject({ error: true });
+    });
+
+    it("says in words that a list was cut, so its count is not taken for reais", async () => {
+      const many = moves(
+        ...Array.from({ length: 101 }, (): [string, string, number] => [
+          "2026-10-01",
+          "BAR",
+          -1_00,
+        ]),
+      );
+      const { out } = await call(
+        "vales",
+        { mes: "2026-10" },
+        { ...sources, vouchers: async () => vouchersOf({ ...meal, moves: many }) },
+      );
+      expect(out.vales[0]).toMatchObject({ total: { gasto: 101 }, aviso: expect.any(String) });
+      expect(out.vales[0].movimentos).toHaveLength(100);
     });
 
     it("never says zero of what was not read", async () => {
-      const never = await call(
-        "vales",
-        {},
-        {
-          ...sources,
-          vouchers: async () => ({
-            at: null,
-            view: { ...vouchersPage, cards: [], months: [], source: "" },
-          }),
-        },
-      );
+      const never = await call("vales", {}, { ...sources, vouchers: async () => null });
       expect(never).toMatchObject({ error: true, out: expect.stringContaining("não é zero") });
       for (const mes of ["2026-11", "2026-01"])
         expect(await call("vales", { mes })).toMatchObject({
           error: true,
           out: expect.stringContaining(`de ${mes}`),
         });
+      const july = (await call("vales", { mes: "2026-07" })).out;
+      expect(july.vales[0].total).toEqual({ entrou: 0, gasto: 12 });
+      expect(july.vales[1]).toMatchObject({ nao_se_sabe: expect.stringContaining("não é zero") });
+      expect(july.vales[1].total).toBeUndefined();
+      expect(await call("vales", { mes: "2026-07", vale: "alimentacao" })).toMatchObject({
+        error: true,
+      });
     });
   });
 

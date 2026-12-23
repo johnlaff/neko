@@ -12,7 +12,6 @@ import {
   MAX_REPEAT,
   MIA_PERIODS,
   type MonthView,
-  normalizeName,
   type PurchaseReason,
   refBook,
   runMiaTool,
@@ -24,14 +23,14 @@ import { z } from "zod";
 import { invoicesView, scenarioInput, scenarioView } from "../shared/screens.ts";
 import { clockText } from "../shared/text.ts";
 import type { ProjectionResponse } from "../shared/types.ts";
-import type { VoucherSums } from "../shared/vouchers.ts";
+import type { VoucherSums, VouchersView } from "../shared/vouchers.ts";
 import type { PointsRead } from "./points.ts";
 import type { VouchersRead } from "./vouchers.ts";
 
 /**
  * Mia 2's window on Neko: the sheet, the bills, the reserve, Para lançar, Simular, Alelo's vouchers
- * and Livelo's points as MCP tools, for the agent that holds the token (Model Context Protocol, both the 2026-07-28 stateless era
- * and the 2025 one). Nothing here writes to the sheet: all tools read, except propor_lancamento,
+ * and Livelo's points as MCP tools, for the agent that holds the token (Model Context Protocol,
+ * both the 2026-07-28 stateless era and the 2025 one). Nothing here writes to the sheet: all tools read, except propor_lancamento,
  * which leaves an entry in Para lançar for the owner to launch or ignore. Unlike Mia 1's tools,
  * values go out in reais, so the agent can chart and reason over them; every number it shows must
  * still come from a tool.
@@ -47,7 +46,7 @@ export interface McpData {
 export interface McpSources {
   readonly load: () => Promise<McpData>;
   /** VR and VA, apart from the sheet and never mixed with it (specs/012-alelo). */
-  readonly vouchers: () => Promise<VouchersRead>;
+  readonly vouchers: () => Promise<VouchersRead | null>;
   /** Livelo's points, never money (specs/011-pontos). */
   readonly points: () => Promise<PointsRead | null>;
   /** Without it, propor_lancamento is left out and every tool only reads. */
@@ -449,71 +448,78 @@ const VouchersInput = z.object({
 });
 
 const voucherSums = (s: VoucherSums) => ({ entrou: reais(s.in), gasto: reais(s.out) });
+/** A store's name as anyone types it: no accents, no capitals. */
+const folded = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
 
 /** VR and VA as Faturas › Alelo shows them, one beside the other, never one sum of the two. */
 const vouchersTool = (
-  { at, view }: VouchersRead,
+  read: VouchersRead | null,
   { vale, mes, termo }: z.infer<typeof VouchersInput>,
 ): CallToolResult => {
-  if (at === null)
+  if (!read)
     return refuse(
       "Os vales ainda não foram lidos, então não se sabe o saldo (não é zero). O dono lê em Faturas, Alelo, no botão Ver na Alelo do app Android.",
     );
-  const read = readAt(at);
-  const first = view.months.at(-1)?.key ?? read.slice(0, 7);
+  const at = readAt(read.at);
+  const last = at.slice(0, 7);
   // Outside what was read there is no zero to tell: nobody knows.
-  if (mes && mes > read.slice(0, 7))
-    return refuse(`A última leitura dos vales é de ${read}: não se sabe nada de ${mes}.`);
-  if (mes && mes < first) return refuse(`Não se sabe nada de ${mes}. ${view.footnote}`);
-  const kinds = VOUCHER_KINDS.filter(
-    (k) => (!vale || k === vale) && view.cards.some((c) => c.kind === k),
-  );
-  if (kinds.length === 0) return refuse("O dono não tem esse vale na última leitura.");
-  const names = view.cards.filter((c) => kinds.includes(c.kind)).map((c) => c.name);
-  const head = {
-    lido_em: read,
-    leitura: view.source,
-    ...(view.late ? { leitura_antiga: true } : {}),
-    vales: view.cards
-      .filter((c) => names.includes(c.name))
-      .map((c) => ({ vale: c.name, saldo: reais(c.balance) })),
-    historico: view.footnote,
-  };
-  if (!mes && !termo)
-    return answer({
-      ...head,
-      beneficios: view.benefits.map((b) => `${b.title}. ${b.note}.`),
-      gasto_diario_que_a_alelo_sugere: view.daily
-        .filter((d) => names.includes(d.name))
-        .map((d) => ({ vale: d.name, valor: reais(d.amount), nota: d.note })),
-      meses: view.months.map((m) => ({
-        mes: m.key,
-        ...Object.fromEntries(kinds.map((k) => [k, voucherSums(m.sums[k])])),
-      })),
-    });
-  const term = termo ? normalizeName(termo) : "";
-  const found = view.months
-    .filter((m) => !mes || m.key === mes)
-    .flatMap((m) => m.rows.map((r) => ({ ...r, mes: m.key })))
-    .filter((r) => kinds.includes(r.kind) && normalizeName(r.title).includes(term));
-  const sumOf = (k: VoucherKind) => {
-    const of = found.filter((r) => r.kind === k).map((r) => r.amount);
-    return voucherSums({
-      in: of.reduce((sum, a) => sum + Math.max(0, a), 0),
-      out: of.reduce((sum, a) => sum + Math.max(0, -a), 0),
-    });
+  if (mes && mes > last)
+    return refuse(`A última leitura dos vales é de ${at}: não se sabe nada de ${mes}.`);
+  const pages = read.pages.filter((p) => !vale || p.kind === vale);
+  if (pages.length === 0) return refuse("O dono não tem esse vale na última leitura.");
+  const since = (v: VouchersView) => v.months.at(-1)?.key ?? last;
+  if (mes && pages.every((p) => mes < since(p.view)))
+    return refuse(
+      `Não se sabe nada de ${mes} (não é zero). ${pages.map((p) => `${VOUCHERS[p.kind]}: ${p.view.footnote}`).join(" ")}`,
+    );
+  const term = termo ? folded(termo) : "";
+  if (termo && !term) return refuse("O termo precisa ter letras ou números.");
+  const listed = (v: VouchersView) => {
+    if (mes && mes < since(v)) return { nao_se_sabe: `Nada de ${mes} foi lido (não é zero).` };
+    const found = v.months
+      .filter((m) => !mes || m.key === mes)
+      .flatMap((m) => m.rows.map((r) => ({ ...r, mes: m.key })))
+      .filter((r) => folded(r.title).includes(term));
+    const total = {
+      in: found.reduce((sum, r) => sum + Math.max(0, r.amount), 0),
+      out: found.reduce((sum, r) => sum + Math.max(0, -r.amount), 0),
+    };
+    return {
+      total: voucherSums(total),
+      movimentos: found
+        .slice(0, MAX_VOUCHER_MOVES)
+        .map((r) => ({ mes: r.mes, dia: r.day, nome: r.title, valor: reais(r.amount) })),
+      // In words: a count among the amounts would vouch for that many reais.
+      ...(found.length > MAX_VOUCHER_MOVES
+        ? { aviso: `A lista tem só os ${MAX_VOUCHER_MOVES} mais novos de ${found.length}.` }
+        : {}),
+    };
   };
   return answer({
-    ...head,
-    totais: Object.fromEntries(kinds.map((k) => [k, sumOf(k)])),
-    movimentos: found.slice(0, MAX_VOUCHER_MOVES).map((r) => ({
-      mes: r.mes,
-      dia: r.day,
-      vale: VOUCHERS[r.kind],
-      nome: r.title,
-      valor: reais(r.amount),
+    lido_em: at,
+    vales: pages.map(({ kind, view: v }) => ({
+      vale: VOUCHERS[kind],
+      cartoes: v.cards.map((c) => ({ cartao: c.name, saldo: reais(c.balance) })),
+      ...(v.late ? { leitura_antiga: true } : {}),
+      ...(mes || term
+        ? listed(v)
+        : {
+            beneficio: v.benefits.map((b) => `${b.title}. ${b.note}.`).join(" "),
+            gasto_diario_que_a_alelo_sugere: v.daily.map((d) => ({
+              cartao: d.name,
+              valor: reais(d.amount),
+              nota: d.note,
+            })),
+            meses: v.months.map((m) => ({ mes: m.key, ...voucherSums(m.sums[kind]) })),
+          }),
+      historico: v.footnote || "Nenhum movimento na última leitura.",
     })),
-    ...(found.length > MAX_VOUCHER_MOVES ? { so_os_mais_novos_de: found.length } : {}),
   });
 };
 

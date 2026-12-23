@@ -51,7 +51,7 @@ export const waysOut = (t: Turn) => {
   return [...seen.values()].slice(0, 2);
 };
 
-const AMOUNT = /[−-]?\s?R\$\s?[−-]?\s?[\d.,]*\d|\d\s+pontos?\b/;
+const AMOUNT = /[−-]?\s?R\$\s?[−-]?\s?[\d.,]*\d|\d[^\S\n]+pontos?\b/;
 
 /** The values of one piece of her text that came from nowhere. */
 const unchecked = (p: PartOf<"mensagem">) =>
