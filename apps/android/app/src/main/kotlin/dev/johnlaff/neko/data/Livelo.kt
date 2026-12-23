@@ -47,7 +47,7 @@ internal fun liveloReading(page: String): PointsReading? {
     return PointsReading(balance, PointsReading.Expiring(points, dayOf(day, month, year) ?: return null))
 }
 
-/** The rows of that page's "Ver detalhes", one a line: `31/01/2027 - 1.200 pontos`. Null when one is not that. */
+/** The days of that page's "Ver detalhes" (res/raw/livelo.js), one a line: `31/01/2027 - 1.200`. Null when one is not that. */
 internal fun liveloLapses(rows: String): List<PointsReading.Lapse>? = rows.lines().map { row ->
     val (day, month, year, points) = ROW.matchEntire(row)?.destructured ?: return null
     PointsReading.Lapse(dayOf(day, month, year) ?: return null, numberOf(points) ?: return null)
