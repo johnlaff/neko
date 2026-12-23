@@ -42,7 +42,8 @@ Neko.
 - **O app passa pelos cartões sozinho.** Depois do login, `res/raw/alelo.js` faz o que um dedo
   faria: abre o extrato de cada cartão, escolhe o período mais longo, toca em "Ver mais" até o fim e
   guarda as palavras da página, sempre depois de o site ter respondido ao que foi pedido e de a
-  resposta aparecer na tela: uma resposta de outro tamanho com a lista igual foi cortada no caminho.
+  resposta aparecer na tela. Resposta de outro tamanho com a lista igual foi cortada no caminho, e a
+  leitura para.
   `data/Alelo.kt` lê essas palavras. Três cartões com quatro meses levaram 18 segundos; o limite é
   de dois minutos. Se, dez segundos depois do login, o site ainda está nas boas-vindas, o script toca
   em ENTRAR mais uma vez.

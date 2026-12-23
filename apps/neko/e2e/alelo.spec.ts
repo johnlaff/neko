@@ -22,7 +22,8 @@ interface Neko {
 /**
  * How the invented site misbehaves: "Ver mais" brings nothing, or goes for a moment while it brings
  * more; a new period is not taken, or its answer takes a while, or is an error, or never comes, or is
- * cut half way, and the short list stays; the longer one takes a while to draw; the short list shows before its answer, which comes after the new period is
+ * cut half way, and the short list stays; the longer one takes a while to draw, or is not longer, as
+ * the last five movements go further back than it does; the short list shows before its answer, which comes after the new period is
  * asked for; the cards change places; the sign-in is no good, and the statement is empty. Or how it is
  * another site: every statement at the same address.
  */
@@ -35,6 +36,7 @@ type Fault =
   | "cut"
   | "torn"
   | "late"
+  | "sparse"
   | "slow"
   | "early"
   | "swapped"
@@ -75,13 +77,14 @@ const site = (fault: Fault) => {
     const statement = (long = false, pages = 1, ready = true) => {
       const c = cards.find((x) => x.id === open);
       if (!c) return;
-      const n = FAULT === "expired" ? 0 : Math.min(c.moves, long ? pages * 10 : 5);
+      const all = FAULT === "sparse" && long ? 1 : c.moves;
+      const n = FAULT === "expired" ? 0 : Math.min(all, long ? pages * 10 : 5);
       root.innerHTML = `<p>Olá, Fulana</p>${card(c)}<p>SALDO DISPONÍVEL</p><p>${c.balance}</p>
         <p>Alelo ${c.name}</p><p>Saldo disponível</p><p>${c.balance}</p>
         ${c.name === "Refeição" ? "<p>Gasto diário sugerido</p><p>R$ 32,08</p>" : ""}
         <p>Último benefício</p><p>30/09/2026 - R$ 880,00</p><p>Próximo benefício</p><p>${c.name === "Refeição" ? "30/10/2026" : "A confirmar"}</p>
         <p>Exibindo:</p><select><option value="5">Últimas 5 transações</option><option value="15">Últimos 15 dias</option><option value="1">Último mês</option><option value="4">Últimos 4 meses</option></select>
-        ${list(n)}${ready && long && n < c.moves ? "<button>VER MAIS</button>" : ""}
+        ${list(n)}${ready && long && n < all ? "<button>VER MAIS</button>" : ""}
         <p>Central de Atendimento</p><p>4000 0000</p>`;
       const select = root.querySelector("select");
       if (select) {
@@ -127,7 +130,7 @@ const run = async (page: Page, fault: Fault = "") => {
     if (fault === "early" || (long && fault === "slow"))
       await new Promise((done) => setTimeout(done, 5_000));
     const refused = fault === "broken" ? 500 : fault === "expired" ? 401 : 200;
-    const count = url.includes("a1") ? 3 : long ? 23 : 5;
+    const count = long && fault === "sparse" ? 1 : url.includes("a1") ? 3 : long ? 23 : 5;
     const moves = Array(count).fill({ store: "LOJA", amount: 1.9 });
     await route.fulfill({ status: long ? refused : 200, json: { moves } });
   });
@@ -140,6 +143,15 @@ const run = async (page: Page, fault: Fault = "") => {
   });
   return page.evaluate(() => (window as unknown as { neko: Neko }).neko);
 };
+
+test("a card whose last movements are older than the longest period has only those of the period", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const { cards, failed } = await run(page, "sparse");
+  expect(failed).toBeUndefined();
+  expect(cards.map((c) => c.match(/^LOJA/gm)?.length)).toEqual([1, 1]);
+});
 
 test("Ver na Alelo reads every card's statement, whole, and nothing of the page around it", async ({
   page,

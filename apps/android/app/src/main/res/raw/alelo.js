@@ -65,7 +65,7 @@
 
   // The browser keeps 250 of the page's requests unless told otherwise, and drops the ones after them.
   performance.setResourceTimingBufferSize(5_000);
-  /** The site's requests for a card's movements that were answered: when it asked, for what, and the code and size of the answer. */
+  /** The site's requests for a card's movements that were answered: when, for what, how, and how long an answer. */
   const asks = () =>
     performance
       .getEntriesByType('resource')
@@ -74,8 +74,8 @@
   /**
    * Waits for the movements the site asks for from [since] on. Only their answer says that they came: a
    * page still waiting, or whose request failed, shows a shorter list as if it were the whole one.
-   * After [short], the answer that the page opened with, it is the one for another period, and it is on
-   * screen: an answer that says more, or that the connection cut, does not leave the list as it was.
+   * After [short], the answer that the page opened with, it is the one for another period, and the list
+   * is another: when only the answer is, the connection cut it half way and the page kept what it had.
    */
   const movements = async (since, short) => {
     const given = await until(
@@ -83,9 +83,10 @@
       20_000,
     );
     if (!given) throw new Error('no answer');
-    const same = !short || Math.abs(given.size - short.size) < 100;
-    if (!same && !(await until(() => count() > short.count, 10_000))) throw new Error('same list');
+    const kept = () => count() === short?.count && Math.abs(given.size - short.size) > 50;
+    await until(() => !kept(), 10_000);
     await settled();
+    if (kept()) throw new Error('same list');
     // The site takes this sign-in: movements came with it.
     if (count()) neko.served = true;
     return { ...given, count: count() };
