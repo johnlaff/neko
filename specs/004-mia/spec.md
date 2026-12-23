@@ -69,7 +69,7 @@ O endpoint `/api/mcp` (`mcp.ts`) serve as ferramentas pelo Model Context Protoco
 | `semana` | A semana que passou: cartões e Pix contra a anterior e dias lançados |
 | `faturas` | Cada cartão: fatura aberta, fechamento, vencimento, se é o principal ou de outra pessoa |
 | `reserva` | A reserva em metas (006): as cumpridas, a próxima e quanto falta |
-| `simular` | Simular (007) sob um ritmo e com "e se", sem salvar nada |
+| `simular` | Simular (007) sob um ritmo e com "e se" (compra em qualquer cartão ou no Pix, entrada, saída), sem salvar nada |
 | `posso_comprar` | O veredito de uma compra (abaixo) |
 | `para_lancar` | O que espera em Para lançar |
 | `parcelas` | As parcelas de cada cartão: quanto falta e quando acaba cada uma |
@@ -116,8 +116,9 @@ O que segura a regra nas próximas features:
   dinheiro sai como número; o resto sai em texto, para uma contagem nunca valer como um valor em R$ na
   conferência. Uma contagem com um nome que já é de dinheiro (`amount`, `value`) precisa de outro nome.
 - **Vales e pontos** não passam por `tela`: o que essas páginas ganharem entra nas ferramentas delas.
-- **Rota nova que entrega dados ou página nova de Ajustes:** `test/mcp-screens.test.ts` falha até ela
-  ter uma ferramenta, uma tela ou o motivo de ficar de fora.
+- **Rota GET nova ou página nova de Ajustes:** `test/mcp-screens.test.ts` falha até ela ter uma
+  ferramenta, uma tela ou o motivo de ficar de fora. Uma rota POST que só calcula, como a do Simular, a
+  trava não vê.
 - **O que fica de fora** está em `LEFT_OUT`, com o motivo de cada um: o telefone das pessoas, os
   códigos internos, o endereço da planilha e o que só serve para desenhar. As fotos nunca saem do
   aparelho. Os aparelhos ligados e as chaves também não chegam a ela, por serem acesso, e as conversas
@@ -127,11 +128,11 @@ O que segura a regra nas próximas features:
 
 Todo R$ no texto, no quadro, no gráfico e nos rótulos e notas deles precisa ter aparecido na saída
 de uma ferramenta do Neko, numa conta que ela rodou sobre esses números ou na pergunta do dono.
-Cada valor conferido leva à tela de onde veio. Em `tela` valem também os R$ das frases que o Neko
-escreveu, como o resumo de um mês, menos os títulos das conversas, que são perguntas do dono. O que
-ela mesma propôs em Para lançar não vale: ela pode ter lido o valor numa foto. Um valor do texto sem
-origem faz a resposta ser refeita uma vez (`refazendo`); se continuar sem origem, ele aparece
-marcado, nunca como conferido.
+Cada valor conferido leva à tela de onde veio. Só vale o que a ferramenta entregou como número: um R$
+dentro de uma frase, como a de um aviso, ou no nome de uma compra não conta. O que ela mesma propôs em
+Para lançar também não vale: ela pode ter lido o valor numa foto. Um valor do texto sem origem faz a
+resposta ser refeita uma vez (`refazendo`); se continuar sem origem, ele aparece marcado, nunca como
+conferido.
 
 **Pontos são conferidos à parte** ("48.250 pontos"): só contra os pontos que `pontos` devolveu, e um
 valor em R$ nunca vale por eles, nem eles por um valor em R$. Como em R$, só é conferido o número que

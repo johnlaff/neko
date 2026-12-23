@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cents, type EntryInput, localDate, type VoucherCard } from "@neko/engine";
 import { describe, expect, it } from "vitest";
-import { invoicesView } from "../src/shared/screens.ts";
+import { invoicesView, scenarioInput, scenarioView } from "../src/shared/screens.ts";
 import type { ProjectionResponse } from "../src/shared/types.ts";
 import { vouchersView } from "../src/shared/vouchers.ts";
 import type { Env } from "../src/worker/env.ts";
@@ -201,6 +201,28 @@ describe("mcp", () => {
       mudancas: [{ tipo: "compra", valor: 1200, parcelas: 3 }],
     });
     expect(buy.out.efeito_das_mudancas.no_fim).toBe(-1200);
+  });
+
+  it("simulates a purchase on another card and on Pix, as Simular does", async () => {
+    const cards = scenarioInput(fixture, null).cards ?? [];
+    const other = cards.at(-1)?.name ?? "";
+    const asked = [
+      [{ tipo: "compra", valor: 100, parcelas: 1, cartao: other }, "compra"],
+      [{ tipo: "pix", valor: 100 }, "pix"],
+    ] as const;
+    for (const [mudanca, kind] of asked) {
+      const { out } = await call("simular", { ritmo: "planilha", mudancas: [mudanca] });
+      const amount = cents(100_00);
+      const change = kind === "pix" ? { kind, amount } : { kind, amount, count: 1, card: other };
+      const view = scenarioView(fixture, null, { pace: "planilha", changes: [change] });
+      expect(out.fim_de_cada_mes.map((m: { simulacao: number }) => m.simulacao)).toEqual(
+        view.months.map((m) => m.endSim / 100),
+      );
+    }
+    const unknown = [{ tipo: "compra", valor: 100, parcelas: 1, cartao: "Cartão Roxo" }];
+    const { out } = await call("simular", { ritmo: "planilha", mudancas: unknown });
+    expect(out.mudancas_recusadas).toHaveLength(1);
+    expect(out.efeito_das_mudancas).toBeNull();
   });
 
   it("checks a purchase against the ceiling and the balance, in reais", async () => {

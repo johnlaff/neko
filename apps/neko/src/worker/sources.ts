@@ -1,5 +1,5 @@
 import type { Mia2Fonte } from "../shared/types.ts";
-import { readBy } from "./grounding.ts";
+import { readBy, SCREEN_TOOL } from "./grounding.ts";
 
 /**
  * "Leu Faturas, Parcelas e Bancos" (specs/004-mia): what an answer read, told by the tools that
@@ -55,6 +55,12 @@ const parse = (text: string): Record<string, unknown> => {
 const field = (v: unknown, name: string) => (v as Record<string, unknown> | null)?.[name];
 const strings = (v: unknown) => (typeof v === "string" && v ? [v] : []);
 
+/** What she searched for. One with a number stays out: this line shows with the values hidden. */
+const searched = (input: unknown) =>
+  strings(field(input, "termo"))
+    .filter((t) => !/\d/.test(t))
+    .map((t) => `com "${t}"`);
+
 /** "Lidos em 5 out, às 08:20", from `lido_em`: what each says of itself, whatever day it is seen. */
 const readOn = (what: string, out: Record<string, unknown>) => {
   const at = /^\d{4}-(\d{2})-(\d{2}) (\d{2}:\d{2})$/.exec(String(out.lido_em));
@@ -90,7 +96,7 @@ const PLACES: Record<
   resumo_meses: { nome: "Mês", detalhe: range },
   gasto_com: {
     nome: "Saídas",
-    detalhe: (i) => strings(field(i, "termo")).map((t) => `com "${t}"`),
+    detalhe: searched,
   },
   faturas: {
     nome: "Faturas",
@@ -115,10 +121,10 @@ const PLACES: Record<
   compras: {
     nome: "Compras dos cartões",
     banco: true,
-    detalhe: (i) => [
-      ...strings(field(i, "termo")).map((t) => `com "${t}"`),
-      ...strings(field(i, "cartao")),
-      ...strings(field(i, "pessoa")),
+    detalhe: (i, o) => [
+      ...searched(i),
+      ...strings(field(o, "cartao")),
+      ...strings(field(o, "pessoa")).map((p) => (p === "dono" ? "as suas" : p)),
       ...strings(monthOf(field(i, "fatura"))),
     ],
   },
@@ -169,7 +175,9 @@ export const sourcesOf = (reads: readonly Read[], when: Readings | null): Mia2Fo
         ? { de: "bancos" as const }
         : { de: "planilha" as const, lida: when?.planilha }),
   }));
-  if (when?.bancos && [...places.values()].some((p) => p.banco))
+  // The whole Faturas screen has the sheet's side and the bank's; the tool of that name, the sheet's.
+  const both = reads.some((r) => r.tool === SCREEN_TOOL && readBy(r.tool, r.input) === "faturas");
+  if (when?.bancos && (both || [...places.values()].some((p) => p.banco)))
     out.push({
       nome: "Bancos",
       ...(when.nomes.length > 0 ? { detalhe: listOf(when.nomes) } : {}),

@@ -94,9 +94,20 @@ const SimulateInput = z.object({
     .array(
       z.discriminatedUnion("tipo", [
         z.object({
-          tipo: z.literal("compra").describe("Compra hoje no cartão de sempre."),
+          tipo: z.literal("compra").describe("Compra hoje num cartão."),
           valor: Reais.describe("Valor total em reais."),
           parcelas: z.number().int().min(1).max(MAX_INSTALLMENTS),
+          cartao: z
+            .string()
+            .trim()
+            .min(1)
+            .max(60)
+            .optional()
+            .describe("O nome do cartão, como Faturas mostra. Sem ele, o cartão principal."),
+        }),
+        z.object({
+          tipo: z.literal("pix").describe("Compra hoje no Pix ou no débito, de uma vez."),
+          valor: Reais.describe("Valor em reais."),
         }),
         z.object({
           tipo: z.enum(["entrada", "saida"]),
@@ -115,15 +126,13 @@ const SimulateInput = z.object({
     .default([]),
 });
 
-const toChange = (m: z.infer<typeof SimulateInput>["mudancas"][number]): Change =>
-  m.tipo === "compra"
-    ? { kind: "compra", amount: cents(Math.round(m.valor * 100)), count: m.parcelas }
-    : {
-        kind: m.tipo,
-        amount: cents(Math.round(m.valor * 100)),
-        date: localDate(m.data),
-        months: m.meses,
-      };
+const toChange = (m: z.infer<typeof SimulateInput>["mudancas"][number]): Change => {
+  const amount = cents(Math.round(m.valor * 100));
+  if (m.tipo === "pix") return { kind: "pix", amount };
+  if (m.tipo === "compra")
+    return { kind: "compra", amount, count: m.parcelas, ...(m.cartao ? { card: m.cartao } : {}) };
+  return { kind: m.tipo, amount, date: localDate(m.data), months: m.meses };
+};
 
 /** An entry the owner asked Mia to launch, in Mia 1's words (engine `entryFromMia`). */
 const ProposeInput = z.object({

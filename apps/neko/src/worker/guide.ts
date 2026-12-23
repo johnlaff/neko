@@ -58,8 +58,8 @@ export const GUIDE: readonly {
   },
   {
     lugar: "Mia (botão redondo ao lado das abas)",
-    tem: "A conversa com a Mia, Conversas (as anteriores), O que a Mia lembra e Como a Mia usa seus dados.",
-    faz: "Perguntar por texto, voz ou foto, ouvir a resposta, dizer se ela ajudou e apagar uma conversa ou lembrança.",
+    tem: "A conversa com a Mia e Conversas, as anteriores.",
+    faz: "Perguntar por texto, voz ou foto, ouvir a resposta, dizer se ela ajudou e apagar uma conversa.",
   },
   {
     lugar: "Ajustes › Você",
@@ -72,7 +72,7 @@ export const GUIDE: readonly {
   },
   {
     lugar: "Ajustes › Cálculo de Hoje",
-    tem: "O que Hoje acompanha: o teto do mês, com cartões e Pix, ou a fatura do cartão principal.",
+    tem: "O que Hoje acompanha: o teto do mês, com cartões e Pix, ou a fatura do cartão principal. Com o Diário previsto ligado, é ele que vale em Hoje.",
     faz: "Ligar, desligar ou mudar o teto e escolher o cartão principal.",
   },
   {
@@ -97,7 +97,11 @@ export const GUIDE: readonly {
   },
   {
     lugar: "Ajustes › Segurança e acesso",
-    tem: "Os aparelhos com o Neko aberto, o bloqueio do app no Android e Uso do Neko, a contagem do que foi aberto em 30 dias.",
+    tem: "Os aparelhos com o Neko aberto, o bloqueio do app no Android e Uso do Neko.",
+  },
+  {
+    lugar: "Ajustes › Uso do Neko",
+    tem: "Em Segurança e acesso: quantas vezes cada tela, botão e notificação foi usado nos últimos 30 dias.",
   },
   {
     lugar: "Ajustes › Ajuda",

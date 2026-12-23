@@ -90,9 +90,9 @@ describe("everything the owner sees is within Mia's reach", () => {
   });
 
   it("knows where every page of Ajustes is", () => {
-    const places = GUIDE.map((g) => `${g.lugar} ${g.tem}`).join("\n");
+    const places = GUIDE.map((g) => g.lugar);
     for (const p of AJUSTES_PAGES)
-      expect(places).toContain(p === "pessoa" ? "Pessoas" : ajustesTitle({ p }));
+      expect(places).toContain(`Ajustes › ${p === "pessoa" ? "Pessoas" : ajustesTitle({ p })}`);
   });
 
   it("answers with every screen, and none of them has a number without what it counts", async () => {
@@ -216,6 +216,20 @@ describe("tela", () => {
     ]);
   });
 
+  it("says when the banks were read too, under the whole Faturas", () => {
+    const when = { planilha: "2026-10-05T11:00:00Z", bancos: "2026-10-05T09:00:00Z", nomes: [] };
+    const names = (tool: string, input: object) =>
+      sourcesOf([{ tool, input, text: "{}" }], when).map((x) => x.nome);
+    expect(names("tela", { tela: "faturas" })).toEqual(["Faturas", "Bancos"]);
+    expect(names("faturas", {})).toEqual(["Faturas"]);
+  });
+
+  it("does not take a missing bank for no parcels and no subscriptions", async () => {
+    const none = screenSources({ ...data, bank: null } as ProjectionResponse);
+    for (const tela of ["parcelas", "assinaturas"] as const)
+      expect(read(await screenTool(none, { tela })).text).toContain("não é zero");
+  });
+
   it("is told under the answer by the screen's name, whichever it read", () => {
     for (const tela of NAMES) {
       expect(stepOf("tela", { tela }), tela).toBeDefined();
@@ -225,24 +239,16 @@ describe("tela", () => {
     }
   });
 
-  it("vouches for its money, also inside a sentence, and never for a count", async () => {
+  it("vouches for its money, and never for a count or a value inside a text", async () => {
     const seen = newSeen();
     const { text, out } = await screen("notificacoes");
     expect(out.eveningHour).toBe("21");
     seeToolResult(seen, "tela", { tela: "notificacoes" }, text);
+    // The notice says "R$ 812,34": a text can be a store's name or the owner's question too.
     expect(checkText(seen, "Cabem R$ 812,34, não R$ 21,00.").map((c) => c.conferido)).toEqual([
-      true,
+      false,
       false,
     ]);
-    // The title is the owner's own question.
-    const talks = newSeen();
-    seeToolResult(
-      talks,
-      "tela",
-      { tela: "conversas" },
-      '{"conversas":[{"titulo":"Cabe R$ 800?"}]}',
-    );
-    expect(checkText(talks, "R$ 800")[0]?.conferido).toBe(false);
     const bills = newSeen();
     seeToolResult(bills, "tela", { tela: "faturas" }, (await screen("faturas")).text);
     const total = invoicesView(data).months.find((m) => m.key === data.projection.invoiceMonth);
@@ -299,8 +305,76 @@ describe("compras", () => {
   it("does not take a card no bank reads for zero", () => {
     expect(purchases({ cartao: "verde" })).toMatchObject({ error: true });
     expect(purchases({ cartao: "verde" }).text).toContain("não está ligado a um banco");
-    expect(purchases({ cartao: "roxo" }).text).toContain("Nenhum cartão");
+    expect(purchases({ cartao: "roxo" }).text).toContain('com o nome "roxo"');
+  });
+
+  it("asks which one when a name is part of two", () => {
+    const bank = data.bank as NonNullable<ProjectionResponse["bank"]>;
+    const [sofa, fone] = (bank.owners ?? []).filter((o) => /movel|moveis|fone/.test(o.key));
+    if (!sofa || !fone) throw new Error("fixture without marks");
+    const owners = [
+      { ...sofa, person: "Ana" },
+      { ...fone, person: "Mariana" },
+    ];
+    const two = { ...data, people: [], bank: { ...bank, owners } } as ProjectionResponse;
+    const names = (r: ReturnType<typeof purchases>) => [
+      ...new Set(r.out.compras.map((c: { person: string }) => c.person)),
+    ];
+    expect(names(purchases({ pessoa: "Ana" }, two))).toEqual(["Ana"]);
+    expect(names(purchases({ pessoa: "Mari" }, two))).toEqual(["Mariana"]);
+    expect(purchases({ pessoa: "an" }, two)).toMatchObject({ error: true });
+    expect(purchases({ pessoa: "an" }, two).text).toContain("Mariana, Ana");
+    expect(purchases({ cartao: "cartão" }).text).toContain("Cartão Azul, Cartão Verde");
+  });
+
+  it("gives the owner no part of a bill that is someone else's or paid back", () => {
+    const owned = (change: Partial<{ others: boolean; reimbursed: boolean }>, all = true) => ({
+      ...data,
+      projection: {
+        ...data.projection,
+        invoices: data.projection.invoices.map((m) => ({
+          ...m,
+          cards: m.cards.map((c) => (c.card === "Cartão Azul" ? { ...c, ...change } : c)),
+        })),
+        bills: [
+          { due: `${BILL}-12`, card: "Cartão Azul", amount: 100, reimbursed: true },
+          ...(all
+            ? []
+            : [{ due: `${BILL}-12`, card: "Cartão Azul", amount: 9, reimbursed: false }]),
+        ],
+      },
+    });
+    const ask = (d: object) =>
+      purchases({ fatura: BILL, cartao: "Cartão Azul" }, d as ProjectionResponse).out;
+    // An old mark of Bia's is still on it: the whole bill is the other person's anyway.
+    const theirs = ask(owned({ others: true }));
+    expect(theirs.parte_do_dono).toBe(0);
+    expect(theirs.compras.map((c: { person: string }) => c.person)).not.toContain("Bia");
+    const back = ask(owned({ reimbursed: true }));
+    expect(back.parte_do_dono).toBe(0);
+    expect(back.faturas_reembolsadas).toEqual([
+      { mes: BILL, cartao: "Cartão Azul", quanto: "toda" },
+    ]);
+    // Paid back in part, nobody knows which purchase: his part stays, and it says so.
+    const part = ask(owned({ reimbursed: true }, false));
+    expect(part.parte_do_dono).toBeGreaterThan(0);
+    expect(part.faturas_reembolsadas[0].quanto).toBe("em parte");
+  });
+
+  it("says it does not know when no bank showed a purchase", () => {
+    const bank = { ...data.bank, checks: [] } as unknown as NonNullable<ProjectionResponse["bank"]>;
+    expect(purchases({ termo: "fone" }, { ...data, bank }).text).toContain("não é zero");
     expect(purchases({ fatura: BILL }).out.cartoes_sem_leitura_do_banco).toEqual(["Cartão Verde"]);
+    expect(purchases({ fatura: "2026-10", cartao: "azul" }).text).toContain("2026-11, 2026-12");
+  });
+
+  it("names the search under the answer, never one with a value", () => {
+    const foot = (termo: string) => {
+      const input = { termo, cartao: "azul" };
+      return sourcesOf([{ tool: "compras", input, text: purchases(input).text }], null)[0]?.detalhe;
+    };
+    expect(foot("fone")).toBe('Com "fone" e Cartão Azul');
+    expect(foot("R$ 450,00")).toBe("Cartão Azul");
   });
 
   it("does not take what the bank did not show for zero", () => {
