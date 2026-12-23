@@ -194,3 +194,28 @@ test("the welcome that Alelo opens on is tapped, though its button takes a while
   await page.evaluate(raw("alelo_entrar.js"));
   await page.waitForURL("https://login.alelo.com.br/login.do", { timeout: 10_000 });
 });
+
+for (const [why, stop] of [
+  ["the owner taps by hand", (page: Page) => page.mouse.click(5, 5)],
+  [
+    "the site is at the cards",
+    (page: Page) => page.evaluate(() => history.pushState({}, "", "/home")),
+  ],
+] as const)
+  test(`the welcome is not tapped again once ${why}`, async ({ page }) => {
+    await page.clock.install();
+    await page.route("**/*", (route) =>
+      route.fulfill({
+        contentType: "text/html; charset=utf-8",
+        body: "<!doctype html><button onclick='window.taps = (window.taps ?? 0) + 1'>ENTRAR</button>",
+      }),
+    );
+    const taps = () => page.evaluate(() => (window as unknown as { taps: number }).taps);
+    await page.goto("https://www.meualelo.com.br/");
+    await page.evaluate(raw("alelo_entrar.js"));
+    await page.clock.runFor(2_100);
+    expect(await taps()).toBe(2);
+    await stop(page);
+    await page.clock.runFor(10_000);
+    expect(await taps()).toBe(2);
+  });
