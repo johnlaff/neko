@@ -121,7 +121,7 @@ export const SCREENS = {
   mes: {
     tem: "um mês da planilha: para onde foi o dinheiro com os últimos meses de cada nome, contas fixas, saldo de cada dia, maiores quedas, conquistas e resumo do mês fechado; e a reserva em metas, o próximo dia de guardar, o guardado por ano, os avisos dos meses à frente e quanto o fim do mês mudou desde o começo dele",
     campos:
-      "outflows: change é a diferença para o mês anterior; fixed são contas que voltam todo mês ou parcelas da planilha. falls: as maiores quedas do saldo. wins: conquistas. years: aba Economia. fimDoMes: delta é quanto a previsão mudou desde today.",
+      "outflows: change é a diferença para o mês anterior; fixed são contas que voltam todo mês ou parcelas da planilha. state.below: o primeiro dia que termina abaixo de zero. falls: as maiores quedas do saldo. wins: conquistas. years: aba Economia. coveredTenths: por quantos meses a reserva paga o custo de vida. fimDoMes: delta é quanto a previsão mudou desde today.",
     mes: true,
     read: async (s, mes) => {
       const { data } = await s.load();
@@ -252,8 +252,11 @@ const LEFT_OUT = {
   "settings.previstoUndo": "só serve para o Desfazer",
 } as const;
 
-/** `reais`: in cents. `pct`: whole percent. `conta`: a count, a day, a year: never money. */
-type Unit = "reais" | "pct" | "conta";
+/**
+ * `reais`: in cents. `pct`: whole percent. `conta`: a count, a day, a year: never money. `decimos`:
+ * a count in tenths, told as "3,5".
+ */
+type Unit = "reais" | "pct" | "conta" | "decimos";
 
 /** Names that count money in one place and something else in another: they need the place too. */
 type Ambiguous = "cards" | "paid" | "share" | "total";
@@ -381,7 +384,7 @@ const UNITS = {
   costMonths: "conta",
   count: "conta",
   countBefore: "conta",
-  coveredTenths: "conta",
+  coveredTenths: "decimos",
   cycleDays: "conta",
   day: "conta",
   days: "conta",
@@ -423,6 +426,13 @@ const UNITS = {
   "installment.total": "conta",
 } as const satisfies Record<NumbersIn<Shown>, Unit>;
 
+const WRITE: Readonly<Record<Unit, (v: number) => number | string>> = {
+  reais,
+  pct: (v) => `${v}%`,
+  conta: (v) => `${v}`,
+  decimos: (v) => `${Math.floor(v / 10)},${v % 10}`,
+};
+
 const isTime = (v: string) => /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(v);
 const isMonth = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}$/.test(v);
 const has = (o: object, name: string) => Object.hasOwn(o, name);
@@ -449,13 +459,7 @@ export const shown = (v: unknown, parent = "", name = ""): unknown => {
     const units: Readonly<Record<string, Unit>> = UNITS;
     const unit = units[`${parent}.${name}`] ?? units[name];
     // Never a number that does not say what it counts.
-    return unit === "reais"
-      ? reais(v)
-      : unit === "pct"
-        ? `${v}%`
-        : unit === "conta"
-          ? `${v}`
-          : undefined;
+    return unit && WRITE[unit](v);
   }
   if (typeof v === "string") return isTime(v) ? `${todayIn(new Date(v))} ${clockText(v)}` : v;
   if (Array.isArray(v)) return v.map((x) => shown(x, parent, name));

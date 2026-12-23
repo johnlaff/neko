@@ -153,6 +153,8 @@ describe("tela", () => {
       saved: (sep?.saved ?? 0) / 100,
       savedShare: `${sep?.savedShare}%`,
     });
+    const tenths = monthsView(data).reserve?.coveredTenths ?? 0;
+    expect(out.reserve.coveredTenths).toBe(`${Math.floor(tenths / 10)},${tenths % 10}`);
     // How the month's end moved is told of the month that is still open.
     expect(out.fimDoMes).toBeUndefined();
     expect((await screen("mes")).out.fimDoMes).toMatchObject({ today: "2026-10-01", delta: 250 });
