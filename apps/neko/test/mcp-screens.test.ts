@@ -173,6 +173,23 @@ describe("tela", () => {
     expect(queue.queue[0].options[0].draft).toBeUndefined();
   });
 
+  it("never lets her own proposal in Para lançar vouch for a value", async () => {
+    const [first] = data.bank?.queue ?? [];
+    if (!first || !data.bank) throw new Error("fixture without a queue");
+    const hers = { ...first, key: "mia:7", bank: [] };
+    const withHers = { ...data, bank: { ...data.bank, queue: [hers] } } as ProjectionResponse;
+    const own = read(await screenTool(screenSources(withHers), { tela: "para_lancar" }));
+    expect(own.out.queue[0]).toMatchObject({ amount: 42.5, proposta_da_mia: true });
+    for (const [text, conferido] of [
+      [own.text, false],
+      [(await screen("para_lancar")).text, true],
+    ] as const) {
+      const seen = newSeen();
+      seeToolResult(seen, "tela", { tela: "para_lancar" }, text);
+      expect(checkText(seen, "R$ 42,50")[0]?.conferido).toBe(conferido);
+    }
+  });
+
   it("ties each bank card to its name in the sheet, without the inner codes", async () => {
     const { bancos } = (await screen("bancos")).out;
     expect(bancos[0]).toMatchObject({
@@ -248,8 +265,9 @@ describe("compras", () => {
     expect(out.compras.map((c: { description: string }) => c.description)).toContain(
       "Loja de Móveis",
     );
+    const { total, ja_cobrado, parcelas_a_vir, parte_do_dono } = out;
     expect(out.por_fatura).toEqual([
-      { mes: BILL, total: out.total, parte_do_dono: out.parte_do_dono },
+      { mes: BILL, total, ja_cobrado, parcelas_a_vir, parte_do_dono },
     ]);
   });
 
@@ -269,6 +287,20 @@ describe("compras", () => {
     expect(own.compras.some((c: { person?: string }) => c.person === undefined)).toBe(true);
     // The earphones are all hers.
     expect(own.compras.some((c: { description: string }) => c.description === "Fone")).toBe(false);
+  });
+
+  it("tells the parcels the bank did not charge yet from the ones it did", () => {
+    // The bank listed the earphones' first parcel; the second is only owed.
+    const { out } = purchases({ termo: "fone" });
+    expect(out).toMatchObject({ total: 259.8, ja_cobrado: 129.9, parcelas_a_vir: 129.9 });
+    expect(out.compras.map((c: { toCome?: true }) => c.toCome)).toEqual([undefined, true]);
+  });
+
+  it("does not take a card no bank reads for zero", () => {
+    expect(purchases({ cartao: "verde" })).toMatchObject({ error: true });
+    expect(purchases({ cartao: "verde" }).text).toContain("não está ligado a um banco");
+    expect(purchases({ cartao: "roxo" }).text).toContain("Nenhum cartão");
+    expect(purchases({ fatura: BILL }).out.cartoes_sem_leitura_do_banco).toEqual(["Cartão Verde"]);
   });
 
   it("does not take what the bank did not show for zero", () => {

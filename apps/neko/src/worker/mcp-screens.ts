@@ -1,5 +1,5 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import { type Cents, cents, todayIn } from "@neko/engine";
+import { type Cents, cents, normalizeName, todayIn } from "@neko/engine";
 import { z } from "zod";
 import { IDEAS } from "../shared/ideas.ts";
 import { ajustesView, invoicesView, monthsView } from "../shared/screens.ts";
@@ -13,6 +13,7 @@ import type {
   UserSettings,
 } from "../shared/types.ts";
 import type { UsageSummary } from "../shared/usage.ts";
+import { HERS } from "./grounding.ts";
 import { GUIDE } from "./guide.ts";
 import { answer, folded, Month, reais, refuse } from "./mcp-answer.ts";
 import type { remindersView } from "./notices.ts";
@@ -53,6 +54,12 @@ const without = <T extends object, K extends keyof T>(o: T, ...names: K[]): Omit
   return out;
 };
 
+/** An item she left there herself: her own reading, not one of the Neko's (see grounding.ts). */
+const withHers = <T extends { readonly key: string }>(item: T) => ({
+  ...item,
+  ...(item.key.startsWith("mia:") ? { [HERS]: true } : {}),
+});
+
 /** Hoje's fields that are Para lançar's. */
 const QUEUE = ["queue", "ignored", "launched", "saldo", "allLaunched", "entryCards"] as const;
 
@@ -78,7 +85,8 @@ export const SCREENS = {
       const { queue, ignored, launched, saldo, allLaunched, entryCards } = v;
       const { writing, stalled, bankSyncedAt } = v;
       return {
-        ...{ queue, ignored, launched, saldo, allLaunched, entryCards },
+        ...{ queue: queue?.map(withHers) ?? null, ignored: ignored.map(withHers) },
+        ...{ launched, saldo, allLaunched, entryCards },
         ...{ writing, stalled, bankSyncedAt },
       };
     },
@@ -522,19 +530,24 @@ export const PurchasesInput = z.object({
 /** One purchase of a bill, as its card's page in Faturas lists it. */
 const purchasesOf = (data: ProjectionResponse) =>
   invoicesView(data).months.flatMap((m) =>
-    m.cards.flatMap((c) =>
-      (c.bank?.lines ?? []).map((l) => {
+    m.cards.flatMap((c) => {
+      const listed = data.bank?.checks.find(
+        (x) => x.due.slice(0, 7) === m.key && normalizeName(x.card) === normalizeName(c.card),
+      )?.lines;
+      return (c.bank?.lines ?? []).map((l, i) => {
         // On a card someone else pays, the whole bill is theirs.
         const theirs = c.others && l.person === null;
         return {
           ...l,
+          // The page lists these with the others: a parcel still to be charged.
+          toCome: listed?.[i]?.projected ? true : null,
           key: m.key,
           card: c.card,
           person: theirs ? (c.owner ?? "outra pessoa") : l.person,
           mine: theirs ? 0 : l.person === null ? l.amount : (l.mine ?? 0),
         };
-      }),
-    ),
+      });
+    }),
   );
 type Purchase = Omit<ReturnType<typeof purchasesOf>[number], "key">;
 
@@ -552,22 +565,35 @@ export const purchasesTool = (
     return refuse(
       `O banco não mostrou compras na fatura de ${month} (não é zero). Ele tem as de ${bills.join(", ") || "nenhum mês"}.`,
     );
+  const cards = invoicesView(data).months.flatMap((m) => m.cards);
+  const unread = [...new Set(cards.filter((c) => !c.linked).map((c) => c.card))];
   const [card = "", who = "", term = ""] = [cartao, pessoa, termo].map((x) => folded(x ?? ""));
+  const asked = cards.filter((c) => folded(c.card).includes(card));
+  if (asked.length === 0) return refuse(`Nenhum cartão com o nome ${cartao}.`);
+  if (!asked.some((c) => c.linked))
+    return refuse(
+      `O ${asked[0]?.card} não está ligado a um banco: o Neko não vê as compras dele (não é zero). A planilha tem só o total de cada fatura.`,
+    );
   const found = all
     .filter((p) => !month || p.key === month)
     .filter((p) => folded(p.card).includes(card))
     .filter((p) => !who || (who === OWNER ? p.mine !== 0 : folded(p.person ?? "").includes(who)))
     .filter((p) => folded(bankLineName(p)).includes(term) || folded(p.description).includes(term))
     .sort((a, b) => (b.date ?? b.key ?? "").localeCompare(a.date ?? a.key ?? ""));
-  const sum = (of: readonly { readonly amount: number; readonly mine: number }[]) => ({
-    total: reais(of.reduce((n, p) => n + p.amount, 0)),
-    parte_do_dono: reais(of.reduce((n, p) => n + p.mine, 0)),
+  const add = (of: readonly Purchase[], value: (p: Purchase) => number) =>
+    reais(of.reduce((n, p) => n + value(p), 0));
+  const sum = (of: readonly Purchase[]) => ({
+    total: add(of, (p) => p.amount),
+    ja_cobrado: add(of, (p) => (p.toCome ? 0 : p.amount)),
+    parcelas_a_vir: add(of, (p) => (p.toCome ? p.amount : 0)),
+    parte_do_dono: add(of, (p) => p.mine),
   });
   return answer({
     o_que_e_cada_campo:
-      "Compras e estornos (valor negativo) que o banco mostra em cada fatura. mes: quando a fatura vence. person: de quem é, vazio é do dono; mine: a parte do dono; endsIn: a última fatura da parcela.",
+      "Compras e estornos (valor negativo) que o banco mostra em cada fatura. mes: quando a fatura vence. person: de quem é, vazio é do dono; mine: a parte do dono; endsIn: a última fatura da parcela; toCome: uma parcela que o banco ainda não cobrou. total soma ja_cobrado e parcelas_a_vir.",
     bancos_lidos_em: shown(data.bank.syncedAt),
     faturas_com_compras: bills,
+    cartoes_sem_leitura_do_banco: unread,
     ...sum(found),
     por_fatura: bills
       .filter((b) => found.some((p) => p.key === b))

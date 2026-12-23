@@ -465,6 +465,13 @@ describe("mcp", () => {
       expect(out.vencem.por_mes[0]).toEqual({ mes: "2027-01", pontos: 1_200, quando: "Dia 31" });
       expect(out.meses).toHaveLength(pointsPage.months.length);
       expect(out.meses[0].entraram).toBe(pointsPage.months[0]?.in);
+      // A partner's credits come on one line, and each one of them too.
+      const each = pointsPage.months.flatMap((m) => m.rows).find((r) => r.detail)?.detail?.each;
+      const rows = out.meses.flatMap((m: { movimentos: { um_a_um?: object[] }[] }) => m.movimentos);
+      expect(each?.length).toBeGreaterThan(1);
+      expect(rows.find((r: { um_a_um?: object[] }) => r.um_a_um)?.um_a_um).toEqual(
+        each?.map((e) => ({ dia: e.date, pontos: e.points })),
+      );
     });
 
     it("never says zero of what was not read", async () => {

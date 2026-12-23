@@ -23,6 +23,8 @@ export const newSeen = (): Seen => ({ money: new Map(), points: new Map() });
 
 /** Reads one screen whole; which one is in its input, by the names below (mcp-screens.ts). */
 export const SCREEN_TOOL = "tela";
+/** Marks what Mia proposed herself: she may have read it off a photo, so it vouches for nothing. */
+export const HERS = "proposta_da_mia";
 /** What a tool read: itself, or the screen it was asked for. */
 export const readBy = (tool: string, input: unknown): string => {
   const screen = (input as { tela?: unknown } | null | undefined)?.tela;
@@ -94,7 +96,7 @@ export const seeToolResult = (seen: Seen, tool: string, input: unknown, text: st
     else if (typeof v === "string" && tool === SCREEN_TOOL && reading !== "conversas")
       for (const [raw] of v.matchAll(MONEY)) keepMoney(seen, writtenCents(raw) / 100, source);
     else if (Array.isArray(v)) for (const x of v) walk(x, mes);
-    else if (v && typeof v === "object") {
+    else if (v && typeof v === "object" && !(HERS in v)) {
       const own = (v as { mes?: unknown }).mes;
       const here = typeof own === "string" && MONTH.test(own) ? own : mes;
       for (const x of Object.values(v)) walk(x, here);

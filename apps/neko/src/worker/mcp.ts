@@ -538,7 +538,14 @@ const pointsTool = (read: PointsRead | null): CallToolResult => {
       mes: m.key,
       entraram: m.in,
       sairam: m.out,
-      movimentos: m.rows.map((r) => ({ nome: r.title, nota: r.note, pontos: r.points })),
+      movimentos: m.rows.map((r) => ({
+        nome: r.title,
+        nota: r.note,
+        pontos: r.points,
+        ...(r.detail
+          ? { um_a_um: r.detail.each.map((e) => ({ dia: e.date, pontos: e.points })) }
+          : {}),
+      })),
     })),
     historico: view.footnote,
   });
