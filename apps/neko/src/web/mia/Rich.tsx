@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Mia2Valor } from "../../shared/types.ts";
-import { HIDDEN_MONEY, hideMoneyIn, monthName } from "../format.ts";
+import { HIDDEN_MONEY, hideCountsIn, hideMoneyIn, monthName } from "../format.ts";
 import { ScreenLink } from "../Mia.tsx";
 import { paceCut, paceStep, WORD_FADE_MS } from "../miaPace.ts";
 import { seenParts } from "./store.ts";
@@ -85,12 +85,12 @@ const Inline = ({
   fade: boolean;
 }) => {
   const keys = Object.keys(valores ?? {}).sort((a, b) => b.length - a.length);
-  // While the text is still coming, any R$ is plain (and hidden when values are). Like the checked
-  // keys, it takes no space before it, so a value keeps its place when it is checked.
+  // While the text is still coming, any amount is plain (and hidden when values are). Like the
+  // checked keys, it takes no space before it, so a value keeps its place when it is checked.
   const money =
     keys.length > 0
       ? new RegExp(`(${keys.map(literal).join("|")})`, "g")
-      : /((?:[−+-]\s?)?R\$\s?[−+-]?\s?[\d.,]*\d)/g;
+      : /((?:[−+-]\s?)?R\$\s?[−+-]?\s?[\d.,]*\d|\d(?:[\d.,]*\d)?[ \t\u00A0\u202F]+pontos?\b)/g;
   // A word keeps its place (its key) as more words come after it, so only new words fade in.
   let at = 0;
   const pieces = (s: string, bold: boolean, key: string): ReactNode[] =>
@@ -290,10 +290,12 @@ export const PacedText = ({
   paced: boolean;
   children: ReactNode;
 } & Omit<Parameters<typeof Rich>[0], "texto" | "fade">) => {
-  const { shown, fading } = usePaced(id, texto, done, paced);
+  // Hidden before the cut: only the whole text tells a date from an amount.
+  const whole = rich.hidden ? hideCountsIn(texto) : texto;
+  const { shown, fading } = usePaced(id, whole, done, paced);
   return (
     <>
-      <Rich texto={texto.slice(0, shown)} fade={fading} {...rich} />
+      <Rich texto={whole.slice(0, shown)} fade={fading} {...rich} />
       {!fading && children}
     </>
   );

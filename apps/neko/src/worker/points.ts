@@ -2,14 +2,22 @@ import { type LocalDate, localDate, type PointsEvent, pointsLedger, todayIn } fr
 import { z } from "zod";
 import { type PointsView, pointsView } from "../shared/points.ts";
 
+/** The page as its screens show it, and the instant (ISO) of the last thing its balance counts. */
+export interface PointsRead {
+  readonly at: string;
+  readonly view: PointsView;
+}
+
 /** Livelo's points from what is kept so far (inbox.ts, saveReading); null before its first balance. */
-export const loadPoints = async (db: D1Database, today: LocalDate): Promise<PointsView | null> => {
+export const readPoints = async (db: D1Database, today: LocalDate): Promise<PointsRead | null> => {
   const { results } = await db
     .prepare("SELECT kind, at, date, who, points, balance FROM livelo_event")
     .all<PointsEvent>();
   const ledger = pointsLedger(results, today);
-  return ledger && pointsView(ledger, today);
+  return ledger && { at: ledger.at, view: pointsView(ledger, today) };
 };
+export const loadPoints = async (db: D1Database, today: LocalDate): Promise<PointsView | null> =>
+  (await readPoints(db, today))?.view ?? null;
 
 const Points = z.number().int().positive().max(1_000_000_000);
 // Only days that exist, so localDate has nothing to refuse.

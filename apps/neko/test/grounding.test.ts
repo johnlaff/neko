@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   checkText,
-  type Seen,
+  newSeen,
   seenValue,
   seeText,
   seeToolResult,
+  withUnit,
 } from "../src/worker/grounding.ts";
 
-const fresh = (): Seen => new Map();
+const fresh = newSeen;
 
 describe("grounding", () => {
   it("accepts values a tool gave, with the screen and month they came from", () => {
@@ -79,5 +80,110 @@ describe("grounding", () => {
     expect(seenValue(seen, 3999.9)).toBe(true);
     expect(seenValue(seen, 4000)).toBe(true);
     expect(seenValue(seen, 3999.5)).toBe(false);
+  });
+
+  it("leads a voucher's value to Faturas, whatever its month", () => {
+    const seen = fresh();
+    seeToolResult(
+      seen,
+      "vales",
+      { mes: "2026-10" },
+      JSON.stringify({ meses: [{ mes: "2026-10", refeicao: { gasto: 101.4 } }] }),
+    );
+    expect(checkText(seen, "Foram R$ 101,40 no VR.")).toEqual([
+      { texto: "R$ 101,40", conferido: true, tela: "faturas" },
+    ]);
+  });
+
+  describe("points", () => {
+    const livelo = () => {
+      const seen = fresh();
+      seeToolResult(seen, "pontos", {}, JSON.stringify({ saldo: 48250, vencem: { pontos: 1200 } }));
+      return seen;
+    };
+
+    it("checks each count of points as it checks money", () => {
+      expect(checkText(livelo(), "Você tem 48.250 pontos, e 1.300 pontos vencem.")).toEqual([
+        { texto: "48.250 pontos", conferido: true, tela: "faturas" },
+        { texto: "1.300 pontos", conferido: false },
+      ]);
+    });
+
+    it("never takes points for money, nor money for points", () => {
+      const seen = livelo();
+      expect(checkText(seen, "Eles valem R$ 1.200.")[0]?.conferido).toBe(false);
+      expect(seenValue(seen, 48250)).toBe(false);
+      seeToolResult(seen, "hoje", {}, JSON.stringify({ saldo_hoje: 1500 }));
+      expect(checkText(seen, "Você tem 1.500 pontos.")[0]?.conferido).toBe(false);
+    });
+
+    it("does not take a number written wrong for the right one", () => {
+      const wrong = "48.250,4 pontos, 48..250 pontos, 48,25 pontos e 48,2500001 mil pontos";
+      const loose = checkText(livelo(), wrong);
+      expect(loose.map((c) => c.conferido)).toEqual([false, false, false, false]);
+      expect(checkText(livelo(), "48,25 mil pontos")[0]?.conferido).toBe(true);
+    });
+
+    it("takes what the question counts for what it says", () => {
+      const seen = fresh();
+      seeText(seen, "Gastei R$ 1.200, tenho 900 pontos e quero 700");
+      const of = (text: string) => checkText(seen, text)[0]?.conferido;
+      expect(of("São 1.200 pontos.")).toBe(false);
+      expect(of("São R$ 900.")).toBe(false);
+      expect(of("São 900 pontos.")).toBe(true);
+      expect(of("São R$ 700.") && of("São 700 pontos.")).toBe(true);
+      const units = fresh();
+      seeText(units, "**12** mil pontos, R$ **1.300**, 500 reais e 3 pontos percentuais");
+      const wrong = "R$ 12, R$ 12.000, 1.300 pontos, 500 pontos e 3 pontos";
+      expect(checkText(units, wrong).filter((c) => c.conferido)).toEqual([]);
+      const right = "12.000 pontos, R$ 1.300 e R$ 500";
+      expect(checkText(units, right).every((c) => c.conferido)).toBe(true);
+    });
+
+    it("accepts a sum of points she ran, and leaves percentage points alone", () => {
+      const seen = livelo();
+      seeText(seen, "49450");
+      expect(checkText(seen, "Somam 49.450 pontos.")[0]?.conferido).toBe(true);
+      expect(checkText(seen, "Subiu 3 pontos percentuais.")).toEqual([]);
+      const percent = "Subiu **3** pontos **percentuais**.";
+      expect(checkText(seen, withUnit(percent))).toEqual([]);
+      expect(checkText(fresh(), "Só 2 pontos de atenção.")).toEqual([]);
+      for (const said of [
+        "São 900 pontos principalmente do cartão.",
+        "São 8 pontos na Livelo.",
+        "Tem 0 pontos.",
+      ])
+        expect(checkText(fresh(), said)[0]?.conferido).toBe(false);
+      seeToolResult(seen, "pontos", {}, JSON.stringify({ saldo: 12_500 }));
+      expect(checkText(seen, "São 12,5 mil pontos.")[0]?.conferido).toBe(true);
+    });
+
+    it("keeps a number and its word together, so they are checked and linked as one", () => {
+      expect(withUnit("Você tem **48.250** pontos na Livelo.")).toBe(
+        "Você tem **48.250 pontos** na Livelo.",
+      );
+      // Wherever her bold starts or ends.
+      for (const said of ["48.250 **pontos**", "**48.250** **pontos**", "**48.250 pontos**"])
+        expect(withUnit(`São ${said}, no total.`)).toBe("São **48.250 pontos**, no total.");
+      expect(withUnit("**Saldo: 48.250** pontos")).toBe("**Saldo: 48.250 pontos**");
+      expect(withUnit("Até **12** mil pontos.")).toBe("Até **12 mil pontos**.");
+      expect(withUnit("São **900** pontos principalmente do cartão.")).toBe(
+        "São **900 pontos** principalmente do cartão.",
+      );
+      // Only what is there: a number she left without the word is not given one.
+      const other = "Vencem 800 em 2026.\n**Pontos** da Uber, e R$ **1.200** no vale.";
+      expect(withUnit(other)).toBe(other);
+      expect(checkText(livelo(), other)).toEqual([]);
+    });
+
+    it("finds the same points whether the question or Livelo said them first", () => {
+      const asked = fresh();
+      seeText(asked, "Tenho 48.250 pontos?");
+      seeToolResult(asked, "pontos", {}, JSON.stringify({ saldo: 48250 }));
+      expect(checkText(asked, "Sim, são 48.250 pontos.")[0]).toMatchObject({
+        conferido: true,
+        tela: "faturas",
+      });
+    });
   });
 });

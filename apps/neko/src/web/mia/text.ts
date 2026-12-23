@@ -53,7 +53,11 @@ export const FILLS: Readonly<Record<string, Fill>> = {
 
 const TOPICS: Record<MiaTopic, readonly string[]> = {
   hoje: [ROOM, "Como foram meus últimos 6 meses?"],
-  faturas: ["Quanto vem nas próximas faturas?", "Mostra as faturas dos próximos meses"],
+  faturas: [
+    "Quanto vem nas próximas faturas?",
+    "Mostra as faturas dos próximos meses",
+    "Quanto tenho nos vales?",
+  ],
   mes: ["Este mês está melhor que o anterior?", "Quanto gastei com mercado este ano?"],
 };
 const ALL = Object.values(TOPICS).flat();
@@ -67,7 +71,7 @@ export const starters = (topic: MiaTopic = "hoje"): string[] => {
 
 /** The picture on a starting question's card. */
 export const questionKind = (q: string): "teto" | "compra" | "fatura" | "meses" =>
-  q === ROOM ? "teto" : q === FILL ? "compra" : /fatura/.test(q) ? "fatura" : "meses";
+  q === ROOM ? "teto" : q === FILL ? "compra" : /fatura|vales/.test(q) ? "fatura" : "meses";
 
 /** A question as asked, whatever its case or closing mark, so a typed one is not suggested again. */
 const same = (q: string) => q.toLowerCase().replace(/[\s?!.…]+$/, "");
@@ -348,7 +352,7 @@ export const ABOUT = {
     {
       icon: "planilha",
       title: "O que ela lê",
-      text: "Sua planilha, os bancos que você ligou e as fotos que enviar. Ela sugere lançamentos, mas só você confirma o que entra na planilha.",
+      text: "Sua planilha, os bancos que você ligou, os vales da Alelo, os pontos da Livelo e as fotos que enviar. Ela sugere lançamentos, mas só você confirma o que entra na planilha.",
     },
     {
       icon: "nuvem",
@@ -363,7 +367,7 @@ export const ABOUT = {
     {
       icon: "certo",
       title: "Valores conferidos pelo Neko",
-      text: "O Neko compara cada valor da resposta com a planilha e os bancos e marca quando não acha a origem.",
+      text: "O Neko compara cada valor da resposta com o que a Mia leu e marca quando não acha a origem.",
     },
   ],
   start: "Começar",

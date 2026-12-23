@@ -16,24 +16,41 @@ import {
   refBook,
   runMiaTool,
   type ScenarioPoint,
+  todayIn,
+  type VoucherKind,
 } from "@neko/engine";
 import { z } from "zod";
 import { invoicesView, scenarioInput, scenarioView } from "../shared/screens.ts";
+import { clockText } from "../shared/text.ts";
 import type { ProjectionResponse } from "../shared/types.ts";
+import type { VoucherSums, VouchersView } from "../shared/vouchers.ts";
+import type { PointsRead } from "./points.ts";
+import type { VouchersRead } from "./vouchers.ts";
 
 /**
- * Mia 2's window on Neko: the sheet, the bills, the reserve, Para lançar and Simular as MCP tools,
- * for the agent that holds the token (Model Context Protocol, both the 2026-07-28 stateless era
- * and the 2025 one). Nothing here writes to the sheet: all tools read, except propor_lancamento,
+ * Mia 2's window on Neko: the sheet, the bills, the reserve, Para lançar, Simular, Alelo's vouchers
+ * and Livelo's points as MCP tools, for the agent that holds the token (Model Context Protocol,
+ * both the 2026-07-28 stateless era and the 2025 one). Nothing here writes to the sheet: all tools read, except propor_lancamento,
  * which leaves an entry in Para lançar for the owner to launch or ignore. Unlike Mia 1's tools,
  * values go out in reais, so the agent can chart and reason over them; every number it shows must
  * still come from a tool.
  */
 
-/** What every tool reads: the projection and the ceiling of Ajustes. */
+/** What most tools read: the projection and the ceiling of Ajustes. */
 export interface McpData {
   readonly data: ProjectionResponse;
   readonly ceiling: Cents | null;
+}
+
+/** Where the tools read, each only when one needs it. */
+export interface McpSources {
+  readonly load: () => Promise<McpData>;
+  /** VR and VA, apart from the sheet and never mixed with it (specs/012-alelo). */
+  readonly vouchers: () => Promise<VouchersRead | null>;
+  /** Livelo's points, never money (specs/011-pontos). */
+  readonly points: () => Promise<PointsRead | null>;
+  /** Without it, propor_lancamento is left out and every tool only reads. */
+  readonly propose?: Propose;
 }
 
 const reais = (c: number) => c / 100;
@@ -410,13 +427,148 @@ const parcelsTool = (d: McpData): CallToolResult => {
   });
 };
 
+/** `2026-10-05 08:20`, in São Paulo: when a voucher or the points were last read. */
+const readAt = (at: string) => `${todayIn(new Date(at))} ${clockText(at)}`;
+
+const VOUCHERS = { refeicao: "Refeição", alimentacao: "Alimentação" } as const;
+const VOUCHER_KINDS = ["refeicao", "alimentacao"] as const satisfies readonly VoucherKind[];
+/** `vales` lists at most this many movements, the newest. */
+const MAX_VOUCHER_MOVES = 100;
+
+const VouchersInput = z.object({
+  vale: z.enum(VOUCHER_KINDS).optional().describe("Só um vale: refeicao (VR) ou alimentacao (VA)."),
+  mes: Month.optional().describe("Lista as compras e os benefícios deste mês, AAAA-MM."),
+  termo: z
+    .string()
+    .trim()
+    .min(2)
+    .max(60)
+    .optional()
+    .describe("Lista só o que tem este nome, como uma loja, em todo o histórico ou no mês pedido."),
+});
+
+const voucherSums = (s: VoucherSums) => ({ entrou: reais(s.in), gasto: reais(s.out) });
+/** A store's name as anyone types it: no accents, no capitals. */
+const folded = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** VR and VA as Faturas › Alelo shows them, one beside the other, never one sum of the two. */
+const vouchersTool = (
+  read: VouchersRead | null,
+  { vale, mes, termo }: z.infer<typeof VouchersInput>,
+): CallToolResult => {
+  if (!read)
+    return refuse(
+      "Os vales ainda não foram lidos, então não se sabe o saldo (não é zero). O dono lê em Faturas, Alelo, no botão Ver na Alelo do app Android.",
+    );
+  const at = readAt(read.at);
+  const last = at.slice(0, 7);
+  // Outside what was read there is no zero to tell: nobody knows.
+  if (mes && mes > last)
+    return refuse(`A última leitura dos vales é de ${at}: não se sabe nada de ${mes}.`);
+  const pages = read.pages.filter((p) => !vale || p.kind === vale);
+  if (pages.length === 0) return refuse("O dono não tem esse vale na última leitura.");
+  const since = (v: VouchersView) => v.months.at(-1)?.key ?? last;
+  if (mes && pages.every((p) => mes < since(p.view)))
+    return refuse(
+      `Não se sabe nada de ${mes} (não é zero). ${pages.map((p) => `${VOUCHERS[p.kind]}: ${p.view.footnote}`).join(" ")}`,
+    );
+  const term = termo ? folded(termo) : "";
+  if (termo && !term) return refuse("O termo precisa ter letras ou números.");
+  const listed = (v: VouchersView) => {
+    if (mes && mes < since(v)) return { nao_se_sabe: `Nada de ${mes} foi lido (não é zero).` };
+    const found = v.months
+      .filter((m) => !mes || m.key === mes)
+      .flatMap((m) => m.rows.map((r) => ({ ...r, mes: m.key })))
+      .filter((r) => folded(r.title).includes(term));
+    const total = {
+      in: found.reduce((sum, r) => sum + Math.max(0, r.amount), 0),
+      out: found.reduce((sum, r) => sum + Math.max(0, -r.amount), 0),
+    };
+    return {
+      total: voucherSums(total),
+      movimentos: found
+        .slice(0, MAX_VOUCHER_MOVES)
+        .map((r) => ({ mes: r.mes, dia: r.day, nome: r.title, valor: reais(r.amount) })),
+      // In words: a count among the amounts would vouch for that many reais.
+      ...(found.length > MAX_VOUCHER_MOVES
+        ? { aviso: `A lista tem só os ${MAX_VOUCHER_MOVES} mais novos de ${found.length}.` }
+        : {}),
+    };
+  };
+  return answer({
+    lido_em: at,
+    vales: pages.map(({ kind, view: v }) => ({
+      vale: VOUCHERS[kind],
+      cartoes: v.cards.map((c) => ({ cartao: c.name, saldo: reais(c.balance) })),
+      ...(v.late ? { leitura_antiga: true } : {}),
+      ...(mes || term
+        ? listed(v)
+        : {
+            beneficio: v.benefits.map((b) => `${b.title}. ${b.note}.`).join(" "),
+            gasto_diario_que_a_alelo_sugere: v.daily.map((d) => ({
+              cartao: d.name,
+              valor: reais(d.amount),
+              nota: d.note,
+            })),
+            meses: v.months.map((m) => ({ mes: m.key, ...voucherSums(m.sums[kind]) })),
+          }),
+      historico: v.footnote || "Nenhum movimento na última leitura.",
+    })),
+  });
+};
+
+/** Livelo's points as Faturas › Pontos Livelo shows them: counts, with no value in reais. */
+const pointsTool = (read: PointsRead | null): CallToolResult => {
+  if (!read)
+    return refuse(
+      "Os pontos ainda não foram lidos, então não se sabe o saldo (não é zero). O dono lê em Faturas, Pontos Livelo, no botão Ver na Livelo do app Android.",
+    );
+  const { view } = read;
+  const { expiry } = view;
+  return answer({
+    unidade: "pontos",
+    lido_em: readAt(read.at),
+    leitura: view.source,
+    saldo: view.balance,
+    vencem: expiry
+      ? {
+          resumo: `${expiry.title}. ${expiry.note}.`,
+          pontos: expiry.points,
+          ...(expiry.detail
+            ? {
+                em_12_meses: expiry.detail.points,
+                por_mes: expiry.detail.months.map((m) => ({
+                  mes: m.key,
+                  pontos: m.points,
+                  quando: m.note,
+                  ...(m.days.length > 0
+                    ? { dias: m.days.map((d) => ({ dia: d.name, pontos: d.points })) }
+                    : {}),
+                })),
+              }
+            : {}),
+        }
+      : "Não se sabe (não é zero): ainda não foi lido, ou saíram pontos depois da última leitura. O dono lê em Faturas, Pontos Livelo, no botão Ver na Livelo do app Android.",
+    meses: view.months.map((m) => ({
+      mes: m.key,
+      entraram: m.in,
+      sairam: m.out,
+      movimentos: m.rows.map((r) => ({ nome: r.title, nota: r.note, pontos: r.points })),
+    })),
+    historico: view.footnote,
+  });
+};
+
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 
-/**
- * One server with every tool, over the data `load` reads once, on the first call that needs it.
- * Without `propose`, propor_lancamento is left out and every tool only reads.
- */
-export const nekoServer = (load: () => Promise<McpData>, propose?: Propose): McpServer => {
+/** One server with every tool, over the data `load` reads once, on the first call that needs it. */
+export const nekoServer = ({ load, vouchers, points, propose }: McpSources): McpServer => {
   let cached: Promise<McpData> | null = null;
   const data = () => {
     cached ??= load();
@@ -426,7 +578,7 @@ export const nekoServer = (load: () => Promise<McpData>, propose?: Propose): Mcp
     { name: "neko", version: "1.0.0" },
     {
       instructions:
-        "Neko lê a planilha de finanças do dono (método da Escola do Breno) e responde em reais. Nada aqui muda a planilha: propor_lancamento só deixa um lançamento em Para lançar, e ele entra na planilha quando o dono toca em Lançar. Os meses futuros têm só o que já está lançado; para ver um futuro com gasto do dia a dia, use simular.",
+        "Neko lê a planilha de finanças do dono (método da Escola do Breno) e responde em reais. Nada aqui muda a planilha: propor_lancamento só deixa um lançamento em Para lançar, e ele entra na planilha quando o dono toca em Lançar. Os meses futuros têm só o que já está lançado; para ver um futuro com gasto do dia a dia, use simular. Os vales da Alelo e os pontos da Livelo ficam à parte: nenhum dos dois entra na planilha, no saldo nem no teto.",
     },
   );
   const engine = (name: string, title: string, description: string, input?: z.ZodObject) =>
@@ -677,6 +829,30 @@ export const nekoServer = (load: () => Promise<McpData>, propose?: Propose): Mcp
     },
   );
 
+  server.registerTool(
+    "vales",
+    {
+      title: "Vales da Alelo (VR e VA)",
+      description:
+        "O vale-refeição e o vale-alimentação do dono, como o extrato da Alelo mostrou na última leitura (lido_em): o saldo de cada um, o próximo benefício, o gasto diário que a Alelo sugere e quanto entrou e saiu por mês, em reais. Com mes ou termo, lista também cada compra e benefício (valor negativo é compra) e o total de cada vale. Use quando perguntarem de vale, VR, VA, Alelo, ou de quanto ainda dá para comer fora no vale. É dinheiro à parte: não está no saldo, no teto nem nas saídas da planilha, e cada vale tem o seu saldo.",
+      inputSchema: VouchersInput,
+      annotations: READ_ONLY,
+    },
+    async (input) => vouchersTool(await vouchers(), input),
+  );
+
+  server.registerTool(
+    "pontos",
+    {
+      title: "Pontos Livelo",
+      description:
+        "Os pontos do dono na Livelo: o saldo e de quando ele é (lido_em), quantos vencem em cada mês dos próximos 12 e, mês a mês no último ano, quantos entraram e saíram e de onde vieram (cartão, Uber, trocas). Use quando perguntarem de pontos ou da Livelo. Todos os números são quantidades de pontos, não reais, e a Livelo não diz quanto eles valem em dinheiro.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    async () => pointsTool(await points()),
+  );
+
   if (propose)
     server.registerTool(
       "propor_lancamento",
@@ -694,11 +870,7 @@ export const nekoServer = (load: () => Promise<McpData>, propose?: Propose): Mcp
 };
 
 /** One MCP request, answered by a fresh server (the transport keeps nothing between requests). */
-export const serveMcp = (
-  request: Request,
-  load: () => Promise<McpData>,
-  propose?: Propose,
-): Promise<Response> =>
-  createMcpHandler(() => nekoServer(load, propose), {
+export const serveMcp = (request: Request, sources: McpSources): Promise<Response> =>
+  createMcpHandler(() => nekoServer(sources), {
     onerror: (e) => console.error("mcp", e),
   }).fetch(request);

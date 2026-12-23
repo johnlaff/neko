@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { localDate } from "@neko/engine";
 import { describe, expect, it } from "vitest";
 import { ANSWERS, MEMORIES, ROUTINE, TALKS } from "../e2e/mia.ts";
+import { clip } from "../src/shared/note.ts";
 import type { Mia2Conversas, Mia2Line, Mia2Turno } from "../src/shared/types.ts";
 import {
   deleteAllConversations,
@@ -104,11 +105,15 @@ describe("mia2 conversations", () => {
     ]);
   });
 
-  it("are called by their question when the name fails or carries money", async () => {
-    const db = sqliteD1();
-    const api = fakeApi({ title: "Compra de R$ 600", streams: [[message("m1", "Cabe."), end]] });
-    await turn(api, db, { pergunta: "Posso comprar a cadeira?" });
-    expect((await listConversations(d1(db))).conversas[0]?.titulo).toBe("Posso comprar a cadeira?");
+  it("are called by their question when the name fails or carries money or points", async () => {
+    for (const title of ["Compra de R$ 600", "Saldo de 48.250 pontos", "Livelo com 48.250"]) {
+      const db = sqliteD1();
+      const api = fakeApi({ title, streams: [[message("m1", "Cabe."), end]] });
+      await turn(api, db, { pergunta: "Posso comprar a cadeira?" });
+      expect((await listConversations(d1(db))).conversas[0]?.titulo).toBe(
+        "Posso comprar a cadeira?",
+      );
+    }
   });
 
   it("put an answer asked again in the place of the one that failed or was stopped", async () => {
@@ -392,6 +397,23 @@ describe("mia2 sources", () => {
       { nome: "Bancos", detalhe: "Azul e Verde", de: "bancos", lida: "B" },
     ]);
     expect(sourcesOf([], when)).toEqual([]);
+  });
+
+  it("say when the vouchers and the points were read, never the sheet's or the banks' time", () => {
+    const at = { lido_em: "2026-10-05 08:20" };
+    expect(
+      sourcesOf(
+        [read("vales", {}, at), read("vales", { mes: "2026-09" }, at), read("pontos", {}, at)],
+        {
+          planilha: "P",
+          bancos: "B",
+          nomes: ["Azul"],
+        },
+      ),
+    ).toEqual([
+      { nome: "Alelo", detalhe: "Vales lidos em 5 out, às 08:20" },
+      { nome: "Pontos Livelo", detalhe: "Lidos em 5 out, às 08:20" },
+    ]);
   });
 });
 

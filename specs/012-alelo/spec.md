@@ -82,6 +82,8 @@ Neko.
   sem data, o calendário fica âmbar, a frase pede uma nova leitura e o gasto diário some, porque ele
   valia até o benefício seguinte.
 - **O olho esconde** os saldos, o gasto diário e os movimentos, também para quem ouve a tela.
+- **A Mia lê os vales** pela ferramenta `vales` (004), só para responder: cada vale com o seu saldo e a
+  data da leitura, fora do saldo da planilha, do teto e de Para lançar.
 - **As frases vêm prontas** de `apps/neko/src/shared/vouchers.ts`, as mesmas nos dois, e entram na
   resposta depois da projeção guardada (`withVouchers`): uma falha aqui esconde só a Alelo.
 

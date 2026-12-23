@@ -744,6 +744,32 @@
         "Nada aqui tem valor."
       ]
     ],
+    "hideCountsIn": [
+      [
+        "Você tem **48.250 pontos**, e 1 ponto vence em janeiro. Desses, 80 vencem em abril.",
+        "Você tem **•••• pontos**, e •••• pontos vence em janeiro. Desses, •••• vencem em abril."
+      ],
+      [
+        "Dos 48.250, 800 vencem.\n- Saldo: **48250**\n- 12,5 MIL pontos da Uber",
+        "Dos ••••, •••• vencem.\n- Saldo: **••••**\n- •••• pontos da Uber"
+      ],
+      [
+        "Em janeiro vencem 80\npontos. No vale sobram R$ **1.200**, ou 1.200 reais, e R$ 312,40.",
+        "Em janeiro vencem ••••\npontos. No vale sobram R$ **••••**, ou •••• reais, e R$ 312,40."
+      ],
+      [
+        "1. Vence dia 12, 3 e 4 out, 15 de abril de 2027 e 12/04/2027.\n2. Em 2026, 12% em 3 compras de 10x no C6.",
+        "1. Vence dia 12, 3 e 4 out, 15 de abril de 2027 e 12/04/2027.\n2. Em 2026, 12% em 3 compras de 10x no C6."
+      ],
+      [
+        "Cerca de 2048 pontos, mais 20 outros. São 80 de 48.250 pon",
+        "Cerca de •••• pontos, mais •••• outros. São •••• de •••• pon"
+      ],
+      [
+        "Nada aqui tem valor.",
+        "Nada aqui tem valor."
+      ]
+    ],
     "readDay": [
       [
         "2026-10-05T01:00:00Z",
@@ -3467,7 +3493,7 @@
         {
           "icon": "planilha",
           "title": "O que ela lê",
-          "text": "Sua planilha, os bancos que você ligou e as fotos que enviar. Ela sugere lançamentos, mas só você confirma o que entra na planilha."
+          "text": "Sua planilha, os bancos que você ligou, os vales da Alelo, os pontos da Livelo e as fotos que enviar. Ela sugere lançamentos, mas só você confirma o que entra na planilha."
         },
         {
           "icon": "nuvem",
@@ -3482,7 +3508,7 @@
         {
           "icon": "certo",
           "title": "Valores conferidos pelo Neko",
-          "text": "O Neko compara cada valor da resposta com a planilha e os bancos e marca quando não acha a origem."
+          "text": "O Neko compara cada valor da resposta com o que a Mia leu e marca quando não acha a origem."
         }
       ],
       "start": "Começar",
@@ -3511,7 +3537,7 @@
           "Quanto vem nas próximas faturas?",
           "Posso comprar…?",
           "Mostra as faturas dos próximos meses",
-          "Quanto ainda cabe este mês?"
+          "Quanto tenho nos vales?"
         ]
       ],
       [

@@ -28,7 +28,12 @@ const signedIn = async () => {
     )
     .bind(await hashToken("t"), "dono@example.com", "Teste", far, far, far)
     .run();
-  const env = { ALLOWED_EMAILS: "dono@example.com", SESSION_SECRET: "s", DB: db } as Env;
+  const env = {
+    ALLOWED_EMAILS: "dono@example.com",
+    SESSION_SECRET: "s",
+    MIA_MCP_TOKEN: "m",
+    DB: db,
+  } as Env;
   const call = (path: string, init: RequestInit = {}, cookie = "__Host-neko_session=t") =>
     worker.fetch(
       new Request(`https://neko.test${path}`, {
@@ -45,7 +50,30 @@ const signedIn = async () => {
   };
   const post = (body: unknown, cookie?: string) =>
     call("/api/vouchers/reading", { method: "POST", body: JSON.stringify(body) }, cookie);
-  return { db, read, post };
+  /** What a tool of Mia's says, through the door her agent uses. */
+  const tool = async (name: string) => {
+    const res = await worker.fetch(
+      new Request("https://neko.test/api/mcp", {
+        method: "POST",
+        headers: {
+          authorization: "Bearer m",
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name, arguments: {} },
+        }),
+      }) as never,
+      env,
+      { waitUntil: () => undefined } as unknown as ExecutionContext,
+    );
+    expect(res.status).toBe(200);
+    return res.text();
+  };
+  return { db, read, post, tool };
 };
 
 afterEach(() => {
@@ -91,6 +119,17 @@ it("is on both screens, with no card before the first reading and the cards afte
   expect(answer.cards.map((c) => c.balance)).toEqual([802_00, 470_55]);
   for (const path of ["/api/projection", "/api/invoices"])
     expect((await read(path)).vouchers?.months).toEqual(answer.months);
+});
+
+it("is what Mia reads too, and before the first reading she is told nothing was read", async () => {
+  now();
+  const { post, tool } = await signedIn();
+  expect(await tool("vales")).toMatch(/isError.{0,3}:true/);
+  await post(reading);
+  const said = await tool("vales");
+  expect(said).toContain("2026-10-05 08:19");
+  expect(said).toContain("802");
+  expect(said).not.toMatch(/isError.{0,3}:true/);
 });
 
 it("still answers the screen when the cards cannot be read", async () => {

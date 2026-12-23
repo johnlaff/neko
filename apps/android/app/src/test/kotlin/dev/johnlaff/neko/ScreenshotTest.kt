@@ -672,6 +672,7 @@ class ScreenshotTest {
     private val chair = "Posso comprar uma cadeira de R$ 600 em 3x?"
     private val phone = "Posso comprar um celular de R$ 1.800?"
     private val december = "Quanto vem nas faturas de dezembro?"
+    private val vouchers = "Quanto tenho nos vales e na Livelo?"
     private val sixMonths = "Como foram meus últimos 6 meses?"
 
     @Test fun mia2VaziaLight() = mia2("vazia-light", night = false)
@@ -697,6 +698,17 @@ class ScreenshotTest {
     // What she read, open, and what was not good about it.
     @Test fun mia2LeuLight() = mia2("leu-light", night = false, Fakes.mia2Answer("leu", december), tap = "Leu Faturas, Parcelas e Bancos") {
         compose.onNode(hasContentDescription("Não gostei")).performClick()
+    }
+
+    // The vouchers and the points: beside the sheet's money, never in it.
+    @Test fun mia2ValesLight() = mia2("vales-light", night = false, Fakes.mia2Answer("vales", vouchers), tap = "Leu Alelo e Pontos Livelo")
+    @Test fun mia2ValesEscondidosDark() {
+        dev.johnlaff.neko.ui.Format.hidden = true
+        try {
+            mia2("vales-escondidos-dark", night = true, Fakes.mia2Answer("vales", vouchers))
+        } finally {
+            dev.johnlaff.neko.ui.Format.hidden = false
+        }
     }
 
     @Test fun mia2EscolhaLight() = mia2("escolha-light", night = false, Fakes.mia2Answer("escolha", phone), tap = "6x")

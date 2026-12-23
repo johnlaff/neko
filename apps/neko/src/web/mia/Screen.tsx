@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import { api, type ProjectionResponse } from "../api.ts";
 import { BrandMark } from "../BrandMark.tsx";
 import { StatementStatus, useReadStatement } from "../faturas/Statement.tsx";
-import { maskMoney, shortDate } from "../format.ts";
+import { maskMia, shortDate } from "../format.ts";
 import {
   IconBag,
   IconBars,
@@ -205,7 +205,7 @@ const Asked = ({ t, hidden }: { t: Turn; hidden: boolean }) => {
   if (t.rotina)
     return (
       <p className={`mia-pill mia-routine ${t.tom === "neg" ? "neg" : "pos"}`}>
-        {maskMoney(t.pergunta)}
+        {maskMia(t.pergunta)}
       </p>
     );
   return (
@@ -222,7 +222,7 @@ const Asked = ({ t, hidden }: { t: Turn; hidden: boolean }) => {
       )}
       {t.pergunta && (
         // An amount never breaks from its R$.
-        <p className="mia-q">{maskMoney(t.pergunta).replace(/R\$ (?=\S)/g, "R$\u00a0")}</p>
+        <p className="mia-q">{maskMia(t.pergunta).replace(/R\$ (?=\S)/g, "R$\u00a0")}</p>
       )}
     </>
   );

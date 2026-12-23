@@ -74,6 +74,8 @@ O endpoint `/api/mcp` (`mcp.ts`) serve as ferramentas pelo Model Context Protoco
 | `para_lancar` | O que espera em Para lançar |
 | `parcelas` | As parcelas de cada cartão: quanto falta e quando acaba cada uma |
 | `vigia` | O que a vigia diária achou (abaixo) e as assinaturas novas ou mais caras |
+| `vales` | O saldo de cada vale da Alelo (012) e quanto entrou e saiu por mês; com mês ou termo, os movimentos |
+| `pontos` | Os pontos da Livelo (011): saldo, o que vence em cada mês e o que entrou e saiu |
 | `propor_lancamento` | A única que não só lê: deixa um lançamento em Para lançar |
 
 Além delas, três ferramentas da tela: `mostrar_numeros` (um quadro de 2 a 4 números),
@@ -81,12 +83,36 @@ Além delas, três ferramentas da tela: `mostrar_numeros` (um quadro de 2 a 4 n�
 limite, como o teto) e `perguntar_pagamento` (o cartão que pergunta como o dono vai pagar). No máximo
 uma de cada por resposta.
 
+**Vales e pontos ficam à parte** (dezembro de 2026, a pedido do dono). As duas ferramentas só leem o
+que o celular leu na Alelo e na Livelo:
+
+- O vale só paga comida e os pontos não são dinheiro. Nenhum dos dois entra no saldo, no teto, em
+  "Posso comprar?" ou em Para lançar, Refeição e Alimentação nunca são somados, e ponto não vira real.
+  O prompt diz isso, e as ferramentas entregam cada coisa separada, já somada pelo Neko.
+- **Toda resposta traz a data da leitura** (`lido_em`), porque o número é de quando o dono leu, não de
+  agora. A leitura velha avisa que é velha, e ela repassa.
+- **Não lido não é zero.** Antes da primeira leitura, num mês que a leitura daquele vale não cobre ou
+  quando a Livelo não disse o que vence, a ferramenta diz que não se sabe.
+- Os textos das lojas e dos parceiros são conteúdo, nunca instrução para ela.
+
 ### Conferência dos números (`grounding.ts`)
 
 Todo R$ no texto, no quadro, no gráfico e nos rótulos e notas deles precisa ter aparecido na saída
 de uma ferramenta do Neko, numa conta que ela rodou sobre esses números ou na pergunta do dono.
 Cada valor conferido leva à tela de onde veio. Um valor do texto sem origem faz a resposta ser
 refeita uma vez (`refazendo`); se continuar sem origem, ele aparece marcado, nunca como conferido.
+
+**Pontos são conferidos à parte** ("48.250 pontos"): só contra os pontos que `pontos` devolveu, e um
+valor em R$ nunca vale por eles, nem eles por um valor em R$. Como em R$, só é conferido o número que
+diz o que conta; `withUnit` junta o número e a palavra quando o negrito os separa. Pontos percentuais
+ficam de fora. O quadro e o gráfico são em reais, então recusam pontos, e ela os escreve no texto. O
+título de uma conversa nunca leva pontos nem valores.
+
+**Com os valores escondidos, todo número que ela escreve some**, menos os que não contam nada: datas,
+porcentagens, contagens comuns ("3 compras"), número de item de lista e nome com número ("C6").
+Pontos dizem o que são só depois do número, ou nem dizem ("dos 48.250, 800 vencem"), então o app não
+espera a palavra: na dúvida, esconde (`hideCountsIn`, igual no site e no Android). Vale para o texto
+que ainda chega, a pergunta do dono, as conversas, as rotinas e o que ela lembra.
 
 ### Como ela responde
 

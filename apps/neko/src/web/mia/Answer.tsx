@@ -1,6 +1,6 @@
 import { Fragment, useEffect } from "react";
 import type { Mia2Numero } from "../../shared/types.ts";
-import { HIDDEN_MONEY, maskMoney, money, monthName } from "../format.ts";
+import { HIDDEN_MONEY, maskMia, money, monthName } from "../format.ts";
 import { MiaChart } from "../MiaChart.tsx";
 import { mixNumber, useMorph } from "../useMorph.ts";
 import { Noted, PayChoice, Proposal } from "./Cards.tsx";
@@ -51,7 +51,7 @@ export const waysOut = (t: Turn) => {
   return [...seen.values()].slice(0, 2);
 };
 
-const MONEY = /[−-]?\s?R\$\s?[−-]?\s?[\d.,]*\d/;
+const AMOUNT = /[−-]?\s?R\$\s?[−-]?\s?[\d.,]*\d|\d[ \t\u00A0\u202F]+pontos?\b/;
 
 /** The values of one piece of her text that came from nowhere. */
 const unchecked = (p: PartOf<"mensagem">) =>
@@ -60,7 +60,7 @@ const unchecked = (p: PartOf<"mensagem">) =>
 /** Whether a stopped answer has values she never got to check. */
 export const stoppedValues = (t: Turn) =>
   t.end === "parou" &&
-  t.parts.some((p) => p.t === "mensagem" && p.valores === null && MONEY.test(p.texto));
+  t.parts.some((p) => p.t === "mensagem" && p.valores === null && AMOUNT.test(p.texto));
 
 /**
  * A number of her board, counting up from zero as it arrives, as the Neko's figures do (an answer
@@ -72,7 +72,7 @@ const Figure = ({ x, count, hidden }: { x: Mia2Numero; count: boolean; hidden: b
   // Hidden, a value says nothing, not even its sign. A screen reader hears the value, never the count.
   return (
     <div>
-      <dt>{maskMoney(x.rotulo)}</dt>
+      <dt>{maskMia(x.rotulo)}</dt>
       <dd className={cents < 0 && !hidden ? "neg" : undefined}>
         {hidden ? (
           HIDDEN_MONEY
@@ -83,7 +83,7 @@ const Figure = ({ x, count, hidden }: { x: Mia2Numero; count: boolean; hidden: b
           </>
         )}
       </dd>
-      {x.nota && <dd className="fig-note">{maskMoney(x.nota)}</dd>}
+      {x.nota && <dd className="fig-note">{maskMia(x.nota)}</dd>}
     </div>
   );
 };

@@ -71,9 +71,9 @@ fun mia2Blocks(texto: String): List<Mia2Block> {
 }
 
 private val BOLD = Regex("""\*\*(.+?)\*\*""")
-/** Any R$ while the text is still coming: plain until its values are checked. */
+/** Any amount, reais or points, while the text is still coming: plain until its values are checked. */
 // Like the checked keys, it takes no space before it, so a value keeps its place when checked.
-internal val LOOSE_MONEY = Regex("""(?:[−+-][\s\u00A0]?)?R\$[\s\u00A0]?[−+-]?[\s\u00A0]?[\d.,]*\d""")
+internal val LOOSE_MONEY = Regex("""(?:[−+-][\s\u00A0]?)?R\$[\s\u00A0]?[−+-]?[\s\u00A0]?[\d.,]*\d|\d(?:[\d.,]*\d)?[ \t\u00A0\u202F]+pontos?\b""")
 internal const val LOOSE = "loose"
 
 /** How one text of hers shows: at reading pace while [on], all at once otherwise. */
@@ -148,8 +148,10 @@ private fun rememberPaced(texto: String, pace: Pace): Paced {
 @Composable
 internal fun Mia2Rich(p: Mia2Texto, open: (String, String?) -> Unit, stopped: Boolean = false, pace: Pace? = null) {
     val l = LocalLedger.current
-    val s = pace?.let { rememberPaced(p.texto, it) }
-    val texto = if (s == null) p.texto else p.texto.take(s.shown)
+    // Hidden before the cut: only the whole text tells a date from an amount.
+    val whole = if (Format.hidden) Format.hideCountsIn(p.texto) else p.texto
+    val s = pace?.let { rememberPaced(whole, it) }
+    val texto = if (s == null) whole else whole.take(s.shown)
     val style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 23.sp)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         mia2Blocks(texto).forEachIndexed { k, b ->

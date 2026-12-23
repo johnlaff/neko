@@ -373,10 +373,16 @@ test("O que a Mia lembra: one goes after asking, and the switch turns it all off
 test("hidden values stay hidden on every page of hers", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("neko.hideValues", "1"));
   const errors = await open(page, "/mia", waiting, MIA_API);
-  const amount = /\d+,\d{2}|R\$\s?\d/;
+  const amount = /\d+,\d{2}|R\$\s?\d|\d\.\d{3}|\d\s+pontos?/;
   const words = () =>
     page.locator("main").evaluate((e) => e.outerHTML.replace(/<svg.*?<\/svg>/gs, ""));
-  for (const lines of [ANSWERS.aperta, ANSWERS.grafico, ANSWERS.leu, ANSWERS.lancar]) {
+  for (const lines of [
+    ANSWERS.aperta,
+    ANSWERS.grafico,
+    ANSWERS.leu,
+    ANSWERS.vales,
+    ANSWERS.lancar,
+  ]) {
     await answerWith(page, lines);
     await askMia(page, "Quanto foi?");
     // Her voice would say them aloud.

@@ -284,7 +284,7 @@ internal fun Noted(part: Mia2Anotei, talk: Mia2Talk, scope: CoroutineScope) {
         else Text(
             buildAnnotatedString {
                 withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(MiaWords.NOTED) }
-                append(" ${Format.maskMoney(part.texto)}")
+                append(" ${Format.maskMia(part.texto)}")
             },
             color = l.text, style = LaunchType.note,
         )

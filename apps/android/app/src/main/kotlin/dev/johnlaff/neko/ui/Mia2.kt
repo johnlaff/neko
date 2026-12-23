@@ -366,7 +366,7 @@ private fun Starter(q: String, enabled: Boolean, modifier: Modifier, onClick: ()
 @Composable
 private fun Asked(t: Mia2Turno, fresh: Boolean) {
     val l = LocalLedger.current
-    if (t.rotina != null) return MiaPill(Format.maskMoney(t.pergunta), if (t.tom == "neg") "neg" else "pos")
+    if (t.rotina != null) return MiaPill(Format.maskMia(t.pergunta), if (t.tom == "neg") "neg" else "pos")
     val rise = if (fresh) Modifier.rise(8.dp, 240) else Modifier
     if (t.foto != null) Row(Modifier.fillMaxWidth().then(rise)) {
         Spacer(Modifier.weight(1f))
@@ -381,7 +381,7 @@ private fun Asked(t: Mia2Turno, fresh: Boolean) {
     if (t.pergunta.isNotEmpty()) Row(Modifier.fillMaxWidth().then(rise)) {
         Text(
             // An amount never breaks from its R$.
-            Format.maskMoney(t.pergunta).replace(Regex("""R\$ (?=\S)"""), "R\\$\u00A0"),
+            Format.maskMia(t.pergunta).replace(Regex("""R\$ (?=\S)"""), "R\\$\u00A0"),
             color = l.text,
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 21.5.sp),
             modifier = Modifier

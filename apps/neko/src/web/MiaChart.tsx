@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { Mia2Grafico } from "../shared/types.ts";
-import { capitalize, maskMoney, money } from "./format.ts";
+import { capitalize, maskMia, maskMoney, money } from "./format.ts";
 import { valuesHidden } from "./privacy.ts";
 
 /** With an axis; bars of one series alone are read by touch, by their labels and in the table. */
@@ -192,8 +192,8 @@ export const MiaChart = ({
       className={`panel mia-chart${bars ? " bars" : ""}${series.length === 1 ? " one" : ""}${star >= 0 && plain ? " starred" : ""}`}
     >
       <figcaption>
-        <span className="mia-chart-title">{maskMoney(grafico.titulo)}</span>
-        {grafico.nota && <span className="mia-chart-note">{maskMoney(grafico.nota)}</span>}
+        <span className="mia-chart-title">{maskMia(grafico.titulo)}</span>
+        {grafico.nota && <span className="mia-chart-note">{maskMia(grafico.nota)}</span>}
         {series.length > 1 && (
           <span className="mia-chart-legend">
             {series.map((s, k) => (
@@ -210,7 +210,7 @@ export const MiaChart = ({
         className="mia-chart-plot"
         style={{ height: HEIGHT }}
         role="group"
-        aria-label={`${maskMoney(grafico.titulo)}. Setas para ler ponto a ponto.`}
+        aria-label={`${maskMia(grafico.titulo)}. Setas para ler ponto a ponto.`}
         aria-describedby={`${id}-read`}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: arrow keys move from point to point
         tabIndex={0}

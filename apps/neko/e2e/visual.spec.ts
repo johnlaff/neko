@@ -966,6 +966,9 @@ const SCREENS: Screen[] = [
     await page.getByRole("button", { name: /^Leu Faturas/ }).click();
     await page.getByRole("button", { name: "Não gostei" }).click();
   }),
+  mia("mia-vales", "Quanto tenho nos vales e na Livelo?", ANSWERS.vales, async (page) => {
+    await page.getByRole("button", { name: /^Leu Alelo/ }).click();
+  }),
   mia("mia-escolha", "Posso comprar um celular de R$ 1.800?", ANSWERS.escolha, async (page) => {
     await page.getByRole("radio", { name: "6x" }).click({ force: true });
   }),
