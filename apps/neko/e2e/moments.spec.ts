@@ -273,6 +273,10 @@ test("beside the card the sides turn the pages too; nothing there closes it", as
   const d = dialog(page, "Virar o mês");
   const title = d.getByRole("heading", { level: 2 });
   const first = await title.textContent();
+  // The title is there a frame before the ground beside the card: a click in between hits the page.
+  await expect
+    .poll(() => page.evaluate(() => document.elementFromPoint(1000, 400)?.className))
+    .toBe("story");
   await page.mouse.click(1000, 400);
   await expect(title).not.toHaveText(first ?? "");
   await page.mouse.click(20, 400);
