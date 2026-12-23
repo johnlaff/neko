@@ -23,8 +23,8 @@ interface Neko {
  * How the invented site misbehaves: "Ver mais" brings nothing, or goes for a moment while it brings
  * more; a new period is not taken, or its answer takes a while, or is an error, or never comes, and
  * the short list stays; the short list shows before its answer, which comes after the new period is
- * asked for; the cards change places. Or how it is another site: every statement at the same address,
- * or a browser that never tells the page of an answer.
+ * asked for; the cards change places; the sign-in is no good, and the statement is empty. Or how it is
+ * another site: every statement at the same address.
  */
 type Fault =
   | ""
@@ -37,12 +37,12 @@ type Fault =
   | "early"
   | "swapped"
   | "plain"
-  | "unheard";
+  | "expired";
 
 const site = (fault: Fault) => {
   const page = () => {
     const cards = [
-      { id: "a1", name: "Alimentação", last4: "1111", balance: "R$ 470,55", moves: FEW },
+      { id: "a1", name: "Alimentação", last4: "1111", balance: "R$ 470,55", moves: 3 },
       { id: "b2", name: "Refeição", last4: "2222", balance: "R$ 802,00", moves: 23 },
     ];
     const root = document.body;
@@ -73,7 +73,7 @@ const site = (fault: Fault) => {
     const statement = (long = false, pages = 1, ready = true) => {
       const c = cards.find((x) => x.id === open);
       if (!c) return;
-      const n = Math.min(c.moves, long ? pages * 10 : 5);
+      const n = FAULT === "expired" ? 0 : Math.min(c.moves, long ? pages * 10 : 5);
       root.innerHTML = `<p>Olá, Fulana</p>${card(c)}<p>SALDO DISPONÍVEL</p><p>${c.balance}</p>
         <p>Alelo ${c.name}</p><p>Saldo disponível</p><p>${c.balance}</p>
         ${c.name === "Refeição" ? "<p>Gasto diário sugerido</p><p>R$ 32,08</p>" : ""}
@@ -86,7 +86,8 @@ const site = (fault: Fault) => {
         select.value = long ? "4" : "5";
         select.onchange = async () => {
           if (FAULT === "deaf") return;
-          if (!(await ask("LONG"))) return;
+          // A tracker's request that names the one that failed is not its answer.
+          if (!(await ask("LONG"))) return void fetch("/metrics?url=/api/cards/x/transactions");
           statement(select.value === "4");
         };
       }
@@ -103,16 +104,9 @@ const site = (fault: Fault) => {
     });
     home();
   };
-  return `<!doctype html><meta charset="utf-8"><body></body><script>(${page
-    .toString()
-    .replaceAll("FAULT", JSON.stringify(fault))
-    .replaceAll("FEW", String(few(fault)))})()</script>`;
+  return `<!doctype html><meta charset="utf-8"><body></body><script>(${page.toString().replaceAll("FAULT", JSON.stringify(fault))})()</script>`;
 };
 declare const FAULT: Fault;
-declare const FEW: number;
-
-/** Movements of the first card: with no answer told of, only a list that grows says that it came. */
-const few = (fault: Fault) => (fault === "unheard" ? 8 : 3);
 
 const run = async (page: Page, fault: Fault = "") => {
   await page.route("**/*", (route) =>
@@ -123,11 +117,12 @@ const run = async (page: Page, fault: Fault = "") => {
     if (long && fault === "cut") return route.abort();
     if (fault === "early" || (long && fault === "slow"))
       await new Promise((done) => setTimeout(done, 5_000));
-    await route.fulfill({ status: long && fault === "broken" ? 500 : 200, json: {} });
+    const refused = fault === "broken" ? 500 : fault === "expired" ? 401 : 200;
+    await route.fulfill({ status: long ? refused : 200, json: {} });
   });
   await page.goto("https://www.meualelo.com.br/home");
-  if (fault === "unheard")
-    await page.evaluate(() => (PerformanceObserver.prototype.observe = () => undefined));
+  // As many requests as the browser keeps by itself, as a site full of trackers makes.
+  await page.evaluate(() => performance.setResourceTimingBufferSize(0));
   await page.evaluate(visit);
   await page.waitForFunction(() => (window as unknown as { neko: Neko }).neko.done, null, {
     timeout: 60_000,
@@ -161,12 +156,12 @@ test("Ver na Alelo reads every card's statement, whole, and nothing of the page 
   expect(cards.join("\n")).not.toMatch(/Fulana|Central|4000/);
 });
 
-for (const fault of ["slow", "early", "flicker", "plain", "unheard"] as const)
+for (const fault of ["slow", "early", "flicker", "plain"] as const)
   test(`Ver na Alelo reads all the movements of a site that is ${fault}`, async ({ page }) => {
     test.setTimeout(90_000);
     const { cards, failed } = await run(page, fault);
     expect(failed).toBeUndefined();
-    expect(cards.map((c) => c.match(/^LOJA/gm)?.length)).toEqual([few(fault), 23]);
+    expect(cards.map((c) => c.match(/^LOJA/gm)?.length)).toEqual([3, 23]);
   });
 
 for (const [fault, said, where] of [
@@ -174,15 +169,18 @@ for (const [fault, said, where] of [
   ["deaf", "no answer", "card 1 of 2, movements 3, answers 200"],
   ["broken", "no answer", "card 1 of 2, movements 3, answers 200 500"],
   ["cut", "no answer", "card 1 of 2, movements 3, answers 200 0"],
+  ["expired", "no answer", "card 1 of 2, movements 0, answers 200 401"],
   ["swapped", "same card", "card 2 of 2, movements 3, answers 200 200 200"],
 ] as const)
   test(`Ver na Alelo says it failed when the site is ${fault}`, async ({ page }) => {
     test.setTimeout(90_000);
+    const neko = await run(page, fault);
+    // The app keeps a sign-in that brought movements, and starts the next visit from none otherwise.
+    expect(neko.served ?? false).toBe(fault !== "expired");
     // What the owner copies says where it stopped, and nothing of the cards.
-    expect(await run(page, fault)).toMatchObject({
+    expect(neko).toMatchObject({
       failed: said,
       where: `${where}, buttons 0, page /extrato`,
-      served: true,
     });
   });
 

@@ -997,6 +997,8 @@ class ScreenshotTest {
 
     @Test fun aleloFalhouDark() = shot("alelo-falhou-dark", night = true) { Alelo(SiteStep.Unread) }
 
+    @Test fun aleloDetalhesLight() = shot("alelo-detalhes-light", night = false, tap = "Copiar detalhes do erro") { Alelo(SiteStep.Unread) }
+
     @Composable
     private fun Alelo(step: SiteStep) = AleloPage(step, "login.alelo.com.br", "Lido na Alelo em 28 set, 19:05", {}, {}, {}) {
         Text("Aqui fica a página de login da Alelo.", Modifier.padding(24.dp), color = Color.DarkGray)

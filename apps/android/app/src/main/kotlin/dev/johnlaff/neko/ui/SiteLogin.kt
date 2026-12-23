@@ -111,6 +111,9 @@ internal enum class SiteStep {
     val onSite get() = this == Opening || this == SignIn || this == Reading
 }
 
+/** The name of a page, as `home`; not a code, which has digits or capitals. */
+private val PLAIN = Regex("[a-z-]{0,24}")
+
 /**
  * One visit to a site, from the addresses its pages open: [site] is where it starts, [signIn] whose
  * page asks for the password, and [domains] the only ones it goes to.
@@ -139,8 +142,11 @@ internal abstract class SiteVisit(val site: String, val signIn: String, private 
         if (trail.lastOrNull()?.substringAfter(' ') != what) trail += "+${(SystemClock.elapsedRealtime() - began) / 1_000}s $what"
     }
 
-    /** Whose page and which, without what may name the owner: only the first word of the address. */
-    private fun note(at: Uri) = note("${at.scheme}://${at.host}/${at.pathSegments.firstOrNull().orEmpty()}" + if (at.getQueryParameter("code") != null) " signed in" else "")
+    /** Whose page and which, without what may be the owner's: only the start of the address, if it is a plain word. */
+    private fun note(at: Uri) {
+        val page = at.pathSegments.firstOrNull().orEmpty().let { if (PLAIN.matches(it)) it else "*" }
+        note("${at.scheme}://${at.host}/$page" + if (at.getQueryParameter("code") != null) " signed in" else "")
+    }
 
     /** A page of the site's own. */
     fun owns(at: Uri) = at.scheme == "https" && domains.any { at.host == it || at.host.orEmpty().endsWith(".$it") }
@@ -335,16 +341,15 @@ internal fun SitePage(
     }
 }
 
-/** The least of the answers: for whoever will look into the failure. */
+/** The least of the answers, for whoever will look into the failure; what was copied is said under it. */
 @Composable
 private fun CopyDetails(onCopy: () -> Unit) {
     var copied by remember { mutableStateOf(false) }
-    TextButton(
-        onClick = { onCopy(); copied = true },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { liveRegion = LiveRegionMode.Polite },
-    ) {
-        Text(
-            if (copied) "Detalhes copiados, sem valores nem lojas" else "Copiar detalhes do erro",
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        TextAction("Copiar detalhes do erro", { onCopy(); copied = true })
+        if (copied) Text(
+            "Detalhes copiados, sem valores nem lojas. Cole onde for pedir ajuda.",
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             color = LocalLedger.current.muted,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,

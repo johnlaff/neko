@@ -43,9 +43,8 @@ Neko.
   faria: abre o extrato de cada cartão, escolhe o período mais longo, toca em "Ver mais" até o fim e
   guarda as palavras da página, sempre depois de o site ter respondido ao que foi pedido.
   `data/Alelo.kt` lê essas palavras. Três cartões com quatro meses levaram 18 segundos; o limite é
-  de dois minutos. Se o navegador não avisa das respostas, vale a lista ter crescido na página. Se,
-  dez segundos depois do login, o site ainda está nas boas-vindas, o script toca em ENTRAR mais uma
-  vez.
+  de dois minutos. Se, dez segundos depois do login, o site ainda está nas boas-vindas, o script toca
+  em ENTRAR mais uma vez.
 - **Ou a leitura vem inteira, ou não vem.** Se um cartão não abre, ou se o mesmo abre duas vezes, se
   o site não responde ao período ou se uma linha não é o que devia ser, nada é guardado, a tela diz
   "A Alelo não mostrou o extrato" e oferece tentar de novo. A leitura anterior continua valendo. Uma

@@ -208,6 +208,7 @@ class AleloLoginTest {
             opened("$home?code=segredo&state=x")
             moved(inside)
             moved("https://www.meualelo.com.br/extrato/987654")
+            moved("https://www.meualelo.com.br/eyJhbGciOi/x")
             unread("no answer, card 1 of 3", served = false)
         }
         assertEquals(
@@ -217,6 +218,7 @@ class AleloLoginTest {
                 "https://www.meualelo.com.br/ signed in",
                 "https://www.meualelo.com.br/home",
                 "https://www.meualelo.com.br/extrato",
+                "https://www.meualelo.com.br/*",
                 "no answer, card 1 of 3",
             ),
             v.details.lines().map { it.substringAfter("s ") },
@@ -227,7 +229,7 @@ class AleloLoginTest {
         var copied = 0
         compose.setContent { NekoTheme { AleloPage(SiteStep.Unread, "www.meualelo.com.br", "", {}, {}, { copied++ }) {} } }
         compose.onNodeWithText("Copiar detalhes do erro").performClick()
-        compose.onNodeWithText("Detalhes copiados, sem valores nem lojas").assertExists()
+        compose.onNodeWithText("Detalhes copiados, sem valores nem lojas. Cole onde for pedir ajuda.").assertExists()
         assertEquals(1, copied)
     }
 

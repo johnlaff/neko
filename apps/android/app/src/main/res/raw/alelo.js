@@ -63,28 +63,24 @@
     return all.slice(all.findLastIndex((l) => NEXT.test(l)) + 2).filter((l) => DAY.test(l)).length;
   };
 
-  /** The site's requests for a card's movements: when it asked, and the code of the answer. */
-  const asks = [];
-  new PerformanceObserver((list) => {
-    for (const { name, startTime, responseStatus } of list.getEntries())
-      if (/\/cards\/[^/]+\/transactions([?#]|$)/i.test(name)) asks.push({ at: startTime, code: responseStatus });
-  }).observe({ type: 'resource' });
+  // The browser keeps 250 of the page's requests unless told otherwise, and drops the ones after them.
+  performance.setResourceTimingBufferSize(5_000);
+  /** The site's requests for a card's movements that were answered: when it asked, and the code. */
+  const asks = () =>
+    performance
+      .getEntriesByType('resource')
+      .filter((e) => /^[^?#]*\/cards\/[^/?#]+\/transactions([?#]|$)/i.test(e.name))
+      .map((e) => ({ at: e.startTime, code: e.responseStatus }));
   /**
    * Waits for the movements the site asks for from [since] on. Only their answer says that they came: a
-   * page still waiting, or whose request failed, shows a shorter list as if it were the whole one. If
-   * the browser never tells of an answer, [drawn] says whether the page itself shows that they came.
-   * Either way the site takes this sign-in, which `window.neko.served` tells the app.
+   * page still waiting, or whose request failed, shows a shorter list as if it were the whole one.
    */
-  const movements = async (since, drawn) => {
-    const heard = () => asks.filter(({ at }) => at >= since);
-    const given = () => heard().some(({ code }) => code >= 200 && code < 400);
-    // Where one answer was not heard the others will not be either, and the visit has an end.
-    if (!(await until(given, neko.deaf ? 5_000 : 20_000))) {
-      if (heard().length || !drawn()) throw new Error('no answer');
-      neko.deaf = true;
-    }
-    neko.served = true;
+  const movements = async (since) => {
+    const given = () => asks().some(({ at, code }) => at >= since && code >= 200 && code < 400);
+    if (!(await until(given, 20_000))) throw new Error('no answer');
     await settled();
+    // The site takes this sign-in: movements came with it.
+    if (count()) neko.served = true;
   };
 
   /** The longest period the site offers: `Últimos 4 meses`, today. */
@@ -95,11 +91,10 @@
     const best = [...list.options].reduce((a, b) => (months(b) > months(a) ? b : a));
     if (list.value === best.value) return;
     const now = performance.now();
-    const before = count();
     // Past the page's own copy of the value, or it takes the choice for the one it already had.
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(list, best.value);
     list.dispatchEvent(new Event('change', { bubbles: true }));
-    await movements(now, () => before > 0 && count() > before);
+    await movements(now);
   };
 
   /** The button under the last movement, while the site holds some back. */
@@ -143,7 +138,7 @@
       if (!(await until(() => location.pathname.startsWith('/extrato') && number() && !seen.has(number()), 20_000)))
         throw new Error(number() ? 'same card' : 'no statement');
       seen.add(number());
-      await movements(now, () => count() > 0);
+      await movements(now);
       await longest();
       await wholeList();
       neko.cards.push(statement());
@@ -155,8 +150,8 @@
   visit()
     .catch((e) => {
       neko.failed = e.message;
-      const codes = asks.map(({ code }) => code).join(' ');
-      neko.where += `, movements ${count()}, answers ${codes || 'none'}, buttons ${saying(STATEMENT).length}, page /${location.pathname.split('/')[1]}`;
+      const codes = asks().map(({ code }) => code).join(' ');
+      neko.where += `, movements ${count()}, answers ${codes || 'none'}, buttons ${saying(STATEMENT).length}, page ${location.pathname.match(/^\/[a-z-]{0,24}(?=\/|$)/)?.[0] ?? '*'}`;
     })
     .finally(() => {
       neko.done = true;
