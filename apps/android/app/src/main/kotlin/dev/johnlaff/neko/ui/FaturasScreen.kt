@@ -70,6 +70,8 @@ import dev.johnlaff.neko.data.InvoicesView
 import dev.johnlaff.neko.data.Owed
 import dev.johnlaff.neko.data.OwedItem
 import dev.johnlaff.neko.data.ParcelPlan
+import dev.johnlaff.neko.data.PointsMonth
+import dev.johnlaff.neko.data.PointsRow
 import dev.johnlaff.neko.data.SentReading
 import dev.johnlaff.neko.data.SentVouchers
 import dev.johnlaff.neko.data.Subscription
@@ -456,19 +458,27 @@ private fun PointsPage(f: Faturas) {
     // By name, so a credit that arrives while the sheet is open enters it too.
     var month by rememberSaveable { mutableStateOf<String?>(null) }
     var title by rememberSaveable { mutableStateOf<String?>(null) }
+    var expiring by rememberSaveable { mutableStateOf(false) }
     // Saved: turning the phone starts Livelo's page again, and does not close it without a word.
     var signingIn by rememberSaveable { mutableStateOf(false) }
     if (signingIn) LiveloLogin(f.actions.points) { signingIn = false }
-    Over(f, "Pontos Livelo", gone = if (points == null) NO_POINTS else null) { view ->
+    Over(f, "Pontos Livelo", gone = if (points == null) NO_POINTS else null) {
         if (points == null) return@Over
-        item { PointsCard(points) }
-        item { PointsExpiryCard(points.expiry) { signingIn = true } }
-        column()
-        points.months.forEach { m -> item { key(m.key) { PointsMonthRows(m) { row ->
+        val pick = { m: PointsMonth, row: PointsRow ->
             month = m.key
             title = row.title
-        } } } }
-        points.since?.let { item { HistorySince(it, view.today) } }
+        }
+        item { PointsCard(points) }
+        item { PointsExpiryCard(points.expiry, onOpen = { expiring = true }, onSee = { signingIn = true }) }
+        column()
+        points.months.take(OPEN_MONTHS).forEach { m -> item { key(m.key) { PointsMonthRows(m) { pick(m, it) } } } }
+        points.months.drop(OPEN_MONTHS).let { if (it.isNotEmpty()) item { PointsOlder(it, pick) } }
+        if (points.footnote.isNotEmpty()) item { HistoryFoot(points.footnote) }
+    }
+    val lapses = points?.expiry?.detail
+    if (expiring && lapses != null) PointsLapsesSheet(lapses, { expiring = false }) {
+        expiring = false
+        signingIn = true
     }
     val p = points?.months?.firstOrNull { it.key == month }?.rows?.firstOrNull { it.detail != null && it.title == title }
     if (p?.detail != null) {
@@ -481,24 +491,26 @@ private fun PointsPage(f: Faturas) {
 @Composable
 private fun VouchersPage(f: Faturas) {
     val vouchers = f.state.view?.vouchers
-    var filter by rememberSaveable { mutableStateOf(VoucherFilter.Tudo) }
+    var picked by rememberSaveable { mutableStateOf(VoucherFilter.Tudo) }
     // Saved: turning the phone starts Alelo's site again, and does not close it without a word.
     var signingIn by rememberSaveable { mutableStateOf(false) }
     if (signingIn) AleloLogin(vouchers?.source.orEmpty(), f.actions.vouchers) { signingIn = false }
-    Over(f, "Alelo", gone = if (vouchers == null) NO_VOUCHERS else null) { view ->
+    Over(f, "Alelo", gone = if (vouchers == null) NO_VOUCHERS else null) {
         if (vouchers == null) return@Over
         if (vouchers.cards.isEmpty()) return@Over item { VouchersUnread { signingIn = true } }
         item { VoucherCards(vouchers) { signingIn = true } }
         item { VoucherNext(vouchers) }
         column()
         val both = vouchers.cards.distinctBy { it.kind }.size > 1
+        // A new reading may leave one card, and then there is nothing to choose.
+        val filter = if (both) picked else VoucherFilter.Tudo
         if (both && vouchers.months.isNotEmpty()) item {
-            Segments("O que mostrar no extrato", VoucherFilter.entries.map { Segment(it, it.label) }, filter, { filter = it })
+            Segments("O que mostrar no extrato", VoucherFilter.entries.map { Segment(it, it.label) }, filter, { picked = it })
         }
         val months = vouchers.months.filter { m -> m.rows.any(filter::shows) }
-        months.forEach { m -> item { key(m.key) { VoucherMonthRows(m, filter) } } }
-        if (months.isEmpty()) item { HistoryFoot("Nenhum movimento no extrato.") }
-        else vouchers.since?.let { item { HistorySince(it, view.today) } }
+        months.take(OPEN_MONTHS).forEach { m -> item { key(m.key) { VoucherMonthRows(m, filter) } } }
+        months.drop(OPEN_MONTHS).let { if (it.isNotEmpty()) item { VouchersOlder(it, filter) } }
+        item { HistoryFoot(if (months.isEmpty()) "Nenhum movimento no extrato." else vouchers.footnote) }
     }
 }
 
@@ -751,8 +763,8 @@ private fun linksOf(v: InvoicesView, m: InvoiceMonth, returned: String?, open: (
     }
     v.vouchers?.let { a ->
         add(LinkRow(ALELO) {
-            NavRow("Alelo", vouchersLine(a.cards), { open(ALELO) }, modifier = Modifier.takesFocus(returned == ALELO)) {
-                RoundIcon(rememberVectorPainter(MealIcon))
+            NavRow("Alelo", vouchersLine(a), { open(ALELO) }, modifier = Modifier.takesFocus(returned == ALELO)) {
+                RoundIcon(rememberVectorPainter(MealIcon), warn = a.late.isNotEmpty())
             }
         })
     }

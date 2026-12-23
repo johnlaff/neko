@@ -366,7 +366,7 @@ internal fun BuyRow(
             val strong = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
             TwoEnds(
                 first = { Text(name, style = strong) },
-                second = { Text(value, color = if (quiet) l.muted else l.text, style = strong) },
+                second = if (value.isEmpty()) null else ({ Text(value, color = if (quiet) l.muted else l.text, style = strong) }),
             )
             TwoEnds(
                 first = { Text(meta, color = l.muted, style = MaterialTheme.typography.labelMedium) },

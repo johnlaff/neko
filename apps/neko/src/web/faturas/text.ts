@@ -6,17 +6,9 @@ import type {
   VoucherFilter,
   VoucherRowView,
   VoucherSums,
+  VouchersView,
 } from "../../shared/vouchers.ts";
-import {
-  capitalize,
-  closesIn,
-  DOTS,
-  dayLabel,
-  money,
-  monthName,
-  shortDate,
-  signed,
-} from "../format.ts";
+import { capitalize, closesIn, DOTS, money, monthName, shortDate, signed } from "../format.ts";
 import { valuesHidden } from "../privacy.ts";
 
 export const monthOf = (key: string) => monthName(Number(key.slice(5, 7)));
@@ -144,7 +136,7 @@ export const pointsWord = (n: number) => (n === 1 && !valuesHidden() ? "ponto" :
 /** `48.250 pontos`, `1 ponto`. */
 export const pointsText = (n: number) => `${points(n)} ${pointsWord(n)}`;
 
-/** Faturas' line when points are about to expire: `1.200 pontos vencem a partir de 31 out`. */
+/** Faturas' line when points are about to expire: `1.200 pontos vencem em 31 out`. */
 export const pointsExpiring = (e: Pick<PointsExpiryView, "points" | "when">) =>
   `${pointsText(e.points)} ${pointsWord(e.points) === "ponto" ? "vence" : "vencem"} ${e.when}`;
 
@@ -154,9 +146,8 @@ export const EXPIRY = "Quando os pontos vencem";
 /** The page with nothing to show: before Livelo's first balance, or when it could not be read. */
 export const NO_POINTS = "Sem pontos para mostrar agora. Eles vêm dos e-mails da Livelo.";
 
-/** Under the oldest month, while the whole history is on screen. */
-export const historySince = (day: string, today: string) =>
-  `O histórico começa em ${dayLabel(day, today)}.`;
+/** What a month did to the balance, for the older ones: `+1.803`, `−1.351`. */
+export const pointsNet = (m: Pick<PointsMonthView, "in" | "out">) => signedPoints(m.in - m.out);
 
 /** A month's points beside its name: `Entraram 1.711 · saíram 2.000`. */
 export const pointsSums = (m: Pick<PointsMonthView, "in" | "out">) =>
@@ -167,11 +158,20 @@ export const pointsSums = (m: Pick<PointsMonthView, "in" | "out">) =>
   );
 
 /** The page when VR and VA could not be read now. */
-export const NO_VOUCHERS = "Sem VR e VA para mostrar agora.";
+export const NO_VOUCHERS = "Sem VR e VA para mostrar agora. A última leitura continua guardada.";
 
-/** Faturas' line: `VR R$ 802,00 · VA R$ 470,55`, or what it is before the first reading. */
-export const vouchersLine = (cards: readonly Pick<VoucherCardView, "short" | "balance">[]) =>
-  cards.map((c) => `${c.short} ${money(c.balance)}`).join(" · ") || "Saldo do seu VR e do seu VA";
+/**
+ * Faturas' line: `VR R$ 802,00 · VA R$ 470,55`, with when they were read once that no longer holds,
+ * or what the page is before the first reading.
+ */
+export const vouchersLine = (
+  v: Pick<VouchersView, "late"> & {
+    readonly cards: readonly Pick<VoucherCardView, "short" | "balance">[];
+  },
+) =>
+  [...v.cards.map((c) => `${c.short}\u00a0${money(c.balance)}`), v.late]
+    .filter(Boolean)
+    .join(" · ") || "Saldo do seu VR e do seu VA";
 
 /** `R$ 32,08 por dia na Refeição`. */
 export const voucherDaily = (d: Pick<VoucherDailyView, "amount" | "name">) =>

@@ -47,22 +47,53 @@ data class PointsView(
     val expiry: PointsExpiry? = null,
     /** Newest first, a year at most. */
     val months: List<PointsMonth> = emptyList(),
-    /** The day the history begins, while all of it is here; null once older months left it. */
-    val since: String? = null,
+    /** `O histórico começa em 15 set.`, `Um ano de histórico, desde novembro de 2025.` */
+    val footnote: String = "",
 )
 
 @Serializable
 data class PointsExpiry(
-    /** 0 when Livelo said there is nothing to expire. */
+    /** Those of the first month some do, or of the year when only the sum is known; 0 with none. */
     val points: Long,
-    /** `Vencem a partir de 31 jan`, `Nenhum ponto a vencer`. */
+    /** `Vencem em janeiro`, `Vencem a partir de 31 jan`, `Nenhum ponto a vencer`. */
     val title: String,
-    /** `Soma de 12 meses · lido na Livelo em 5 out`, with the days left when they are few. */
+    /** `Dia 31 · lido hoje`, with the days left when they are few. */
     val note: String,
     /** Close enough to say so in Faturas too. */
     val soon: Boolean = false,
-    /** `a partir de 31 jan`, to follow the points in a sentence. */
+    /** `em janeiro`, to follow the points in a sentence. */
     @SerialName("when") val from: String = "",
+    /** The year, month by month; null when only its sum is known, or there is nothing in it. */
+    val detail: PointsLapses? = null,
+)
+
+@Serializable
+data class PointsLapses(
+    val points: Long,
+    /** `Próximos 12 meses · lido na Livelo hoje`. */
+    val note: String,
+    val months: List<PointsLapseMonth> = emptyList(),
+)
+
+/** A month some points expire in. */
+@Serializable
+data class PointsLapseMonth(
+    /** `yyyy-MM`. */
+    val key: String,
+    /** `Janeiro`, or `Outubro de 2027` when this month's name is a year away. */
+    val name: String,
+    /** `Dia 31`, `2 datas, 6 e 14`, `3 datas, de 2 a 14`. */
+    val note: String,
+    val points: Long,
+    /** Each day of it, when there is more than one. */
+    val days: List<PointsLapseDay> = emptyList(),
+)
+
+@Serializable
+data class PointsLapseDay(
+    /** `2 fev`. */
+    val name: String,
+    val points: Long,
 )
 
 @Serializable
@@ -99,14 +130,16 @@ data class PointsCredit(val date: String, val points: Long)
 data class VouchersView(
     /** `Lido na Alelo hoje, 08:20`; empty before the first reading. */
     val source: String = "",
+    /** `lido em 28 set`, once a card's next benefit is overdue: Faturas says it. Empty while it holds. */
+    val late: String = "",
     /** Refeição first; empty before the first reading. */
     val cards: List<VoucherCardView> = emptyList(),
     val benefits: List<VoucherBenefit> = emptyList(),
     val daily: List<VoucherDaily> = emptyList(),
     /** Newest first, a year at most. */
     val months: List<VoucherMonth> = emptyList(),
-    /** The day the statement begins, while all of it is here; null once older months left it. */
-    val since: String? = null,
+    /** `O histórico começa em 15 set.`, as in Pontos Livelo; empty with no movement. */
+    val footnote: String = "",
 )
 
 @Serializable
@@ -115,7 +148,7 @@ data class VoucherCardView(
     val kind: String,
     /** `Refeição`, with the card's last digits when there are two of a kind. */
     val name: String,
-    /** `VR`, `VA`. */
+    /** `VR`, `VA`, told apart as the names are. */
     val short: String,
     val balance: Long,
 )

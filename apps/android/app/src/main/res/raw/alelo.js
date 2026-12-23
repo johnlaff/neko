@@ -1,8 +1,8 @@
 /*
  * Runs on Alelo's own site, where the owner has just signed in (AleloLogin.kt): goes over the cards as
  * a finger would, opening each statement and asking for the longest one, and leaves in `window.neko`
- * the words of each, for data/Alelo.kt to read. It looks only at what the page shows: no field, no
- * cookie, no answer of the site.
+ * the words of each, for data/Alelo.kt to read. It looks only at what the page shows, and at when the
+ * site has heard back of the movements it asked for: no field, no cookie, no answer of the site.
  */
 (() => {
   if (window.neko) return;
@@ -55,6 +55,12 @@
   };
   const count = () => lines().filter((l) => DAY.test(l)).length;
 
+  /** How many times the site heard back of a card's movements. */
+  let answers = 0;
+  new PerformanceObserver((list) => {
+    answers += list.getEntries().filter((e) => /transactions/i.test(e.name)).length;
+  }).observe({ type: 'resource' });
+
   /** The longest period the site offers: `Últimos 4 meses`, today. */
   const longest = async () => {
     const months = (o) => (/m[eê]s/i.test(o.text) ? Number(o.text.match(/\d+/)?.[0] ?? 1) : 0);
@@ -62,11 +68,13 @@
     if (!list) throw new Error('no period');
     const best = [...list.options].reduce((a, b) => (months(b) > months(a) ? b : a));
     if (list.value === best.value) return;
-    const before = statement();
+    const [before, heard] = [count(), answers];
     // Past the page's own copy of the value, or it takes the choice for the one it already had.
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(list, best.value);
     list.dispatchEvent(new Event('change', { bubbles: true }));
-    await until(() => statement() !== before, 10_000);
+    // Either the movements asked for came, or there are more of them than the short period had: a page
+    // still waiting, or one that took no notice, has only those, and would pass for the whole list.
+    if (!(await until(() => answers > heard || count() > before, 20_000))) throw new Error('no answer');
     await settled();
   };
 
@@ -76,7 +84,8 @@
     return last && saying(MORE).find((e) => last.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING);
   };
   const wholeList = async () => {
-    for (let button = more(); button; button = more()) {
+    // The button can go while the page draws what it brought: it is gone when it stays so.
+    for (let button = more(); button; button = await until(more, 1_500)) {
       const before = count();
       button.click();
       if (!(await until(() => count() > before, 10_000))) throw new Error('no more');
@@ -87,11 +96,18 @@
     if (!(await until(() => saying(STATEMENT).length, 30_000))) throw new Error('no cards');
     await settled();
     const cards = saying(STATEMENT).length;
+    const seen = new Set();
     for (let i = 0; i < cards; i++) {
       const button = await until(() => saying(STATEMENT)[i], 15_000);
       if (!button) throw new Error('no card');
+      const heard = answers;
       button.click();
       if (!(await until(() => location.pathname.startsWith('/extrato') && statement(), 20_000))) throw new Error('no statement');
+      // The cards are taken by their order: in another one, a card would be read twice, and one missed.
+      if (seen.has(location.pathname)) throw new Error('same card');
+      seen.add(location.pathname);
+      // The short period first, or its answer would pass for the longer one's.
+      if (!(await until(() => answers > heard || count() > 0, 20_000))) throw new Error('no movements');
       await settled();
       await longest();
       await wholeList();

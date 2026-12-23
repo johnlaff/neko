@@ -7706,6 +7706,13 @@ dialog.sheet:not([open]) {
   position: relative;
   padding-right: 62px;
 }
+/* Months that open can make it long: its head stays, so none of them passes under the way out. */
+.sheet-body:has(> .month-lines) > .sheet-head.of-item {
+  position: sticky;
+}
+dialog.sheet:has(.month-lines) {
+  scroll-padding-top: 6rem;
+}
 .sheet-close {
   position: sticky;
   top: 0;
@@ -8283,7 +8290,7 @@ fieldset.bill-columns {
   padding-inline: 4px;
 }
 /* The room of the arrow the other rows have, so the points line up. */
-.points-month > .rows:has(button) > li.buy > div.row-link,
+.points-month .rows.lead:has(button) > li.buy > div.row-link,
 .points-expiry.rows.lead > li.buy > div.row-link {
   padding-inline-end: calc(12px + 18px);
 }
@@ -8302,12 +8309,13 @@ fieldset.bill-columns {
   list-style: none;
 }
 .voucher-card {
+  container-type: inline-size;
   min-height: 128px;
   padding: 16px;
 }
-/* Clear of the cards' shade. */
+/* Clear of the cards' shade, which would take the words under 4.5:1. */
 .voucher-cards + .footnote {
-  margin-top: 8px;
+  margin-top: 12px;
 }
 .voucher-card.refeicao {
   --card-from: #cbe267;
@@ -8346,23 +8354,81 @@ fieldset.bill-columns {
   gap: 2px;
   margin-top: 6px;
 }
+/* As large as the text asks for, up to what a card of thousands has room for. */
 .voucher-card .big-money .cur {
-  font-size: min(0.875rem, 3.6vw);
+  font-size: min(0.875rem, 9cqi);
   font-weight: 600;
 }
 .voucher-card .big-money .int {
-  font-size: min(1.6875rem, 7vw);
+  font-size: min(1.6875rem, 17.4cqi);
 }
 .voucher-card .big-money .dec {
-  font-size: min(1rem, 4.2vw);
+  font-size: min(1rem, 10.3cqi);
 }
 .voucher-unread {
   gap: 8px;
+  max-width: 40rem;
 }
 .voucher-unread > .alelo-mark {
   align-self: start;
   height: 34px;
   margin-bottom: 8px;
+}
+/* A month on one line, that opens under itself: what expires in it, or what an older one had. */
+.panel.month-lines {
+  gap: 0;
+  padding: 4px 18px;
+}
+.month-lines > li {
+  display: block;
+  padding: 0;
+}
+.month-lines .row-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 0;
+  border-radius: 12px;
+}
+.month-lines summary {
+  list-style: none;
+  cursor: pointer;
+}
+.month-lines summary::-webkit-details-marker {
+  display: none;
+}
+.month-lines details {
+  --open-turn: -90deg;
+}
+.month-lines summary > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--faint);
+  rotate: 90deg;
+  transition: rotate 180ms ease-out;
+}
+/* The room of the arrow the other months have, so the points line up. */
+.month-lines div.row-link,
+.month-days {
+  padding-inline-end: calc(12px + 18px);
+}
+.month-days {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 16px;
+  margin: 0;
+  padding-block: 2px 14px;
+  padding-inline-start: 16px;
+  font-size: 0.875rem;
+}
+.month-days dt {
+  color: var(--muted);
+}
+.month-days dd {
+  margin: 0;
+  text-align: right;
 }
 .item-head > .round-icon {
   width: 40px;
@@ -8532,7 +8598,8 @@ fieldset.owner-who {
   .rows.lead > li.buy > .row-link:hover {
     background: transparent;
   }
-  .rows.lead > li.buy > .row-link:hover > svg {
+  .rows.lead > li.buy > .row-link:hover > svg,
+  .month-lines summary:hover > svg {
     color: var(--text);
   }
 }

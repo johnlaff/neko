@@ -12,6 +12,18 @@ export const loadPoints = async (db: D1Database, today: LocalDate): Promise<Poin
 };
 
 const Points = z.number().int().positive().max(1_000_000_000);
+// Only days that exist, so localDate has nothing to refuse.
+const Day = z.iso.date().transform((s) => localDate(s));
+
+/** Whether a list says what the page's top does: the same first day, each day once, the same sum. */
+const sameAs = (
+  dates: readonly { date: LocalDate; points: number }[],
+  points: number,
+  first: LocalDate,
+) =>
+  dates[0]?.date === first &&
+  dates.every((d, i) => i === 0 || d.date > (dates[i - 1]?.date ?? d.date)) &&
+  dates.reduce((sum, d) => sum + d.points, 0) === points;
 
 /**
  * What the owner's phone read on Livelo's own page, signed in there by the owner: the balance and
@@ -28,16 +40,23 @@ export const PointsReading = z
     expiring: z
       .object({
         points: Points,
-        // Only days that exist, so localDate has nothing to refuse.
-        date: z.iso.date().transform((s) => localDate(s)),
+        /** The first day some do. */
+        date: Day,
+        /** Each day, when the phone read Livelo's list too; it looks a year ahead. */
+        dates: z
+          .array(z.object({ date: Day, points: Points }))
+          .max(400)
+          .optional(),
       })
+      .refine(({ points, date, dates }) => !dates || sameAs(dates, points, date))
       .nullable(),
   })
   .refine((r) => (r.expiring?.points ?? 0) <= r.balance);
 export type PointsReading = z.infer<typeof PointsReading>;
 
 /**
- * Keeps a reading as two events of the instant it was made; false when what expires was already over
+ * Keeps a reading as events of the instant it was made, the balance and what expires, which is one
+ * event a day when the days were read (points.ts, in the engine); false when what expires was already over
  * then. Sent again, as after an answer that got lost, it changes nothing.
  */
 export const saveReading = async (
@@ -52,16 +71,13 @@ export const saveReading = async (
   const insert = db.prepare(
     "INSERT INTO livelo_event (id, kind, at, date, who, points, balance) VALUES (?, ?, ?, ?, NULL, ?, ?) ON CONFLICT (id) DO NOTHING",
   );
+  const expires = (key: string, date: LocalDate, points: number, all: number | null) =>
+    insert.bind(`leitura:${id}:vencimento${key}`, "vencimento", at, date, points, all);
   await db.batch([
     insert.bind(`leitura:${id}:saldo`, "saldo", at, today, 0, balance),
-    insert.bind(
-      `leitura:${id}:vencimento`,
-      "vencimento",
-      at,
-      expiring?.date ?? today,
-      expiring?.points ?? 0,
-      null,
-    ),
+    ...(expiring?.dates?.map((d) => expires(`:${d.date}`, d.date, d.points, expiring.points)) ?? [
+      expires("", expiring?.date ?? today, expiring?.points ?? 0, null),
+    ]),
   ]);
   return true;
 };

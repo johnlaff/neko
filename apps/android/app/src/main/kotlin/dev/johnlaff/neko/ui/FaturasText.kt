@@ -2,7 +2,7 @@ package dev.johnlaff.neko.ui
 
 import dev.johnlaff.neko.data.BankLine
 import dev.johnlaff.neko.data.InvoiceRow
-import dev.johnlaff.neko.data.VoucherCardView
+import dev.johnlaff.neko.data.VouchersView
 import dev.johnlaff.neko.data.VoucherDaily
 import dev.johnlaff.neko.data.VoucherMonth
 import dev.johnlaff.neko.data.VoucherRow
@@ -157,7 +157,7 @@ internal fun pointsWord(n: Long) = if (n == 1L && !Format.hidden) "ponto" else "
 /** `48.250 pontos`, `1 ponto`. */
 internal fun pointsText(n: Long) = "${points(n)} ${pointsWord(n)}"
 
-/** Faturas' line when points are about to expire: `1.200 pontos vencem a partir de 31 out`. */
+/** Faturas' line when points are about to expire: `1.200 pontos vencem em 31 out`. */
 internal fun pointsExpiring(points: Long, from: String) =
     "${pointsText(points)} ${if (pointsWord(points) == "ponto") "vence" else "vencem"} $from"
 
@@ -167,8 +167,8 @@ internal const val EXPIRY = "Quando os pontos vencem"
 /** The page with nothing to show: before Livelo's first balance, or when it could not be read. */
 internal const val NO_POINTS = "Sem pontos para mostrar agora. Eles vêm dos e-mails da Livelo."
 
-/** Under the oldest month, while the whole history is on screen. */
-internal fun historySince(day: String, today: String) = "O histórico começa em ${Format.dayLabel(day, today)}."
+/** What a month did to the balance, for the older ones: `+1.803`, `−1.351`. */
+internal fun pointsNet(entered: Long, left: Long) = signedPoints(entered - left)
 
 /** A month's points beside its name: `Entraram 1.711 · saíram 2.000`. */
 internal fun pointsSums(entered: Long, left: Long) = capitalize(
@@ -176,11 +176,14 @@ internal fun pointsSums(entered: Long, left: Long) = capitalize(
 )
 
 /** The page when VR and VA could not be read now. */
-internal const val NO_VOUCHERS = "Sem VR e VA para mostrar agora."
+internal const val NO_VOUCHERS = "Sem VR e VA para mostrar agora. A última leitura continua guardada."
 
-/** Faturas' line: `VR R$ 802,00 · VA R$ 470,55`, or what it is before the first reading. */
-internal fun vouchersLine(cards: List<VoucherCardView>) =
-    cards.joinToString(" · ") { "${it.short} ${money(it.balance)}" }.ifEmpty { "Saldo do seu VR e do seu VA" }
+/**
+ * Faturas' line: `VR R$ 802,00 · VA R$ 470,55`, with when they were read once that no longer holds,
+ * or what the page is before the first reading.
+ */
+internal fun vouchersLine(v: VouchersView) = (v.cards.map { "${it.short}\u00A0${money(it.balance)}" } + v.late)
+    .filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { "Saldo do seu VR e do seu VA" }
 
 /** `R$ 32,08 por dia na Refeição`. */
 internal fun voucherDaily(d: VoucherDaily) = "${money(d.amount)} por dia na ${d.name}"

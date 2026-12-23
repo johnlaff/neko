@@ -5,7 +5,7 @@ import { expect, type Page, test } from "@playwright/test";
 /**
  * What the Android app runs on Alelo's site (res/raw/alelo.js), in a real browser, on an invented
  * copy of the site: the same words in the same order, five movements until the period is changed and
- * ten at a time after it. No request leaves the test.
+ * ten at a time after it, each list asked of the site first. No request leaves the test.
  */
 const visit = readFileSync(
   join(import.meta.dirname, "../../android/app/src/main/res/raw/alelo.js"),
@@ -18,8 +18,13 @@ interface Neko {
   readonly failed?: string;
 }
 
-/** The invented site; `dead` is a "Ver mais" that brings nothing. */
-const site = (dead: boolean) => {
+/**
+ * How the invented site misbehaves: "Ver mais" brings nothing, or goes for a moment while it brings
+ * more; a new period is not taken, or its answer takes a while; the cards change places.
+ */
+type Fault = "" | "dead" | "flicker" | "deaf" | "slow" | "swapped";
+
+const site = (fault: Fault) => {
   const page = () => {
     const cards = [
       { id: "a1", name: "Alimentação", last4: "1111", balance: "R$ 470,55", moves: 3 },
@@ -36,12 +41,15 @@ const site = (dead: boolean) => {
     const home = () => {
       root.innerHTML = `<p>Olá, Fulana</p>${cards.map((c) => `${card(c)}<button>SALDO</button><button data-id="${c.id}"><span>EXTRATO</span></button>`).join("")}`;
       for (const b of root.querySelectorAll<HTMLElement>("[data-id]"))
-        b.onclick = () => {
+        b.onclick = async () => {
           history.pushState({}, "", `/extrato/${b.dataset.id}`);
+          await ask("SHORT");
           statement();
         };
     };
-    const statement = (long = false, pages = 1) => {
+    const ask = (period: string) =>
+      fetch(`/api/cards/x/transactions?period=${period}`).then((r) => r.text());
+    const statement = (long = false, pages = 1, ready = true) => {
       const c = cards.find((x) => location.pathname.endsWith(x.id));
       if (!c) return;
       const n = Math.min(c.moves, long ? pages * 10 : 5);
@@ -50,27 +58,43 @@ const site = (dead: boolean) => {
         ${c.name === "Refeição" ? "<p>Gasto diário sugerido</p><p>R$ 32,08</p>" : ""}
         <p>Último benefício</p><p>30/09/2026 - R$ 880,00</p><p>Próximo benefício</p><p>A confirmar</p>
         <p>Exibindo:</p><select><option value="5">Últimas 5 transações</option><option value="15">Últimos 15 dias</option><option value="1">Último mês</option><option value="4">Últimos 4 meses</option></select>
-        ${list(n)}${long && n < c.moves ? "<button>VER MAIS</button>" : ""}
+        ${list(n)}${ready && long && n < c.moves ? "<button>VER MAIS</button>" : ""}
         <p>Central de Atendimento</p><p>4000 0000</p>`;
       const select = root.querySelector("select");
       if (select) {
         select.value = long ? "4" : "5";
-        select.onchange = () => setTimeout(() => statement(select.value === "4"), 200);
+        select.onchange = async () => {
+          if (FAULT === "deaf") return;
+          await ask("LONG");
+          statement(select.value === "4");
+        };
       }
       const more = [...root.querySelectorAll("button")].at(-1);
-      if (more && !DEAD) more.onclick = () => setTimeout(() => statement(true, pages + 1), 100);
+      if (more && FAULT !== "dead")
+        more.onclick = () => {
+          setTimeout(() => statement(true, pages + 1, FAULT !== "flicker"), 100);
+          if (FAULT === "flicker") setTimeout(() => statement(true, pages + 1), 900);
+        };
     };
-    addEventListener("popstate", home);
+    addEventListener("popstate", () => {
+      if (FAULT === "swapped") cards.reverse();
+      home();
+    });
     home();
   };
-  return `<!doctype html><meta charset="utf-8"><body></body><script>(${page.toString().replace("DEAD", String(dead))})()</script>`;
+  return `<!doctype html><meta charset="utf-8"><body></body><script>(${page.toString().replaceAll("FAULT", JSON.stringify(fault))})()</script>`;
 };
-declare const DEAD: boolean;
+declare const FAULT: Fault;
 
-const run = async (page: Page, dead = false) => {
+const run = async (page: Page, fault: Fault = "") => {
   await page.route("**/*", (route) =>
-    route.fulfill({ contentType: "text/html; charset=utf-8", body: site(dead) }),
+    route.fulfill({ contentType: "text/html; charset=utf-8", body: site(fault) }),
   );
+  await page.route("**/transactions?*", async (route) => {
+    const long = route.request().url().endsWith("LONG");
+    if (long && fault === "slow") await new Promise((done) => setTimeout(done, 5_000));
+    await route.fulfill({ json: {} });
+  });
   await page.goto("https://www.meualelo.com.br/home");
   await page.evaluate(visit);
   await page.waitForFunction(() => (window as unknown as { neko: Neko }).neko.done, null, {
@@ -105,7 +129,20 @@ test("Ver na Alelo reads every card's statement, whole, and nothing of the page 
   expect(cards.join("\n")).not.toMatch(/Fulana|Central|4000/);
 });
 
-test("Ver na Alelo says it failed when the site keeps movements back", async ({ page }) => {
-  test.setTimeout(90_000);
-  expect((await run(page, true)).failed).toBe("no more");
-});
+for (const fault of ["slow", "flicker"] as const)
+  test(`Ver na Alelo waits for all the movements of a site that is ${fault}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const { cards, failed } = await run(page, fault);
+    expect(failed).toBeUndefined();
+    expect(cards.map((c) => c.match(/^LOJA/gm)?.length)).toEqual([3, 23]);
+  });
+
+for (const [fault, said] of [
+  ["dead", "no more"],
+  ["deaf", "no answer"],
+  ["swapped", "same card"],
+] as const)
+  test(`Ver na Alelo says it failed when the site is ${fault}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    expect((await run(page, fault)).failed).toBe(said);
+  });

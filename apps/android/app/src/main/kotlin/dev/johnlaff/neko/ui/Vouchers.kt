@@ -5,6 +5,7 @@ package dev.johnlaff.neko.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -38,6 +37,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import dev.johnlaff.neko.R
 import dev.johnlaff.neko.data.VoucherCardView
 import dev.johnlaff.neko.data.VoucherMonth
+import dev.johnlaff.neko.data.VoucherRow
 import dev.johnlaff.neko.data.VouchersView
 import dev.johnlaff.neko.ui.Format.money
 
@@ -66,11 +67,16 @@ internal fun VoucherCards(v: VouchersView, onRead: () -> Unit) {
     val l = LocalLedger.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Room for the longest name whole, whatever the system's text size.
-        val least = with(LocalDensity.current) { maxOf(152.dp, 14.sp.toDp() * 6 + 32.dp) }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) { v.cards.forEach { VoucherCard(it, Modifier.weight(1f).widthIn(min = least).fillMaxRowHeight()) } }
+        val least = with(LocalDensity.current) { maxOf(152.dp, 14.sp.toDp() * 6 + PAD * 2) }
+        BoxWithConstraints {
+            val abreast = ((maxWidth + GAP) / (least + GAP)).toInt().coerceIn(1, v.cards.size)
+            val room = (maxWidth + GAP) / abreast - GAP - PAD * 2
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(GAP),
+                verticalArrangement = Arrangement.spacedBy(GAP),
+                maxItemsInEachRow = abreast,
+            ) { v.cards.forEach { VoucherCard(it, room, Modifier.weight(1f).fillMaxRowHeight()) } }
+        }
         FlowRow(
             Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -89,12 +95,16 @@ internal fun VoucherCards(v: VouchersView, onRead: () -> Unit) {
     }
 }
 
+private val GAP = 10.dp
+private val PAD = 16.dp
+
+/** [room] is how wide what it says can be. */
 @Composable
-private fun VoucherCard(c: VoucherCardView, modifier: Modifier) {
+private fun VoucherCard(c: VoucherCardView, room: Dp, modifier: Modifier) {
     val meal = c.kind == "refeicao"
     val ink = if (meal) LIME_INK else Color.White
     Column(
-        modifier.cardGround(if (meal) LIME else GREEN).semantics(mergeDescendants = true) {}.heightIn(min = 128.dp).padding(16.dp),
+        modifier.cardGround(if (meal) LIME else GREEN).semantics(mergeDescendants = true) {}.heightIn(min = 128.dp).padding(PAD),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -107,30 +117,30 @@ private fun VoucherCard(c: VoucherCardView, modifier: Modifier) {
                 Modifier.semantics { heading() },
                 style = MaterialTheme.typography.labelMedium.copy(color = ink, fontSize = 14.sp, fontWeight = FontWeight.Medium),
             )
-            CardMoney(c.balance, ink)
+            CardMoney(c.balance, ink, room)
         }
     }
 }
 
-/** `R$ 802,00` with the reais large, never past the card's edge, whatever the system's text size. */
+/** `R$ 802,00` with the reais large: as the system's text size asks, up to what thousands have room for. */
 @Composable
-private fun CardMoney(cents: Long, ink: Color) {
-    val window = LocalWindowInfo.current.containerSize.width
+private fun CardMoney(cents: Long, ink: Color, room: Dp) {
     val density = LocalDensity.current
-    fun capped(size: TextUnit, share: Float) = with(density) { minOf(size.toPx(), window * share).toSp() }
-    val large = capped(27.sp, 0.07f)
+    fun capped(size: TextUnit, share: Float) = with(density) { minOf(size.toPx(), room.toPx() * share).toSp() }
+    val large = capped(27.sp, 0.174f)
     val text = money(cents)
     val from = text.indexOfFirst { it.isDigit() || it == '•' }
     val to = text.indexOf(',').takeIf { it > 0 } ?: text.length
-    val small = SpanStyle(fontSize = capped(14.sp, 0.036f), letterSpacing = 0.em)
+    val small = SpanStyle(fontSize = capped(14.sp, 0.09f), letterSpacing = 0.em)
     Text(
         buildAnnotatedString {
             withStyle(small) { append(text.substring(0, from)) }
             // The dots sit at the height of R$'s middle, not of digits that are not there.
             withStyle(SpanStyle(baselineShift = if (Format.hidden) BaselineShift(-0.14f) else null)) { append(text.substring(from, to)) }
-            withStyle(small.copy(fontSize = capped(16.sp, 0.042f))) { append(text.substring(to)) }
+            withStyle(small.copy(fontSize = capped(16.sp, 0.103f))) { append(text.substring(to)) }
         },
-        modifier = Modifier.padding(top = 2.dp).semantics { if (Format.hidden) contentDescription = "valor escondido" },
+        // Its own height: lower, the dots would make the line taller and move the card.
+        modifier = Modifier.padding(top = 2.dp).height(with(density) { (large * 1.2f).toDp() }).semantics { if (Format.hidden) contentDescription = "valor escondido" },
         style = MaterialTheme.typography.displayLarge.copy(color = ink, fontSize = large, lineHeight = large * 1.2f, letterSpacing = (-0.03).em, fontWeight = FontWeight.SemiBold),
         maxLines = 1,
         softWrap = false,
@@ -160,12 +170,19 @@ internal fun VoucherNext(v: VouchersView) {
 internal fun VoucherMonthRows(m: VoucherMonth, filter: VoucherFilter) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         MonthHead(m.name, voucherSums(filter.sums(m)))
-        RowsPanel(m.rows.filter(filter::shows), id = { i, _ -> i }) { r ->
-            BuyRow(r.title, voucherAmount(r.amount), voucherNote(r, filter)) {
-                RoundIcon(rememberVectorPainter(if (r.amount > 0) PlusIcon else iconOf(r.kind)))
-            }
-        }
+        RowsPanel(m.rows.filter(filter::shows), id = { i, _ -> i }) { Move(it, filter) }
     }
+}
+
+/** The older months, each on a line with the same sums, that opens its movements. */
+@Composable
+internal fun VouchersOlder(months: List<VoucherMonth>, filter: VoucherFilter) = OlderMonths(months, { it.key }) { m ->
+    MonthLine(m.name, "", voucherSums(filter.sums(m))) { Rows(m.rows.filter(filter::shows), id = { i, _ -> i }) { Move(it, filter) } }
+}
+
+@Composable
+private fun Move(r: VoucherRow, filter: VoucherFilter) = BuyRow(Format.maskMoney(r.title), voucherAmount(r.amount), voucherNote(r, filter)) {
+    RoundIcon(rememberVectorPainter(if (r.amount > 0) PlusIcon else iconOf(r.kind)))
 }
 
 /** Before the first reading: what the page will have, and the way to it. */

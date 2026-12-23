@@ -3,8 +3,13 @@ package dev.johnlaff.neko
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import dev.johnlaff.neko.data.AjustesView
 import dev.johnlaff.neko.data.BuyGroup
 import dev.johnlaff.neko.data.InvoicesView
@@ -229,6 +234,15 @@ class StressScreensTest {
             months = listOf(now.copy(rows = listOf(now.rows.first().copy(title = "Supermercado Atacadista Bela Vista do Sul", amount = -1_214_30)) + now.rows)) + v.months.drop(1),
         )
     })
+
+    /** The sheet over that page, which is a window of its own: the whole screen is drawn. */
+    @Test fun pontosAVencer() {
+        compose.shot(path("pontos-a-vencer-200"), night = true, Device.HugeText) { FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos") }
+        compose.onNodeWithText("Vencem em janeiro").performClick()
+        compose.onNode(hasText("Fevereiro") and hasText("3 datas, de 2 a 14")).performScrollTo().performClick()
+        compose.waitForIdle()
+        captureScreenRoboImage(path("pontos-a-vencer-200"))
+    }
 
     @Test fun pontosTablet() = compose.shot(path("pontos-tablet"), night = true, Device.Tablet, Tab.Faturas) {
         FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos")

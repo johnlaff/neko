@@ -123,7 +123,7 @@ internal abstract class SiteVisit(val site: String, val signIn: String, private 
         if (!step.onSite) return
         // Links are stopped before they open (SiteClient); a form sent elsewhere is only seen here.
         if (!owns(at)) step = SiteStep.Unread
-        if (host == site) cameTo(at)
+        else if (host == site) cameTo(at)
     }
 
     /** The page that opened is of [site], not of its sign-in. */
@@ -175,10 +175,8 @@ internal class SiteWords(
     val still: String,
 )
 
-/** What a visit read, kept until Neko has it, and when. */
-private class Read<R>(val what: R) {
-    private val at = SystemClock.elapsedRealtime()
-
+/** What a visit read, kept until Neko has it; [at] is when the site said it. */
+private class Read<R>(val what: R, private val at: Long) {
     val ago get() = (SystemClock.elapsedRealtime() - at) / 1_000
 }
 
@@ -193,7 +191,7 @@ internal fun <V : SiteVisit, R> SiteLogin(
     save: (R, ago: Long, after: (Boolean) -> Unit) -> Unit,
     onClose: () -> Unit,
     screen: @Composable (V, onClose: () -> Unit, onRetry: () -> Unit, site: @Composable () -> Unit) -> Unit,
-    page: @Composable (V, onRead: (R) -> Unit, onLeave: () -> Unit) -> Unit,
+    page: @Composable (V, onRead: (R, at: Long) -> Unit, onLeave: () -> Unit) -> Unit,
 ) {
     var visit by remember { mutableStateOf(start()) }
     var read by remember { mutableStateOf<Read<R>?>(null) }
@@ -228,7 +226,7 @@ internal fun <V : SiteVisit, R> SiteLogin(
             visit, { close() },
             // What was read is not lost with the connection: only what is missing is done again.
             { read?.let(::send) ?: run { visit = start() } },
-        ) { key(visit) { page(visit, { send(Read(it)) }, { close() }) } }
+        ) { key(visit) { page(visit, { what, at -> send(Read(what, at)) }, { close() }) } }
     }
 }
 

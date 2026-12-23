@@ -26,10 +26,10 @@ import { cardText } from "../src/web/ajustes/text.ts";
 import {
   billOwner,
   EXPIRY,
-  historySince,
   NO_POINTS,
   NO_VOUCHERS,
   pointsExpiring,
+  pointsNet,
   pointsSums,
   pointsText,
   signedPoints,
@@ -533,22 +533,31 @@ const contract = () => ({
       [1_711, 2_000],
       [0, 10],
     ].map(([i = 0, out = 0]) => [i, out, pointsSums({ in: i, out })]),
-    since: ["2026-08-01", "2025-12-15"].map((d) => [d, historySince(d, "2026-10-05")]),
+    net: [
+      [1_803, 0],
+      [1_649, 3_000],
+    ].map(([i = 0, out = 0]) => [i, out, pointsNet({ in: i, out })]),
     expiry: EXPIRY,
-    expiring: [1, 1_200].map((n) => [n, pointsExpiring({ points: n, when: "a partir de 31 out" })]),
+    expiring: [1, 1_200].map((n) => [n, pointsExpiring({ points: n, when: "em 31 out" })]),
   },
   vouchers: {
     none: NO_VOUCHERS,
-    lines: [
-      [],
-      [["VR", 802_00]],
+    lines: (
       [
-        ["VR", 802_00],
-        ["VA", 470_55],
-      ],
-    ].map((cards) => [
+        [[], ""],
+        [[["VR", 802_00]], ""],
+        [
+          [
+            ["VR", 802_00],
+            ["VA", 470_55],
+          ],
+          "lido em 28 set",
+        ],
+      ] as [[string, number][], string][]
+    ).map(([cards, late]) => [
       cards,
-      vouchersLine(cards.map(([short, balance]) => ({ short, balance }) as VoucherCardView)),
+      late,
+      vouchersLine({ cards: cards.map(([short, balance]) => ({ short, balance })), late }),
     ]),
     daily: voucherDaily({ amount: 32_08, name: "Refeição" }),
     sums: [

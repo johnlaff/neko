@@ -273,12 +273,12 @@ const Bills = ({
         <NavRow
           id="f-alelo"
           icon={
-            <Round>
+            <Round warn={v.vouchers.late !== ""}>
               <IconMeal />
             </Round>
           }
           title="Alelo"
-          sub={vouchersLine(v.vouchers.cards)}
+          sub={vouchersLine(v.vouchers)}
           search={{ m: m.key, alelo: true }}
         />
       )}
@@ -459,7 +459,7 @@ const Over = ({ search }: { search: FaturasSearch }) => {
           return (
             <>
               {head()}
-              <Vouchers view={v.vouchers} today={v.today} />
+              <Vouchers view={v.vouchers} />
             </>
           );
         }

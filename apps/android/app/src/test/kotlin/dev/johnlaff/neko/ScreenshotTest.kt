@@ -49,6 +49,7 @@ import dev.johnlaff.neko.data.StatementLine
 import dev.johnlaff.neko.data.PersonSetting
 import dev.johnlaff.neko.data.PhoneTrust
 import dev.johnlaff.neko.data.VoucherBenefit
+import dev.johnlaff.neko.data.VoucherSums
 import dev.johnlaff.neko.data.VouchersView
 import dev.johnlaff.neko.ui.AleloPage
 import dev.johnlaff.neko.ui.LiveloPage
@@ -882,9 +883,32 @@ class ScreenshotTest {
     }
 
     /** Pontos Livelo: the balance on its card, and what moved it month by month. */
-    @Test fun pontosDark() = shot("pontos-dark", night = true, tall = 1000) { FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos") }
+    @Test fun pontosDark() = shot("pontos-dark", night = true, tall = 1560) { FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos") }
 
-    @Test fun pontosLight() = shot("pontos-light", night = false, tall = 1000) { FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos") }
+    @Test fun pontosLight() = shot("pontos-light", night = false, tall = 1560) { FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos") }
+
+    /** An older month open under its line. */
+    @Test fun pontosMesAbertoDark() = shot("pontos-mes-aberto-dark", night = true, tall = 1760, tap = "Junho") {
+        FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos")
+    }
+
+    /** What expires in the year ahead, with the days of one month open. */
+    @Test fun pontosAVencerDark() = shot("pontos-a-vencer-dark", night = true, tall = 1000, tap = "Vencem em janeiro", screen = true, then = openFebruary) {
+        FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos")
+    }
+
+    @Test fun pontosAVencerLight() = shot("pontos-a-vencer-light", night = false, tall = 1000, tap = "Vencem em janeiro", screen = true, then = openFebruary) {
+        FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos")
+    }
+
+    // The sheet's, the last one: Fevereiro is an older month of the page too.
+    private val openFebruary: () -> Unit = { compose.onNode(hasText("Fevereiro") and hasText("3 datas, de 2 a 14")).performClick() }
+
+    /** What a phone that read no list knows: the sum of the year and its first day. */
+    @Test fun pontosSomaLight() = shot("pontos-soma-light", night = false, tall = 1000) {
+        val sum = PointsExpiry(14_799, "Vencem a partir de 31 jan", "Soma de 12 meses · lido na Livelo em 2 out")
+        FaturasScreen(ScreenState(invoices.copy(points = invoices.points!!.copy(expiry = sum))), {}, {}, startPage = "pontos")
+    }
 
     /** What expires, before it was ever read on Livelo's page. */
     @Test fun pontosSemLeituraDark() = shot("pontos-sem-leitura-dark", night = true, tall = 1000) {
@@ -898,7 +922,7 @@ class ScreenshotTest {
 
     private val expiring = invoices.copy(
         points = invoices.points!!.copy(
-            expiry = PointsExpiry(1_200, "Vencem a partir de 31 out", "Faltam 26 dias · soma de 12 meses · lido na Livelo em 2 out", soon = true, from = "a partir de 31 out"),
+            expiry = invoices.points!!.expiry!!.copy(title = "Vencem em 31 out", note = "Faltam 26 dias · lido em 2 out", soon = true, from = "em 31 out"),
         ),
     )
 
@@ -945,7 +969,13 @@ class ScreenshotTest {
             VoucherBenefit("Refeição: era previsto para 30 set", "Leia de novo para ver se já caiu", late = true),
             VoucherBenefit("Alimentação: próximo ainda sem data", "Esperando a Alelo informar · último em 30 ago"),
         )
-        val old = invoices.vouchers!!.copy(source = "Lido na Alelo em 28 set, 19:05", benefits = late, daily = emptyList())
+        // Nothing after the day it was read.
+        val (september, august) = invoices.vouchers!!.months.drop(1)
+        val before = september.copy(
+            sums = september.sums.copy(tudo = VoucherSums(0, 178_95)),
+            rows = september.rows.filterNot { it.day == "30 set" || it.day == "29 set" },
+        )
+        val old = invoices.vouchers!!.copy(source = "Lido na Alelo em 28 set, 19:05", late = "lido em 28 set", benefits = late, daily = emptyList(), months = listOf(before, august))
         FaturasScreen(ScreenState(invoices.copy(vouchers = old)), {}, {}, startPage = "alelo")
     }
 
@@ -987,7 +1017,7 @@ class ScreenshotTest {
         )
         val month = now.copy(entered = now.entered + 2_000, left = 10, rows = more + now.rows)
         val none = PointsExpiry(0, "Nenhum ponto a vencer", "Em 12 meses · lido na Livelo hoje")
-        val changed = points.copy(balance = points.balance + 1_990, source = "Conferido na Livelo hoje, 08:20", expiry = none, since = null, months = listOf(month) + points.months.drop(1))
+        val changed = points.copy(balance = points.balance + 1_990, source = "Conferido na Livelo hoje, 08:20", expiry = none, months = listOf(month) + points.months.drop(1))
         FaturasScreen(ScreenState(invoices.copy(points = changed)), {}, {}, startPage = "pontos")
     }
 

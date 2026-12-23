@@ -7,7 +7,16 @@ import {
   type VoucherMove,
   vouchersNow,
 } from "@neko/engine";
-import { bankText, clockText, merchantName, monthTitle, readOn, shortDay } from "./text.ts";
+import {
+  bankText,
+  clockText,
+  historyBegin,
+  historyNote,
+  merchantName,
+  monthTitle,
+  readDay,
+  shortDay,
+} from "./text.ts";
 
 /** Which cards the statement shows: both, or one kind. */
 export type VoucherFilter = "tudo" | VoucherKind;
@@ -16,7 +25,7 @@ export interface VoucherCardView {
   readonly kind: VoucherKind;
   /** `Refeição`, with the card's last digits when there are two of a kind. */
   readonly name: string;
-  /** `VR`, `VA`: Faturas' line. */
+  /** `VR`, `VA`, told apart as the names are: Faturas' line. */
   readonly short: string;
   readonly balance: number;
 }
@@ -66,17 +75,18 @@ export interface VoucherMonthView {
 export interface VouchersView {
   /** `Lido na Alelo hoje, 08:20`; empty before the first reading. */
   readonly source: string;
+  /** `lido em 28 set`, once a card's next benefit is overdue: Faturas says it. Empty while it holds. */
+  readonly late: string;
   /** Refeição first; empty before the first reading. */
   readonly cards: readonly VoucherCardView[];
   readonly benefits: readonly VoucherBenefitView[];
   readonly daily: readonly VoucherDailyView[];
   /** Newest first, a year at most. */
   readonly months: readonly VoucherMonthView[];
-  /** The day the statement begins, while all of it is on screen; null once older months left it. */
-  readonly since: LocalDate | null;
+  /** `O histórico começa em 15 set.`, as in Pontos Livelo; empty with no movement. */
+  readonly footnote: string;
 }
 
-const MONTHS_SHOWN = 12;
 /** Days a reading with no day for the next benefit holds: they come every month. */
 const NO_DAY_HOLDS = 30;
 
@@ -89,8 +99,8 @@ const onDay = (day: LocalDate, today: LocalDate) => {
   return left === 0 ? "hoje" : left === 1 ? "amanhã" : `em ${shortDay(day)}`;
 };
 
-const nameIn = (cards: readonly VoucherCard[], c: VoucherCard) =>
-  cards.filter((o) => o.kind === c.kind).length > 1 ? `${NAMES[c.kind]} ${c.last4}` : NAMES[c.kind];
+const nameIn = (cards: readonly VoucherCard[], c: VoucherCard, names = NAMES) =>
+  cards.filter((o) => o.kind === c.kind).length > 1 ? `${names[c.kind]} ${c.last4}` : names[c.kind];
 
 /** Whether what a card said of the next benefit is over: its day went by, or a month did with none. */
 const isLate = (c: VoucherCard, today: LocalDate) =>
@@ -190,27 +200,31 @@ const monthView = (key: string, moves: readonly Move[], today: LocalDate): Vouch
 export const vouchersView = (read: readonly VoucherCard[], today: LocalDate): VouchersView => {
   const cards = vouchersNow(read);
   const at = cards[0]?.at;
+  const late = cards.some((c) => isLate(c, today));
   const moves = cards
     .flatMap((c) => c.moves.map((m) => ({ ...m, kind: c.kind })))
     .sort((a, b) => b.date.localeCompare(a.date));
-  const keys = [...new Set(moves.map((m) => m.date.slice(0, 7)))];
+  const begin = historyBegin(today);
+  const keys = [...new Set(moves.map((m) => m.date.slice(0, 7)))].filter((key) => key >= begin);
+  const first = moves.at(-1)?.date;
   return {
-    source: at ? `Lido ${readOn("Alelo", at, today)}, ${clockText(at)}` : "",
+    source: at ? `Lido na Alelo ${readDay(at, today)}, ${clockText(at)}` : "",
+    late: at && late ? `lido ${readDay(at, today)}` : "",
     cards: cards.map((c) => ({
       kind: c.kind,
       name: nameIn(cards, c),
-      short: SHORT[c.kind],
+      short: nameIn(cards, c, SHORT),
       balance: c.balance,
     })),
     benefits: benefitsOf(cards, today),
     daily: dailyOf(cards, today),
-    months: keys.slice(0, MONTHS_SHOWN).map((key) =>
+    months: keys.map((key) =>
       monthView(
         key,
         moves.filter((m) => m.date.startsWith(key)),
         today,
       ),
     ),
-    since: keys.length > MONTHS_SHOWN ? null : (moves.at(-1)?.date ?? null),
+    footnote: first ? historyNote(first, today) : "",
   };
 };

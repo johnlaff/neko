@@ -35,7 +35,7 @@ private val MONEY = Regex("""([-−–]?)\s*R\$\s*(\d{1,3}(?:\.\d{3})+|\d+),(\d{
 
 private fun cents(line: String?): Long? {
     val (sign, whole, part) = line?.let(MONEY::matchEntire)?.destructured ?: return null
-    val amount = whole.replace(".", "").toLong() * 100 + part.toLong()
+    val amount = "${whole.replace(".", "")}$part".toLongOrNull() ?: return null
     return if (sign.isEmpty()) amount else -amount
 }
 
@@ -64,8 +64,12 @@ internal fun aleloCard(statement: String): VoucherCard? {
     // Its value is a line, so the movements start two lines on, and every day there is a movement's.
     val rest = lines.drop(lines.indexOfLast { it.equals("Próximo benefício", ignoreCase = true) } + 2)
     val moves = rest.indices.filter { DAY.matches(rest[it]) }.map { i ->
-        VoucherCard.Move(day(rest[i]) ?: return null, rest.getOrNull(i - 1) ?: return null, cents(rest.getOrNull(i + 1)) ?: return null)
+        // With no store of its own, the line before is the amount of the movement above.
+        val who = rest.getOrNull(i - 1)?.takeUnless { MONEY.matches(it) || DAY.matches(it) } ?: return null
+        VoucherCard.Move(day(rest[i]) ?: return null, who, cents(rest.getOrNull(i + 1)) ?: return null)
     }
+    // An amount that is of no movement is one whose day did not come.
+    if (rest.count(MONEY::matches) != moves.size) return null
     return VoucherCard(
         kind, last4, balance,
         daily = cents(after("Gasto diário sugerido"))?.takeIf { it > 0 },

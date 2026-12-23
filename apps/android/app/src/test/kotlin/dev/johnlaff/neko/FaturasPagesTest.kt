@@ -8,9 +8,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
@@ -21,6 +24,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -176,14 +180,49 @@ class FaturasPagesTest {
                 NekoTheme { FaturasScreen(ScreenState(invoices.copy(points = invoices.points!!.copy(expiry = expiry))), {}, {}, startPage = page) }
             }
         }
-        compose.onNode(hasText("Vencem a partir de 31 jan") and hasText("1.200") and hasText("Soma de 12 meses · lido na Livelo em 2 out")).assertExists()
+        compose.onNode(hasText("Vencem em janeiro") and hasText("1.200") and hasText("Dia 31 · lido em 2 out")).assertExists()
         expiry = null
         compose.onNodeWithText("Quando os pontos vencem").assertExists()
         compose.onNodeWithText("Ver na Livelo").assertExists()
-        expiry = PointsExpiry(1_200, "Vencem a partir de 31 out", "Faltam 26 dias · soma de 12 meses · lido na Livelo em 2 out", soon = true, from = "a partir de 31 out")
+        expiry = PointsExpiry(1_200, "Vencem em 31 out", "Faltam 26 dias · lido em 2 out", soon = true, from = "em 31 out")
         page = null
         scrollTo("Pontos Livelo")
-        compose.onNodeWithText("1.200 pontos vencem a partir de 31 out").assertExists()
+        compose.onNodeWithText("1.200 pontos vencem em 31 out").assertExists()
+    }
+
+    /** The year of what expires: a month a line, its days a tap away, and the way to read it again. */
+    @Test fun whatExpiresOpensMonthByMonth() {
+        var expiry by mutableStateOf(invoices.points!!.expiry)
+        compose.setContent { NekoTheme { FaturasScreen(ScreenState(invoices.copy(points = invoices.points!!.copy(expiry = expiry))), {}, {}, startPage = "pontos") } }
+        compose.onNodeWithText("Vencem em janeiro").performClick()
+        compose.onNode(hasText("Pontos a vencer")).assertExists()
+        compose.onNodeWithText("14.799").assertExists()
+        // One day in the month: it is all on the line, and nothing opens.
+        compose.onNode(hasText("Janeiro") and hasText("Dia 31") and hasText("1.200")).assertHasNoClickAction()
+        val february = compose.onNode(hasText("Fevereiro") and hasText("3 datas, de 2 a 14"))
+        february.assert(hasStateDescription("Fechado")).performClick()
+        february.assert(hasStateDescription("Aberto"))
+        compose.onNode(hasText("14 fev") and hasText("1.640")).assertExists()
+        compose.onNodeWithText("Atualizar na Livelo").performScrollTo().performClick()
+        compose.onNodeWithText("Entrar na Livelo").assertExists()
+        compose.onNodeWithText("Pontos a vencer").assertDoesNotExist()
+        compose.onNodeWithText("Fechar").performClick()
+        // With the sum alone there is no year to open: the row reads it again.
+        expiry = PointsExpiry(1_200, "Vencem a partir de 31 jan", "Soma de 12 meses · lido na Livelo em 2 out")
+        compose.onNodeWithText("Vencem a partir de 31 jan").performClick()
+        compose.onNodeWithText("Entrar na Livelo").assertExists()
+    }
+
+    /** The two newest months are whole; the ones before take a line each, and open under it. */
+    @Test fun olderMonthsOpenUnderTheirLine() {
+        compose.setContent { NekoTheme { FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos") } }
+        scrollTo("Um ano de histórico, desde novembro de 2025.")
+        compose.onNode(hasText("Agosto") and hasText("+1.803")).assert(hasStateDescription("Fechado"))
+        compose.onNodeWithText("Troca na Amazon").assertDoesNotExist()
+        compose.onNode(hasText("Junho") and hasText("−1.351") and hasText("Saíram 3.000")).performScrollTo().performClick()
+        compose.onNodeWithText("Troca na Amazon").assertExists()
+        compose.onNode(hasText("Uber") and hasText("6 viagens")).performScrollTo().performClick()
+        compose.onNodeWithText("6 viagens em junho").assertExists()
     }
 
     /** A ride that arrives while its partner's month is open enters the row and the sheet. */
@@ -216,7 +255,7 @@ class FaturasPagesTest {
     @Test fun aleloOpensFromItsRowAndShowsEachCardsStatement() {
         compose.setContent { NekoTheme { FaturasScreen(ScreenState(invoices), {}, {}) } }
         scrollTo("Alelo")
-        compose.onNodeWithText("VR R$\u00A0802,00 · VA R$\u00A0470,55").performClick()
+        compose.onNodeWithText("VR\u00A0R$\u00A0802,00 · VA\u00A0R$\u00A0470,55").performClick()
         compose.onNode(hasText("Refeição") and hasText("R$\u00A0802,00")).assertExists()
         compose.onNode(hasText("Próximo benefício em 30 out") and hasText("Data que a Alelo prevê · último em 30 set")).assertExists()
         compose.onNodeWithText("R$\u00A032,08 por dia na Refeição").assertExists()
@@ -228,6 +267,28 @@ class FaturasPagesTest {
         compose.onNodeWithText("Hortifruti Central").assertDoesNotExist()
     }
 
+    /** The older months take a line each, and a reading that leaves one card leaves nothing filtered. */
+    @Test fun aleloFoldsTheOlderMonthsAndForgetsAFilterThatIsGone() {
+        var vouchers by mutableStateOf(invoices.vouchers!!)
+        var page by mutableStateOf<String?>("alelo")
+        compose.setContent {
+            androidx.compose.runtime.key(page) { NekoTheme { FaturasScreen(ScreenState(invoices.copy(vouchers = vouchers)), {}, {}, startPage = page) } }
+        }
+        scrollTo("Agosto")
+        compose.onNodeWithText("62,10", substring = true).assertDoesNotExist()
+        compose.onNode(hasText("Agosto") and hasText("Entraram R$\u00A01.500,00 · saíram R$\u00A0118,00")).performClick()
+        scrollTo("15 ago · Alimentação")
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(isSelectable())
+        compose.onNode(hasText("Alimentação") and isSelectable()).performClick()
+        compose.onNodeWithText("Padaria Aurora").assertDoesNotExist()
+        vouchers = vouchers.copy(cards = vouchers.cards.take(1), late = "lido em 28 set")
+        compose.onNode(hasText("Alimentação") and isSelectable()).assertDoesNotExist()
+        compose.onNodeWithText("Padaria Aurora").assertExists()
+        page = null
+        scrollTo("Alelo")
+        compose.onNodeWithText("VR\u00A0R$\u00A0802,00 · lido em 28 set").assertExists()
+    }
+
     /** Before the first reading the page leads to it; from before the Worker had it, there is no row. */
     @Test fun aleloBeforeTheFirstReading() {
         var vouchers by mutableStateOf<VouchersView?>(VouchersView())
@@ -237,7 +298,7 @@ class FaturasPagesTest {
         }
         compose.onNodeWithText("Ver na Alelo").assertExists()
         vouchers = null
-        compose.onNodeWithText("Sem VR e VA para mostrar agora.").assertExists()
+        compose.onNodeWithText("Sem VR e VA para mostrar agora. A última leitura continua guardada.").assertExists()
         page = null
         scrollTo("Assinaturas")
         compose.onNodeWithText("Alelo").assertDoesNotExist()
@@ -254,8 +315,9 @@ class FaturasPagesTest {
         }
         // An amount, or points: `48.250`, `+17`.
         val amount = Regex("""\d,\d{2}\b|\d\.\d{3}|[+−]\d""")
-        listOf(null, "cartao:Cartão Azul", "pessoa:Bia", "parcelas", "assinaturas", "revisar", "pontos", "alelo").forEach { p ->
-            page = p
+        listOf(null, "cartao:Cartão Azul", "pessoa:Bia", "parcelas", "assinaturas", "revisar", "alelo", "pontos", "vencem").forEach { p ->
+            // What the page of points opens, with a month of it open.
+            if (p == "vencem") listOf("Vencem em janeiro", "Fevereiro").forEach { compose.onAllNodesWithText(it).onFirst().performClick() } else page = p
             compose.waitForIdle()
             val said = compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().flatMap { root ->
                 fun all(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap(::all)
@@ -265,6 +327,7 @@ class FaturasPagesTest {
                 }
             }
             assertTrue("$p has words", said.size > 3)
+            if (p == "vencem") assertTrue("Pontos a vencer" in said)
             said.forEach { assertFalse("$p says $it", amount.containsMatchIn(it)) }
         }
     }

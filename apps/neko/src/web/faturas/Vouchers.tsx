@@ -10,18 +10,13 @@ import type {
 } from "../../shared/vouchers.ts";
 import { Board } from "../Board.tsx";
 import { BigMoney } from "../Figures.tsx";
+import { maskMoney } from "../format.ts";
 import { IconCart, IconMeal, IconPlus, IconStreak } from "../icons.tsx";
 import { AleloMark } from "./AleloMark.tsx";
+import { MonthHead, MonthLine, Older, OPEN_MONTHS } from "./Months.tsx";
 import { RowBody } from "./Row.tsx";
 import { Segments } from "./Segments.tsx";
-import {
-  historySince,
-  VOUCHER_KINDS,
-  voucherAmount,
-  voucherDaily,
-  voucherNote,
-  voucherSums,
-} from "./text.ts";
+import { VOUCHER_KINDS, voucherAmount, voucherDaily, voucherNote, voucherSums } from "./text.ts";
 
 const KIND_ICONS: Record<VoucherRowView["kind"], () => ReactNode> = {
   refeicao: IconMeal,
@@ -58,7 +53,7 @@ const Cards = ({ view }: { view: VouchersView }) => (
         <Card key={c.name} card={c} />
       ))}
     </ul>
-    <p className="footnote">{view.source}. Para ler de novo, use o app do celular.</p>
+    <p className="footnote">{view.source}. Para ler de novo, use o app do Neko.</p>
   </div>
 );
 
@@ -119,7 +114,7 @@ const Move = ({ row, filter }: { row: VoucherRowView; filter: VoucherFilter }) =
               <Icon />
             </Round>
           }
-          name={row.title}
+          name={maskMoney(row.title)}
           value={voucherAmount(row.amount)}
           meta={voucherNote(row, filter)}
           chevron={false}
@@ -129,21 +124,30 @@ const Move = ({ row, filter }: { row: VoucherRowView; filter: VoucherFilter }) =
   );
 };
 
+const Moves = ({
+  month,
+  filter,
+  className = "rows lead",
+}: {
+  month: VoucherMonthView;
+  filter: VoucherFilter;
+  className?: string;
+}) => (
+  <ul className={className}>
+    {month.rows.map(
+      (row, i) =>
+        (filter === "tudo" || row.kind === filter) && (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a month's movements keep their order, and two can read the same
+          <Move key={i} row={row} filter={filter} />
+        ),
+    )}
+  </ul>
+);
+
 const Month = ({ month, filter }: { month: VoucherMonthView; filter: VoucherFilter }) => (
   <section className="points-month">
-    <div className="points-month-head">
-      <h2>{month.name}</h2>
-      <span className="meta">{voucherSums(month.sums[filter])}</span>
-    </div>
-    <ul className="panel rows lead">
-      {month.rows.map(
-        (row, i) =>
-          (filter === "tudo" || row.kind === filter) && (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a month's movements keep their order, and two can read the same
-            <Move key={i} row={row} filter={filter} />
-          ),
-      )}
-    </ul>
+    <MonthHead name={month.name} sums={voucherSums(month.sums[filter])} />
+    <Moves className="panel rows lead" month={month} filter={filter} />
   </section>
 );
 
@@ -153,12 +157,15 @@ const FILTERS: readonly { key: VoucherFilter; label: string }[] = [
   { key: "alimentacao", label: VOUCHER_KINDS.alimentacao },
 ];
 
-const Statement = ({ view, today }: { view: VouchersView; today: string }) => {
-  const [filter, setFilter] = useState<VoucherFilter>("tudo");
+const Statement = ({ view }: { view: VouchersView }) => {
+  const [picked, setFilter] = useState<VoucherFilter>("tudo");
   const both = new Set(view.cards.map((c) => c.kind)).size > 1;
+  // A new reading may leave one card, and then there is nothing to choose.
+  const filter = both ? picked : "tudo";
   const months = view.months.filter(
     (m) => filter === "tudo" || m.rows.some((r) => r.kind === filter),
   );
+  const older = months.slice(OPEN_MONTHS);
   return (
     <div className="stack points-months">
       {both && view.months.length > 0 && (
@@ -169,13 +176,20 @@ const Statement = ({ view, today }: { view: VouchersView; today: string }) => {
           onChange={setFilter}
         />
       )}
-      {months.map((m) => (
+      {months.slice(0, OPEN_MONTHS).map((m) => (
         <Month key={m.key} month={m} filter={filter} />
       ))}
-      {months.length === 0 && <p className="footnote">Nenhum movimento no extrato.</p>}
-      {view.since && months.length > 0 && (
-        <p className="footnote">{historySince(view.since, today)}</p>
+      {older.length > 0 && (
+        <Older>
+          {older.map((m) => (
+            <MonthLine key={m.key} name={m.name} note={voucherSums(m.sums[filter])}>
+              <Moves month={m} filter={filter} />
+            </MonthLine>
+          ))}
+        </Older>
       )}
+      {months.length === 0 && <p className="footnote">Nenhum movimento no extrato.</p>}
+      {months.length > 0 && <p className="footnote">{view.footnote}</p>}
     </div>
   );
 };
@@ -187,7 +201,7 @@ const Unread = () => (
     <h2>Seu VR e seu VA aqui</h2>
     <p className="muted">
       Saldo, extrato e a data do próximo benefício, lidos no site da Alelo depois do seu login. Para
-      ler, use Ver na Alelo no app do celular.
+      ler, use Ver na Alelo no app do Neko.
     </p>
   </section>
 );
@@ -196,7 +210,7 @@ const Unread = () => (
  * Faturas › Alelo (specs/012-alelo): what the VR and the VA have, when the next benefit comes and
  * where the money went, month by month, as last read on Alelo's site by the phone.
  */
-export const Vouchers = ({ view, today }: { view: VouchersView; today: string }) =>
+export const Vouchers = ({ view }: { view: VouchersView }) =>
   view.cards.length === 0 ? (
     <Unread />
   ) : (
@@ -204,7 +218,7 @@ export const Vouchers = ({ view, today }: { view: VouchersView; today: string })
       panels={{
         cards: <Cards view={view} />,
         next: <Next benefits={view.benefits} daily={view.daily} />,
-        months: <Statement view={view} today={today} />,
+        months: <Statement view={view} />,
       }}
       two={[["cards", "next"], ["months"]]}
     />

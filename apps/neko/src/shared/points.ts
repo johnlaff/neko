@@ -1,11 +1,21 @@
 import {
   diffDays,
   type LocalDate,
+  type PointsExpiring,
+  type PointsLapse,
   type PointsLedger,
   type PointsMove,
   todayIn,
 } from "@neko/engine";
-import { clockText, MONTHS, monthTitle, readOn, shortDay } from "./text.ts";
+import {
+  clockText,
+  historyBegin,
+  historyNote,
+  MONTHS,
+  monthTitle,
+  readDay,
+  shortDay,
+} from "./text.ts";
 
 /** What a movement was, for its icon. */
 export type PointsIcon = "cartao" | "viagem" | "compra" | "troca" | "ajuste";
@@ -37,18 +47,38 @@ export interface PointsMonthView {
   readonly rows: readonly PointsRowView[];
 }
 
+/** A month some points expire in. */
+export interface PointsExpiryMonth {
+  /** `yyyy-MM`. */
+  readonly key: string;
+  /** `Janeiro`, or `Outubro de 2027` once this month's name comes again. */
+  readonly name: string;
+  /** `Dia 31`, `2 datas, 6 e 14`, `3 datas, de 2 a 14`. */
+  readonly note: string;
+  readonly points: number;
+  /** Each day of it, `2 fev`, when there is more than one. */
+  readonly days: readonly { readonly name: string; readonly points: number }[];
+}
+
 /** What expires next, as Livelo's own page said it when the owner last opened it on the phone. */
 export interface PointsExpiryView {
-  /** 0 when Livelo said there is nothing to expire. */
+  /** Those of the first month some do, or of the year when only the sum is known; 0 with none. */
   readonly points: number;
-  /** `Vencem a partir de 31 jan`, `Nenhum ponto a vencer`. */
+  /** `Vencem em janeiro`, `Vencem a partir de 31 jan`, `Nenhum ponto a vencer`. */
   readonly title: string;
-  /** `Soma de 12 meses · lido na Livelo em 5 out`, with the days left when they are few. */
+  /** `Dia 31 · lido hoje`, with the days left when they are few. */
   readonly note: string;
   /** Close enough to say so in Faturas too. */
   readonly soon: boolean;
-  /** `a partir de 31 jan`, to follow the points in a sentence; empty with none. */
+  /** `em janeiro`, to follow the points in a sentence; empty with none. */
   readonly when: string;
+  /** The year, month by month; null when only its sum is known, or there is nothing in it. */
+  readonly detail: {
+    readonly points: number;
+    /** `Próximos 12 meses · lido na Livelo hoje`. */
+    readonly note: string;
+    readonly months: readonly PointsExpiryMonth[];
+  } | null;
 }
 
 /** Faturas › Pontos Livelo (specs/011-pontos), the same on the site and on Android. */
@@ -60,15 +90,19 @@ export interface PointsView {
   readonly expiry: PointsExpiryView | null;
   /** Newest first, a year at most. */
   readonly months: readonly PointsMonthView[];
-  /** The day the history begins, while all of it is on screen; null once older months left it. */
-  readonly since: LocalDate | null;
+  /** `O histórico começa em 15 set.`, `Um ano de histórico, desde novembro de 2025.` */
+  readonly footnote: string;
 }
 
-const MONTHS_SHOWN = 12;
 /** Days before points expire when Faturas starts to say so. */
 const SOON = 30;
 
 const monthOf = (day: string) => MONTHS[Number(day.slice(5, 7)) - 1] ?? "";
+/** This month, a year on: `2027-10`. */
+const yearOn = (today: LocalDate) => `${Number(today.slice(0, 4)) + 1}${today.slice(4, 7)}`;
+const capitalize = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+/** "no PagStix", "na Amazon": the partners whose article is known. */
+const EXCHANGED: Readonly<Record<string, string>> = { PagStix: "no", Amazon: "na" };
 
 /** Who a movement is from, as its line says it. */
 const whoOf = (m: PointsMove) => m.who ?? "Livelo";
@@ -91,7 +125,7 @@ const single = (m: PointsMove): PointsRowView => {
     case "cartao":
       return row("cartao", `Cartão ${who}`, `${day} · saldo conferido`);
     case "troca":
-      return row("troca", `Troca ${who === "PagStix" ? "no" : "em"} ${who}`, day);
+      return row("troca", `Troca ${EXCHANGED[who] ?? "em"} ${who}`, day);
     case "devolucao":
       return row("troca", "Pontos devolvidos", `${day} · ${who}`);
     case "ajuste":
@@ -152,12 +186,9 @@ const monthView = (
   };
 };
 
-const expiryView = (
-  { points, date, at }: NonNullable<PointsLedger["expiring"]>,
-  today: LocalDate,
-): PointsExpiryView => {
-  const read = `lido ${readOn("Livelo", at, today)}`;
-  // Livelo looks twelve months ahead, and of what expires in them says only the sum and the first day.
+/** Only the sum of a year and its first day, as the top of Livelo's page has it. */
+const sumView = ({ points, date, at }: PointsExpiring, today: LocalDate): PointsExpiryView => {
+  const read = `lido na Livelo ${readDay(at, today)}`;
   if (points === 0)
     return {
       points,
@@ -165,15 +196,11 @@ const expiryView = (
       note: `Em 12 meses · ${read}`,
       soon: false,
       when: "",
+      detail: null,
     };
   const left = diffDays(today, date);
-  const day =
-    left === 0
-      ? "hoje"
-      : left === 1
-        ? "amanhã"
-        : // A day this far is read as the one of this year.
-          `${shortDay(date)}${left > 360 ? ` de ${date.slice(0, 4)}` : ""}`;
+  // A day this far is read as the one of this year.
+  const day = nearDay(left) ?? `${shortDay(date)}${left > 360 ? ` de ${date.slice(0, 4)}` : ""}`;
   const soon = left <= SOON;
   return {
     points,
@@ -182,25 +209,93 @@ const expiryView = (
     note: `${soon && left > 1 ? `Faltam ${left} dias · soma` : "Soma"} de 12 meses · ${read}`,
     soon,
     when: `a partir de ${day}`,
+    detail: null,
   };
 };
 
+const nearDay = (left: number) => (left === 0 ? "hoje" : left === 1 ? "amanhã" : null);
+
+const monthLapses = (
+  key: string,
+  days: readonly PointsLapse[],
+  today: LocalDate,
+): PointsExpiryMonth => {
+  const name = capitalize(monthOf(key));
+  const each = days.map((d) => Number(d.date.slice(8, 10)));
+  const [first, last] = [each[0], each.at(-1)];
+  return {
+    key,
+    name: key >= yearOn(today) ? `${name} de ${key.slice(0, 4)}` : name,
+    note:
+      days.length === 1
+        ? `Dia ${first}`
+        : `${days.length} datas, ${days.length === 2 ? `${first} e ${last}` : `de ${first} a ${last}`}`,
+    points: days.reduce((sum, d) => sum + d.points, 0),
+    days: days.length === 1 ? [] : days.map((d) => ({ name: shortDay(d.date), points: d.points })),
+  };
+};
+
+/** What expires first, by the month, and the year behind it. */
+const listView = (
+  dates: readonly PointsLapse[],
+  { points, date, at }: PointsExpiring,
+  today: LocalDate,
+): PointsExpiryView => {
+  const month = (key: string) =>
+    monthLapses(
+      key,
+      dates.filter((d) => d.date.startsWith(key)),
+      today,
+    );
+  const next = month(date.slice(0, 7));
+  const left = diffDays(today, date);
+  const soon = left <= SOON;
+  const near = nearDay(left);
+  const alone = next.days.length === 0;
+  const when = !soon
+    ? `em ${next.name.toLowerCase()}`
+    : alone
+      ? (near ?? `em ${shortDay(date)}`)
+      : `a partir de ${near ?? shortDay(date)}`;
+  // Its days, or how many are left; with one that is today or tomorrow, the title says it all.
+  const which = soon && !near ? `Faltam ${left} dias` : soon && alone ? null : next.note;
+  return {
+    points: next.points,
+    title: `Vencem ${when}`,
+    note: capitalize([which, `lido ${readDay(at, today)}`].filter(Boolean).join(" · ")),
+    soon,
+    when,
+    detail: {
+      points,
+      note: `Próximos 12 meses · lido na Livelo ${readDay(at, today)}`,
+      months: [...new Set(dates.map((d) => d.date.slice(0, 7)))].map(month),
+    },
+  };
+};
+
+const expiryView = (e: PointsExpiring, today: LocalDate): PointsExpiryView =>
+  e.dates ? listView(e.dates, e, today) : sumView(e, today);
+
 export const pointsView = (ledger: PointsLedger, today: LocalDate): PointsView => {
   const day = todayIn(new Date(ledger.at));
+  const begin = historyBegin(today);
   const keys = [...new Set(ledger.moves.map((m) => m.date.slice(0, 7)))].sort().reverse();
+  const first = ledger.moves.map((m) => m.date).sort()[0] ?? ledger.checked;
   return {
     balance: ledger.balance,
     source: ledger.read
-      ? `Conferido ${readOn("Livelo", ledger.at, today)}, ${clockText(ledger.at)}`
+      ? `Conferido na Livelo ${readDay(ledger.at, today)}, ${clockText(ledger.at)}`
       : `Pelos e-mails da Livelo · último ${day === today ? "hoje" : shortDay(day)}, ${clockText(ledger.at)}`,
     expiry: ledger.expiring && expiryView(ledger.expiring, today),
-    months: keys.slice(0, MONTHS_SHOWN).map((key) =>
-      monthView(
-        key,
-        ledger.moves.filter((m) => m.date.startsWith(key)),
-        today,
+    months: keys
+      .filter((key) => key >= begin)
+      .map((key) =>
+        monthView(
+          key,
+          ledger.moves.filter((m) => m.date.startsWith(key)),
+          today,
+        ),
       ),
-    ),
-    since: keys.length > MONTHS_SHOWN ? null : (ledger.moves.map((m) => m.date).sort()[0] ?? null),
+    footnote: historyNote(first, today),
   };
 };

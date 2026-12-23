@@ -98,15 +98,16 @@ const toItem = async (page: Page, name: string) => {
 /** Livelo's points about to expire: what Faturas and their page say about it. */
 const SOON = {
   points: 1_200,
-  title: "Vencem a partir de 31 out",
-  note: "Faltam 26 dias · soma de 12 meses · lido na Livelo em 2 out",
+  title: "Vencem em 31 out",
+  note: "Faltam 26 dias · lido em 2 out",
   soon: true,
-  when: "a partir de 31 out",
+  when: "em 31 out",
 };
 
 /** VR and VA read before the benefit was due, each card with its own day. */
 const LATE = {
   source: "Lido na Alelo em 28 set, 19:05",
+  late: "lido em 28 set",
   benefits: [
     {
       title: "Refeição: era previsto para 30 set",
@@ -562,11 +563,47 @@ const SCREENS: Screen[] = [
     },
   },
   {
+    // Only the sum of the year, as an app from before the list of days read it.
+    name: "faturas-pontos-soma",
+    path: "/faturas?pontos=true",
+    data: (d) => {
+      if (d.points)
+        d.points.expiry = {
+          points: 14_799,
+          title: "Vencem a partir de 31 jan",
+          note: "Soma de 12 meses · lido na Livelo em 2 out",
+          soon: false,
+          when: "a partir de 31 jan",
+          detail: null,
+        };
+    },
+  },
+  {
     // Points about to expire: the amber clock, and the days left.
     name: "faturas-pontos-vencendo",
     path: "/faturas?pontos=true",
     data: (d) => {
-      if (d.points) d.points.expiry = SOON;
+      if (d.points) Object.assign(d.points.expiry, SOON);
+    },
+  },
+  {
+    // What expires in the year, a month a line, and the days of one of them.
+    name: "faturas-pontos-a-vencer",
+    path: "/faturas?pontos=true",
+    reach: async (page) => {
+      await page.getByRole("button", { name: /^Vencem em janeiro/ }).click();
+      const sheet = page.getByRole("dialog", { name: "Pontos a vencer" });
+      await sheet.locator("summary", { hasText: "Fevereiro" }).click();
+      await sheet.getByText("14 fev").waitFor();
+    },
+  },
+  {
+    // An older month, opened in place.
+    name: "faturas-pontos-mes-aberto",
+    path: "/faturas?pontos=true",
+    reach: async (page) => {
+      await page.locator("summary", { hasText: "Junho" }).click();
+      await page.getByText("Troca na Amazon").waitFor();
     },
   },
   {
@@ -574,7 +611,7 @@ const SCREENS: Screen[] = [
     name: "faturas-vencendo",
     path: "/faturas",
     data: (d) => {
-      if (d.points) d.points.expiry = SOON;
+      if (d.points) Object.assign(d.points.expiry, SOON);
     },
   },
   {
@@ -606,6 +643,7 @@ const SCREENS: Screen[] = [
         note: "Em 12 meses · lido na Livelo hoje",
         soon: false,
         when: "",
+        detail: null,
       };
       const row = { icon: "ajuste", detail: null };
       points.months[0].rows.unshift(
@@ -621,7 +659,6 @@ const SCREENS: Screen[] = [
       points.months[0].in += 2_000;
       points.months[0].out = 10;
       points.balance += 1_990;
-      points.since = null;
     },
   },
   { name: "faturas-alelo", path: "/faturas?alelo=true" },
@@ -637,7 +674,15 @@ const SCREENS: Screen[] = [
     path: "/faturas?alelo=true",
     data: (d) => {
       if (d.vouchers)
-        d.vouchers = { source: "", cards: [], benefits: [], daily: [], months: [], since: null };
+        d.vouchers = {
+          source: "",
+          late: "",
+          cards: [],
+          benefits: [],
+          daily: [],
+          months: [],
+          footnote: "",
+        };
     },
   },
   {
@@ -645,8 +690,20 @@ const SCREENS: Screen[] = [
     name: "faturas-alelo-vencida",
     path: "/faturas?alelo=true",
     data: (d) => {
-      if (d.vouchers) Object.assign(d.vouchers, LATE);
+      if (!d.vouchers) return;
+      Object.assign(d.vouchers, LATE);
+      // Nothing after the day it was read.
+      const [, september, ...older] = d.vouchers.months;
+      september.rows = september.rows.filter((r: { day: string }) => !/^(29|30) /.test(r.day));
+      september.sums.tudo = { in: 0, out: 178_95 };
+      d.vouchers.months = [september, ...older];
     },
+  },
+  {
+    // A month of the older ones, opened under its line.
+    name: "faturas-alelo-meses",
+    path: "/faturas?alelo=true",
+    reach: (page) => page.locator("summary", { hasText: "Agosto" }).click(),
   },
   {
     name: "faturas-alelo-escondidos",

@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode, useState } from "react";
 import type {
+  PointsExpiryMonth,
   PointsExpiryView,
   PointsIcon,
   PointsMonthView,
@@ -11,12 +12,13 @@ import { IconBag, IconCar, IconCard, IconClock, IconDiff, IconGift } from "../ic
 import { useValuesHidden } from "../privacy.ts";
 import { Sheet } from "../Sheet.tsx";
 import { LiveloMark } from "./LiveloMark.tsx";
+import { MonthHead, MonthLine, Older, OPEN_MONTHS } from "./Months.tsx";
 import { RowBody } from "./Row.tsx";
 import {
   buyDay,
   EXPIRY,
-  historySince,
   points,
+  pointsNet,
   pointsSums,
   pointsText,
   pointsWord,
@@ -61,27 +63,59 @@ const Balance = ({ view }: { view: PointsView }) => {
   );
 };
 
+const Clock = ({ warn }: { warn: boolean }) => (
+  <span className={warn ? "round-icon warn" : "round-icon"} aria-hidden="true">
+    <IconClock />
+  </span>
+);
+
 /**
- * What expires next, or where to see it: only the Android app can open Livelo's page and read it,
- * so here the card says so.
+ * What expires next, which opens the year month by month when the phone read it; or where to see it:
+ * only the Android app can open Livelo's page and read it, so here the card says so.
  */
-const Expiry = ({ expiry }: { expiry: PointsExpiryView | null }) => (
-  <ul className="panel rows lead points-expiry">
-    <li className="buy">
-      <div className="row-link">
-        <RowBody
-          icon={
-            <span className={expiry?.soon ? "round-icon warn" : "round-icon"} aria-hidden="true">
-              <IconClock />
-            </span>
-          }
-          name={expiry?.title ?? EXPIRY}
-          value={expiry?.points ? points(expiry.points) : ""}
-          meta={expiry?.note ?? "Para ver aqui, use Ver na Livelo no app do Neko."}
-          chevron={false}
-        />
-      </div>
-    </li>
+const Expiry = ({ expiry, onOpen }: { expiry: PointsExpiryView | null; onOpen: () => void }) => {
+  const opens = Boolean(expiry?.detail);
+  const body = (
+    <RowBody
+      icon={<Clock warn={expiry?.soon === true} />}
+      name={expiry?.title ?? EXPIRY}
+      value={expiry?.points ? points(expiry.points) : ""}
+      meta={expiry?.note ?? "Para ver aqui, use Ver na Livelo no app do Neko."}
+      chevron={opens}
+    />
+  );
+  return (
+    <ul className="panel rows lead points-expiry">
+      <li className="buy">
+        {opens ? (
+          <button type="button" className="row-link" aria-haspopup="dialog" onClick={onOpen}>
+            {body}
+          </button>
+        ) : (
+          <div className="row-link">{body}</div>
+        )}
+      </li>
+    </ul>
+  );
+};
+
+/** The year of what expires, a month a line; one with several days opens them. */
+const Lapses = ({ months }: { months: readonly PointsExpiryMonth[] }) => (
+  <ul className="rows month-lines">
+    {months.map((m) => (
+      <MonthLine key={m.key} name={m.name} value={points(m.points)} note={m.note}>
+        {m.days.length > 0 && (
+          <dl className="month-days">
+            {m.days.map((d) => (
+              <Fragment key={d.name}>
+                <dt>{d.name}</dt>
+                <dd>{points(d.points)}</dd>
+              </Fragment>
+            ))}
+          </dl>
+        )}
+      </MonthLine>
+    ))}
   </ul>
 );
 
@@ -108,6 +142,27 @@ const Move = ({ row, onPick }: { row: PointsRowView; onPick: () => void }) => {
   );
 };
 
+const Moves = ({
+  month,
+  className = "rows lead",
+  onPick,
+}: {
+  month: PointsMonthView;
+  className?: string;
+  onPick: (row: PointsRowView) => void;
+}) => (
+  <ul className={className}>
+    {month.rows.map((row, i) => (
+      <Move
+        // biome-ignore lint/suspicious/noArrayIndexKey: a month's movements keep their order, and two can read the same
+        key={i}
+        row={row}
+        onPick={() => onPick(row)}
+      />
+    ))}
+  </ul>
+);
+
 const Month = ({
   month,
   onPick,
@@ -116,55 +171,79 @@ const Month = ({
   onPick: (row: PointsRowView) => void;
 }) => (
   <section className="points-month">
-    <div className="points-month-head">
-      <h2>{month.name}</h2>
-      <span className="meta">{pointsSums(month)}</span>
-    </div>
-    <ul className="panel rows lead">
-      {month.rows.map((row, i) => (
-        <Move
-          // biome-ignore lint/suspicious/noArrayIndexKey: a month's movements keep their order, and two can read the same
-          key={i}
-          row={row}
-          onPick={() => onPick(row)}
-        />
-      ))}
-    </ul>
+    <MonthHead name={month.name} sums={pointsSums(month)} />
+    <Moves className="panel rows lead" month={month} onPick={onPick} />
   </section>
 );
 
 /**
  * Faturas › Pontos Livelo (specs/011-pontos): how many points there are and where that comes from,
- * what expires next, then what came in and went out, month by month. A partner with more than one credit in a month is
- * one line, and opens each of them.
+ * what expires next, then what came in and went out, month by month, a year back. A partner with more
+ * than one credit in a month is one line, and opens each of them.
  */
 export const Points = ({ view, today }: { view: PointsView; today: string }) => {
   // By name, so a credit that arrives while the sheet is open enters it too.
   const [at, setAt] = useState<{ month: string; title: string } | null>(null);
+  const [expiring, setExpiring] = useState(false);
   const picked = view.months
     .find((m) => m.key === at?.month)
     ?.rows.find((r) => r.detail !== null && r.title === at?.title);
+  const pick = (month: PointsMonthView) => (row: PointsRowView) =>
+    setAt({ month: month.key, title: row.title });
+  const older = view.months.slice(OPEN_MONTHS);
+  const lapses = view.expiry?.detail;
   return (
     <>
       <Board
         panels={{
           balance: <Balance view={view} />,
-          expiry: <Expiry expiry={view.expiry} />,
+          expiry: <Expiry expiry={view.expiry} onOpen={() => setExpiring(true)} />,
           months: (
             <div className="stack points-months">
-              {view.months.map((m) => (
-                <Month
-                  key={m.key}
-                  month={m}
-                  onPick={(row) => setAt({ month: m.key, title: row.title })}
-                />
+              {view.months.slice(0, OPEN_MONTHS).map((m) => (
+                <Month key={m.key} month={m} onPick={pick(m)} />
               ))}
-              {view.since && <p className="footnote">{historySince(view.since, today)}</p>}
+              {older.length > 0 && (
+                <Older>
+                  {older.map((m) => (
+                    <MonthLine
+                      key={m.key}
+                      name={m.name}
+                      value={pointsNet(m)}
+                      note={m.out > 0 ? pointsSums({ in: 0, out: m.out }) : ""}
+                    >
+                      <Moves month={m} onPick={pick(m)} />
+                    </MonthLine>
+                  ))}
+                </Older>
+              )}
+              {view.footnote && <p className="footnote">{view.footnote}</p>}
             </div>
           ),
         }}
         two={[["balance", "expiry"], ["months"]]}
       />
+      <Sheet
+        open={expiring && Boolean(lapses)}
+        title="Pontos a vencer"
+        item={
+          lapses && (
+            <div className="item-head">
+              <Clock warn={false} />
+              <div className="row-lines">
+                <div className="row-line">
+                  <h2>Pontos a vencer</h2>
+                  <b>{points(lapses.points)}</b>
+                </div>
+                <span className="meta">{lapses.note}</span>
+              </div>
+            </div>
+          )
+        }
+        onClose={() => setExpiring(false)}
+      >
+        {lapses && <Lapses months={lapses.months} />}
+      </Sheet>
       <Sheet
         open={picked !== undefined}
         title={picked?.title ?? "Pontos"}

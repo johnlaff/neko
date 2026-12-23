@@ -1,6 +1,7 @@
 package dev.johnlaff.neko.ui
 
 import android.net.Uri
+import android.os.SystemClock
 import android.webkit.WebView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.height
@@ -60,7 +61,7 @@ internal suspend fun readCards(pickUp: suspend () -> String?): List<VoucherCard>
         delay(LOOK_EVERY)
         said = pickUp()
     }
-    val all = visited.decodeFromString<Visited>(said)
+    val all = runCatching { visited.decodeFromString<Visited>(said) }.getOrNull() ?: return@withTimeoutOrNull null
     all.cards.mapNotNull(::aleloCard).takeIf { all.failed == null && it.isNotEmpty() && it.size == all.cards.size }
 }
 
@@ -69,7 +70,7 @@ private fun words(source: String) = SiteWords(
     promise = "A senha vai direto para a Alelo. O Neko lê só saldo, extrato e próximo benefício, e não guarda a sessão.",
     opening = "Abrindo a Alelo…",
     reading = "Lendo Refeição e Alimentação",
-    returns = "Leva alguns segundos e volta sozinho para a página Alelo.",
+    returns = "Leva cerca de meio minuto e volta sozinho para a página Alelo.",
     unopened = "A Alelo não abriu",
     unread = "A Alelo não mostrou o extrato",
     still = vouchersStill(source),
@@ -95,7 +96,7 @@ internal fun AleloLogin(
     ) { visit, onRead, onLeave ->
         SiteWeb(visit, onLeave) { page ->
             val script = context.resources.openRawResource(R.raw.alelo).bufferedReader().use { it.readText() }
-            readCards { page.pickUp(script) }?.let { onRead(SentVouchers(it, ago = 0)) } ?: visit.refused()
+            readCards { page.pickUp(script) }?.let { onRead(SentVouchers(it, ago = 0), SystemClock.elapsedRealtime()) } ?: visit.refused()
         }
     }
 }

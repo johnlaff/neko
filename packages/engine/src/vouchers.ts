@@ -32,11 +32,21 @@ export interface VoucherCard {
   readonly moves: readonly VoucherMove[];
 }
 
+/** Whether [whole] has each of [some], two equal purchases counting as two. */
+const isPartOf = (some: readonly VoucherMove[], whole: readonly VoucherMove[]) => {
+  const left = whole.map((m) => `${m.amount} ${m.who}`);
+  return some.every((m) => {
+    const i = left.indexOf(`${m.amount} ${m.who}`);
+    if (i >= 0) left.splice(i, 1);
+    return i >= 0;
+  });
+};
+
 /**
  * What is kept of a card's statement once it is read again. The reading is whole from its oldest day
- * on, and goes only a few months back, so what is older comes from before; of the day the two meet,
- * the reading may have lost the start, and the longer one is right. With no day in common, months may
- * be missing between them: only the reading stays.
+ * on, and goes only a few months back, so what is older comes from before; of its oldest day it may
+ * have lost the start, and then the day stays as it was. With no day in common, months may be missing
+ * between them: only the reading stays.
  */
 export const mergeStatement = (
   kept: readonly VoucherMove[],
@@ -49,7 +59,7 @@ export const mergeStatement = (
   const [before, now] = [on(kept), on(read)];
   return [
     ...read.filter((m) => m.date > from),
-    ...(before.length > now.length ? before : now),
+    ...(isPartOf(now, before) ? before : now),
     ...kept.filter((m) => m.date < from),
   ];
 };
@@ -60,6 +70,12 @@ export const mergeStatement = (
  */
 const sameWallet = (a: VoucherCard, b: VoucherCard) =>
   a.kind === b.kind && a.balance === b.balance && a.latest === b.latest;
+
+/** Of two cards of the same money, whether [a] is the one in use: nothing new comes into the other. */
+const isNewer = (a: VoucherCard, b: VoucherCard) => {
+  const [last, other] = [a.moves[0]?.date ?? "", b.moves[0]?.date ?? ""];
+  return last === other ? a.moves.length > b.moves.length : last > other;
+};
 
 /**
  * The cards to show, Refeição first: those of the last reading, each wallet once, without the ones
@@ -72,7 +88,7 @@ export const vouchersNow = (cards: readonly VoucherCard[]): readonly VoucherCard
     const i = wallets.findIndex((w) => sameWallet(w, card));
     const twin = wallets[i];
     if (!twin) wallets.push(card);
-    else if (card.moves.length > twin.moves.length) wallets[i] = card;
+    else if (isNewer(card, twin)) wallets[i] = card;
   }
   const used = wallets.filter((c) => c.balance !== 0 || c.moves.length > 0);
   return (used.length > 0 ? used : wallets).sort(

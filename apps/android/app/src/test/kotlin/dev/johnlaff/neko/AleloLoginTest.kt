@@ -93,7 +93,7 @@ class AleloLoginTest {
     }
 
     @Test fun aPageThatIsNotAlelosEndsTheVisit() {
-        listOf("https://example.com/", "http://www.meualelo.com.br/", "https://alelo.com.br.example.com/", "https://naoalelo.com.br/").forEach {
+        listOf("https://example.com/", "http://www.meualelo.com.br/", "http://www.meualelo.com.br/home", "https://alelo.com.br.example.com/", "https://naoalelo.com.br/").forEach {
             val v = AleloVisit()
             v.opened(signIn)
             v.shown(signIn)
@@ -113,6 +113,7 @@ class AleloLoginTest {
             visited(),
             visited(statement("2222", "Refeição"), failed = "no statement"),
             visited(statement("2222", "Refeição"), "•••• 1111\nAlelo Alimentação"),
+            """{"cards": "nenhum", "done": true}""",
         ).forEach { assertNull(it, readCards { it }) }
     }
 

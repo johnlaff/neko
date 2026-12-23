@@ -29,11 +29,12 @@ describe("Alelo, ready to draw", () => {
   it("is empty before the first reading", () => {
     expect(view()).toEqual({
       source: "",
+      late: "",
       cards: [],
       benefits: [],
       daily: [],
       months: [],
-      since: null,
+      footnote: "",
     });
   });
 
@@ -55,6 +56,7 @@ describe("Alelo, ready to draw", () => {
       "Alimentação 1111",
       "Alimentação 3333",
     ]);
+    expect(v.cards.map((c) => c.short)).toEqual(["VR", "VA 1111", "VA 3333"]);
   });
 
   it.each([
@@ -142,10 +144,10 @@ describe("Alelo, ready to draw", () => {
     expect(v.months[1]?.rows).toEqual([
       { kind: "refeicao", title: "Benefício", day: "30 set", amount: 880_00 },
     ]);
-    expect(v.since).toBe("2026-09-30");
+    expect(v.footnote).toBe("O histórico começa em 30 set.");
   });
 
-  it("shows a year, and says where the statement begins only while all of it is there", () => {
+  it("shows a year, and since when the statement is", () => {
     const moves = Array.from({ length: 13 }, (_, i) => {
       const at = 2026 * 12 + 9 - i;
       return move(`${Math.floor(at / 12)}-${String((at % 12) + 1).padStart(2, "0")}-01`, -1_00);
@@ -153,6 +155,6 @@ describe("Alelo, ready to draw", () => {
     const v = view(meal({ moves }));
     expect(v.months).toHaveLength(12);
     expect(v.months.at(-1)?.name).toBe("Novembro de 2025");
-    expect(v.since).toBeNull();
+    expect(v.footnote).toBe("Um ano de histórico, desde novembro de 2025.");
   });
 });

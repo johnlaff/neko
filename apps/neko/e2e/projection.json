@@ -4,10 +4,211 @@
     "source": "Pelos e-mails da Livelo · último hoje, 08:12",
     "expiry": {
       "points": 1200,
-      "title": "Vencem a partir de 31 jan",
-      "note": "Soma de 12 meses · lido na Livelo em 2 out",
+      "title": "Vencem em janeiro",
+      "note": "Dia 31 · lido em 2 out",
       "soon": false,
-      "when": "a partir de 31 jan"
+      "when": "em janeiro",
+      "detail": {
+        "points": 14799,
+        "note": "Próximos 12 meses · lido na Livelo em 2 out",
+        "months": [
+          {
+            "key": "2027-01",
+            "name": "Janeiro",
+            "note": "Dia 31",
+            "points": 1200,
+            "days": []
+          },
+          {
+            "key": "2027-02",
+            "name": "Fevereiro",
+            "note": "3 datas, de 2 a 14",
+            "points": 1655,
+            "days": [
+              {
+                "name": "2 fev",
+                "points": 7
+              },
+              {
+                "name": "9 fev",
+                "points": 8
+              },
+              {
+                "name": "14 fev",
+                "points": 1640
+              }
+            ]
+          },
+          {
+            "key": "2027-03",
+            "name": "Março",
+            "note": "4 datas, de 1 a 15",
+            "points": 1702,
+            "days": [
+              {
+                "name": "1 mar",
+                "points": 6
+              },
+              {
+                "name": "4 mar",
+                "points": 5
+              },
+              {
+                "name": "11 mar",
+                "points": 7
+              },
+              {
+                "name": "15 mar",
+                "points": 1684
+              }
+            ]
+          },
+          {
+            "key": "2027-04",
+            "name": "Abril",
+            "note": "2 datas, 6 e 14",
+            "points": 1588,
+            "days": [
+              {
+                "name": "6 abr",
+                "points": 8
+              },
+              {
+                "name": "14 abr",
+                "points": 1580
+              }
+            ]
+          },
+          {
+            "key": "2027-05",
+            "name": "Maio",
+            "note": "5 datas, de 3 a 28",
+            "points": 1760,
+            "days": [
+              {
+                "name": "3 mai",
+                "points": 6
+              },
+              {
+                "name": "7 mai",
+                "points": 5
+              },
+              {
+                "name": "14 mai",
+                "points": 1736
+              },
+              {
+                "name": "21 mai",
+                "points": 7
+              },
+              {
+                "name": "28 mai",
+                "points": 6
+              }
+            ]
+          },
+          {
+            "key": "2027-06",
+            "name": "Junho",
+            "note": "3 datas, de 8 a 21",
+            "points": 1649,
+            "days": [
+              {
+                "name": "8 jun",
+                "points": 5
+              },
+              {
+                "name": "14 jun",
+                "points": 1638
+              },
+              {
+                "name": "21 jun",
+                "points": 6
+              }
+            ]
+          },
+          {
+            "key": "2027-07",
+            "name": "Julho",
+            "note": "4 datas, de 2 a 16",
+            "points": 1731,
+            "days": [
+              {
+                "name": "2 jul",
+                "points": 6
+              },
+              {
+                "name": "9 jul",
+                "points": 7
+              },
+              {
+                "name": "14 jul",
+                "points": 1713
+              },
+              {
+                "name": "16 jul",
+                "points": 5
+              }
+            ]
+          },
+          {
+            "key": "2027-08",
+            "name": "Agosto",
+            "note": "6 datas, de 4 a 29",
+            "points": 1803,
+            "days": [
+              {
+                "name": "4 ago",
+                "points": 7
+              },
+              {
+                "name": "10 ago",
+                "points": 6
+              },
+              {
+                "name": "14 ago",
+                "points": 1772
+              },
+              {
+                "name": "18 ago",
+                "points": 5
+              },
+              {
+                "name": "23 ago",
+                "points": 6
+              },
+              {
+                "name": "29 ago",
+                "points": 7
+              }
+            ]
+          },
+          {
+            "key": "2027-09",
+            "name": "Setembro",
+            "note": "4 datas, de 1 a 24",
+            "points": 1711,
+            "days": [
+              {
+                "name": "1 set",
+                "points": 6
+              },
+              {
+                "name": "10 set",
+                "points": 5
+              },
+              {
+                "name": "15 set",
+                "points": 1693
+              },
+              {
+                "name": "24 set",
+                "points": 7
+              }
+            ]
+          }
+        ]
+      }
     },
     "months": [
       {
@@ -211,12 +412,470 @@
             }
           }
         ]
+      },
+      {
+        "key": "2026-07",
+        "name": "Julho",
+        "in": 1731,
+        "out": 0,
+        "rows": [
+          {
+            "icon": "cartao",
+            "title": "Cartão Bradesco",
+            "note": "14 jul · saldo conferido",
+            "points": 1695,
+            "detail": null
+          },
+          {
+            "icon": "viagem",
+            "title": "Uber",
+            "note": "6 viagens",
+            "points": 36,
+            "detail": {
+              "note": "6 viagens em julho",
+              "each": [
+                {
+                  "date": "2026-07-27",
+                  "points": 7
+                },
+                {
+                  "date": "2026-07-23",
+                  "points": 5
+                },
+                {
+                  "date": "2026-07-18",
+                  "points": 6
+                },
+                {
+                  "date": "2026-07-12",
+                  "points": 7
+                },
+                {
+                  "date": "2026-07-07",
+                  "points": 5
+                },
+                {
+                  "date": "2026-07-03",
+                  "points": 6
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "key": "2026-06",
+        "name": "Junho",
+        "in": 1649,
+        "out": 3000,
+        "rows": [
+          {
+            "icon": "troca",
+            "title": "Troca na Amazon",
+            "note": "20 jun",
+            "points": -3000,
+            "detail": null
+          },
+          {
+            "icon": "cartao",
+            "title": "Cartão Bradesco",
+            "note": "14 jun · saldo conferido",
+            "points": 1613,
+            "detail": null
+          },
+          {
+            "icon": "viagem",
+            "title": "Uber",
+            "note": "6 viagens",
+            "points": 36,
+            "detail": {
+              "note": "6 viagens em junho",
+              "each": [
+                {
+                  "date": "2026-06-27",
+                  "points": 7
+                },
+                {
+                  "date": "2026-06-23",
+                  "points": 5
+                },
+                {
+                  "date": "2026-06-18",
+                  "points": 6
+                },
+                {
+                  "date": "2026-06-12",
+                  "points": 7
+                },
+                {
+                  "date": "2026-06-07",
+                  "points": 5
+                },
+                {
+                  "date": "2026-06-03",
+                  "points": 6
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "key": "2026-05",
+        "name": "Maio",
+        "in": 1760,
+        "out": 0,
+        "rows": [
+          {
+            "icon": "cartao",
+            "title": "Cartão Bradesco",
+            "note": "14 mai · saldo conferido",
+            "points": 1724,
+            "detail": null
+          },
+          {
+            "icon": "viagem",
+            "title": "Uber",
+            "note": "6 viagens",
+            "points": 36,
+            "detail": {
+              "note": "6 viagens em maio",
+              "each": [
+                {
+                  "date": "2026-05-27",
+                  "points": 7
+                },
+                {
+                  "date": "2026-05-23",
+                  "points": 5
+                },
+                {
+                  "date": "2026-05-18",
+                  "points": 6
+                },
+                {
+                  "date": "2026-05-12",
+                  "points": 7
+                },
+                {
+                  "date": "2026-05-07",
+                  "points": 5
+                },
+                {
+                  "date": "2026-05-03",
+                  "points": 6
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "key": "2026-04",
+        "name": "Abril",
+        "in": 1588,
+        "out": 0,
+        "rows": [
+          {
+            "icon": "cartao",
+            "title": "Cartão Bradesco",
+            "note": "14 abr · saldo conferido",
+            "points": 1552,
+            "detail": null
+          },
+          {
+            "icon": "viagem",
+            "title": "Uber",
+            "note": "6 viagens",
+            "points": 36,
+            "detail": {
+              "note": "6 viagens em abril",
+              "each": [
+                {
+                  "date": "2026-04-27",
+                  "points": 7
+                },
+                {
+                  "date": "2026-04-23",
+                  "points": 5
+                },
+                {
+                  "date": "2026-04-18",
+                  "points": 6
+                },
+                {
+                  "date": "2026-04-12",
+                  "points": 7
+                },
+                {
+                  "date": "2026-04-07",
+                  "points": 5
+                },
+                {
+                  "date": "2026-04-03",
+                  "points": 6
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "key": "2026-03",
+        "name": "Março",
+        "in": 1702,
+        "out": 0,
+        "rows": [
+          {
+            "icon": "cartao",
+            "title": "Cartão Bradesco",
+            "note": "14 mar · saldo conferido",
+            "points": 1666,
+            "detail": null
+          },
+          {
+            "icon": "viagem",
+            "title": "Uber",
+            "note": "6 viagens",
+            "points": 36,
+            "detail": {
+              "note": "6 viagens em março",
+              "each": [
+                {
+                  "date": "2026-03-27",
+                  "points": 7
+                },
+                {
+                  "date": "2026-03-23",
+                  "points": 5
+                },
+                {
+                  "date": "2026-03-18",
+                  "points": 6
+                },
+                {
+                  "date": "2026-03-12",
+                  "points": 7
+                },
+                {
+                  "date": "2026-03-07",
+                  "points": 5
+                },
+                {
+                  "date": "2026-03-03",
+                  "points": 6
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "key": "2026-02",
+        "name": "Fevereiro",
+        "in": 1655,
+        "out": 0,
+        "rows": [
+          {
+            "icon": "cartao",
+            "title": "Cartão Bradesco",
+            "note": "14 fev · saldo conferido",
+            "points": 1619,
+            "detail": null
+          },
+          {
+            "icon": "viagem",
+            "title": "Uber",
+            "note": "6 viagens",
+            "points": 36,
+            "detail": {
+              "note": "6 viagens em fevereiro",
+              "each": [
+                {
+                  "date": "2026-02-27",
+                  "points": 7
+                },
+                {
+                  "date": "2026-02-23",
+                  "points": 5
+                },
+                {
+                  "date": "2026-02-18",
+                  "points": 6
+                },
+                {
+                  "date": "2026-02-12",
+                  "points": 7
+                },
+                {
+                  "date": "2026-02-07",
+                  "points": 5
+                },
+                {
+                  "date": "2026-02-03",
+                  "points": 6
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "key": "2026-01",
+        "name": "Janeiro",
+        "in": 1698,
+        "out": 0,
+        "rows": [
+          {
+            "icon": "cartao",
+            "title": "Cartão Bradesco",
+            "note": "14 jan · saldo conferido",
+            "points": 1662,
+            "detail": null
+          },
+          {
+            "icon": "viagem",
+            "title": "Uber",
+            "note": "6 viagens",
+            "points": 36,
+            "detail": {
+              "note": "6 viagens em janeiro",
+              "each": [
+                {
+                  "date": "2026-01-27",
+                  "points": 7
+                },
+                {
+                  "date": "2026-01-23",
+                  "points": 5
+                },
+                {
+                  "date": "2026-01-18",
+                  "points": 6
+                },
+                {
+                  "date": "2026-01-12",
+                  "points": 7
+                },
+                {
+                  "date": "2026-01-07",
+                  "points": 5
+                },
+                {
+                  "date": "2026-01-03",
+                  "points": 6
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "key": "2025-12",
+        "name": "Dezembro de 2025",
+        "in": 1840,
+        "out": 0,
+        "rows": [
+          {
+            "icon": "cartao",
+            "title": "Cartão Bradesco",
+            "note": "14 dez · saldo conferido",
+            "points": 1804,
+            "detail": null
+          },
+          {
+            "icon": "viagem",
+            "title": "Uber",
+            "note": "6 viagens",
+            "points": 36,
+            "detail": {
+              "note": "6 viagens em dezembro",
+              "each": [
+                {
+                  "date": "2025-12-27",
+                  "points": 7
+                },
+                {
+                  "date": "2025-12-23",
+                  "points": 5
+                },
+                {
+                  "date": "2025-12-18",
+                  "points": 6
+                },
+                {
+                  "date": "2025-12-12",
+                  "points": 7
+                },
+                {
+                  "date": "2025-12-07",
+                  "points": 5
+                },
+                {
+                  "date": "2025-12-03",
+                  "points": 6
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "key": "2025-11",
+        "name": "Novembro de 2025",
+        "in": 1522,
+        "out": 0,
+        "rows": [
+          {
+            "icon": "cartao",
+            "title": "Cartão Bradesco",
+            "note": "14 nov · saldo conferido",
+            "points": 1486,
+            "detail": null
+          },
+          {
+            "icon": "viagem",
+            "title": "Uber",
+            "note": "6 viagens",
+            "points": 36,
+            "detail": {
+              "note": "6 viagens em novembro",
+              "each": [
+                {
+                  "date": "2025-11-27",
+                  "points": 7
+                },
+                {
+                  "date": "2025-11-23",
+                  "points": 5
+                },
+                {
+                  "date": "2025-11-18",
+                  "points": 6
+                },
+                {
+                  "date": "2025-11-12",
+                  "points": 7
+                },
+                {
+                  "date": "2025-11-07",
+                  "points": 5
+                },
+                {
+                  "date": "2025-11-03",
+                  "points": 6
+                }
+              ]
+            }
+          }
+        ]
       }
     ],
-    "since": "2026-08-01"
+    "footnote": "Um ano de histórico, desde novembro de 2025."
   },
   "vouchers": {
     "source": "Lido na Alelo hoje, 08:20",
+    "late": "",
     "cards": [
       {
         "kind": "refeicao",
@@ -345,9 +1004,97 @@
             "amount": -4650
           }
         ]
+      },
+      {
+        "key": "2026-08",
+        "name": "Agosto",
+        "sums": {
+          "tudo": {
+            "in": 150000,
+            "out": 11800
+          },
+          "refeicao": {
+            "in": 88000,
+            "out": 5590
+          },
+          "alimentacao": {
+            "in": 62000,
+            "out": 6210
+          }
+        },
+        "rows": [
+          {
+            "kind": "refeicao",
+            "title": "Benefício",
+            "day": "31 ago",
+            "amount": 88000
+          },
+          {
+            "kind": "alimentacao",
+            "title": "Benefício",
+            "day": "31 ago",
+            "amount": 62000
+          },
+          {
+            "kind": "refeicao",
+            "title": "Restaurante Bom Prato",
+            "day": "21 ago",
+            "amount": -3890
+          },
+          {
+            "kind": "alimentacao",
+            "title": "Hortifruti Central",
+            "day": "15 ago",
+            "amount": -6210
+          },
+          {
+            "kind": "refeicao",
+            "title": "Padaria Aurora",
+            "day": "5 ago",
+            "amount": -1700
+          }
+        ]
+      },
+      {
+        "key": "2026-07",
+        "name": "Julho",
+        "sums": {
+          "tudo": {
+            "in": 150000,
+            "out": 2100
+          },
+          "refeicao": {
+            "in": 88000,
+            "out": 2100
+          },
+          "alimentacao": {
+            "in": 62000,
+            "out": 0
+          }
+        },
+        "rows": [
+          {
+            "kind": "refeicao",
+            "title": "Benefício",
+            "day": "31 jul",
+            "amount": 88000
+          },
+          {
+            "kind": "alimentacao",
+            "title": "Benefício",
+            "day": "31 jul",
+            "amount": 62000
+          },
+          {
+            "kind": "refeicao",
+            "title": "Café do Porto",
+            "day": "15 jul",
+            "amount": -2100
+          }
+        ]
       }
     ],
-    "since": "2026-09-18"
+    "footnote": "O histórico começa em 15 jul."
   },
   "projection": {
     "today": "2026-10-05",

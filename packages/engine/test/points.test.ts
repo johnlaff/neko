@@ -21,6 +21,12 @@ const official = (at: string, balance: number, points = 0, more: Partial<PointsE
 /** What expires next, read on the programme's site: how many points, and from which day. */
 const read = (at: string, points: number, date: string) =>
   event("vencimento", at, points, { date: localDate(date), who: null });
+/** The same, read day by day: each day's points, with what they all add up to. */
+const listed = (at: string, days: readonly (readonly [date: string, points: number])[]) =>
+  days.map(([date, points]) => ({
+    ...read(at, points, date),
+    balance: days.reduce((sum, [, p]) => sum + p, 0),
+  }));
 const today = localDate("2026-10-20");
 
 describe("the balance of a points programme", () => {
@@ -107,6 +113,28 @@ describe("the balance of a points programme", () => {
     expect(l?.balance).toBe(10_000);
   });
 
+  it("stays the same when older history arrives, which only brings its own movements", () => {
+    const known = [
+      official("2026-10-01T04:00:00.000Z", 10_000, 1_500),
+      event("credito", "2026-10-03T10:00:00.000Z", 6),
+      ...listed("2026-10-04T10:00:00.000Z", [["2027-02-14", 700]]),
+    ];
+    const older = [
+      official("2026-08-15T04:00:00.000Z", 9_000, 1_000),
+      event("troca", "2026-08-20T10:00:00.000Z", 3_000, { who: "Amazon" }),
+      event("credito", "2026-09-02T10:00:00.000Z", 2_500),
+    ];
+    const [before, after] = [known, [...known, ...older]].map((e) => pointsLedger(e, today));
+    expect({ ...after, moves: null }).toEqual({ ...before, moves: null });
+    expect(after?.moves.map((m) => m.kind)).toEqual([
+      "credito",
+      "cartao",
+      "credito",
+      "troca",
+      "cartao",
+    ]);
+  });
+
   it("is unknown until the programme says a balance", () => {
     expect(pointsLedger([], today)).toBeNull();
     expect(pointsLedger([event("credito", "2026-09-10T10:00:00.000Z", 9)], today)).toBeNull();
@@ -115,11 +143,56 @@ describe("the balance of a points programme", () => {
   it("knows the next points to expire from the last reading, until their day passes", () => {
     const base = official("2026-10-01T04:00:00.000Z", 10_000);
     const first = read("2026-10-02T10:00:00.000Z", 1_200, "2026-10-20");
-    const expiring = { points: 1_200, date: "2026-10-20", at: first.at };
+    const expiring = { points: 1_200, date: "2026-10-20", at: first.at, dates: null };
     expect(pointsLedger([base, first], today)?.expiring).toEqual(expiring);
     expect(pointsLedger([base, first], localDate("2026-10-21"))?.expiring).toBeNull();
     // A reading of what expires is not a change to the balance, nor its last news.
     expect(pointsLedger([base, first], today)).toMatchObject({ balance: 10_000, at: base.at });
+  });
+
+  it("knows each day some expire when the list was read, and drops the days that pass", () => {
+    const base = official("2026-10-01T04:00:00.000Z", 10_000);
+    const at = "2026-10-02T10:00:00.000Z";
+    const list = listed(at, [
+      ["2027-02-14", 700],
+      ["2026-10-20", 1_200],
+      ["2027-02-02", 7],
+    ]);
+    expect(pointsLedger([...list, base], today)?.expiring).toEqual({
+      points: 1_907,
+      date: "2026-10-20",
+      at,
+      dates: [
+        { date: "2026-10-20", points: 1_200 },
+        { date: "2027-02-02", points: 7 },
+        { date: "2027-02-14", points: 700 },
+      ],
+    });
+    // The others still expire when Livelo said.
+    expect(pointsLedger([base, ...list], localDate("2026-10-21"))?.expiring).toMatchObject({
+      points: 707,
+      date: "2027-02-02",
+    });
+    expect(pointsLedger([base, ...list], localDate("2027-02-15"))?.expiring).toBeNull();
+  });
+
+  it("goes by the last reading alone, with the list or only the sum", () => {
+    const base = official("2026-10-01T04:00:00.000Z", 10_000);
+    const list = listed("2026-10-02T10:00:00.000Z", [["2026-10-31", 1_200]]);
+    const sum = read("2026-10-03T10:00:00.000Z", 900, "2026-11-30");
+    const again = listed("2026-10-04T10:00:00.000Z", [["2026-11-30", 800]]);
+    expect(pointsLedger([base, ...list, sum], today)?.expiring).toEqual({
+      points: 900,
+      date: "2026-11-30",
+      at: sum.at,
+      dates: null,
+    });
+    expect(pointsLedger([base, ...list, sum, ...again], today)?.expiring?.dates).toEqual([
+      { date: "2026-11-30", points: 800 },
+    ]);
+    // An exchange may have spent any of them.
+    const exchange = event("troca", "2026-10-05T10:00:00.000Z", 1_200, { who: "PagStix" });
+    expect(pointsLedger([base, ...again, exchange], today)?.expiring).toBeNull();
   });
 
   it("keeps a reading with nothing to expire, which is not the same as never read", () => {

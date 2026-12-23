@@ -44,6 +44,12 @@ describe("a card's statement read again", () => {
     expect(mergeStatement(day, read)).toEqual([move("2026-10-05", -18_50), ...day]);
   });
 
+  it("takes the reading of a day it says otherwise, not the longer one", () => {
+    const kept = [move("2026-10-05", -5_00), move("2026-10-05", -7_00)];
+    const read = [move("2026-10-05", -9_00)];
+    expect(mergeStatement(kept, read)).toEqual(read);
+  });
+
   it("drops what the site no longer has inside the time it shows", () => {
     const kept = [move("2026-10-04", -9_00), move("2026-09-03", -10_00)];
     const read = [move("2026-10-05", 9_00), move("2026-09-03", -10_00)];
@@ -72,6 +78,13 @@ describe("the cards to show", () => {
     const longer = card("1112", { moves: [move("2026-10-04", -47_90), move("2026-05-01", -3_00)] });
     expect(vouchersNow([card("1111"), longer])).toEqual([longer]);
     expect(vouchersNow([longer, card("1111")])).toEqual([longer]);
+  });
+
+  it("shows the card in use, not the cancelled one with more kept from before", () => {
+    const old = ["2026-09-04", "2026-08-02", "2026-07-01"].map((day) => move(day, -10_00));
+    const cancelled = card("1112", { moves: old });
+    expect(vouchersNow([cancelled, card("1111")])).toEqual([card("1111")]);
+    expect(vouchersNow([card("1111"), cancelled])).toEqual([card("1111")]);
   });
 
   it("keeps two cards of a kind with money of their own", () => {

@@ -540,8 +540,15 @@ class AppModelTest {
         gate.countDown()
         until("Faturas read again") { reads("/invoices") > before }
         assertEquals("""{"id":"a","ago":2,"balance":48260,"expiring":{"points":1200,"date":"2027-01-31"}}""", read.last())
+        val days = listOf(PointsReading.Lapse("2027-01-31", 1_150), PointsReading.Lapse("2027-02-02", 50))
+        m.savePoints(seen.copy(seen.read.copy(expiring = seen.read.expiring!!.copy(dates = days)))) {}
+        until("each day sent") { read.size == 3 }
+        assertEquals(
+            """{"points":1200,"date":"2027-01-31","dates":[{"date":"2027-01-31","points":1150},{"date":"2027-02-02","points":50}]}}""",
+            read.last().substringAfter(""""expiring":"""),
+        )
         m.savePoints(seen.copy(seen.read.copy(expiring = null))) {}
-        until("nothing to expire sent") { read.size == 3 }
+        until("nothing to expire sent") { read.size == 4 }
         assertEquals("""{"id":"a","ago":2,"balance":48260,"expiring":null}""", read.last())
     }
 

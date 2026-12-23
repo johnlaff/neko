@@ -1,6 +1,7 @@
 package dev.johnlaff.neko.ui
 
 import android.net.Uri
+import android.os.SystemClock
 import android.webkit.WebView
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -13,7 +14,9 @@ import androidx.core.net.toUri
 import dev.johnlaff.neko.R
 import dev.johnlaff.neko.data.PointsReading
 import dev.johnlaff.neko.data.SentReading
+import dev.johnlaff.neko.data.liveloLapses
 import dev.johnlaff.neko.data.liveloReading
+import dev.johnlaff.neko.data.with
 import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -44,9 +47,31 @@ private const val STATEMENT = """
 })()
 """
 
-/** How long the statement may take to say its numbers. */
+/** What the statement's list of points to expire has on screen, a row a line. */
+private const val ROWS = """
+Array.prototype.map.call(document.querySelectorAll('.table_transactions__to_expire'), function (row) {
+  return row.innerText.replace(/\s+/g, ' ').trim();
+}).join('\n')
+"""
+
+/** Goes on in that list: to its next page, or first to the list, from "Ver detalhes" under "Pontos a expirar". */
+private const val ONWARD = """
+(function () {
+  var listed = document.querySelector('.table_transactions__to_expire');
+  var card = document.getElementById('pointsDetailsTitletrue');
+  var to = listed
+    ? document.querySelector('[data-testid$="Pagination_NextPage"]')
+    : card && card.parentElement.parentElement.querySelector('button, [data-testid$="pointsToExpiretrue"]');
+  if (to) to.click();
+})()
+"""
+
+/** How long the statement may take to say its numbers, and then its list. */
 private const val READ_WITHIN = 60_000L
+private const val LIST_WITHIN = 20_000L
 private const val LOOK_EVERY = 1_500L
+/** The list turns its pages without asking the site again. */
+private const val TURN_EVERY = 250L
 
 /** Times the sign-in may come back: one is right, and a site that goes round never gets there. */
 private const val ROUNDS = 3
@@ -85,6 +110,32 @@ internal suspend fun settledReading(statement: suspend () -> String): PointsRead
     last
 }
 
+/**
+ * What expires on each day, from the list under "Ver detalhes": [rows] says the ones on screen and
+ * [onward] goes on, to the list and then page by page, until they make the sum the top says. As it
+ * was, with that sum alone, when they never do.
+ */
+internal suspend fun listed(of: PointsReading.Expiring, rows: suspend () -> String, onward: () -> Unit): PointsReading.Expiring {
+    val read = mutableListOf<PointsReading.Lapse>()
+    withTimeoutOrNull(LIST_WITHIN) {
+        var last = ""
+        var taken = ""
+        while (read.sumOf { it.points } < of.points) {
+            val now = rows()
+            // Once a page: a second tap before it turns would skip the one after.
+            if (now.isEmpty()) onward()
+            else if (now == last && now != taken) {
+                read += liveloLapses(now) ?: break
+                taken = now
+                onward()
+            }
+            last = now
+            delay(TURN_EVERY)
+        }
+    }
+    return of.with(read)
+}
+
 private val WORDS = SiteWords(
     title = "Entrar na Livelo",
     promise = "A senha vai direto para a Livelo. O Neko lê só o saldo e o vencimento, e não guarda a sessão.",
@@ -98,7 +149,7 @@ private val WORDS = SiteWords(
 
 /**
  * Pontos Livelo › Ver na Livelo (specs/011-pontos): the owner signs in on Livelo's own page, and the
- * app reads two numbers of the statement and leaves, erasing the session.
+ * app reads the balance and what expires, and leaves, erasing the session.
  */
 @Composable
 internal fun LiveloLogin(save: (SentReading, after: (Boolean) -> Unit) -> Unit, onClose: () -> Unit) = SiteLogin(
@@ -108,8 +159,12 @@ internal fun LiveloLogin(save: (SentReading, after: (Boolean) -> Unit) -> Unit, 
     screen = { visit, close, retry, site -> LiveloPage(visit.step, visit.host, close, retry, site) },
 ) { visit, onRead, onLeave ->
     SiteWeb(visit, onLeave) { page ->
+        val top = settledReading { page.says(STATEMENT) } ?: return@SiteWeb visit.refused()
+        // The list takes a while, and an exchange meanwhile comes after this balance.
+        val at = SystemClock.elapsedRealtime()
+        val all = top.copy(expiring = top.expiring?.let { listed(it, { page.says(ROWS) }) { page.evaluateJavascript(ONWARD, null) } })
         // One id for the reading, so sending it again after an answer that got lost counts it once.
-        settledReading(page::statement)?.let { onRead(SentReading(it, UUID.randomUUID().toString(), ago = 0)) } ?: visit.refused()
+        onRead(SentReading(all, UUID.randomUUID().toString(), ago = 0), at)
     }
 }
 
@@ -121,4 +176,4 @@ internal fun LiveloPage(step: SiteStep, host: String, onClose: () -> Unit, onRet
     step, host, onClose, onRetry, site,
 )
 
-private suspend fun WebView.statement(): String = if (url?.toUri()?.host != SITE) "" else ask(STATEMENT).orEmpty()
+private suspend fun WebView.says(what: String): String = if (url?.toUri()?.host != SITE) "" else ask(what).orEmpty()

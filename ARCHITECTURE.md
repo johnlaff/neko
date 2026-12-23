@@ -85,7 +85,7 @@ returns the new formula and note exactly as the owner would type them.
 - Points: `points.ts` reads Livelo's e-mails from D1 for each answer, after the cached projection,
   so a new e-mail needs no recompute and a failure hides only the points. `POST /points/reading`
   keeps what the owner's phone read on Livelo's own page (`LiveloLogin.kt`): the balance and what
-  expires, never the session.
+  expires on each day, never the session.
 - Vouchers: `vouchers.ts` keeps what the phone read of each card on Alelo's site
   (`POST /vouchers/reading`) and adds the page to each answer, as `points.ts` does.
 - Messages: `push.ts` (what to say), `notices.ts` (getting it to the browser and the phone).

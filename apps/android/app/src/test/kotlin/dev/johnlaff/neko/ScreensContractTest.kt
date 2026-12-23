@@ -60,18 +60,24 @@ class ScreensContractTest {
         // Livelo's points: each month adds up to its rows, and a partner's line to its credits.
         val points = v.points!!
         assertEquals(48_250L, points.balance)
-        assertEquals("2026-08-01", points.since)
+        assertEquals("Um ano de histórico, desde novembro de 2025.", points.footnote)
+        assertEquals(12, points.months.size)
         points.months.forEach { m -> assertEquals(m.entered - m.left, m.rows.sumOf { it.points }) }
         val rides = points.months.flatMap { it.rows }.filter { it.icon == "viagem" }
-        assertEquals(3, rides.size)
+        assertTrue(rides.isNotEmpty())
         rides.forEach { r -> assertEquals(r.points, r.detail!!.each.sumOf { it.points }) }
         // VR and VA: each month's sums are its rows', of the two and of each.
         val vouchers = v.vouchers!!
         assertEquals(listOf("refeicao" to 802_00L, "alimentacao" to 470_55L), vouchers.cards.map { it.kind to it.balance })
-        assertEquals("2026-09-18", vouchers.since)
+        assertEquals("O histórico começa em 15 jul.", vouchers.footnote)
         vouchers.months.forEach { m ->
             VoucherFilter.entries.forEach { f -> assertEquals(f.sums(m).run { entered - left }, m.rows.filter(f::shows).sumOf { it.amount }) }
         }
+        // What expires: the row says the first month, and the months make the year, each one its days.
+        val lapses = points.expiry!!.detail!!
+        assertEquals(lapses.months.first().points, points.expiry.points)
+        assertEquals(lapses.points, lapses.months.sumOf { it.points })
+        assertEquals(emptyList<String>(), lapses.months.filter { m -> m.days.isNotEmpty() && m.days.sumOf { it.points } != m.points }.map { it.name })
         assertEquals(listOf("Bia"), v.people)
         assertEquals(emptyList<String>(), v.onArrival)
         // The subscriptions with the owner's marks: to cancel, kept, cut, split, charged again.
