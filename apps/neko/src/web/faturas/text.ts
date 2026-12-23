@@ -1,6 +1,22 @@
 import type { PointsExpiryView, PointsMonthView } from "../../shared/points.ts";
 import type { BankLineView, InvoiceRow } from "../../shared/screens.ts";
-import { capitalize, closesIn, DOTS, dayLabel, monthName, shortDate } from "../format.ts";
+import type {
+  VoucherCardView,
+  VoucherDailyView,
+  VoucherFilter,
+  VoucherRowView,
+  VoucherSums,
+} from "../../shared/vouchers.ts";
+import {
+  capitalize,
+  closesIn,
+  DOTS,
+  dayLabel,
+  money,
+  monthName,
+  shortDate,
+  signed,
+} from "../format.ts";
 import { valuesHidden } from "../privacy.ts";
 
 export const monthOf = (key: string) => monthName(Number(key.slice(5, 7)));
@@ -139,7 +155,7 @@ export const EXPIRY = "Quando os pontos vencem";
 export const NO_POINTS = "Sem pontos para mostrar agora. Eles vêm dos e-mails da Livelo.";
 
 /** Under the oldest month, while the whole history is on screen. */
-export const pointsSince = (day: string, today: string) =>
+export const historySince = (day: string, today: string) =>
   `O histórico começa em ${dayLabel(day, today)}.`;
 
 /** A month's points beside its name: `Entraram 1.711 · saíram 2.000`. */
@@ -149,3 +165,34 @@ export const pointsSums = (m: Pick<PointsMonthView, "in" | "out">) =>
       .filter(Boolean)
       .join(" · "),
   );
+
+/** The page when VR and VA could not be read now. */
+export const NO_VOUCHERS = "Sem VR e VA para mostrar agora.";
+
+/** Faturas' line: `VR R$ 802,00 · VA R$ 470,55`, or what it is before the first reading. */
+export const vouchersLine = (cards: readonly Pick<VoucherCardView, "short" | "balance">[]) =>
+  cards.map((c) => `${c.short} ${money(c.balance)}`).join(" · ") || "Saldo do seu VR e do seu VA";
+
+/** `R$ 32,08 por dia na Refeição`. */
+export const voucherDaily = (d: Pick<VoucherDailyView, "amount" | "name">) =>
+  `${money(d.amount)} por dia na ${d.name}`;
+
+/** A month's money beside its name: `Entraram R$ 880,00 · saíram R$ 101,40`. */
+export const voucherSums = (m: VoucherSums) =>
+  capitalize(
+    [m.in > 0 && `entraram ${money(m.in)}`, m.out > 0 && `saíram ${money(m.out)}`]
+      .filter(Boolean)
+      .join(" · "),
+  );
+
+export const VOUCHER_KINDS: Record<VoucherRowView["kind"], string> = {
+  refeicao: "Refeição",
+  alimentacao: "Alimentação",
+};
+
+/** Under a movement: `5 out · Refeição`, or only the day while one card is on screen. */
+export const voucherNote = (r: Pick<VoucherRowView, "day" | "kind">, filter: VoucherFilter) =>
+  filter === "tudo" ? `${r.day} · ${VOUCHER_KINDS[r.kind]}` : r.day;
+
+/** What a movement did to the card: `−R$ 18,50`, `+R$ 880,00`. */
+export const voucherAmount = (cents: number) => signed(cents, cents < 0 ? "−" : "+");

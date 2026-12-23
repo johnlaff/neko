@@ -15,8 +15,8 @@ import { RowBody } from "./Row.tsx";
 import {
   buyDay,
   EXPIRY,
+  historySince,
   points,
-  pointsSince,
   pointsSums,
   pointsText,
   pointsWord,
@@ -159,7 +159,7 @@ export const Points = ({ view, today }: { view: PointsView; today: string }) => 
                   onPick={(row) => setAt({ month: m.key, title: row.title })}
                 />
               ))}
-              {view.since && <p className="footnote">{pointsSince(view.since, today)}</p>}
+              {view.since && <p className="footnote">{historySince(view.since, today)}</p>}
             </div>
           ),
         }}

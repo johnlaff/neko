@@ -1,5 +1,6 @@
 package dev.johnlaff.neko
 
+import dev.johnlaff.neko.ui.VoucherFilter
 import dev.johnlaff.neko.data.AjustesView
 import dev.johnlaff.neko.data.PersonSetting
 import dev.johnlaff.neko.data.InstallmentSimulation
@@ -64,6 +65,13 @@ class ScreensContractTest {
         val rides = points.months.flatMap { it.rows }.filter { it.icon == "viagem" }
         assertEquals(3, rides.size)
         rides.forEach { r -> assertEquals(r.points, r.detail!!.each.sumOf { it.points }) }
+        // VR and VA: each month's sums are its rows', of the two and of each.
+        val vouchers = v.vouchers!!
+        assertEquals(listOf("refeicao" to 802_00L, "alimentacao" to 470_55L), vouchers.cards.map { it.kind to it.balance })
+        assertEquals("2026-09-18", vouchers.since)
+        vouchers.months.forEach { m ->
+            VoucherFilter.entries.forEach { f -> assertEquals(f.sums(m).run { entered - left }, m.rows.filter(f::shows).sumOf { it.amount }) }
+        }
         assertEquals(listOf("Bia"), v.people)
         assertEquals(emptyList<String>(), v.onArrival)
         // The subscriptions with the owner's marks: to cancel, kept, cut, split, charged again.

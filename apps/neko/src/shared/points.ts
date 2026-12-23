@@ -1,12 +1,11 @@
 import {
-  clockIn,
   diffDays,
   type LocalDate,
   type PointsLedger,
   type PointsMove,
   todayIn,
 } from "@neko/engine";
-import { MONTHS } from "./text.ts";
+import { clockText, MONTHS, monthTitle, readOn, shortDay } from "./text.ts";
 
 /** What a movement was, for its icon. */
 export type PointsIcon = "cartao" | "viagem" | "compra" | "troca" | "ajuste";
@@ -70,9 +69,6 @@ const MONTHS_SHOWN = 12;
 const SOON = 30;
 
 const monthOf = (day: string) => MONTHS[Number(day.slice(5, 7)) - 1] ?? "";
-const shortDay = (day: LocalDate) => `${Number(day.slice(8, 10))} ${monthOf(day).slice(0, 3)}`;
-const capitalize = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
-const two = (n: number) => String(n).padStart(2, "0");
 
 /** Who a movement is from, as its line says it. */
 const whoOf = (m: PointsMove) => m.who ?? "Livelo";
@@ -144,10 +140,9 @@ const monthView = (
     ),
   );
   const sum = (sign: 1 | -1) => moves.reduce((total, m) => total + Math.max(0, sign * m.points), 0);
-  const name = capitalize(monthOf(key));
   return {
     key,
-    name: key.slice(0, 4) === today.slice(0, 4) ? name : `${name} de ${key.slice(0, 4)}`,
+    name: monthTitle(key, today),
     in: sum(1),
     out: sum(-1),
     rows: [
@@ -157,25 +152,11 @@ const monthView = (
   };
 };
 
-/** `08:20`, in São Paulo. */
-const clock = (at: Date) => {
-  const { hour, minute } = clockIn(at);
-  return `${two(hour)}:${two(minute)}`;
-};
-
-/** `na Livelo em 5 out`, `na Livelo hoje`: the day the owner opened its page. */
-const onLivelo = (at: string, today: LocalDate) => {
-  const day = todayIn(new Date(at));
-  if (day === today) return "na Livelo hoje";
-  const year = day.slice(0, 4);
-  return `na Livelo em ${shortDay(day)}${year === today.slice(0, 4) ? "" : ` de ${year}`}`;
-};
-
 const expiryView = (
   { points, date, at }: NonNullable<PointsLedger["expiring"]>,
   today: LocalDate,
 ): PointsExpiryView => {
-  const read = `lido ${onLivelo(at, today)}`;
+  const read = `lido ${readOn("Livelo", at, today)}`;
   // Livelo looks twelve months ahead, and of what expires in them says only the sum and the first day.
   if (points === 0)
     return {
@@ -205,14 +186,13 @@ const expiryView = (
 };
 
 export const pointsView = (ledger: PointsLedger, today: LocalDate): PointsView => {
-  const last = new Date(ledger.at);
-  const day = todayIn(last);
+  const day = todayIn(new Date(ledger.at));
   const keys = [...new Set(ledger.moves.map((m) => m.date.slice(0, 7)))].sort().reverse();
   return {
     balance: ledger.balance,
     source: ledger.read
-      ? `Conferido ${onLivelo(ledger.at, today)}, ${clock(last)}`
-      : `Pelos e-mails da Livelo · último ${day === today ? "hoje" : shortDay(day)}, ${clock(last)}`,
+      ? `Conferido ${readOn("Livelo", ledger.at, today)}, ${clockText(ledger.at)}`
+      : `Pelos e-mails da Livelo · último ${day === today ? "hoje" : shortDay(day)}, ${clockText(ledger.at)}`,
     expiry: ledger.expiring && expiryView(ledger.expiring, today),
     months: keys.slice(0, MONTHS_SHOWN).map((key) =>
       monthView(

@@ -1,3 +1,5 @@
+import { clockIn, todayIn } from "@neko/engine";
+
 export const MONTHS = [
   "janeiro",
   "fevereiro",
@@ -12,6 +14,32 @@ export const MONTHS = [
   "novembro",
   "dezembro",
 ];
+
+const monthOf = (day: string) => MONTHS[Number(day.slice(5, 7)) - 1] ?? "";
+
+/** `5 out`. */
+export const shortDay = (day: string) => `${Number(day.slice(8, 10))} ${monthOf(day).slice(0, 3)}`;
+
+/** `Outubro`, or `Dezembro de 2025` outside today's year, over a month of a statement. */
+export const monthTitle = (key: string, today: string) => {
+  const name = monthOf(key);
+  const title = `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+  return key.slice(0, 4) === today.slice(0, 4) ? title : `${title} de ${key.slice(0, 4)}`;
+};
+
+/** `na Livelo hoje`, `na Alelo em 5 out`: the day the owner opened that site. */
+export const readOn = (site: string, at: string, today: string) => {
+  const day = todayIn(new Date(at));
+  if (day === today) return `na ${site} hoje`;
+  const year = day.slice(0, 4);
+  return `na ${site} em ${shortDay(day)}${year === today.slice(0, 4) ? "" : ` de ${year}`}`;
+};
+
+/** `08:20`, in São Paulo. */
+export const clockText = (at: string) => {
+  const { hour, minute } = clockIn(new Date(at));
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+};
 
 /** Joining words that stay lowercase inside a name. */
 const SMALL_WORDS = new Set("a as o os e de da das do dos em na no para".split(" "));

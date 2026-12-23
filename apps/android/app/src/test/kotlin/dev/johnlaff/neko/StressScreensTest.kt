@@ -15,8 +15,9 @@ import dev.johnlaff.neko.data.PersonSetting
 import dev.johnlaff.neko.data.PhoneTrust
 import dev.johnlaff.neko.ui.FaturasScreen
 import dev.johnlaff.neko.ui.HojeScreen
+import dev.johnlaff.neko.ui.AleloPage
 import dev.johnlaff.neko.ui.LiveloPage
-import dev.johnlaff.neko.ui.LiveloStep
+import dev.johnlaff.neko.ui.SiteStep
 import dev.johnlaff.neko.ui.MesScreen
 import dev.johnlaff.neko.ui.ParaLancar
 import dev.johnlaff.neko.ui.SimularScreen
@@ -200,8 +201,34 @@ class StressScreensTest {
     }
 
     @Test fun liveloFalhou() = compose.shot(path("livelo-falhou-200"), night = true, Device.HugeText) {
-        LiveloPage(LiveloStep.Unread, "acesso.livelo.com.br", {}, {}) {}
+        LiveloPage(SiteStep.Unread, "acesso.livelo.com.br", {}, {}) {}
     }
+
+    /** The two cards beside each other while they fit, and one under the other with huge text. */
+    @Test fun alelo() = compose.shot(path("alelo"), night = true, Device.SmallLargeText, Tab.Faturas) {
+        FaturasScreen(ScreenState(longAlelo), {}, {}, startPage = "alelo")
+    }
+
+    @Test fun aleloHugeText() = compose.shot(path("alelo-200"), night = false, Device.HugeText, Tab.Faturas) {
+        FaturasScreen(ScreenState(longAlelo), {}, {}, startPage = "alelo")
+    }
+
+    @Test fun aleloFalhou() = compose.shot(path("alelo-falhou-200"), night = true, Device.HugeText) {
+        AleloPage(SiteStep.Unread, "www.meualelo.com.br", "Lido na Alelo em 28 set, 19:05", {}, {}) {}
+    }
+
+    @Test fun aleloTablet() = compose.shot(path("alelo-tablet"), night = true, Device.Tablet, Tab.Faturas) {
+        FaturasScreen(ScreenState(invoices), {}, {}, startPage = "alelo")
+    }
+
+    /** A store with a long name, and thousands on a card. */
+    private val longAlelo get() = invoices.copy(vouchers = invoices.vouchers!!.let { v ->
+        val now = v.months.first()
+        v.copy(
+            cards = v.cards.map { it.copy(balance = it.balance + 12_000_00) },
+            months = listOf(now.copy(rows = listOf(now.rows.first().copy(title = "Supermercado Atacadista Bela Vista do Sul", amount = -1_214_30)) + now.rows)) + v.months.drop(1),
+        )
+    })
 
     @Test fun pontosTablet() = compose.shot(path("pontos-tablet"), night = true, Device.Tablet, Tab.Faturas) {
         FaturasScreen(ScreenState(invoices), {}, {}, startPage = "pontos")

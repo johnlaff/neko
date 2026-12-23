@@ -104,6 +104,24 @@ const SOON = {
   when: "a partir de 31 out",
 };
 
+/** VR and VA read before the benefit was due, each card with its own day. */
+const LATE = {
+  source: "Lido na Alelo em 28 set, 19:05",
+  benefits: [
+    {
+      title: "Refeição: era previsto para 30 set",
+      note: "Leia de novo para ver se já caiu",
+      late: true,
+    },
+    {
+      title: "Alimentação: próximo ainda sem data",
+      note: "Esperando a Alelo informar · último em 30 ago",
+      late: false,
+    },
+  ],
+  daily: [],
+};
+
 const states: Record<"question" | "mia", unknown> = JSON.parse(
   readFileSync(join(import.meta.dirname, "queue-states.json"), "utf8"),
 );
@@ -606,6 +624,35 @@ const SCREENS: Screen[] = [
       points.since = null;
     },
   },
+  { name: "faturas-alelo", path: "/faturas?alelo=true" },
+  {
+    // One of the cards: its movements, and the sums of only them.
+    name: "faturas-alelo-refeicao",
+    path: "/faturas?alelo=true",
+    reach: (page) => page.getByText("Refeição", { exact: true }).nth(1).click(),
+  },
+  {
+    // Before the phone first read Alelo's site.
+    name: "faturas-alelo-sem-leitura",
+    path: "/faturas?alelo=true",
+    data: (d) => {
+      if (d.vouchers)
+        d.vouchers = { source: "", cards: [], benefits: [], daily: [], months: [], since: null };
+    },
+  },
+  {
+    // The day Alelo expected went by: it asks for a new reading.
+    name: "faturas-alelo-vencida",
+    path: "/faturas?alelo=true",
+    data: (d) => {
+      if (d.vouchers) Object.assign(d.vouchers, LATE);
+    },
+  },
+  {
+    name: "faturas-alelo-escondidos",
+    path: "/faturas?alelo=true",
+    reach: (page) => page.getByRole("button", { name: "Esconder valores" }).first().click(),
+  },
   { name: "faturas-revisar", path: "/faturas?revisar=true" },
   {
     // The end of a review: what was marked to cancel.
@@ -712,6 +759,11 @@ const SCREENS: Screen[] = [
   {
     name: "faturas-pontos-cores-forcadas",
     path: "/faturas?pontos=true",
+    reach: (page) => page.emulateMedia({ forcedColors: "active" }),
+  },
+  {
+    name: "faturas-alelo-cores-forcadas",
+    path: "/faturas?alelo=true",
     reach: (page) => page.emulateMedia({ forcedColors: "active" }),
   },
   {

@@ -1,0 +1,116 @@
+package dev.johnlaff.neko.ui
+
+import android.net.Uri
+import android.webkit.WebView
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import dev.johnlaff.neko.R
+import dev.johnlaff.neko.data.SentVouchers
+import dev.johnlaff.neko.data.VoucherCard
+import dev.johnlaff.neko.data.aleloCard
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+private const val SITE = "www.meualelo.com.br"
+private const val SIGN_IN = "login.alelo.com.br"
+
+/** What the visit to the cards (raw/alelo.js) left once it ended; nothing before that. */
+private const val PICK_UP = "window.neko && window.neko.done ? JSON.stringify(window.neko) : null"
+
+/** How long all the statements may take: three cards of four months took 18 seconds. */
+private const val READ_WITHIN = 120_000L
+private const val LOOK_EVERY = 1_000L
+
+/**
+ * One visit to Alelo's site, from the addresses its pages open. The site is one page only: after the
+ * sign-in it goes on to `/home` without loading another.
+ */
+internal class AleloVisit : SiteVisit(SITE, SIGN_IN, listOf("meualelo.com.br", "alelo.com.br")) {
+    override fun cameTo(at: Uri) {
+        if (at.path.orEmpty().startsWith("/home") || at.getQueryParameter("code") != null) step = SiteStep.Reading
+    }
+
+    override fun moved(url: String) = opened(url)
+
+    /** The site can also ask for the password after opening its first page. */
+    override fun shown(url: String) {
+        if (step == SiteStep.Reading && url.toUri().host == SIGN_IN) step = SiteStep.SignIn
+        super.shown(url)
+    }
+}
+
+@Serializable
+private class Visited(val cards: List<String> = emptyList(), val failed: String? = null)
+
+private val visited = Json { ignoreUnknownKeys = true }
+
+/** The cards, once the visit to all of them ends; null when one of them was not read whole. */
+internal suspend fun readCards(pickUp: suspend () -> String?): List<VoucherCard>? = withTimeoutOrNull(READ_WITHIN) {
+    var said: String? = null
+    while (said == null) {
+        delay(LOOK_EVERY)
+        said = pickUp()
+    }
+    val all = visited.decodeFromString<Visited>(said)
+    all.cards.mapNotNull(::aleloCard).takeIf { all.failed == null && it.isNotEmpty() && it.size == all.cards.size }
+}
+
+private fun words(source: String) = SiteWords(
+    title = "Entrar na Alelo",
+    promise = "A senha vai direto para a Alelo. O Neko lê só saldo, extrato e próximo benefício, e não guarda a sessão.",
+    opening = "Abrindo a Alelo…",
+    reading = "Lendo Refeição e Alimentação",
+    returns = "Leva alguns segundos e volta sozinho para a página Alelo.",
+    unopened = "A Alelo não abriu",
+    unread = "A Alelo não mostrou o extrato",
+    still = vouchersStill(source),
+)
+
+/**
+ * Alelo › Ver na Alelo (specs/012-alelo): the owner signs in on Alelo's own site, and the app goes over
+ * the cards, reads each statement and leaves, erasing the session.
+ */
+@Composable
+internal fun AleloLogin(
+    /** The last reading, as the page says it; empty before the first. */
+    source: String,
+    save: (SentVouchers, after: (Boolean) -> Unit) -> Unit,
+    onClose: () -> Unit,
+) {
+    val context = LocalContext.current
+    SiteLogin(
+        ::AleloVisit,
+        save = { read: SentVouchers, ago, after -> save(read.copy(ago = ago), after) },
+        onClose,
+        screen = { visit, close, retry, site -> AleloPage(visit.step, visit.host, source, close, retry, site) },
+    ) { visit, onRead, onLeave ->
+        SiteWeb(visit, onLeave) { page ->
+            val script = context.resources.openRawResource(R.raw.alelo).bufferedReader().use { it.readText() }
+            readCards { page.pickUp(script) }?.let { onRead(SentVouchers(it, ago = 0)) } ?: visit.refused()
+        }
+    }
+}
+
+/** What is on screen at each [step]; [site] is Alelo's page, apart so the prints draw the rest. */
+@Composable
+internal fun AleloPage(step: SiteStep, host: String, source: String, onClose: () -> Unit, onRetry: () -> Unit, site: @Composable () -> Unit) = SitePage(
+    words(source),
+    mark = { Image(painterResource(R.drawable.alelo_mark), contentDescription = "Alelo", modifier = Modifier.width(70.dp).height(46.dp)) },
+    step, host, onClose, onRetry, site,
+)
+
+/** Starts the visit to the cards, which runs once a page however many times it is asked, and picks up its end. */
+private suspend fun WebView.pickUp(script: String): String? {
+    if (url?.toUri()?.host != SITE) return null
+    evaluateJavascript(script, null)
+    return ask(PICK_UP)
+}

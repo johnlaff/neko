@@ -138,23 +138,27 @@ internal fun PointsExpiryCard(e: PointsExpiry?, onSee: () -> Unit) {
     }
 }
 
+/** Over a month of a statement: its name, and what came in and went out of it. */
+@Composable
+internal fun MonthHead(name: String, sums: String) = FlowRow(
+    Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+    horizontalArrangement = Arrangement.SpaceBetween,
+    itemVerticalAlignment = Alignment.Bottom,
+) {
+    Text(
+        name,
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(end = 12.dp).semantics { heading() },
+    )
+    Text(sums, color = LocalLedger.current.muted, style = MaterialTheme.typography.labelMedium)
+}
+
 /** A month: its name, what came in and went out of it, and each movement. */
 @Composable
 internal fun PointsMonthRows(m: PointsMonth, onPick: (PointsRow) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FlowRow(
-            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            itemVerticalAlignment = Alignment.Bottom,
-        ) {
-            Text(
-                m.name,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(end = 12.dp).semantics { heading() },
-            )
-            Text(pointsSums(m.entered, m.left), color = LocalLedger.current.muted, style = MaterialTheme.typography.labelMedium)
-        }
+        MonthHead(m.name, pointsSums(m.entered, m.left))
         RowsPanel(m.rows, id = { i, _ -> i }) { r ->
             BuyRow(
                 name = r.title,
@@ -170,8 +174,11 @@ internal fun PointsMonthRows(m: PointsMonth, onPick: (PointsRow) -> Unit) {
 
 /** Under the oldest month: from which day the history is. */
 @Composable
-internal fun PointsSince(day: String, today: String) = Text(
-    pointsSince(day, today),
+internal fun HistorySince(day: String, today: String) = HistoryFoot(historySince(day, today))
+
+@Composable
+internal fun HistoryFoot(text: String) = Text(
+    text,
     color = LocalLedger.current.faint,
     style = MaterialTheme.typography.bodySmall,
     modifier = Modifier.padding(horizontal = 4.dp),

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -29,6 +30,7 @@ import dev.johnlaff.neko.data.InvoicesView
 import dev.johnlaff.neko.data.ParcelSide
 import dev.johnlaff.neko.data.PointsCredit
 import dev.johnlaff.neko.data.PointsExpiry
+import dev.johnlaff.neko.data.VouchersView
 import dev.johnlaff.neko.data.SubscriptionMark
 import dev.johnlaff.neko.ui.FaturasActions
 import dev.johnlaff.neko.ui.FaturasScreen
@@ -210,6 +212,37 @@ class FaturasPagesTest {
         compose.onNodeWithText("Sem pontos para mostrar agora. Eles vêm dos e-mails da Livelo.").assertExists()
     }
 
+    /** Each card's balance, the next benefit, and the statement of the two or of one. */
+    @Test fun aleloOpensFromItsRowAndShowsEachCardsStatement() {
+        compose.setContent { NekoTheme { FaturasScreen(ScreenState(invoices), {}, {}) } }
+        scrollTo("Alelo")
+        compose.onNodeWithText("VR R$\u00A0802,00 · VA R$\u00A0470,55").performClick()
+        compose.onNode(hasText("Refeição") and hasText("R$\u00A0802,00")).assertExists()
+        compose.onNode(hasText("Próximo benefício em 30 out") and hasText("Data que a Alelo prevê · último em 30 set")).assertExists()
+        compose.onNodeWithText("R$\u00A032,08 por dia na Refeição").assertExists()
+        scrollTo("Outubro")
+        compose.onNodeWithText("Saíram R$\u00A0363,60").assertExists()
+        compose.onNode(hasText("Hortifruti Central") and hasText("−R$\u00A047,90") and hasText("4 out · Alimentação")).assertExists()
+        compose.onNode(hasText("Refeição") and isSelectable()).performClick()
+        compose.onNodeWithText("Saíram R$\u00A0101,40").assertExists()
+        compose.onNodeWithText("Hortifruti Central").assertDoesNotExist()
+    }
+
+    /** Before the first reading the page leads to it; from before the Worker had it, there is no row. */
+    @Test fun aleloBeforeTheFirstReading() {
+        var vouchers by mutableStateOf<VouchersView?>(VouchersView())
+        var page by mutableStateOf<String?>("alelo")
+        compose.setContent {
+            androidx.compose.runtime.key(page) { NekoTheme { FaturasScreen(ScreenState(invoices.copy(vouchers = vouchers)), {}, {}, startPage = page) } }
+        }
+        compose.onNodeWithText("Ver na Alelo").assertExists()
+        vouchers = null
+        compose.onNodeWithText("Sem VR e VA para mostrar agora.").assertExists()
+        page = null
+        scrollTo("Assinaturas")
+        compose.onNodeWithText("Alelo").assertDoesNotExist()
+    }
+
     /** Hidden, no page shows or says an amount: not a figure, a bar's words, a card nor a button's name. */
     @Test fun hiddenValuesStayHiddenOnEveryPage() {
         Format.hidden = true
@@ -221,7 +254,7 @@ class FaturasPagesTest {
         }
         // An amount, or points: `48.250`, `+17`.
         val amount = Regex("""\d,\d{2}\b|\d\.\d{3}|[+−]\d""")
-        listOf(null, "cartao:Cartão Azul", "pessoa:Bia", "parcelas", "assinaturas", "revisar", "pontos").forEach { p ->
+        listOf(null, "cartao:Cartão Azul", "pessoa:Bia", "parcelas", "assinaturas", "revisar", "pontos", "alelo").forEach { p ->
             page = p
             compose.waitForIdle()
             val said = compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().flatMap { root ->

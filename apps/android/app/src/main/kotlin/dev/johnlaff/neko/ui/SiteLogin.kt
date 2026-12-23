@@ -1,0 +1,455 @@
+package dev.johnlaff.neko.ui
+
+import android.annotation.SuppressLint
+import android.graphics.Bitmap
+import android.net.Uri
+import android.os.SystemClock
+import android.view.View
+import android.view.WindowManager
+import android.webkit.CookieManager
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebStorage
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.net.toUri
+import androidx.core.view.WindowCompat
+import dev.johnlaff.neko.R
+import kotlin.coroutines.resume
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
+
+/** Where a visit to another company's own site is, while the owner is signed in there. */
+internal enum class SiteStep {
+    /** The site is opening its sign-in page. */
+    Opening,
+    /** The owner is on it. */
+    SignIn,
+    /** Signed in: the site is opening what the app came to read. */
+    Reading,
+    /** Read and on its way to Neko; the site's page is already gone. */
+    Saving,
+    /** The site did not open, or the connection dropped on the way. */
+    Unopened,
+    /** The site refused, went round, or never said what the app came for. */
+    Unread,
+    /** Neko did not get the reading. */
+    Unsaved;
+
+    /** The site's page is there, on screen or behind what the app says. */
+    val onSite get() = this == Opening || this == SignIn || this == Reading
+}
+
+/**
+ * One visit to a site, from the addresses its pages open: [site] is where it starts, [signIn] whose
+ * page asks for the password, and [domains] the only ones it goes to.
+ */
+internal abstract class SiteVisit(val site: String, val signIn: String, private val domains: List<String>) {
+    var step by mutableStateOf(SiteStep.Opening)
+        protected set
+    /** Whose page is on screen, as the bar over it says. */
+    var host by mutableStateOf(site)
+        private set
+
+    /** A page of the site's own. */
+    fun owns(at: Uri) = at.scheme == "https" && domains.any { at.host == it || at.host.orEmpty().endsWith(".$it") }
+
+    fun opened(url: String) {
+        val at = url.toUri()
+        host = at.host ?: return
+        if (!step.onSite) return
+        // Links are stopped before they open (SiteClient); a form sent elsewhere is only seen here.
+        if (!owns(at)) step = SiteStep.Unread
+        if (host == site) cameTo(at)
+    }
+
+    /** The page that opened is of [site], not of its sign-in. */
+    protected abstract fun cameTo(at: Uri)
+
+    /** The address changed, on a new page or on the same one, as in a site that is one page only. */
+    open fun moved(url: String) = Unit
+
+    /** A page is painted: the sign-in is uncovered only then, so a slow one is not a blank sheet. */
+    open fun shown(url: String) {
+        if (step == SiteStep.Opening && url.toUri().host == signIn) step = SiteStep.SignIn
+    }
+
+    /** What to run on the page that just loaded, if anything. */
+    open fun onLoaded(url: String): String? = null
+
+    /** The site answered with an error, or took too long. On the sign-in page, its own words say what is wrong. */
+    fun refused() {
+        if (step == SiteStep.Opening) step = SiteStep.Unopened
+        if (step == SiteStep.Reading) step = SiteStep.Unread
+    }
+
+    /** A page that did not come at all: there are no words of the site's to read. */
+    fun dropped() {
+        if (step.onSite) step = SiteStep.Unopened
+    }
+
+    fun saving() {
+        step = SiteStep.Saving
+    }
+
+    fun unsaved() {
+        step = SiteStep.Unsaved
+    }
+}
+
+/** What the app says around each site's page. */
+internal class SiteWords(
+    /** `Entrar na Livelo`. */
+    val title: String,
+    /** Where the password goes and what is read, over the page. */
+    val promise: String,
+    val opening: String,
+    val reading: String,
+    val returns: String,
+    val unopened: String,
+    val unread: String,
+    /** What still holds without this reading. */
+    val still: String,
+)
+
+/** What a visit read, kept until Neko has it, and when. */
+private class Read<R>(val what: R) {
+    private val at = SystemClock.elapsedRealtime()
+
+    val ago get() = (SystemClock.elapsedRealtime() - at) / 1_000
+}
+
+/**
+ * A visit to another company's site, over the whole app: the owner signs in on the site's own page,
+ * [page] reads what it came for, [save] sends it with how many seconds ago it was read, and the site
+ * goes. The password only goes to that site: nothing typed there is read, and no cookie is.
+ */
+@Composable
+internal fun <V : SiteVisit, R> SiteLogin(
+    start: () -> V,
+    save: (R, ago: Long, after: (Boolean) -> Unit) -> Unit,
+    onClose: () -> Unit,
+    screen: @Composable (V, onClose: () -> Unit, onRetry: () -> Unit, site: @Composable () -> Unit) -> Unit,
+    page: @Composable (V, onRead: (R) -> Unit, onLeave: () -> Unit) -> Unit,
+) {
+    var visit by remember { mutableStateOf(start()) }
+    var read by remember { mutableStateOf<Read<R>?>(null) }
+    val close by rememberUpdatedState(onClose)
+    // An answer that comes after the owner left has nothing to close: another visit may be open.
+    var here by remember { mutableStateOf(true) }
+    DisposableEffect(Unit) { onDispose { here = false } }
+    fun send(reading: Read<R>) {
+        read = reading
+        visit.saving()
+        save(reading.what, reading.ago) { saved ->
+            when {
+                !here -> Unit
+                saved -> close()
+                else -> visit.unsaved()
+            }
+        }
+    }
+    // To the edges, so what the keyboard covers is known (safeDrawing) and the site's fields stay over it.
+    Dialog({ close() }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        val light = !isSystemInDarkTheme()
+        SideEffect {
+            window ?: return@SideEffect
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+            val bars = WindowCompat.getInsetsController(window, window.decorView)
+            bars.isAppearanceLightStatusBars = light
+            // Under the site's page the ground is white in both themes.
+            bars.isAppearanceLightNavigationBars = light || visit.step == SiteStep.Opening || visit.step == SiteStep.SignIn
+        }
+        screen(
+            visit, { close() },
+            // What was read is not lost with the connection: only what is missing is done again.
+            { read?.let(::send) ?: run { visit = start() } },
+        ) { key(visit) { page(visit, { send(Read(it)) }, { close() }) } }
+    }
+}
+
+/** What is on screen at each [step]; [site] is the site's page, apart so the prints draw the rest. */
+@Composable
+internal fun SitePage(
+    words: SiteWords,
+    /** The company's own mark, while the app reads. */
+    mark: @Composable () -> Unit,
+    step: SiteStep,
+    host: String,
+    onClose: () -> Unit,
+    onRetry: () -> Unit,
+    site: @Composable () -> Unit,
+) {
+    val l = LocalLedger.current
+    Column(Modifier.fillMaxSize().background(l.bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 52.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(words.title, Modifier.weight(1f).semantics { heading() }, color = l.text, style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = onClose) { Text("Fechar", color = l.muted) }
+        }
+        Box(Modifier.fillMaxSize()) {
+            if (step.onSite) Column(Modifier.fillMaxSize()) {
+                // Read before typing; with the keyboard up, large text would leave the page no room.
+                if (WindowInsets.ime.getBottom(LocalDensity.current) == 0) Text(
+                    words.promise,
+                    Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
+                    color = l.muted,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                SiteSheet(host, words.opening.takeIf { step == SiteStep.Opening }, site)
+            }
+            when (step) {
+                SiteStep.Opening, SiteStep.SignIn -> Unit
+                SiteStep.Reading, SiteStep.Saving -> Said(
+                    words.reading,
+                    words.returns,
+                    mark = {
+                        mark()
+                        LinearProgressIndicator(Modifier.padding(top = 22.dp).width(160.dp), color = l.text, trackColor = l.surface3)
+                    },
+                )
+                SiteStep.Unopened, SiteStep.Unread, SiteStep.Unsaved -> Said(
+                    when (step) {
+                        SiteStep.Unopened -> words.unopened
+                        SiteStep.Unread -> words.unread
+                        else -> "O Neko não guardou a leitura"
+                    },
+                    if (step == SiteStep.Unread) words.still else "Confira a conexão e tente de novo.",
+                    mark = {
+                        Box(Modifier.size(56.dp).background(l.surface2, CircleShape), contentAlignment = Alignment.Center) {
+                            Icon(AlertIcon, contentDescription = null, tint = l.warn, modifier = Modifier.size(24.dp))
+                        }
+                    },
+                ) {
+                    Answer("Tentar de novo", Modifier.fillMaxWidth(), filled = true, onClick = onRetry)
+                    Answer("Agora não", Modifier.fillMaxWidth(), raised = true, onClick = onClose)
+                }
+            }
+        }
+    }
+}
+
+/** The site's page is white in both themes, and so is the bar over it that says whose page it is. */
+private val PAGE = Color.White
+private val PAGE_INK = Color(0xFF5F5A52)
+private val PAGE_LINE = Color(0xFFE6E2DA)
+
+@Composable
+private fun SiteSheet(host: String, opening: String?, site: @Composable () -> Unit) {
+    val small = MaterialTheme.typography.labelMedium.copy(color = PAGE_INK, fontWeight = FontWeight.Medium)
+    Column(Modifier.fillMaxSize().clip(RoundedCornerShape(topStart = Radii.panel, topEnd = Radii.panel)).background(PAGE)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        ) {
+            Icon(LockIcon, contentDescription = null, tint = PAGE_INK, modifier = Modifier.size(14.dp))
+            Text(host, style = small)
+        }
+        HorizontalDivider(color = PAGE_LINE)
+        Box(Modifier.fillMaxSize().aboveKeyboard()) {
+            site()
+            // The site's first page only passes by on the way to the sign-in.
+            if (opening != null) Row(
+                Modifier.fillMaxSize().covers().background(PAGE).semantics { liveRegion = LiveRegionMode.Polite },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            ) {
+                Spinner(PAGE_INK)
+                Text(opening, style = small)
+            }
+        }
+    }
+}
+
+/** Over the keyboard and the system's bar; what is behind keeps the ground to the edge. */
+@Composable
+private fun Modifier.aboveKeyboard() = windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+
+/** Takes the taps meant for it, so none reaches the site's page behind. */
+private fun Modifier.covers() = pointerInput(Unit) {}
+
+/** One thing said over everything, and what to answer. */
+@Composable
+private fun Said(title: String, sub: String, mark: @Composable () -> Unit, answers: (@Composable () -> Unit)? = null) {
+    val l = LocalLedger.current
+    Column(
+        Modifier.fillMaxSize().covers().background(l.bg).aboveKeyboard().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Column(Modifier.widthIn(max = 420.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            mark()
+            Column(
+                Modifier.padding(top = 22.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(title, color = l.text, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold), textAlign = TextAlign.Center)
+                Text(sub, color = l.muted, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            }
+            if (answers != null) Column(Modifier.padding(top = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { answers() }
+        }
+    }
+}
+
+/** How long the sign-in page may take to open. */
+private const val OPEN_WITHIN = 30_000L
+
+/** The site itself, in a page of the phone's own browser; [read] is what the app does once signed in. */
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+internal fun SiteWeb(visit: SiteVisit, onLeave: () -> Unit, read: suspend (WebView) -> Unit) {
+    var web by remember { mutableStateOf<WebView?>(null) }
+    val reading by rememberUpdatedState(read)
+    val step = visit.step
+    LaunchedEffect(step, web) {
+        val page = web ?: return@LaunchedEffect
+        when (step) {
+            SiteStep.Opening -> {
+                delay(OPEN_WITHIN)
+                visit.refused()
+            }
+            SiteStep.Reading -> reading(page)
+            else -> Unit
+        }
+    }
+    // From another page of the sign-in, such as a forgotten password, back is to the one before.
+    BackHandler(step == SiteStep.SignIn) { web?.takeIf { it.cameFrom(visit.signIn) }?.goBack() ?: onLeave() }
+    AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = { context ->
+            WebView(context).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.allowFileAccess = false
+                webViewClient = SiteClient(visit)
+                val cookies = CookieManager.getInstance()
+                cookies.setAcceptCookie(true)
+                cookies.setAcceptThirdPartyCookies(this, true)
+                // What an earlier visit left, if the app was closed in the middle of it.
+                cookies.removeAllCookies { loadUrl("https://${visit.site}/") }
+                web = this
+            }
+        },
+        // Behind what the app says, a screen reader has nothing to find in it.
+        update = {
+            it.importantForAccessibility =
+                if (step == SiteStep.SignIn) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        },
+        onRelease = WebView::leaveSite,
+    )
+}
+
+/** What a script says on the page: its text, or null for anything else. */
+internal suspend fun WebView.ask(script: String): String? = suspendCancellableCoroutine { asked ->
+    evaluateJavascript(script) { said -> if (asked.isActive) asked.resume(Json.parseToJsonElement(said).jsonPrimitive.contentOrNull) }
+}
+
+private fun WebView.cameFrom(host: String) = copyBackForwardList().run {
+    currentIndex > 0 && getItemAtIndex(currentIndex - 1).url.toUri().host == host
+}
+
+/** The end of a visit, whichever way it ended: nothing of the owner's session stays on the phone. */
+private fun WebView.leaveSite() {
+    stopLoading()
+    clearCache(true)
+    destroy()
+    WebStorage.getInstance().deleteAllData()
+    CookieManager.getInstance().run {
+        removeAllCookies(null)
+        flush()
+    }
+}
+
+/** Keeps the visit on the site, and tells [visit] each page it opens. */
+private class SiteClient(private val visit: SiteVisit) : WebViewClient() {
+    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
+        request.isForMainFrame && !visit.owns(request.url)
+
+    override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) = visit.opened(url)
+
+    override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) = visit.moved(url)
+
+    override fun onPageCommitVisible(view: WebView, url: String) = visit.shown(url)
+
+    override fun onPageFinished(view: WebView, url: String) {
+        visit.shown(url)
+        visit.onLoaded(url)?.let { view.evaluateJavascript(it, null) }
+    }
+
+    override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+        if (request.isForMainFrame) visit.dropped()
+    }
+
+    override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
+        if (request.isForMainFrame) visit.refused()
+    }
+}

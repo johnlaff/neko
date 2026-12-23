@@ -4,6 +4,8 @@ import androidx.lifecycle.viewModelScope
 import dev.johnlaff.neko.data.ApiException
 import dev.johnlaff.neko.data.Neko
 import dev.johnlaff.neko.data.SentReading
+import dev.johnlaff.neko.data.SentVouchers
+import dev.johnlaff.neko.data.VoucherCard
 import dev.johnlaff.neko.data.TodayView
 import dev.johnlaff.neko.ui.AppModel
 import dev.johnlaff.neko.ui.FRESH_FOR
@@ -66,7 +68,7 @@ class AppModelTest {
     /** What each change of Ajustes sent, with its method. */
     private val changed: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
-    /** What each reading of Livelo's page sent. */
+    /** What each reading of Livelo's and of Alelo's page sent. */
     private val read: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
     /** Path → answer; anything missing is a 404. */
@@ -94,7 +96,7 @@ class AppModelTest {
                 val path = request.url.encodedPath.removePrefix("/api")
                 asked += path
                 if (path == "/usage" && request.method == "POST") counted += request.body?.utf8() ?: ""
-                if (path == "/points/reading") read += request.body?.utf8() ?: ""
+                if (path.endsWith("/reading")) read += request.body?.utf8() ?: ""
                 if (path == "/entries") launched += request.body?.utf8() ?: ""
                 if (path.startsWith("/settings") && request.method != "GET") changed += "${request.method} ${request.body?.utf8() ?: ""}"
                 gates[path]?.await(5, TimeUnit.SECONDS)
@@ -541,6 +543,26 @@ class AppModelTest {
         m.savePoints(seen.copy(seen.read.copy(expiring = null))) {}
         until("nothing to expire sent") { read.size == 3 }
         assertEquals("""{"id":"a","ago":2,"balance":48260,"expiring":null}""", read.last())
+    }
+
+    @Test fun whatWasReadOnAleloIsOnThePageAtOnceAndKeptByTheWorker() {
+        val m = model()
+        until("Faturas read") { m.invoices.value.view != null }
+        var saved: Boolean? = null
+        val card = VoucherCard("refeicao", "2222", 700_00, null, "2026-09-30", null, listOf(VoucherCard.Move("2026-10-05", "PADARIA", -18_50)))
+        m.saveVouchers(SentVouchers(listOf(card), ago = 2)) { saved = it }
+        until("the refusal said") { saved == false }
+        assertEquals(802_00L, m.invoices.value.view?.vouchers?.cards?.first()?.balance)
+        answers["/vouchers/reading"] = json(200, """{"source":"Lido na Alelo hoje, 08:20","cards":[{"kind":"refeicao","name":"Refeição","short":"VR","balance":70000}]}""")
+        val gate = hold("/invoices")
+        m.saveVouchers(SentVouchers(listOf(card), ago = 2)) { saved = it }
+        until("saved") { saved == true }
+        assertEquals(700_00L, m.invoices.value.view?.vouchers?.cards?.single()?.balance)
+        gate.countDown()
+        assertEquals(
+            """{"ago":2,"cards":[{"kind":"refeicao","last4":"2222","balance":70000,"daily":null,"latest":"2026-09-30","next":null,"moves":[{"date":"2026-10-05","who":"PADARIA","amount":-1850}]}]}""",
+            read.last(),
+        )
     }
 
     @Test fun aPersonsPhotoStaysOnThePhoneUntilSigningOut() {

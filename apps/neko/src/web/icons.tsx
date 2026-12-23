@@ -259,6 +259,19 @@ export const IconDiff = () => (
     <path d="M12 4v10M7 9h10M7 19h10" />
   </Svg>
 );
+/** VR and VA (Lucide utensils and shopping-cart, ISC): a meal, the groceries. */
+export const IconMeal = () => (
+  <Svg>
+    <path d="M3 2v7a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6a2 2 0 0 0 2 2zM21 15v7" />
+  </Svg>
+);
+export const IconCart = () => (
+  <Svg>
+    <circle cx="8" cy="21" r="1" />
+    <circle cx="19" cy="21" r="1" />
+    <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+  </Svg>
+);
 export const IconOutgo = () => (
   <Svg>
     <path d="M12 20V8M7 13l5-5 5 5M5 4h14" />
