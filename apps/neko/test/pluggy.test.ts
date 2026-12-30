@@ -76,7 +76,11 @@ const fakeApi = (state: {
     if (url.pathname === "/v2/transactions") {
       const start = Number(url.searchParams.get("after") ?? 0);
       const page = state.txns.slice(start, start + 2);
-      const next = start + 2 < state.txns.length ? `/v2/transactions?after=${start + 2}` : null;
+      // As Pluggy answers: a bare query, with no path.
+      const next =
+        start + 2 < state.txns.length
+          ? `?accountId=${url.searchParams.get("accountId")}&after=${start + 2}`
+          : null;
       return json({ results: page, next });
     }
     // A MeuPluggy item: readable, never updatable from here.

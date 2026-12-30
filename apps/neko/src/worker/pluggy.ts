@@ -170,14 +170,18 @@ export const pluggy = (env: Pick<Env, "PLUGGY_CLIENT_ID" | "PLUGGY_CLIENT_SECRET
     const text = await r.text();
     return text ? JSON.parse(text) : null;
   };
-  /** Follows `next` until the last page; Pluggy's cursor links are relative to the API. */
+  /**
+   * Follows `next` until the last page (500 lines each). Pluggy sends it as a bare query
+   * (`?accountId=…&after=…`), relative to the path just read and not to the API's root.
+   */
   const all = async <T extends z.ZodType>(item: T, first: string): Promise<z.infer<T>[]> => {
     const out: z.infer<T>[] = [];
     let path: string | null = first;
     for (let guard = 0; path && guard < 100; guard++) {
       const page = Page(item).parse(await call("GET", path));
       out.push(...page.results);
-      path = page.next ? new URL(page.next, API).pathname + new URL(page.next, API).search : null;
+      const next: URL | null = page.next ? new URL(page.next, `${API}${path}`) : null;
+      path = next && next.pathname + next.search;
     }
     return out;
   };
