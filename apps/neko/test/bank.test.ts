@@ -450,29 +450,37 @@ describe("a bill of someone else's card with no payback in the sheet", () => {
   it("asks for the payback, unless they pay when the Pix comes", async () => {
     const { cell, item, ledger } = await import("../../../packages/engine/test/builders.ts");
     const days = ledger("2026-10-01", 92, 100000, {
-      "2026-11-12": { saida: cell(50000, [item(50000, "Visa")]) },
+      "2026-11-12": {
+        saida: cell(50000, [item(50000, "Visa Lia")]),
+        entrada: cell(50000, [item(50000, "Visa Lia", null)]),
+      },
+      "2026-12-12": { saida: cell(50000, [item(50000, "Visa Lia")]) },
     });
-    const kinds = (onArrival: string[]) =>
+    const parcels = txn({
+      account_id: "cartao",
+      amount: 50000,
+      installment: 1,
+      installments: 2,
+      date: "2026-10-20",
+    });
+    const hints = (cardsOfLia: string[], onArrival: string[]) =>
       bankView(
-        {
-          ...rows,
-          txns: [
-            txn({ account_id: "cartao", amount: 50000, bill_month: "2026-11", date: "2026-10-20" }),
-          ],
-          bills: [],
-        },
+        { ...rows, txns: [parcels], bills: [] },
         days,
-        cards,
+        cards.slice(1),
         UserSettings.parse({
-          bankCards: map,
-          othersCards: ["Visa"],
-          people: [{ name: "Lia", cards: ["Visa"] }],
+          bankCards: [{ accountId: "cartao", cardNumber: null, card: "Visa Lia" }],
+          othersCards: ["Visa Lia"],
+          people: [{ name: "Lia", cards: cardsOfLia }],
           onArrival,
         }),
         localDate("2026-10-28"),
       )?.queue?.map((i) => i.hint);
-    expect(kinds([])).toEqual(["Fatura sem reembolso"]);
-    expect(kinds(["Lia"])).toEqual([]);
+    // Hers by Ajustes, or by the name inside the card's: Faturas reads both the same way.
+    for (const cardsOfLia of [["Visa Lia"], []]) {
+      expect(hints(cardsOfLia, [])).toEqual(["Fatura sem reembolso"]);
+      expect(hints(cardsOfLia, ["Lia"])).toEqual([]);
+    }
   });
 });
 

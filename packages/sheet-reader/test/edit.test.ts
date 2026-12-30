@@ -337,8 +337,10 @@ describe("planCellEdit: changing a line already there", () => {
       ok: true,
       note: "R$ 15,50 - Cartão Lia",
     });
-    const typed = sumCell("=SUM(15,5)", 15.5, "R$ 15,50 - Cartão  lia");
-    expect(planCellEdit(typed, change(0, 1550, "Cartão Lia"))).toMatchObject({ ok: false });
+    for (const name of ["Cartão  lia", "Cartao Lia", "Cartão Lia #pix", "Cartão Lia (Pix)"]) {
+      const typed = sumCell("=SUM(15,5)", 15.5, `R$ 15,50 - ${name}`);
+      expect(planCellEdit(typed, change(0, 1550, "Cartão Lia"))).toMatchObject({ ok: false });
+    }
   });
 
   it("sets a card line to the bill's total, lower or higher, and creates it when missing", () => {

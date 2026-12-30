@@ -1017,56 +1017,62 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
   const rest = (card: string, due: LocalDate, bill: Cents) =>
     paybackRest(bill, paidAhead(ledger, card, due, dueDayOf(card)));
   const waits = new Set((input.onArrival ?? []).map(normalizeName));
+  const gaps = ignoredGaps(input.ignored ?? []);
+  const checks = billChecks(ledger, input.cards, input.lines, today, input.closed, undefined, gaps);
   const paidBack = findReimbursed(ledger);
-  // A bill still to come with no payback in sight: a new parcel can reach months the owner never
-  // planned. It is only sure when no Entrada could already be it: none under the card's name since
-  // the bill before (money sent ahead, or planned for another day), nothing left over from what
-  // paid that one, and none of the bill's own value near its day. A bill due today or before stays
-  // his: she may be late.
-  const lacksPayback = (card: string, due: LocalDate) => {
-    if (due <= today || waits.has(normalizeName(card))) return false;
-    const named = (i: NoteItem) => normalizeName(i.description) === normalizeName(card);
-    const { year, month } = parts(due);
-    const back = (n: number) => clampedDay(year, month - n, dueDayOf(card) ?? parts(due).day);
-    const sum = (after: LocalDate, to: LocalDate, column: "entrada" | "saida") =>
-      add(
-        ZERO,
-        ...ledger
-          .filter((r) => r.date > after && r.date <= to)
-          .flatMap((r) => r[column].items.filter(named))
-          .map((i) => i.amount),
-      );
-    const bill = ledger.find((r) => r.date === due)?.saida.items.filter(named) ?? [];
-    return (
-      sum(back(1), clampedDay(year, month, 31), "entrada") === 0 &&
-      sum(back(2), back(1), "entrada") <= sum(back(2), back(1), "saida") &&
-      !bill.some((i) => paidBack.has(i))
+  const moving = new Set(checks.filter((c) => c.disagrees).map((c) => c.card));
+  // Bills of someone else's card the owner never planned the payback of (a new parcel reaches
+  // months ahead). Asked only when no Entrada could already be it:
+  // - the bill before is still to come, so the money for this one cannot have arrived yet;
+  // - since the last bill due, what came or is planned under the card's name sits on the bills' own
+  //   days and fits in them: anything else may be money for one of these;
+  // - no Entrada under another name already reads as this bill's payback;
+  // - none of the card's bills is changing, so the item is these paybacks alone, and its key goes
+  //   away as soon as one of them stops being missing.
+  const missingPaybacks = (card: string): ReadonlySet<LocalDate> => {
+    const name = normalizeName(card);
+    if (!others.has(name) || waits.has(name) || moving.has(card)) return new Set();
+    const total = (items: readonly NoteItem[]) => add(ZERO, ...items.map((i) => i.amount));
+    const days = ledger.map((r) => ({
+      date: r.date,
+      bill: r.saida.items.filter((i) => normalizeName(i.description) === name),
+      back: r.entrada.items.filter((i) => normalizeName(i.description).includes(name)),
+    }));
+    const last = days.findLast((r) => r.date <= today && r.bill.length > 0);
+    const open = days.filter((r) => !last || r.date >= last.date);
+    if (open.some((r) => total(r.back) > total(r.bill))) return new Set();
+    const bills = open.filter((r) => r.bill.length > 0);
+    return new Set(
+      bills
+        .filter((r, i) => {
+          const before = bills[i - 1];
+          return (
+            before !== undefined &&
+            before.date > today &&
+            r.back.length === 0 &&
+            !r.bill.some((b) => paidBack.has(b))
+          );
+        })
+        .map((r) => r.date),
     );
   };
+  const missing = new Map(
+    [...new Set(checks.map((c) => c.card))].map((c) => [c, missingPaybacks(c)]),
+  );
   const payback = (card: string, due: LocalDate): LineRef | undefined => {
     if (!others.has(normalizeName(card))) return undefined;
+    if (missing.get(card)?.has(due))
+      return { date: due, column: "entrada", section: null, description: card, amount: ZERO };
     const lines = ledger
       .find((r) => r.date === due)
       ?.entrada.items.filter((i) => normalizeName(i.description) === normalizeName(card));
     const [line] = lines ?? [];
-    if (line) return lines?.length === 1 ? refOf(due, line) : undefined;
-    return lacksPayback(card, due)
-      ? { date: due, column: "entrada", section: null, description: card, amount: ZERO }
-      : undefined;
+    return line && lines?.length === 1 ? refOf(due, line) : undefined;
   };
   const byCard = new Map<string, { due: LocalDate; was: Cents; amount: Cents }[]>();
   const onBill = new Map<string, readonly BankCardLine[]>();
   const closedBills = new Set<string>();
-  const gaps = ignoredGaps(input.ignored ?? []);
-  for (const c of billChecks(
-    ledger,
-    input.cards,
-    input.lines,
-    today,
-    input.closed,
-    undefined,
-    gaps,
-  )) {
+  for (const c of checks) {
     // The same rule that marks the bill on Faturas, so every warning there has its item here.
     const moves = c.disagrees;
     // The bank's total, less what the owner ignored on this open bill.
@@ -1128,8 +1134,7 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
       // A payback left behind after "Só a fatura" is a new item, not the bill already decided.
       key: `${cardKey(card, bills)}${billChanges ? "" : ":reembolso"}`,
       kind: "cartao",
-      // The bill that is news, not an earlier one whose payback rides along.
-      date: (bills.find((b) => b.amount !== b.was) ?? first).due,
+      date: first.due,
       bank: [],
       ...(purchases.length > 0 ? { purchases } : {}),
       // Someone else's card is paid back: that is what Lançar does, "Só a fatura" is the choice.
