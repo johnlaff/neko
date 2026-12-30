@@ -620,6 +620,8 @@ const response: ProjectionResponse = {
   },
 };
 
+const LATER = ["2026-12-12", "2027-01-12", "2027-02-12"].map(localDate);
+
 const write = (file: string, value: unknown) =>
   writeFileSync(join(import.meta.dirname, file), `${JSON.stringify(value, null, 2)}\n`);
 
@@ -678,6 +680,41 @@ write("queue-states.json", {
     ],
     rows,
     cards,
+  )[0],
+  /** Bills of someone else's card already in the sheet, with no payback planned for them yet. */
+  payback: queueView(
+    [
+      {
+        key: "card:cartao verde:reembolso",
+        kind: "cartao",
+        date: localDate("2026-12-12"),
+        bank: [],
+        options: [
+          {
+            label: "",
+            draft: {
+              type: "card",
+              card: "Cartão Verde",
+              bills: LATER.map((due) => ({ due, was: cents(64_90), amount: cents(64_90) })),
+              also: LATER.map((date) => ({
+                line: {
+                  date,
+                  column: "entrada",
+                  section: null,
+                  description: "Cartão Verde",
+                  amount: cents(0),
+                },
+                amount: cents(64_90),
+                add: true,
+              })),
+            },
+          },
+        ],
+      },
+    ],
+    rows,
+    cards,
+    ["Cartão Verde"],
   )[0],
   /** The Diário previsto of many days at once: one line, of no day. */
   forecast: queueView(

@@ -1,4 +1,5 @@
 import {
+  type BillPayback,
   type BillPurchases,
   type CardConfig,
   type CellDraft,
@@ -62,7 +63,8 @@ export interface QueueLine {
   /** A line that changes value, one more line in the day's cell, or the month's Economia. */
   readonly change: "edit" | "new" | "economia";
   /**
-   * What is there now: the line itself when it changes, the whole cell when a line is added to it.
+   * What is there now: the line itself when it changes, the whole cell when a line is added to it
+   * (0 for a card's payback, which is named by its own line).
    * Null for the Economia tab, which Neko does not read: `after` is then the change, signed.
    */
   readonly before: Cents | null;
@@ -312,17 +314,18 @@ const placedLine = (p: Placement, draft: CellDraft, days: readonly DayCells[]): 
       after: cents(p.column === "entrada" ? -p.amount : p.amount),
     };
   const row = days.find((r) => r.date === p.date);
-  // The payback of a card someone else pays, whether it follows the bill or came early.
+  // The payback of a card someone else pays, whether it follows the bill or came early. The money
+  // that came early is an Entrada; a bill's payback is one even when the sheet had no line for it.
   const payback =
     p.column === "entrada" &&
-    p.was !== undefined &&
-    (draft.type === "card" || draft.type === "advance");
+    (draft.type === "card" || (draft.type === "advance" && p.was !== undefined));
   // A purchase on a card lands on the card's own line of its bill, like the bills themselves.
   const bought = p.target === "card" && p.was === undefined;
   const what = payback ? "Reembolso" : bought ? "Fatura" : COLUMN[p.column];
   const day = dayMonth(p.date);
   const place = { label: `${what} de ${day}`, what, day };
   if (p.was !== undefined) return { ...place, change: "edit", before: p.was, after: p.amount };
+  if (payback) return { ...place, change: "new", before: cents(0), after: p.amount };
   const before = !row ? 0 : bought ? cardLine(row.saida, p.description) : row[p.column].amount;
   // Real spending on a day with the Diário previsto takes the forecast off (see the writer).
   const drop = dropsForecast(p) && row ? forecastIn(row.diario) : 0;
@@ -460,7 +463,8 @@ const subOf = (item: QueueItem, others: ReadonlySet<string>): string => {
 const hintOf = (item: QueueItem, purchases: readonly PurchasesView[], sub: string): string => {
   const draft = item.options[0]?.draft;
   if (draft?.type !== "card") return sub;
-  if (draft.bills.every((b) => b.amount === b.was)) return "Reembolso diferente da fatura";
+  if (draft.bills.every((b) => b.amount === b.was))
+    return onlyAdds(draft) ? "Fatura sem reembolso" : "Reembolso diferente da fatura";
   const lines = purchases.flatMap((p) => p.lines);
   return purchases.every((p) => p.exact) && lines.length > 0
     ? `${newOnBill(lines)} · vence ${dayMonth(item.date)}`
@@ -497,10 +501,23 @@ const askOf = (item: QueueItem): BillAsk | null => {
 const billsMoved = (draft: Draft | null): number =>
   draft?.type === "card" ? draft.bills.filter((b) => b.amount !== b.was).length : 0;
 
+/** The paybacks an option writes. */
+const paybacksOf = (draft: Draft | null): readonly BillPayback[] =>
+  draft?.type === "card" ? (draft.also ?? []).filter((a) => a.amount !== a.line.amount) : [];
+
+/** Every payback the draft writes is one the sheet does not have yet. */
+const onlyAdds = (draft: Draft): boolean => paybacksOf(draft).every((a) => a.add);
+
+/** Many values in one option: bills, or paybacks when no bill moves. */
+const isMany = (draft: Draft | null): boolean =>
+  (billsMoved(draft) || paybacksOf(draft).length) > 1;
+
 /** Lançar's words: the change of one bill, the value of one line, or how many bills it takes. */
 const goOf = (draft: Draft | null, amount: Cents | null): QueueOptionView["go"] => {
   const moved = billsMoved(draft);
   if (moved > 1) return { text: `Lançar nas ${moved} faturas`, amount: null };
+  if (isMany(draft))
+    return { text: `Lançar os ${paybacksOf(draft).length} reembolsos`, amount: null };
   const empties = draft?.type === "parte" && draft.days.every((d) => d.amount === 0);
   // A bill that goes down adds nothing: "Lançar", and the lines say from what to what.
   const falls = amount !== null && amount < 0;
@@ -552,7 +569,9 @@ const noteOf = (item: QueueItem): string => {
         : "Os dias passaram: no Diário deles fica o que você gastou, não o previsto.";
     case "cartao":
       if (draft?.type === "card" && draft.bills.every((b) => b.amount === b.was))
-        return "O reembolso não bate com a fatura.";
+        return onlyAdds(draft)
+          ? "A planilha tem a fatura, mas não tem o reembolso dela."
+          : "O reembolso não bate com a fatura.";
       return draft?.type === "card" && draft.bills.some((b) => b.amount < b.was)
         ? "A fatura fechou com outro valor no banco."
         : "O banco já tem compras que a planilha não tem.";
@@ -605,7 +624,7 @@ const amountOf = (
   if (!draft || draft.type === "forecast") return null;
   if (draft.type === "card") {
     const bill = draft.bills.find((b) => b.amount !== b.was);
-    if (!bill) return draft.also?.find((a) => a.amount !== a.line.amount)?.amount ?? null;
+    if (!bill) return paybacksOf(draft)[0]?.amount ?? null;
     const own = item.purchases?.find((p) => p.due === bill.due);
     return own?.exact ? cents(bill.amount - bill.was) : bill.amount;
   }
@@ -669,7 +688,7 @@ export const queueView = (
               ...(o.answer ? { answer: o.answer } : {}),
               lines: o.draft ? draftLines(o.draft, ledger, cards) : [],
               name: titleOf(item, o.draft),
-              amount: billsMoved(o.draft) > 1 ? null : value,
+              amount: isMany(o.draft) ? null : value,
               go: goOf(o.draft, value),
             };
           }),

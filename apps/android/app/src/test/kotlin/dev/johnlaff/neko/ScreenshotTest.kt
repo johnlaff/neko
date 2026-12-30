@@ -564,6 +564,7 @@ class ScreenshotTest {
 
     // What Mia proposed in a conversation, with the words it came from, and a question Neko asks about an account.
     @Test fun filaMiaDark() = deck("fila-mia-dark", night = true, view.copy(queue = listOf(Fakes.queueStates.getValue("mia"))))
+    @Test fun filaReembolsosLight() = deck("fila-reembolsos-light", night = false, view.copy(queue = listOf(Fakes.queueStates.getValue("payback"))))
     @Test fun filaPerguntaLight() = deck("fila-pergunta-light", night = false, view.copy(queue = listOf(Fakes.queueStates.getValue("question"))))
 
     // Ajustar: the item's own value, name and day over the card.

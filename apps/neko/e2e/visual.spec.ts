@@ -325,6 +325,14 @@ const SCREENS: Screen[] = [
     },
   },
   {
+    // Someone else's card with bills in the sheet and no payback for them: several in one tap.
+    name: "hoje-reembolsos-que-faltam",
+    path: "/",
+    data: (d) => {
+      d.bank.queue.unshift(states.payback);
+    },
+  },
+  {
     // What was launched and ignored today, while other items wait.
     name: "hoje-lancados-hoje",
     path: "/",

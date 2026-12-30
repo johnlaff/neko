@@ -54,7 +54,8 @@ export interface LineRef {
  * - `new`: a new entry, as typed by hand (`placeEntry`).
  * - `fix`: a line already planned gets the bank's value and day; with `also`, other lines change
  *   with it (the reimbursement of a card someone else pays).
- * - `card`: one card's bills set to the bank's totals.
+ * - `card`: one card's bills set to the bank's totals; `also`, the payback of each one when someone
+ *   else pays the card. With `add`, the sheet has no such line yet and launching writes it.
  * - `forecast`: the Diário previsto of these days becomes `value` (0 takes it away). Days whose
  *   Diário the owner wrote are left as they are.
  * - `advance`: part of a planned payback came early (see the Draft).
@@ -77,7 +78,7 @@ export type Draft =
         readonly was: Cents;
         readonly amount: Cents;
       }[];
-      readonly also?: readonly { readonly line: LineRef; readonly amount: Cents }[];
+      readonly also?: readonly BillPayback[];
     }
   | {
       readonly type: "forecast";
@@ -111,6 +112,13 @@ export type Draft =
         readonly line?: LineRef;
       }[];
     };
+
+/** A bill's payback: its line now (`amount` 0 with `add`, when there is none) and its new value. */
+export interface BillPayback {
+  readonly line: LineRef;
+  readonly amount: Cents;
+  readonly add?: true;
+}
 
 /** A draft that becomes a few cell changes; the Diário previsto has its own writer. */
 export type CellDraft = Exclude<Draft, { type: "forecast" }>;
@@ -367,7 +375,7 @@ export const placeDraft = (draft: CellDraft, cards: readonly CardConfig[]): Plac
       // A payback already at its value stays as it is (Outro valor may land on it).
       ...(draft.also ?? [])
         .filter((a) => a.amount !== a.line.amount)
-        .map((a) => lineChange(a.line, a.amount)),
+        .map((a) => (a.add ? newLine(a.line, a.amount) : lineChange(a.line, a.amount))),
     ]);
   if (draft.type === "parte")
     return withEconomia(
@@ -418,14 +426,18 @@ export const placeDraft = (draft: CellDraft, cards: readonly CardConfig[]): Plac
   ]);
 };
 
-const lineChange = (line: LineRef, amount: Cents): Placement => ({
+const newLine = (line: LineRef, amount: Cents): Placement => ({
   date: line.date,
   column: line.column,
   section: line.section,
   description: line.description,
   target: "line",
-  was: line.amount,
   amount,
+});
+
+const lineChange = (line: LineRef, amount: Cents): Placement => ({
+  ...newLine(line, amount),
+  was: line.amount,
 });
 
 /** What the method does with a movement nobody planned: Entrada, Diário, or savings. */
@@ -1014,12 +1026,23 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
     input.cards.find((c) => normalizeName(c.name) === normalizeName(card))?.dueDay;
   const rest = (card: string, due: LocalDate, bill: Cents) =>
     paybackRest(bill, paidAhead(ledger, card, due, dueDayOf(card)));
-  const payback = (card: string, due: LocalDate) => {
+  // A bill still to come with no payback planned gets one, like someone else's part of a purchase:
+  // a new parcel can reach months the owner never planned. One he keeps on a later day of that
+  // month stays his, and so does a bill due today or before: she may be late.
+  const payback = (card: string, due: LocalDate): Omit<BillPayback, "amount"> | undefined => {
     if (!others.has(normalizeName(card))) return undefined;
-    const lines = ledger
-      .find((r) => r.date === due)
-      ?.entrada.items.filter((i) => normalizeName(i.description) === normalizeName(card));
-    return lines?.length === 1 ? lines[0] : undefined;
+    const named = (i: NoteItem) => normalizeName(i.description) === normalizeName(card);
+    const lines = ledger.find((r) => r.date === due)?.entrada.items.filter(named) ?? [];
+    const [line] = lines;
+    if (line && lines.length === 1)
+      return { line: { ...refOf(due, line), amount: cents(line.amount) } };
+    const later = (r: Ledger[number]) => r.date > due && r.date.slice(0, 7) === due.slice(0, 7);
+    if (line || due <= today || ledger.some((r) => later(r) && r.entrada.items.some(named)))
+      return undefined;
+    return {
+      line: { date: due, column: "entrada", section: null, description: card, amount: ZERO },
+      add: true,
+    };
   };
   const byCard = new Map<string, { due: LocalDate; was: Cents; amount: Cents }[]>();
   const onBill = new Map<string, readonly BankCardLine[]>();
@@ -1040,7 +1063,7 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
     const amount = moves ? add(c.sheet, c.gap) : c.sheet;
     // A payback that differs from its bill is worth fixing even when the bill itself is right.
     const back = payback(c.card, c.due);
-    if (!moves && (!back || back.amount === rest(c.card, c.due, amount))) continue;
+    if (!moves && (!back || back.line.amount === rest(c.card, c.due, amount))) continue;
     const bills = byCard.get(c.card) ?? [];
     bills.push({ due: c.due, was: c.sheet, amount });
     byCard.set(c.card, bills);
@@ -1054,22 +1077,8 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
     // The payback follows the whole bill, not just the change: Lia pays back what her card spent.
     // One already right rides along unchanged, so Outro valor still moves it with the bill.
     const also = bills.flatMap((b) => {
-      const one = payback(card, b.due);
-      const left = rest(card, b.due, b.amount);
-      return one
-        ? [
-            {
-              line: {
-                date: b.due,
-                column: "entrada" as const,
-                section: one.section,
-                description: one.description,
-                amount: one.amount,
-              },
-              amount: left,
-            },
-          ]
-        : [];
+      const back = payback(card, b.due);
+      return back ? [{ ...back, amount: rest(card, b.due, b.amount) }] : [];
     });
     const billChanges = bills.some((b) => b.amount !== b.was);
     const paybackChanges = also.some((a) => a.amount !== a.line.amount);

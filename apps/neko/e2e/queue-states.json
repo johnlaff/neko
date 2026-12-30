@@ -175,6 +175,121 @@
       "a1": "f8"
     }
   },
+  "payback": {
+    "key": "card:cartao verde:reembolso",
+    "kind": "cartao",
+    "date": "2026-12-12",
+    "title": "Fatura do Cartão Verde",
+    "sub": "De outra pessoa · vence 12 dez",
+    "hint": "Fatura sem reembolso",
+    "brand": "Cartão Verde",
+    "said": null,
+    "options": [
+      {
+        "label": "",
+        "draft": {
+          "type": "card",
+          "card": "Cartão Verde",
+          "bills": [
+            {
+              "due": "2026-12-12",
+              "was": 6490,
+              "amount": 6490
+            },
+            {
+              "due": "2027-01-12",
+              "was": 6490,
+              "amount": 6490
+            },
+            {
+              "due": "2027-02-12",
+              "was": 6490,
+              "amount": 6490
+            }
+          ],
+          "also": [
+            {
+              "line": {
+                "date": "2026-12-12",
+                "column": "entrada",
+                "section": null,
+                "description": "Cartão Verde",
+                "amount": 0
+              },
+              "amount": 6490,
+              "add": true
+            },
+            {
+              "line": {
+                "date": "2027-01-12",
+                "column": "entrada",
+                "section": null,
+                "description": "Cartão Verde",
+                "amount": 0
+              },
+              "amount": 6490,
+              "add": true
+            },
+            {
+              "line": {
+                "date": "2027-02-12",
+                "column": "entrada",
+                "section": null,
+                "description": "Cartão Verde",
+                "amount": 0
+              },
+              "amount": 6490,
+              "add": true
+            }
+          ]
+        },
+        "lines": [
+          {
+            "label": "Reembolso de 12 dez",
+            "what": "Reembolso",
+            "day": "12 dez",
+            "change": "new",
+            "before": 0,
+            "after": 6490
+          },
+          {
+            "label": "Reembolso de 12 jan",
+            "what": "Reembolso",
+            "day": "12 jan",
+            "change": "new",
+            "before": 0,
+            "after": 6490
+          },
+          {
+            "label": "Reembolso de 12 fev",
+            "what": "Reembolso",
+            "day": "12 fev",
+            "change": "new",
+            "before": 0,
+            "after": 6490
+          }
+        ],
+        "name": "Fatura do Cartão Verde",
+        "amount": null,
+        "go": {
+          "text": "Lançar os 3 reembolsos",
+          "amount": null
+        }
+      }
+    ],
+    "bank": [],
+    "atBank": null,
+    "adjustable": false,
+    "origin": null,
+    "note": "A planilha tem a fatura, mas não tem o reembolso dela.",
+    "purchases": [],
+    "amount": 6490,
+    "ask": null,
+    "ref": {
+      "tab": "2026",
+      "a1": "m16"
+    }
+  },
   "forecast": {
     "key": "previsto:mes",
     "kind": "previsto",
