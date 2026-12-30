@@ -117,13 +117,16 @@ com valores diferentes, valor negativo.
      R$ 0,10). No cartão de outra pessoa, o dono diz se o reembolso planejado acompanha ("O que
      lançar": "Fatura e reembolso" ou "Só a fatura"; com só a fatura, o reembolso fica em Para
      lançar), e a caixa mostra o que cada escolha escreve.
-   - **Reembolso que falta.** Uma fatura futura do cartão de outra pessoa sem Entrada com o nome do
-     cartão ganha essa linha (`BillPayback` com `add`), no valor da fatura menos o que já voltou: é
-     o caso da compra parcelada que chega a meses que o dono ainda não planejou. Quando a fatura já
-     está certa, o item é só dos reembolsos ("Fatura sem reembolso", "Lançar os 4 reembolsos"), e
-     Ignorar o tira da fila. Ficam de fora a fatura que vence hoje ou já venceu (a pessoa pode estar
-     atrasada), o mês em que o reembolso está num dia depois do vencimento e o dia com mais de uma
-     linha com o nome do cartão.
+   - **Reembolso que falta.** Uma fatura futura do cartão de outra pessoa sem reembolso na planilha
+     ganha essa linha, no valor da fatura: é o caso da compra parcelada que chega a meses que o dono
+     ainda não planejou. Quando a fatura já está certa, o item é só dos reembolsos ("Fatura sem
+     reembolso", "Lançar os 4 reembolsos"), e Ignorar o tira da fila. Só vem quando nenhuma Entrada
+     pode já ser esse reembolso (`lacksPayback`): nenhuma com o nome do cartão desde o vencimento
+     anterior até o fim do mês da fatura, nada além do valor da fatura anterior no que pagou ela, e
+     nenhuma do mesmo valor perto do dia (a que Faturas já lê como o reembolso). A fatura que vence
+     hoje ou já venceu fica de fora (a pessoa pode estar atrasada), e também o cartão de quem paga
+     "Quando o Pix cair". Na gravação, se o dia ganhou uma linha com esse nome enquanto isso, o Neko
+     recusa em vez de somar outra (`was` 0 em `planCellEdit`).
    - **Fatura que subiu ou caiu.** O item diz o que mudou e quanto ("6 compras novas na fatura",
      R$ 421,04) e mostra as compras do banco que fazem essa diferença (`linesBehind`), as maiores
      primeiro: três à vista, o resto numa linha "Mais 3 compras e um ajuste" com a soma. O ajuste é o

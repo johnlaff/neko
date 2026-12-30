@@ -89,7 +89,7 @@ export const DraftSchema = z.discriminatedUnion("type", [
       .min(1)
       .max(30),
     also: z
-      .array(z.object({ line: Line, amount: Money, add: z.literal(true).optional() }))
+      .array(z.object({ line: Line, amount: Money }))
       .max(30)
       .optional(),
   }),

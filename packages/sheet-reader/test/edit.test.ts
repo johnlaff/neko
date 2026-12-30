@@ -324,6 +324,23 @@ describe("planCellEdit: changing a line already there", () => {
     expect(planCellEdit(cell, change(1000, 1500, "Água"))).toMatchObject({ ok: false });
   });
 
+  it("adds a line that was not there yet, never beside one the day got meanwhile", () => {
+    const cell = sumCell("=SUM(10+11)", 21, "R$ 10,00 - Casa Lia\nR$ 11,00 - Loja Lia");
+    expect(planCellEdit(cell, change(0, 1550, "Cartão Lia"))).toEqual({
+      ok: true,
+      formula: "=SUM(10+11+15,5)",
+      note: "R$ 10,00 - Casa Lia\nR$ 11,00 - Loja Lia\nR$ 15,50 - Cartão Lia",
+      before: 2100,
+      after: 3650,
+    });
+    expect(planCellEdit(undefined, change(0, 1550, "Cartão Lia"))).toMatchObject({
+      ok: true,
+      note: "R$ 15,50 - Cartão Lia",
+    });
+    const typed = sumCell("=SUM(15,5)", 15.5, "R$ 15,50 - Cartão  lia");
+    expect(planCellEdit(typed, change(0, 1550, "Cartão Lia"))).toMatchObject({ ok: false });
+  });
+
   it("sets a card line to the bill's total, lower or higher, and creates it when missing", () => {
     const bill = sumCell("=SUM(410+20)", 430, "CARTÕES\nR$ 410,00 - Inter\nR$ 20,00 - Itaú");
     expect(plan(bill, setCard(41000, 45290, "Inter")).note).toBe(

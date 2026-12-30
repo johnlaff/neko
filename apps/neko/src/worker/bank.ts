@@ -400,6 +400,7 @@ export const bankView = (
   // nobody ignored anything, so they are not listed to bring back.
   const ignored = new Set(rows.ignored ?? []);
   const gaps = ignoredGaps(ignored);
+  const onPix = new Set(settings.onArrival.map(normalizeName));
   const asked: QueueInput = {
     ledger,
     cards,
@@ -423,7 +424,10 @@ export const bankView = (
     })),
     proposals: proposalsOf(rows.proposals ?? []),
     owners: ownerMarks(settings),
-    onArrival: settings.onArrival,
+    onArrival: [
+      ...settings.onArrival,
+      ...settings.people.filter((p) => onPix.has(normalizeName(p.name))).flatMap((p) => p.cards),
+    ],
   };
   const synced = (a: BankAccountRow) => labels.get(a.item_id ?? "")?.synced_at ?? null;
   const moving = [...movements, ...pending];

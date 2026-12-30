@@ -446,6 +446,36 @@ describe("a card bill launched with another value (Outro valor)", () => {
   });
 });
 
+describe("a bill of someone else's card with no payback in the sheet", () => {
+  it("asks for the payback, unless they pay when the Pix comes", async () => {
+    const { cell, item, ledger } = await import("../../../packages/engine/test/builders.ts");
+    const days = ledger("2026-10-01", 92, 100000, {
+      "2026-11-12": { saida: cell(50000, [item(50000, "Visa")]) },
+    });
+    const kinds = (onArrival: string[]) =>
+      bankView(
+        {
+          ...rows,
+          txns: [
+            txn({ account_id: "cartao", amount: 50000, bill_month: "2026-11", date: "2026-10-20" }),
+          ],
+          bills: [],
+        },
+        days,
+        cards,
+        UserSettings.parse({
+          bankCards: map,
+          othersCards: ["Visa"],
+          people: [{ name: "Lia", cards: ["Visa"] }],
+          onArrival,
+        }),
+        localDate("2026-10-28"),
+      )?.queue?.map((i) => i.hint);
+    expect(kinds([])).toEqual(["Fatura sem reembolso"]);
+    expect(kinds(["Lia"])).toEqual([]);
+  });
+});
+
 describe("Lançados hoje", () => {
   it("reads today's launches back from the journal", async () => {
     const { cell, item, ledger } = await import("../../../packages/engine/test/builders.ts");

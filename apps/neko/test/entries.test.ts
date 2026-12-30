@@ -5,7 +5,6 @@ import {
   adjustedLaunch,
   adjustQuiet,
   Busy,
-  DraftSchema,
   refuseLaunched,
   refuseReused,
   stillWaits,
@@ -248,22 +247,6 @@ describe("Outro valor on a card bill", () => {
       },
       quiet: "card:visa lia:2026-11-12=140000>150000:ajuste:e1",
     });
-    // A payback the sheet does not have yet stays one to add, at the value that follows the bill.
-    const added = { ...payback, line: { ...payback.line, amount: cents(0) }, add: true as const };
-    const draft: Draft = { ...bill, also: [added] };
-    const adding = {
-      ...item,
-      options: [{ label: "", draft, lines: [] }],
-    } as unknown as QueueItemView;
-    expect(
-      adjustedLaunch(
-        [adding],
-        item.key,
-        DraftSchema.parse(JSON.parse(JSON.stringify(draft))),
-        { due, amount: 140000 },
-        "e3",
-      ).draft,
-    ).toMatchObject({ also: [{ ...added, amount: 110000 }] });
     // "Só a fatura" writes no payback; the bank's own value leaves no gap to keep.
     expect(
       adjustedLaunch(

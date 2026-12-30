@@ -45,9 +45,10 @@ export interface EntryInput {
  * `column: "entrada"` (a resgate), as `=500+500-300`. Its `date` is the month's first day.
  *
  * With `was`, the change is to something already there instead of an addition: the line
- * `description` worth `was` becomes worth `amount`, and goes away when `amount` is 0. On a card
- * line `was` is what the line holds now (0 for no line), and `amount` its new total. Moving a line
- * is two placements: away from one day, onto another.
+ * `description` worth `was` becomes worth `amount`, and goes away when `amount` is 0. `was` 0 is a
+ * line not there yet: it is added, and refused when the day got one by that name meanwhile. On a
+ * card line `was` is what the line holds now (0 for no line), and `amount` its new total. Moving a
+ * line is two placements: away from one day, onto another.
  */
 export interface Placement {
   readonly date: LocalDate;

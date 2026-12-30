@@ -705,7 +705,6 @@ write("queue-states.json", {
                   amount: cents(0),
                 },
                 amount: cents(64_90),
-                add: true,
               })),
             },
           },

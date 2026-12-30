@@ -1093,10 +1093,10 @@ describe("Para lançar: card bills", () => {
         installments: 3,
       }),
     );
+    // A line worth 0 is one the sheet does not have yet.
     const added = (due: string, amount: number) => ({
       line: { date: due, column: "entrada", section: null, description: "Banco Lia", amount: 0 },
       amount,
-      add: true,
     });
 
     it("writes it with the bill, next to the ones already planned", () => {
@@ -1131,6 +1131,7 @@ describe("Para lançar: card bills", () => {
           section: null,
           description: "Banco Lia",
           target: "line",
+          was: 0,
           amount: 1000,
         },
       ]);
@@ -1157,37 +1158,65 @@ describe("Para lançar: card bills", () => {
       expect(queue({ ledger: kept, lines, decided: new Set([i?.key ?? ""]) })).toEqual([]);
     });
 
-    it("takes off what came ahead, and asks for nothing once it all came", () => {
+    it("stays out when an Entrada could already be it, so nothing is paid back twice", () => {
       const lines = [line("Banco Lia", 1000, "2026-11")];
-      const plan = (ahead: number) =>
-        ledger("2026-10-01", 130, 0, {
-          "2026-10-15": { entrada: back(ahead) },
-          "2026-11-12": { saida: bill(1000) },
-        });
-      expect(queue({ ledger: plan(400), lines })[0]?.options[0]?.draft).toMatchObject({
-        also: [added("2026-11-12", 600)],
-      });
-      expect(queue({ ledger: plan(1000), lines })).toEqual([]);
+      const asks = (over: Record<string, DaySpec>, input: Partial<QueueInput> = {}) =>
+        queue({
+          ledger: ledger("2026-08-01", 190, 0, { "2026-11-12": { saida: bill(1000) }, ...over }),
+          lines,
+          ...input,
+        }).length;
+      expect(asks({})).toBe(1);
+      // Sent ahead, whole or in part, or planned for a later day of the month.
+      expect(asks({ "2026-10-15": { entrada: back(1000) } })).toBe(0);
+      expect(asks({ "2026-10-15": { entrada: back(400) } })).toBe(0);
+      expect(asks({ "2026-11-20": { entrada: back(1000) } })).toBe(0);
+      // October's payback planned for the 18th is no money ahead for November.
+      const october = { "2026-10-12": { saida: bill(600) } };
+      expect(asks({ ...october, "2026-10-18": { entrada: back(600) } })).toBe(0);
+      // On October's own day, or before it: only what is over that bill may be November's.
+      expect(asks({ "2026-10-12": { saida: bill(600), entrada: back(600) } })).toBe(1);
+      expect(
+        asks({
+          "2026-10-05": { entrada: back(200) },
+          "2026-10-12": { saida: bill(600), entrada: back(400) },
+        }),
+      ).toBe(1);
+      const both = cell(1600, [item(600, "Banco Lia", null), item(1000, "Banco Lia", null)]);
+      expect(asks({ "2026-10-12": { saida: bill(600), entrada: both } })).toBe(0);
+      expect(
+        asks({
+          "2026-10-11": { entrada: back(1000) },
+          "2026-10-12": { saida: bill(600), entrada: back(600) },
+        }),
+      ).toBe(0);
+      // Under another name, with the bill's value: Faturas already takes it as the payback.
+      const named = cell(1000, [item(1000, "Reembolso Lia", null)]);
+      expect(asks({ "2026-11-12": { saida: bill(1000), entrada: named } })).toBe(0);
+      // Two lines on the due day, a bill due today, someone who pays when the Pix comes, his card.
+      const two = cell(1000, [item(400, "Banco Lia", null), item(600, "Banco Lia", null)]);
+      expect(asks({ "2026-11-12": { saida: bill(1000), entrada: two } })).toBe(0);
+      expect(asks({}, { today: d("2026-11-12") })).toBe(0);
+      expect(asks({}, { onArrival: ["Lia", "Banco Lia"] })).toBe(0);
+      expect(asks({}, { othersCards: [] })).toBe(0);
     });
 
-    it("leaves alone a payback on another day, two on the due day, a bill due today and his own card", () => {
-      const lines = [line("Banco Lia", 1000, "2026-11")];
-      const at = (over: Record<string, DaySpec>) => ledger("2026-10-01", 130, 0, over);
-      const later = at({
+    it("dates the item by the bill that is news, not by an earlier one missing its payback", () => {
+      const plan = ledger("2026-10-01", 130, 0, {
         "2026-11-12": { saida: bill(1000) },
-        "2026-11-20": { entrada: back(1000) },
+        "2026-12-12": { saida: bill(1000), entrada: back(1000) },
       });
-      expect(queue({ ledger: later, lines })).toEqual([]);
-      const two = at({
-        "2026-11-12": {
-          saida: bill(1000),
-          entrada: cell(1000, [item(400, "Banco Lia", null), item(600, "Banco Lia", null)]),
-        },
+      const [i] = queue({
+        ledger: plan,
+        lines: [line("Banco Lia", 1000, "2026-11"), line("Banco Lia", 1500, "2026-12")],
       });
-      expect(queue({ ledger: two, lines })).toEqual([]);
-      const due = at({ "2026-11-12": { saida: bill(1000) } });
-      expect(queue({ ledger: due, lines, today: d("2026-11-12") })).toEqual([]);
-      expect(queue({ ledger: due, lines, othersCards: [] })).toEqual([]);
+      expect(i).toMatchObject({
+        date: "2026-12-12",
+        options: [
+          { draft: { also: [added("2026-11-12", 1000), { amount: 1500 }] } },
+          { label: "Só a fatura" },
+        ],
+      });
     });
   });
 });

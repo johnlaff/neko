@@ -216,8 +216,7 @@
                 "description": "Cartão Verde",
                 "amount": 0
               },
-              "amount": 6490,
-              "add": true
+              "amount": 6490
             },
             {
               "line": {
@@ -227,8 +226,7 @@
                 "description": "Cartão Verde",
                 "amount": 0
               },
-              "amount": 6490,
-              "add": true
+              "amount": 6490
             },
             {
               "line": {
@@ -238,8 +236,7 @@
                 "description": "Cartão Verde",
                 "amount": 0
               },
-              "amount": 6490,
-              "add": true
+              "amount": 6490
             }
           ]
         },
@@ -248,7 +245,7 @@
             "label": "Reembolso de 12 dez",
             "what": "Reembolso",
             "day": "12 dez",
-            "change": "new",
+            "change": "edit",
             "before": 0,
             "after": 6490
           },
@@ -256,7 +253,7 @@
             "label": "Reembolso de 12 jan",
             "what": "Reembolso",
             "day": "12 jan",
-            "change": "new",
+            "change": "edit",
             "before": 0,
             "after": 6490
           },
@@ -264,7 +261,7 @@
             "label": "Reembolso de 12 fev",
             "what": "Reembolso",
             "day": "12 fev",
-            "change": "new",
+            "change": "edit",
             "before": 0,
             "after": 6490
           }
