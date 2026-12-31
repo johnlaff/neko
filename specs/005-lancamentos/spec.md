@@ -220,7 +220,10 @@ com valores diferentes, valor negativo.
      pode ser lançada como Entrada ou Saída, menos quando é só o banco atrasado: linhas planejadas
      dos últimos dias que ainda não se moveram e somam a diferença (um Pix do dono para si mesmo
      no valor das faturas não as paga: só leva o dinheiro à conta que o banco debita no dia útil
-     seguinte), ou linhas planejadas de hoje que o banco ainda não listou, do lado da diferença
+     seguinte). A soma pode ficar a até R$ 5,00 da diferença, e a no máximo um décimo dela: são os
+     centavos que o banco não lista (rendimento e desconto de resgate do Cofrinho), e o Saldo
+     pergunta só por eles quando o banco mover as linhas. Valem as que chegam mais perto. Ou
+     linhas planejadas de hoje que o banco ainda não listou, do lado da diferença
      (Saídas se o banco tem menos, Entradas se tem mais). Um banco pode tirar um pagamento do saldo
      antes de listá-lo (o Mercado Pago lista com atraso), e aí o Saldo de ontem não se separa do que
      saiu hoje. Nesses casos o dia fecha ("Dia fechado") e diz "Aluguel (R$ 1.350,00, 10 nov) ainda
