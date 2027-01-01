@@ -965,6 +965,42 @@ describe("Para lançar: card bills", () => {
     ]);
   });
 
+  it("never calls new the purchases the sheet has, when a closed bill has one the bank left out", () => {
+    // The sheet already holds every line; the closed total is 13,17 more, by chance PADARIA's value.
+    const held = ledger("2026-10-01", 130, 0, {
+      "2026-11-12": {
+        saida: cell(74317, [item(54317, "Banco Rui"), item(20000, "Banco Lia")]),
+        entrada: cell(20000, [item(20000, "Banco Lia", null)]),
+      },
+    });
+    const lines = [
+      line("Banco Rui", 53000, "2026-11", { date: d("2026-10-03"), description: "MERCADO" }),
+      line("Banco Rui", 1317, "2026-11", { date: d("2026-10-19"), description: "PADARIA" }),
+      line("Banco Lia", 20000, "2026-11", { date: d("2026-10-06"), description: "LOJA" }),
+    ];
+    const names = ["Banco Lia", "Banco Rui"];
+    const closed = [
+      { cards: names, billMonth: "2026-11", total: cents(75634), holder: "Banco Rui" },
+    ];
+    const cards = [{ ...lia, name: "Banco Rui" }, lia];
+    const items = queue({ ledger: held, cards, lines, closed });
+    expect(items).toHaveLength(1);
+    expect(items[0]?.options[0]?.draft).toMatchObject({
+      card: "Banco Rui",
+      bills: [{ was: 54317, amount: 55634 }],
+    });
+    expect(items[0]?.purchases).toEqual([
+      expect.objectContaining({
+        exact: false,
+        bill: 55634,
+        change: 1317,
+        closed: true,
+        // The bank's app shows one bill for both cards.
+        shared: { cards: names, total: 75634 },
+      }),
+    ]);
+  });
+
   it("shows the newest on the bill when no lines add up to the rise", () => {
     const [i] = queue({
       ledger: days,
