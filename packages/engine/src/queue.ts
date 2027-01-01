@@ -13,6 +13,7 @@ import {
   OPEN_BILL_MIN,
   originKey,
   originOf,
+  PARCEL_ROUNDING,
   party,
   type SheetLine,
   withFutureParcels,
@@ -177,6 +178,8 @@ export interface BillPurchases {
   readonly lines: readonly BankCardLine[];
   /** The bank closed the bill: its total is final, so no other value is offered for it. */
   readonly closed: boolean;
+  /** A closed bill of several cards: the bank's app shows one bill, with this total for them all. */
+  readonly shared?: { readonly cards: readonly string[]; readonly total: Cents };
 }
 
 /** When no lines add up to a rise, this many of the newest stand in for them. */
@@ -1023,7 +1026,20 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
   };
   const byCard = new Map<string, { due: LocalDate; was: Cents; amount: Cents }[]>();
   const onBill = new Map<string, readonly BankCardLine[]>();
+  // A closed total may have more than the bank listed. Then no lines add up to the change but by
+  // chance: the sheet may have them all already.
+  const partly = new Set<string>();
   const closedBills = new Set<string>();
+  const sharedBill = (card: string, due: LocalDate) => {
+    const bill = input.closed.find(
+      (b) =>
+        b.billMonth === due.slice(0, 7) &&
+        b.cards.some((name) => normalizeName(name) === normalizeName(card)),
+    );
+    return bill && bill.cards.length > 1
+      ? { shared: { cards: bill.cards, total: bill.total } }
+      : undefined;
+  };
   const gaps = ignoredGaps(input.ignored ?? []);
   for (const c of billChecks(
     ledger,
@@ -1045,6 +1061,8 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
     bills.push({ due: c.due, was: c.sheet, amount });
     byCard.set(c.card, bills);
     onBill.set(`${c.card}|${c.due}`, c.lines);
+    const listed = add(ZERO, ...c.lines.map((l) => l.amount));
+    if (Math.abs(c.bank - listed) > PARCEL_ROUNDING) partly.add(`${c.card}|${c.due}`);
     if (c.closed) closedBills.add(`${c.card}|${c.due}`);
   }
   for (const [card, bills] of byCard) {
@@ -1078,7 +1096,7 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
     const purchases = bills.flatMap((b, i): BillPurchases[] => {
       const gap = sub(b.amount, b.was);
       const all = onBill.get(`${card}|${b.due}`) ?? [];
-      const behind = linesBehind(all, gap);
+      const behind = partly.has(`${card}|${b.due}`) ? null : linesBehind(all, gap);
       const lines = (behind ?? (gap > 0 ? newestOf(all) : [])).filter((l) => {
         if ((l.installments ?? 1) <= 1) return true;
         const key = `${originKey(l.description)}|${l.installments}|${l.amount}`;
@@ -1102,6 +1120,7 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
           rounding: behind ? sub(gap, found) : ZERO,
           lines,
           closed: closedBills.has(`${card}|${b.due}`),
+          ...sharedBill(card, b.due),
         },
       ];
     });

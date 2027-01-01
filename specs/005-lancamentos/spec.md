@@ -132,6 +132,12 @@ com valores diferentes, valor negativo.
      quando a fatura já fechou e o total é o final). O Ignorar de uma fatura aberta fica no "···" do
      alto. Com os valores escondidos, a única resposta é "Mostrar valores para conferir": um total a
      conferir nunca é lançado às cegas.
+     Uma fatura fechada cujo total não é a soma do que o banco listou (fora o arredondamento) cai
+     sempre aqui: a planilha pode já ter todas as compras listadas, e as que somassem a diferença
+     seriam coincidência. Quando os cartões da conta dividem uma fatura só (`shared`), a pergunta usa
+     o total dela, que é o que o app do banco mostra, e o porquê diz de quais cartões é e em que
+     linha a diferença entra ("É o total de Itaú Gold e Itaú Lia. O Itaú não mandou as compras que
+     explicam a diferença: ela entra na linha Itaú Gold.").
    - **Outro valor** (fatura aberta que não bate, como o ajuste de conciliação do YNAB): a pergunta
      vira "Quanto está no app do Itaú?" com um campo vazio e, com reembolso, "Como o cartão é de
      outra pessoa, o reembolso vai para o mesmo valor." (ou diz quanto já voltou e sai da conta). A
