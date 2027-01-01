@@ -353,10 +353,18 @@ export const planCellEdit = (cell: ApiCell | undefined, op: EditOp): EditPlan =>
         note: insertLine(note, "cartoes", `${noteAmount(total)} - ${description}`),
       };
   } else if (changing) {
-    const was = op.was ?? cents(0);
+    const { was = cents(0), ...added } = op;
     const old = itemLines(lines).findLast(
       (i) => i.section === op.section && i.amount === was && sameName(i.description, description),
     );
+    // A line that was not there yet is added, unless the day got one by that name meanwhile
+    // (compared as the queue does, so an accent or a #tag is still the same name).
+    if (!old && was === 0)
+      return itemLines(lines).some(
+        (i) => normalizeName(i.description) === normalizeName(description),
+      )
+        ? { ok: false, reason: `o dia já tem uma linha ${description}; confira de novo` }
+        : planCellEdit(cell, added);
     if (!old) return { ok: false, reason: `a linha ${description} não está mais lá` };
     after = cents(before - was + op.amount);
     const newFormula =

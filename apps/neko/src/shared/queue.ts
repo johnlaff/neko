@@ -463,7 +463,8 @@ const subOf = (item: QueueItem, others: ReadonlySet<string>): string => {
 const hintOf = (item: QueueItem, purchases: readonly PurchasesView[], sub: string): string => {
   const draft = item.options[0]?.draft;
   if (draft?.type !== "card") return sub;
-  if (draft.bills.every((b) => b.amount === b.was)) return "Reembolso diferente da fatura";
+  if (draft.bills.every((b) => b.amount === b.was))
+    return onlyAdds(draft) ? "Fatura sem reembolso" : "Reembolso diferente da fatura";
   const lines = purchases.flatMap((p) => p.lines);
   return purchases.every((p) => p.exact) && lines.length > 0
     ? `${newOnBill(lines)} · vence ${dayMonth(item.date)}`
@@ -504,10 +505,23 @@ const askOf = (item: QueueItem): BillAsk | null => {
 const billsMoved = (draft: Draft | null): number =>
   draft?.type === "card" ? draft.bills.filter((b) => b.amount !== b.was).length : 0;
 
+/** The paybacks an option writes. */
+const paybacksOf = (draft: Draft | null) =>
+  draft?.type === "card" ? (draft.also ?? []).filter((a) => a.amount !== a.line.amount) : [];
+
+/** Every payback the draft writes is one the sheet does not have yet. */
+const onlyAdds = (draft: Draft): boolean => paybacksOf(draft).every((a) => a.line.amount === 0);
+
+/** Many values in one option: bills, or paybacks when no bill moves. */
+const isMany = (draft: Draft | null): boolean =>
+  (billsMoved(draft) || paybacksOf(draft).length) > 1;
+
 /** Lançar's words: the change of one bill, the value of one line, or how many bills it takes. */
 const goOf = (draft: Draft | null, amount: Cents | null): QueueOptionView["go"] => {
   const moved = billsMoved(draft);
   if (moved > 1) return { text: `Lançar nas ${moved} faturas`, amount: null };
+  if (isMany(draft))
+    return { text: `Lançar os ${paybacksOf(draft).length} reembolsos`, amount: null };
   const empties = draft?.type === "parte" && draft.days.every((d) => d.amount === 0);
   // A bill that goes down adds nothing: "Lançar", and the lines say from what to what.
   const falls = amount !== null && amount < 0;
@@ -559,7 +573,9 @@ const noteOf = (item: QueueItem): string => {
         : "Os dias passaram: no Diário deles fica o que você gastou, não o previsto.";
     case "cartao":
       if (draft?.type === "card" && draft.bills.every((b) => b.amount === b.was))
-        return "O reembolso não bate com a fatura.";
+        return onlyAdds(draft)
+          ? "A planilha tem a fatura, mas não tem o reembolso dela."
+          : "O reembolso não bate com a fatura.";
       return draft?.type === "card" && draft.bills.some((b) => b.amount < b.was)
         ? "A fatura fechou com outro valor no banco."
         : "O banco já tem compras que a planilha não tem.";
@@ -612,7 +628,7 @@ const amountOf = (
   if (!draft || draft.type === "forecast") return null;
   if (draft.type === "card") {
     const bill = draft.bills.find((b) => b.amount !== b.was);
-    if (!bill) return draft.also?.find((a) => a.amount !== a.line.amount)?.amount ?? null;
+    if (!bill) return paybacksOf(draft)[0]?.amount ?? null;
     const own = item.purchases?.find((p) => p.due === bill.due);
     return own?.exact ? cents(bill.amount - bill.was) : bill.amount;
   }
@@ -676,7 +692,7 @@ export const queueView = (
               ...(o.answer ? { answer: o.answer } : {}),
               lines: o.draft ? draftLines(o.draft, ledger, cards) : [],
               name: titleOf(item, o.draft),
-              amount: billsMoved(o.draft) > 1 ? null : value,
+              amount: isMany(o.draft) ? null : value,
               go: goOf(o.draft, value),
             };
           }),

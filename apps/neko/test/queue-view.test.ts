@@ -518,6 +518,56 @@ describe("a card bill in words", () => {
       options: [{ amount: 30000, go: { text: "Lançar", amount: 30000 } }],
     });
   });
+
+  it("says the sheet has the bill and not its payback, and how many Lançar writes", () => {
+    const missing = (dues: readonly string[]): QueueItem => ({
+      key: "card",
+      kind: "cartao",
+      date: localDate(dues[0] ?? ""),
+      bank: [],
+      options: [
+        {
+          label: "",
+          draft: {
+            type: "card",
+            card: "Visa Lia",
+            bills: dues.map((d) => ({ due: localDate(d), was: cents(4000), amount: cents(4000) })),
+            also: dues.map((d) => ({
+              line: {
+                date: localDate(d),
+                column: "entrada" as const,
+                section: null,
+                description: "Visa Lia",
+                amount: cents(0),
+              },
+              amount: cents(4000),
+            })),
+          },
+        },
+      ],
+    });
+    const [two] = queueView([missing(["2026-11-12", "2026-12-12"])], [], [], ["Visa Lia"]);
+    expect(two).toMatchObject({
+      hint: "Fatura sem reembolso",
+      note: "A planilha tem a fatura, mas não tem o reembolso dela.",
+      amount: 4000,
+      ask: null,
+      options: [{ amount: null, go: { text: "Lançar os 2 reembolsos", amount: null } }],
+    });
+    expect(two?.options[0]?.lines).toEqual([
+      {
+        label: "Reembolso de 12\u00a0nov",
+        what: "Reembolso",
+        day: "12\u00a0nov",
+        change: "edit",
+        before: 0,
+        after: 4000,
+      },
+      expect.objectContaining({ label: "Reembolso de 12\u00a0dez", before: 0, after: 4000 }),
+    ]);
+    const [one] = queueView([missing(["2026-11-12"])], [], [], ["Visa Lia"]);
+    expect(one?.options[0]).toMatchObject({ amount: 4000, go: { text: "Lançar", amount: 4000 } });
+  });
 });
 
 describe("a movement that may be one line or another", () => {

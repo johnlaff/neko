@@ -40,6 +40,7 @@ import {
   YIELD_KEY,
 } from "@neko/engine";
 import { parseNote } from "@neko/sheet-reader";
+import { allPeople, ownerOfCard } from "../shared/people.ts";
 import {
   billTitle,
   dayMonth,
@@ -400,6 +401,8 @@ export const bankView = (
   // nobody ignored anything, so they are not listed to bring back.
   const ignored = new Set(rows.ignored ?? []);
   const gaps = ignoredGaps(ignored);
+  const everyone = allPeople(settings.people, settings.owners);
+  const onPix = new Set(settings.onArrival.map(normalizeName));
   const asked: QueueInput = {
     ledger,
     cards,
@@ -423,7 +426,12 @@ export const bankView = (
     })),
     proposals: proposalsOf(rows.proposals ?? []),
     owners: ownerMarks(settings),
-    onArrival: settings.onArrival,
+    onArrival: [
+      ...settings.onArrival,
+      ...settings.othersCards.filter((c) =>
+        onPix.has(normalizeName(ownerOfCard(c, everyone) ?? "")),
+      ),
+    ],
   };
   const synced = (a: BankAccountRow) => labels.get(a.item_id ?? "")?.synced_at ?? null;
   const moving = [...movements, ...pending];

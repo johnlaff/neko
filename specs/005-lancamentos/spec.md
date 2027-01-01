@@ -117,6 +117,16 @@ com valores diferentes, valor negativo.
      R$ 0,10). No cartão de outra pessoa, o dono diz se o reembolso planejado acompanha ("O que
      lançar": "Fatura e reembolso" ou "Só a fatura"; com só a fatura, o reembolso fica em Para
      lançar), e a caixa mostra o que cada escolha escreve.
+   - **Reembolso que falta.** Uma fatura futura do cartão de outra pessoa sem reembolso na planilha
+     ganha essa linha, no valor da fatura: é o caso da compra parcelada que chega a meses que o dono
+     ainda não planejou. O item é só dos reembolsos ("Fatura sem reembolso", "Lançar os 4
+     reembolsos"), e Ignorar o tira da fila. Só vem quando nenhuma Entrada pode já ser esse
+     reembolso (`missingPaybacks`): a fatura anterior ainda vai vencer, então o dinheiro desta não
+     chegou; desde a última que venceu, toda Entrada com o nome do cartão está no dia de uma fatura
+     e cabe nela; nenhuma com outro nome já se lê como o reembolso (a mesma conta de Faturas); e
+     nenhuma fatura desse cartão tem mudança para lançar antes. Fora disso o Neko fica quieto, como
+     também no cartão de quem paga "Quando o Pix cair". Na gravação, se o dia ganhou uma linha com
+     esse nome enquanto isso, o Neko recusa em vez de somar outra (`was` 0 em `planCellEdit`).
    - **Fatura que subiu ou caiu.** O item diz o que mudou e quanto ("6 compras novas na fatura",
      R$ 421,04) e mostra as compras do banco que fazem essa diferença (`linesBehind`), as maiores
      primeiro: três à vista, o resto numa linha "Mais 3 compras e um ajuste" com a soma. O ajuste é o

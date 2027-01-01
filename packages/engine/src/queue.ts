@@ -32,6 +32,7 @@ import { dropsForecast, isFreeDiario } from "./forecast.ts";
 import { type Column, forecastIn, type Ledger, type NoteItem } from "./ledger.ts";
 import { add, type Cents, cents, sub, ZERO } from "./money.ts";
 import { latePaybackName, markOf, type OwnerMark, partOf, paybackPerson } from "./owners.ts";
+import { findReimbursed } from "./projection.ts";
 
 /**
  * "Para lançar" (specs/005-lancamentos, Fase 2): what the bank showed and the sheet does not have
@@ -55,7 +56,8 @@ export interface LineRef {
  * - `new`: a new entry, as typed by hand (`placeEntry`).
  * - `fix`: a line already planned gets the bank's value and day; with `also`, other lines change
  *   with it (the reimbursement of a card someone else pays).
- * - `card`: one card's bills set to the bank's totals.
+ * - `card`: one card's bills set to the bank's totals; `also`, the payback of each one when someone
+ *   else pays the card. A payback line worth 0 is one the sheet does not have yet (`Placement.was`).
  * - `forecast`: the Diário previsto of these days becomes `value` (0 takes it away). Days whose
  *   Diário the owner wrote are left as they are.
  * - `advance`: part of a planned payback came early (see the Draft).
@@ -223,8 +225,8 @@ export interface QueueInput {
   /** Purchases on the owner's cards marked as someone else's: their part is planned as an Entrada. */
   readonly owners?: readonly OwnerMark[];
   /**
-   * People with no certain day to pay (Faturas › a person › "Quando o Pix cair"): their part is not
-   * planned; it goes in as the Entrada their Pix becomes.
+   * People with no certain day to pay (Faturas › a person › "Quando o Pix cair"), and their cards:
+   * their part is not planned; it goes in as the Entrada their Pix becomes.
    */
   readonly onArrival?: readonly string[];
   /** Yields the bank paid without listing them (yields.ts): no movement, so none pairs with a line. */
@@ -1017,12 +1019,58 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
     input.cards.find((c) => normalizeName(c.name) === normalizeName(card))?.dueDay;
   const rest = (card: string, due: LocalDate, bill: Cents) =>
     paybackRest(bill, paidAhead(ledger, card, due, dueDayOf(card)));
-  const payback = (card: string, due: LocalDate) => {
+  const waits = new Set((input.onArrival ?? []).map(normalizeName));
+  const gaps = ignoredGaps(input.ignored ?? []);
+  const checks = billChecks(ledger, input.cards, input.lines, today, input.closed, undefined, gaps);
+  const paidBack = findReimbursed(ledger);
+  const moving = new Set(checks.filter((c) => c.disagrees).map((c) => c.card));
+  // Bills of someone else's card the owner never planned the payback of (a new parcel reaches
+  // months ahead). Asked only when no Entrada could already be it:
+  // - the bill before is still to come, so the money for this one cannot have arrived yet;
+  // - since the last bill due, what came or is planned under the card's name sits on the bills' own
+  //   days and fits in them: anything else may be money for one of these;
+  // - no Entrada under another name already reads as this bill's payback;
+  // - none of the card's bills is changing, so the item is these paybacks alone, and its key goes
+  //   away as soon as one of them stops being missing.
+  const missingPaybacks = (card: string): ReadonlySet<LocalDate> => {
+    const name = normalizeName(card);
+    if (!others.has(name) || waits.has(name) || moving.has(card)) return new Set();
+    const total = (items: readonly NoteItem[]) => add(ZERO, ...items.map((i) => i.amount));
+    const days = ledger.map((r) => ({
+      date: r.date,
+      bill: r.saida.items.filter((i) => normalizeName(i.description) === name),
+      back: r.entrada.items.filter((i) => normalizeName(i.description).includes(name)),
+    }));
+    const last = days.findLast((r) => r.date <= today && r.bill.length > 0);
+    const open = days.filter((r) => !last || r.date >= last.date);
+    if (open.some((r) => total(r.back) > total(r.bill))) return new Set();
+    const bills = open.filter((r) => r.bill.length > 0);
+    return new Set(
+      bills
+        .filter((r, i) => {
+          const before = bills[i - 1];
+          return (
+            before !== undefined &&
+            before.date > today &&
+            r.back.length === 0 &&
+            !r.bill.some((b) => paidBack.has(b))
+          );
+        })
+        .map((r) => r.date),
+    );
+  };
+  const missing = new Map(
+    [...new Set(checks.map((c) => c.card))].map((c) => [c, missingPaybacks(c)]),
+  );
+  const payback = (card: string, due: LocalDate): LineRef | undefined => {
     if (!others.has(normalizeName(card))) return undefined;
+    if (missing.get(card)?.has(due))
+      return { date: due, column: "entrada", section: null, description: card, amount: ZERO };
     const lines = ledger
       .find((r) => r.date === due)
       ?.entrada.items.filter((i) => normalizeName(i.description) === normalizeName(card));
-    return lines?.length === 1 ? lines[0] : undefined;
+    const [line] = lines ?? [];
+    return line && lines?.length === 1 ? refOf(due, line) : undefined;
   };
   const byCard = new Map<string, { due: LocalDate; was: Cents; amount: Cents }[]>();
   const onBill = new Map<string, readonly BankCardLine[]>();
@@ -1040,16 +1088,7 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
       ? { shared: { cards: bill.cards, total: bill.total } }
       : undefined;
   };
-  const gaps = ignoredGaps(input.ignored ?? []);
-  for (const c of billChecks(
-    ledger,
-    input.cards,
-    input.lines,
-    today,
-    input.closed,
-    undefined,
-    gaps,
-  )) {
+  for (const c of checks) {
     // The same rule that marks the bill on Faturas, so every warning there has its item here.
     const moves = c.disagrees;
     // The bank's total, less what the owner ignored on this open bill.
@@ -1072,22 +1111,8 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
     // The payback follows the whole bill, not just the change: Lia pays back what her card spent.
     // One already right rides along unchanged, so Outro valor still moves it with the bill.
     const also = bills.flatMap((b) => {
-      const one = payback(card, b.due);
-      const left = rest(card, b.due, b.amount);
-      return one
-        ? [
-            {
-              line: {
-                date: b.due,
-                column: "entrada" as const,
-                section: one.section,
-                description: one.description,
-                amount: one.amount,
-              },
-              amount: left,
-            },
-          ]
-        : [];
+      const line = payback(card, b.due);
+      return line ? [{ line, amount: rest(card, b.due, b.amount) }] : [];
     });
     const billChanges = bills.some((b) => b.amount !== b.was);
     const paybackChanges = also.some((a) => a.amount !== a.line.amount);
@@ -1169,7 +1194,6 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
   };
   const shares = new Map<string, Part>();
   const billLines = new Map<LocalDate, BankCardLine[]>();
-  const waits = new Set((input.onArrival ?? []).map(normalizeName));
   for (const l of people.length === 0 ? [] : withFutureParcels(input.lines)) {
     if (others.has(normalizeName(l.card))) continue;
     const due = dueOf(l);
