@@ -142,6 +142,12 @@ com valores diferentes, valor negativo.
      quando a fatura já fechou e o total é o final). O Ignorar de uma fatura aberta fica no "···" do
      alto. Com os valores escondidos, a única resposta é "Mostrar valores para conferir": um total a
      conferir nunca é lançado às cegas.
+     Uma fatura fechada cujo total não é a soma do que o banco listou (fora o arredondamento) cai
+     sempre aqui: a planilha pode já ter todas as compras listadas, e as que somassem a diferença
+     seriam coincidência. Quando os cartões da conta dividem uma fatura só (`shared`), a pergunta usa
+     o total dela, que é o que o app do banco mostra, e o porquê diz de quais cartões é e em que
+     linha a diferença entra ("É o total de Itaú Gold e Itaú Lia. O Itaú não mandou as compras que
+     explicam a diferença: ela entra na linha Itaú Gold.").
    - **Outro valor** (fatura aberta que não bate, como o ajuste de conciliação do YNAB): a pergunta
      vira "Quanto está no app do Itaú?" com um campo vazio e, com reembolso, "Como o cartão é de
      outra pessoa, o reembolso vai para o mesmo valor." (ou diz quanto já voltou e sai da conta). A
@@ -230,7 +236,10 @@ com valores diferentes, valor negativo.
      pode ser lançada como Entrada ou Saída, menos quando é só o banco atrasado: linhas planejadas
      dos últimos dias que ainda não se moveram e somam a diferença (um Pix do dono para si mesmo
      no valor das faturas não as paga: só leva o dinheiro à conta que o banco debita no dia útil
-     seguinte), ou linhas planejadas de hoje que o banco ainda não listou, do lado da diferença
+     seguinte). A soma pode ficar a até R$ 5,00 da diferença, e a no máximo um décimo dela: são os
+     centavos que o banco não lista (rendimento e desconto de resgate do Cofrinho), e o Saldo
+     pergunta só por eles quando o banco mover as linhas. Valem as que chegam mais perto. Ou
+     linhas planejadas de hoje que o banco ainda não listou, do lado da diferença
      (Saídas se o banco tem menos, Entradas se tem mais). Um banco pode tirar um pagamento do saldo
      antes de listá-lo (o Mercado Pago lista com atraso), e aí o Saldo de ontem não se separa do que
      saiu hoje. Nesses casos o dia fecha ("Dia fechado") e diz "Aluguel (R$ 1.350,00, 10 nov) ainda

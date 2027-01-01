@@ -965,6 +965,42 @@ describe("Para lançar: card bills", () => {
     ]);
   });
 
+  it("never calls new the purchases the sheet has, when a closed bill has one the bank left out", () => {
+    // The sheet already holds every line; the closed total is 13,17 more, by chance PADARIA's value.
+    const held = ledger("2026-10-01", 130, 0, {
+      "2026-11-12": {
+        saida: cell(74317, [item(54317, "Banco Rui"), item(20000, "Banco Lia")]),
+        entrada: cell(20000, [item(20000, "Banco Lia", null)]),
+      },
+    });
+    const lines = [
+      line("Banco Rui", 53000, "2026-11", { date: d("2026-10-03"), description: "MERCADO" }),
+      line("Banco Rui", 1317, "2026-11", { date: d("2026-10-19"), description: "PADARIA" }),
+      line("Banco Lia", 20000, "2026-11", { date: d("2026-10-06"), description: "LOJA" }),
+    ];
+    const names = ["Banco Lia", "Banco Rui"];
+    const closed = [
+      { cards: names, billMonth: "2026-11", total: cents(75634), holder: "Banco Rui" },
+    ];
+    const cards = [{ ...lia, name: "Banco Rui" }, lia];
+    const items = queue({ ledger: held, cards, lines, closed });
+    expect(items).toHaveLength(1);
+    expect(items[0]?.options[0]?.draft).toMatchObject({
+      card: "Banco Rui",
+      bills: [{ was: 54317, amount: 55634 }],
+    });
+    expect(items[0]?.purchases).toEqual([
+      expect.objectContaining({
+        exact: false,
+        bill: 55634,
+        change: 1317,
+        closed: true,
+        // The bank's app shows one bill for both cards.
+        shared: { cards: names, total: 75634 },
+      }),
+    ]);
+  });
+
   it("shows the newest on the bill when no lines add up to the rise", () => {
     const [i] = queue({
       ledger: days,
@@ -1780,6 +1816,39 @@ describe("saldo bate", () => {
     // Nothing moved, and R$ 100 is neither line.
     expect(saldoCheck(planned, today, [at(today, 120100)], [])?.waiting).toEqual([]);
     expect(saldoCheck(days, today, [at(today, 100000)], [])?.waiting).toEqual([]);
+  });
+
+  // Neither is listed by the bank: the yields a Cofrinho pays each day and the discount on taking
+  // money out of it. They leave the gap some cents off the lines it is late with.
+  it("names the late lines when only cents the bank never lists are left over", () => {
+    const listed = [mov("2026-10-18", 30000, "PIX RECEBIDO LIA")];
+    const waiting = (gap: number) =>
+      saldoCheck(planned, today, [at(today, 110100 + gap)], listed)?.waiting.map(
+        (w) => w.description,
+      );
+    // R$ 0,20 kept on a withdrawal, and a week of yields.
+    expect(waiting(19900 - 20)).toEqual(["Aulas Inglês"]);
+    expect(waiting(19900 + 500)).toEqual(["Aulas Inglês"]);
+    // More than that is something else.
+    expect(waiting(19900 + 501)).toEqual([]);
+    expect(waiting(19900 - 501)).toEqual([]);
+  });
+
+  it("takes the lines that come closest, and never a small line for a small gap", () => {
+    const two = ledger("2026-10-01", 30, 100000, {
+      "2026-10-17": { saida: cell(19900, [item(19900, "Aulas Inglês", "contas")]) },
+      "2026-10-19": {
+        saida: cell(20800, [item(20100, "Faculdade", "contas"), item(700, "Taxa", "contas")]),
+      },
+    });
+    const sheet = 100000 - 19900 - 20800;
+    const waiting = (gap: number) =>
+      saldoCheck(two, today, [at(today, sheet + gap)], [])?.waiting.map((w) => w.description);
+    expect(waiting(20100 - 20)).toEqual(["Faculdade"]);
+    expect(waiting(19900 + 94)).toEqual(["Aulas Inglês"]);
+    expect(waiting(40700 + 94)).toEqual(["Aulas Inglês", "Faculdade", "Taxa"]);
+    // R$ 4,00 may be a coffee that was not typed: R$ 7,00 not taken yet does not explain it.
+    expect(waiting(400)).toEqual([]);
   });
 
   // The bills are due on a Sunday and Monday is a holiday: the bank only pays them on Tuesday.

@@ -117,7 +117,10 @@ export interface BillAsk {
   /** "fatura", or "fatura de 12 dez" when it is not the item's first. */
   readonly bill: string;
   readonly amount: Cents;
-  /** "O Itaú mandou esse total sem as compras que explicam a diferença." */
+  /**
+   * "O Itaú mandou esse total sem as compras que explicam a diferença.", and, when the account's
+   * cards share one bill, whose total it is and which line takes the difference.
+   */
   readonly why: string;
 }
 
@@ -486,11 +489,15 @@ const askOf = (item: QueueItem): BillAsk | null => {
   const unsure = unsureOf(item);
   if (draft?.type !== "card" || !unsure) return null;
   const bank = bankCalled(draft.card);
+  const { shared } = unsure;
   return {
     app: `app ${ofThe(bank)}`,
     bill: unsure.due === item.date ? "fatura" : `fatura de ${dayMonth(unsure.due)}`,
-    amount: unsure.bill,
-    why: `${theName(bank)} mandou esse total sem as compras que explicam a diferença.`,
+    // The app shows the cards of one account on one bill: that is the total to look for.
+    amount: shared?.total ?? unsure.bill,
+    why: shared
+      ? `É o total de ${listed(shared.cards)}. ${theName(bank)} não mandou as compras que explicam a diferença: ela entra na linha ${draft.card}.`
+      : `${theName(bank)} mandou esse total sem as compras que explicam a diferença.`,
   };
 };
 

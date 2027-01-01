@@ -424,6 +424,25 @@ describe("a card bill in words", () => {
     expect(v?.purchases[0]).toMatchObject({ head: null, rest: null });
   });
 
+  it("asks about the one bill the bank's app shows for the cards of the same account", () => {
+    const v = view([
+      group({
+        exact: false,
+        closed: true,
+        bill: cents(200000),
+        shared: { cards: ["Itaú Gold", "Itaú Lia"], total: cents(260000) },
+      }),
+    ]);
+    expect(v?.ask).toEqual({
+      app: "app do Itaú",
+      bill: "fatura",
+      amount: 260000,
+      why: "É o total de Itaú Gold e Itaú Lia. O Itaú não mandou as compras que explicam a diferença: ela entra na linha Itaú Gold.",
+    });
+    // What goes to the sheet is still this card's part.
+    expect(v?.purchases[0]?.bill).toBe(200000);
+  });
+
   it("names the bill it asks about when it is not the item's first", () => {
     const next = localDate("2026-12-12");
     const v = view(

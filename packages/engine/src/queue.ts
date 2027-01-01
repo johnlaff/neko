@@ -13,6 +13,7 @@ import {
   OPEN_BILL_MIN,
   originKey,
   originOf,
+  PARCEL_ROUNDING,
   party,
   type SheetLine,
   withFutureParcels,
@@ -179,6 +180,8 @@ export interface BillPurchases {
   readonly lines: readonly BankCardLine[];
   /** The bank closed the bill: its total is final, so no other value is offered for it. */
   readonly closed: boolean;
+  /** A closed bill of several cards: the bank's app shows one bill, with this total for them all. */
+  readonly shared?: { readonly cards: readonly string[]; readonly total: Cents };
 }
 
 /** When no lines add up to a rise, this many of the newest stand in for them. */
@@ -1071,7 +1074,20 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
   };
   const byCard = new Map<string, { due: LocalDate; was: Cents; amount: Cents }[]>();
   const onBill = new Map<string, readonly BankCardLine[]>();
+  // A closed total may have more than the bank listed. Then no lines add up to the change but by
+  // chance: the sheet may have them all already.
+  const partly = new Set<string>();
   const closedBills = new Set<string>();
+  const sharedBill = (card: string, due: LocalDate) => {
+    const bill = input.closed.find(
+      (b) =>
+        b.billMonth === due.slice(0, 7) &&
+        b.cards.some((name) => normalizeName(name) === normalizeName(card)),
+    );
+    return bill && bill.cards.length > 1
+      ? { shared: { cards: bill.cards, total: bill.total } }
+      : undefined;
+  };
   for (const c of checks) {
     // The same rule that marks the bill on Faturas, so every warning there has its item here.
     const moves = c.disagrees;
@@ -1084,6 +1100,8 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
     bills.push({ due: c.due, was: c.sheet, amount });
     byCard.set(c.card, bills);
     onBill.set(`${c.card}|${c.due}`, c.lines);
+    const listed = add(ZERO, ...c.lines.map((l) => l.amount));
+    if (Math.abs(c.bank - listed) > PARCEL_ROUNDING) partly.add(`${c.card}|${c.due}`);
     if (c.closed) closedBills.add(`${c.card}|${c.due}`);
   }
   for (const [card, bills] of byCard) {
@@ -1103,7 +1121,7 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
     const purchases = bills.flatMap((b, i): BillPurchases[] => {
       const gap = sub(b.amount, b.was);
       const all = onBill.get(`${card}|${b.due}`) ?? [];
-      const behind = linesBehind(all, gap);
+      const behind = partly.has(`${card}|${b.due}`) ? null : linesBehind(all, gap);
       const lines = (behind ?? (gap > 0 ? newestOf(all) : [])).filter((l) => {
         if ((l.installments ?? 1) <= 1) return true;
         const key = `${originKey(l.description)}|${l.installments}|${l.amount}`;
@@ -1127,6 +1145,7 @@ export const buildQueue = (input: QueueInput): QueueItem[] => {
           rounding: behind ? sub(gap, found) : ZERO,
           lines,
           closed: closedBills.has(`${card}|${b.due}`),
+          ...sharedBill(card, b.due),
         },
       ];
     });
@@ -1383,8 +1402,9 @@ export interface SaldoCheck {
   /** Banks not read today, whose balance may be old. */
   readonly stale: readonly string[];
   /**
-   * The lines that are the whole difference, when it is only the bank being late; or today's
-   * lines the bank has not listed yet, which may be it; else none. Nothing to launch while any.
+   * The lines that are the whole difference, but for cents the bank never lists, when it is only
+   * the bank being late; or today's lines the bank has not listed yet, which may be it; else none.
+   * Nothing to launch while any.
    */
   readonly waiting: readonly SaldoWaiting[];
 }
@@ -1392,18 +1412,40 @@ export interface SaldoCheck {
 /** How many planned lines are tried together to make up the difference. */
 export const WAITING_MAX = 10;
 
-/** The fewest of `xs` whose values add up to `target`, else none. */
-export const fewestMaking = <T>(xs: readonly T[], value: (x: T) => number, target: number): T[] => {
+/**
+ * The fewest of `xs` whose values add up to `target`, else none. With `slack`, the ones that come
+ * closest to it, at most that far.
+ */
+export const fewestMaking = <T>(
+  xs: readonly T[],
+  value: (x: T) => number,
+  target: number,
+  slack = 0,
+): T[] => {
   const bits = (n: number) => n.toString(2).replaceAll("0", "").length;
   const masks = Array.from({ length: 2 ** xs.length - 1 }, (_, i) => i + 1).sort(
     (a, b) => bits(a) - bits(b) || a - b,
   );
+  let best: T[] = [];
+  let off = slack + 1;
   for (const mask of masks) {
     const pick = xs.filter((_, i) => mask & (1 << i));
-    if (pick.reduce((s, x) => s + value(x), 0) === target) return pick;
+    const far = Math.abs(pick.reduce((s, x) => s + value(x), 0) - target);
+    if (far >= off) continue;
+    best = pick;
+    off = far;
+    if (off === 0) break;
   }
-  return [];
+  return best;
 };
+
+/**
+ * What the lines the bank is late with may leave of the difference: cents it never lists, a week
+ * of yields (yields.ts) or the discount on money taken out of a Cofrinho. Never more than a tenth
+ * of the difference, so that a small line does not explain another small gap.
+ */
+const UNLISTED_MAX = 500;
+const unlistedSlack = (diff: Cents) => Math.min(UNLISTED_MAX, Math.floor(Math.abs(diff) / 10));
 
 /**
  * Debits the bank lists as pending that the bank figure takes as gone (today's ones are in the
@@ -1467,8 +1509,10 @@ const asWaiting = (l: SheetLine): SaldoWaiting => ({
  * Planned lines of the last MATCH_DAYS days up to `date` that no movement stands for yet, whose
  * sum is the difference: a class planned on payday and paid by Pix days later leaves the money
  * in the bank meanwhile, and so does a card bill due on a weekend or holiday. The fewest lines
- * that make it up win. A yield is not planned: the bank may never list it (yields.ts), so its line
- * stays unpaired and explains nothing.
+ * that make it up win, and else the ones only some cents off (`unlistedSlack`): offering the whole
+ * difference would count them twice, and once the bank moves them the cents are asked alone. A
+ * yield is not planned: the bank may never list it (yields.ts), so its line stays unpaired and
+ * explains nothing.
  */
 const waitingLines = (
   ledger: Ledger,
@@ -1496,7 +1540,7 @@ const waitingLines = (
     )
     .slice(-WAITING_MAX);
   // A Saída the bank has not paid yet leaves more in the bank than the sheet says.
-  return fewestMaking(lines, (l) => -l.amount, diff).map(asWaiting);
+  return fewestMaking(lines, (l) => -l.amount, diff, unlistedSlack(diff)).map(asWaiting);
 };
 
 /**
